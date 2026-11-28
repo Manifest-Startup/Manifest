@@ -12,7 +12,7 @@ import {
 import type { GoalApproval, GoalSummary } from "features/core/apollo/operationTypes";
 
 import InboxAvatar from "./InboxAvatar";
-import { draftName, draftStatus, initialsOf, pendingApproval } from "./OutreachDraft";
+import { draftContext, draftName, draftStatus, initialsOf, pendingApproval } from "./OutreachDraft";
 
 const GOALS_POLL_MS = 30_000;
 // The standing approval the card offers: small on purpose, and revocable below.
@@ -179,7 +179,7 @@ function DraftRow({ goal, active, onOpen }: { goal: GoalSummary; active: boolean
               {draft.followUpNumber ? "Follow-up" : draft.channel === "email" ? "Email" : "Open Media"}
             </span>
           </span>
-          {draft.organization ? <span className="om-row-context">{draft.organization}</span> : null}
+          {draftContext(draft) ? <span className="om-row-context">{draftContext(draft)}</span> : null}
           <span className="om-row-bottom">
             <span className="om-row-preview">{preview}</span>
           </span>

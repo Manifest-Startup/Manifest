@@ -15,13 +15,23 @@ import { emailConversationCandidates } from "../utils/emailConversation";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
 
+/** Who it's to: their name, else the organization (a program inbox reads better than
+ * "hunterhub@ucalgary.ca"), else the handle or address. */
 export const draftName = (draft: GoalDraft) =>
-  draft.toName || (draft.channel === "open_media" && draft.to ? `@${draft.to}` : draft.to) || "Someone";
+  draft.toName ||
+  draft.organization ||
+  (draft.channel === "open_media" && draft.to ? `@${draft.to}` : draft.to) ||
+  "Someone";
+
+/** The organization line under the name, unless the name already is the organization. */
+export const draftContext = (draft: GoalDraft) =>
+  draft.organization && draft.organization !== draftName(draft) ? draft.organization : null;
 
 export const initialsOf = (name: string) =>
   name
     .replace(/^@/, "")
     .split(/[\s.@_-]+/)
+    .map((part) => part.replace(/[^\p{L}\p{N}]/gu, ""))
     .filter(Boolean)
     .slice(0, 2)
     .map((part) => part[0]!.toUpperCase())
@@ -235,7 +245,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
           <InboxAvatar name={name} initials={initialsOf(name)} small />
           <p className="om-thread-name">{name}</p>
           <span className="om-thread-meta">
-            {[draft.organization, isEmail ? "Email" : "Open Media"].filter(Boolean).join(" · ")}
+            {[draftContext(draft), isEmail ? "Email" : "Open Media"].filter(Boolean).join(" · ")}
             {position && position.total > 1 ? ` · ${position.index + 1} of ${position.total}` : ""}
           </span>
         </div>
