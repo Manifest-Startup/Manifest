@@ -1,16 +1,47 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "9f673305a49046195dfcda45a2502afbdf75c0353648454f61cbba45ecad66ec",
- "excluded": {
-  "startGuestSession": "Creates a throwaway guest workspace; agents always act as the signed-in person.",
-  "logoutUser": "Would end the agent's own session. Disconnect an agent under Account → Security → Active sessions, or use revoke_account_session.",
-  "openMediaRealtimeToken": "Returns a live Open Media credential for the web app's realtime socket; agents never hold credentials.",
-  "saveOpenaiApiKey": "Secret keys never go through chat. Add your OpenAI key in Account → AI settings.",
-  "saveApolloApiKey": "Secret keys never go through chat. Add your Apollo.io key in Account → AI settings.",
-  "connectIntegration": "Takes raw OAuth tokens. Connect integrations from Account → Integrations in the app, where the provider's sign-in runs.",
-  "runBackgroundTasks": "Superseded by enqueue_background_tasks, which is durable and deduplicated.",
-  "grantStandingAuthorization": "Only the person can give Manifest standing permission, in the Manifest app (Messages); agents can't grant themselves permission (ADR 0022).",
-  "rest:upload-profile-picture": "Needs a file upload (multipart). Change your picture in Account → Profile."
+ "catalog_sha256": "cfe6dfd91164495952465ef55810ad27b79df67f4431b996f78ba26386f28621",
+ "replaced": {
+  "start_guest_session": {
+   "operation": "startGuestSession",
+   "use": "create_idea",
+   "why": "Agents always work in the person's own account, so there's no guest workspace to make; create_idea and the idea tools do everything a guest can."
+  },
+  "open_media_realtime_token": {
+   "operation": "openMediaRealtimeToken",
+   "use": "my_conversations",
+   "why": "The web app's live socket needs a raw credential; agents read the same messages with my_conversations, conversation_messages and unread_message_count."
+  },
+  "save_openai_api_key": {
+   "operation": "saveOpenaiApiKey",
+   "use": "start_integration_connection",
+   "why": "Keys never go through chat: call start_integration_connection with serviceId 'openai' and give the person the link, where they paste the key."
+  },
+  "save_apollo_api_key": {
+   "operation": "saveApolloApiKey",
+   "use": "start_integration_connection",
+   "why": "Keys never go through chat: call start_integration_connection with serviceId 'apollo' and give the person the link, where they paste the key."
+  },
+  "connect_integration": {
+   "operation": "connectIntegration",
+   "use": "start_integration_connection",
+   "why": "Takes raw provider tokens; start_integration_connection runs the provider's own sign-in and returns its link."
+  },
+  "run_background_tasks": {
+   "operation": "runBackgroundTasks",
+   "use": "enqueue_background_tasks",
+   "why": "Superseded: enqueue_background_tasks is durable and deduplicated."
+  },
+  "grant_standing_authorization": {
+   "operation": "grantStandingAuthorization",
+   "use": "request_standing_authorization",
+   "why": "Only the person can give standing permission (ADR 0022): request_standing_authorization prepares it and returns the link where they choose Allow."
+  },
+  "upload_profile_picture": {
+   "operation": "upload-profile-picture",
+   "use": "set_profile_picture_from_url",
+   "why": "Takes a multipart file: use set_profile_picture_from_url for an image link, or request_profile_picture_upload for a link where the person picks the file."
+  }
  },
  "tools": [
   {
@@ -658,6 +689,29 @@
     "variables": [
      "token"
     ]
+   }
+  },
+  {
+   "name": "connectors",
+   "title": "Connectors",
+   "description": "Everything Manifest can connect to (Open Media, your OpenAI key, GitHub, Gmail, Apollo.io, Google, partners): whether it's connected, what it unlocks, which tools need it and how to connect it. Call it whenever a task needs something not connected yet, then start_integration_connection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Connectors",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "connectors",
+    "document": "query Connectors { connectors { serviceId name kind connected unlocks tools howToConnect install } }",
+    "variables": []
    }
   },
   {
@@ -4425,6 +4479,34 @@
    }
   },
   {
+   "name": "logout_user",
+   "title": "Logout user",
+   "description": "Sign out this session: the browser, the CLI or, for an agent, the agent itself (the person reconnects Manifest in their AI app to use it again). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Logout user",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "logoutUser",
+    "document": "mutation LogoutUser { logoutUser }",
+    "variables": []
+   }
+  },
+  {
    "name": "mark_conversation_read",
    "title": "Mark conversation read",
    "description": "Mark an Open Media conversation as read. Changes the person's Manifest account; say what you will do before calling.",
@@ -5764,6 +5846,107 @@
    }
   },
   {
+   "name": "request_profile_picture_upload",
+   "title": "Request profile picture upload",
+   "description": "Get a link where the person picks a picture file from their device to use as their profile picture. With a public image URL, use set_profile_picture_from_url instead. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request profile picture upload",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "requestProfilePictureUpload",
+    "document": "mutation RequestProfilePictureUpload { requestProfilePictureUpload { action url message checkWith expiresAt } }",
+    "variables": []
+   }
+  },
+  {
+   "name": "request_standing_authorization",
+   "title": "Request standing authorization",
+   "description": "Prepare a standing approval (\"don't ask again\") for messages to these Open Media handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recipients": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "maxPerWeek": {
+      "type": "integer",
+      "default": 3
+     },
+     "days": {
+      "type": "integer",
+      "default": 30
+     },
+     "note": {
+      "type": "string",
+      "default": ""
+     },
+     "action": {
+      "type": "string",
+      "default": "message.send"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "recipients"
+    ]
+   },
+   "annotations": {
+    "title": "Request standing authorization",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "requestStandingAuthorization",
+    "document": "mutation RequestStandingAuthorization($recipients: [String!]!, $maxPerWeek: Int, $days: Int, $note: String, $action: String) { requestStandingAuthorization(recipients: $recipients, maxPerWeek: $maxPerWeek, days: $days, note: $note, action: $action) { action url message checkWith expiresAt } }",
+    "variables": [
+     "recipients",
+     "maxPerWeek",
+     "days",
+     "note",
+     "action"
+    ]
+   }
+  },
+  {
+   "name": "request_step_up",
+   "title": "Request step up",
+   "description": "When a tool answers that a fresh sign-in (step-up) is required: get a link where the person confirms it's them; then this session can do sensitive actions (API keys, export, erasure, admin changes) for five minutes. Retry the tool after they confirm. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request step up",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "requestStepUp",
+    "document": "mutation RequestStepUp { requestStepUp { action url message checkWith expiresAt } }",
+    "variables": []
+   }
+  },
+  {
    "name": "research_market",
    "title": "Research market",
    "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. Changes the person's Manifest account; say what you will do before calling.",
@@ -6368,6 +6551,38 @@
    }
   },
   {
+   "name": "set_profile_picture_from_url",
+   "title": "Set profile picture from url",
+   "description": "Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up to 3 MB). Returns the new picture's URL. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "imageUrl": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "imageUrl"
+    ]
+   },
+   "annotations": {
+    "title": "Set profile picture from url",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "setProfilePictureFromUrl",
+    "document": "mutation SetProfilePictureFromUrl($imageUrl: String!) { setProfilePictureFromUrl(imageUrl: $imageUrl) }",
+    "variables": [
+     "imageUrl"
+    ]
+   }
+  },
+  {
    "name": "set_variable_cost_cap",
    "title": "Set variable cost cap",
    "description": "Set your monthly AI spend cap in USD, or pause AI spend. Changes the person's Manifest account; say what you will do before calling.",
@@ -6501,7 +6716,7 @@
   {
    "name": "start_integration_connection",
    "title": "Start integration connection",
-   "description": "Connect a partner (Notion, Stripe, any service) so it appears in Key Partners. Partners with their own sign-in return a connectUrl to approve in a browser. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

@@ -182,6 +182,25 @@ def _handles(recipients: list[str]) -> list[str]:
     return clean
 
 
+def check_grant(
+    action: str, recipients: list[str], max_per_week: int, days: int, note: str = ""
+) -> dict[str, Any]:
+    """Validate a standing approval before anyone is asked to give it; returns it normalised."""
+    if action not in STANDING_ACTIONS:
+        raise ApprovalError(f"Only {', '.join(sorted(STANDING_ACTIONS))} can be pre-approved.")
+    if not 1 <= int(max_per_week) <= 20:
+        raise ApprovalError("Allow between 1 and 20 a week.")
+    if not 1 <= int(days) <= GRANT_MAX_DAYS:
+        raise ApprovalError(f"A standing approval lasts 1 to {GRANT_MAX_DAYS} days.")
+    return {
+        "action": action,
+        "recipients": _handles(recipients),
+        "max_per_week": int(max_per_week),
+        "days": int(days),
+        "note": (note or "")[:300],
+    }
+
+
 def grant(
     db: Any,
     user_id: str,
@@ -192,12 +211,7 @@ def grant(
     days: int,
     note: str = "",
 ) -> dict[str, Any]:
-    if action not in STANDING_ACTIONS:
-        raise ApprovalError(f"Only {', '.join(sorted(STANDING_ACTIONS))} can be pre-approved.")
-    if not 1 <= int(max_per_week) <= 20:
-        raise ApprovalError("Allow between 1 and 20 a week.")
-    if not 1 <= int(days) <= GRANT_MAX_DAYS:
-        raise ApprovalError(f"A standing approval lasts 1 to {GRANT_MAX_DAYS} days.")
+    check_grant(action, recipients, max_per_week, days, note)
     row = store.insert(
         db,
         store.GRANTS,

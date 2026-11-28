@@ -60,3 +60,31 @@ class IntegrationHealth:
     state: str
     detail: str
     checked_at: str
+
+
+@strawberry.type
+class Connector:
+    """One thing Manifest can connect to. ``kind``: sign_in (the provider's page), key (the
+    person pastes a key on Manifest's page) or partner. Credentials are never returned."""
+
+    service_id: str
+    name: str
+    kind: str
+    connected: bool
+    unlocks: str
+    tools: list[str]
+    how_to_connect: str
+    install: str | None = None
+
+
+@strawberry.type
+class HandoffLink:
+    """A link for the one step the person does in their own browser (confirm it's them,
+    paste a key, give a standing approval, choose a picture). Give ``url`` to the person with
+    ``message``; when they say it's done, check with ``checkWith``. Expires at ``expiresAt``."""
+
+    action: str
+    url: str
+    message: str
+    check_with: str
+    expires_at: datetime

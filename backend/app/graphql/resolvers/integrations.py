@@ -8,6 +8,7 @@ from app.auth.current_user import get_current_user_id
 from app.graphql.types.integrations import (
     AiKeyStatus,
     ConnectIntegrationInput,
+    Connector,
     Integration,
     IntegrationConnection,
     IntegrationHealth,
@@ -43,6 +44,36 @@ def _ai_key_status(user_id: str) -> AiKeyStatus:
     return AiKeyStatus(configured=False, source="none")
 
 
+# Keys are connected by the person on Manifest's own page (a hand-off), never through chat.
+KEY_HANDOFFS = {"openai": "openai_key", "apollo": "apollo_key"}
+
+
+def _key_connection(info: strawberry.Info, user_id: str, service_id: str) -> IntegrationConnection:
+    import os
+
+    from app.auth.current_user import get_current_session_id_optional
+    from app.services.ai.user_keys import key_last4
+    from app.services.identity import handoffs
+    from app.services.web.agent_content import SITE_ORIGIN
+
+    name = "OpenAI" if service_id == "openai" else "Apollo.io"
+    if key_last4(user_id, service_id):
+        return IntegrationConnection(
+            service_id=service_id,
+            status="already_connected",
+            message=f"Your {name} key is already saved.",
+        )
+    link = handoffs.create(
+        user_id=user_id,
+        session_id=get_current_session_id_optional(info.context["request"]),
+        action=KEY_HANDOFFS[service_id],
+        site_origin=os.getenv("PUBLIC_SITE_ORIGIN", SITE_ORIGIN),
+    )
+    return IntegrationConnection(
+        service_id=service_id, status="needs_browser", message=link.message, connect_url=link.url
+    )
+
+
 @strawberry.type
 class IntegrationsQuery:
     @strawberry.field
@@ -50,6 +81,18 @@ class IntegrationsQuery:
         """Whether you have your own OpenAI key saved (never the key itself)."""
         user_id = get_current_user_id(info.context["request"])
         return await asyncio.to_thread(_ai_key_status, str(user_id))
+
+    @strawberry.field
+    async def connectors(self, info: strawberry.Info) -> list[Connector]:
+        """Everything Manifest can connect to (Open Media, your OpenAI key, GitHub, Gmail,
+        Apollo.io, Google, partners): whether it's connected, what it unlocks, which tools need
+        it and how to connect it. Call it whenever a task needs something not connected yet,
+        then start_integration_connection."""
+        from app.services.integrations.directory import directory
+
+        user_id = str(get_current_user_id(info.context["request"]))
+        rows = await asyncio.to_thread(directory, info.context["db"], user_id)
+        return [Connector(**row) for row in rows]
 
     @strawberry.field
     async def integration_health(self, info: strawberry.Info) -> list[IntegrationHealth]:
@@ -286,8 +329,11 @@ class IntegrationsMutation:
     async def start_integration_connection(
         self, info: strawberry.Info, service_id: str, name: str | None = None
     ) -> IntegrationConnection:
-        """Connect a partner (Notion, Stripe, any service) so it appears in Key Partners.
-        Partners with their own sign-in return a connectUrl to approve in a browser."""
+        """Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or
+        Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status
+        connected means done; needs_browser means give the person connectUrl (the provider's
+        sign-in, or Manifest's page where they paste a key, never in chat), then check with
+        connectors. See connectors for what each one unlocks."""
         import os
 
         from app.routes.oauth_routes import OAUTH_PROVIDERS
@@ -296,6 +342,8 @@ class IntegrationsMutation:
 
         user_id = get_current_user_id(info.context["request"])
         normalized = (service_id or "").strip().lower()
+        if normalized in KEY_HANDOFFS:
+            return await asyncio.to_thread(_key_connection, info, str(user_id), normalized)
         config = OAUTH_PROVIDERS.get(normalized)
         oauth_ready = bool(config and os.getenv(config["client_id_env"]))
         try:

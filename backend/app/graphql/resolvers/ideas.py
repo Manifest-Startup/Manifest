@@ -642,6 +642,7 @@ class IdeasMutation:
         from app.auth.current_user import get_current_session_id_optional
         from app.security.step_up import (
             DEFAULT_TTL_SECONDS,
+            STEP_UP_REQUIRED,
             _recent_login_satisfies,
             has_recent_step_up,
         )
@@ -652,7 +653,7 @@ class IdeasMutation:
         if not _recent_login_satisfies(request, DEFAULT_TTL_SECONDS):
             session_id = get_current_session_id_optional(request)
             if not has_recent_step_up(user_id, session_id, max_age_seconds=DEFAULT_TTL_SECONDS):
-                raise Exception("Re-authentication required for bulk export (step-up MFA needed).")
+                raise Exception(STEP_UP_REQUIRED)
 
         # Fetch all ideas for the user
         response = info.context["db"].table("ideas").select("*").eq("user_id", user_id).execute()

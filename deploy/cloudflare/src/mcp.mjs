@@ -1,4 +1,4 @@
-import { ACCOUNT_INSTRUCTIONS, ACCOUNT_TOOLS, AuthRequired, callAccountTool } from "./mcp-account.mjs";
+import { ACCOUNT_INSTRUCTIONS, ACCOUNT_TOOLS, AuthRequired, callAccountTool, replacedResult } from "./mcp-account.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18", "2025-11-25"]);
@@ -302,6 +302,8 @@ export async function handleManifestMcpRequest(request, proxyApi) {
       const name = message.params?.name;
       const args = message.params?.arguments ?? {};
       if (typeof name !== "string" || !available.some((tool) => tool.name === name)) {
+        const pointer = account && typeof name === "string" ? replacedResult(name) : null;
+        if (pointer) return response({ jsonrpc: "2.0", id: message.id, result: pointer });
         return jsonRpcError(message.id, -32602, "Unknown tool");
       }
       if (!args || typeof args !== "object" || Array.isArray(args)) {

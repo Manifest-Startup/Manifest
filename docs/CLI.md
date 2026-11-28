@@ -25,7 +25,7 @@ manifest logout                                 # revokes this computer's sessio
 
 The session is stored in `~/.config/manifest/cli.json` (mode 0600) with the base URL. `MANIFEST_CONFIG` moves that file; `MANIFEST_API_URL` and `MANIFEST_API_TOKEN` override it (CI, a second deployment). Every request sends `Authorization: Bearer <token>`.
 
-Routes that need a recent sign-in (create, rotate or revoke API keys; DSAR rectify or erase) answer `401` with `X-Step-Up-Required`, and the CLI says so. Because approving the CLI always needs a fresh sign-in, which the new CLI session inherits, re-running `manifest login` restores step-up access: run it, then retry within 5 minutes. `manifest logout` clears `cli.json` only when the revoked token came from it; with `--token` or `MANIFEST_API_TOKEN` the saved login stays.
+Routes that need a recent sign-in (create, rotate or revoke API keys; DSAR rectify or erase) answer `401` with `X-Step-Up-Required`, and the CLI says so. Because approving the CLI always needs a fresh sign-in, which the new CLI session inherits, re-running `manifest login` restores step-up access: run it, then retry within 5 minutes. Or run `manifest request-step-up` and open the link it prints to confirm in the browser (ADR 0027). `manifest logout` clears `cli.json` only when the revoked token came from it; with `--token` or `MANIFEST_API_TOKEN` the saved login stays.
 
 ## Voice
 

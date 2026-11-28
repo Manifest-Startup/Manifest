@@ -3,7 +3,8 @@
 - Every manifest names the same plugin, version and MCP server.
 - Every generated agent tool is taught by at least one skill, and no skill or command names
   a tool that doesn't exist, so a new GraphQL field can't ship without agents knowing it.
-- Every GraphQL operation and REST command is either a tool or excluded with a reason.
+- Every GraphQL operation and REST command is a tool, or names the tool that does its job
+  (ADR 0027): nothing in Manifest is out of an agent's reach.
 """
 
 from __future__ import annotations
@@ -105,25 +106,64 @@ def test_skills_and_commands_only_name_real_tools():
         "similar_ideas",
         "product_requirements_document",
         "provisional_patent",
+        # result fields and connector serviceIds the skills explain, not tools
+        "action_required",
+        "step_up_required",
+        "open_media",
     }
     unknown = sorted(w for w in words - NAMES - allowed if not w.startswith("manifest"))
     assert not unknown, f"skills or commands name tools that don't exist: {unknown}"
 
 
-def test_every_operation_is_a_tool_or_excluded_with_a_reason():
+def test_every_operation_is_a_tool_or_names_the_tool_that_does_its_job():
     sys.path.insert(0, str(ROOT / "mcp_server" / "src"))
     from manifest_cli.rest import REST_COMMANDS
 
     def snake(name: str) -> str:
         return re.sub(r"(?<!^)(?=[A-Z])", "_", name).lower().replace("-", "_")
 
-    excluded = TOOLS["excluded"]
-    assert all(len(reason) > 20 for reason in excluded.values())
+    replaced = {entry["operation"]: entry for entry in TOOLS["replaced"].values()}
+    for entry in replaced.values():
+        assert entry["use"] in NAMES, entry
+        assert len(entry["why"]) > 20 and f"`{entry['use']}`" not in entry["why"]
     for op in CATALOG["operations"]:
-        assert snake(op["name"]) in NAMES or op["name"] in excluded, op["name"]
+        assert snake(op["name"]) in NAMES or op["name"] in replaced, op["name"]
     for cmd in REST_COMMANDS:
         name = snake(f"{cmd.group}_{cmd.name}" if cmd.name else cmd.group)
-        assert name in NAMES or f"rest:{cmd.command.replace(' ', '-')}" in excluded, cmd.command
+        assert name in NAMES or cmd.command.replace(" ", "-") in replaced, cmd.command
+
+
+DEAD_ENDS = re.compile(
+    r"not available to agents|stays? in the app|only in the app|in the app only|"
+    r"agents? (?:can't|cannot|can not) (?:do|use|reach)|not possible",
+    re.IGNORECASE,
+)
+
+
+def test_no_agent_channel_says_something_is_out_of_reach():
+    """When a step needs the person, agents get a link (hand-off or connectUrl), never a no."""
+    channels = {
+        **{f"skill {name}": text for name, text in skills().items()},
+        **{f"command {p.name}": p.read_text() for p in (PLUGIN / "commands").glob("*.md")},
+        "README": (PLUGIN / "README.md").read_text(),
+        "TOOLS": (PLUGIN / "TOOLS.md").read_text(),
+        "Gemini context": (PLUGIN / "CONTEXT.md").read_text(),
+        "/mcp instructions": (ROOT / "deploy/cloudflare/src/mcp-account.mjs").read_text(),
+        "tool descriptions": " ".join(t["description"] for t in TOOLS["tools"]),
+    }
+    found = {name: DEAD_ENDS.findall(text) for name, text in channels.items()}
+    assert not {k: v for k, v in found.items() if v}, found
+
+
+def test_agents_are_led_to_connect_what_is_missing():
+    channels = {
+        "manifest skill": skills()["manifest"],
+        "Gemini context": (PLUGIN / "CONTEXT.md").read_text(),
+        "/mcp instructions": (ROOT / "deploy/cloudflare/src/mcp-account.mjs").read_text(),
+    }
+    for name, text in channels.items():
+        assert "connectors" in text and "start_integration_connection" in text, name
+    assert {"connectors", "start_integration_connection", "request_step_up"} <= NAMES
 
 
 def test_tools_table_is_published_with_the_plugin():
@@ -186,9 +226,13 @@ def test_every_agent_is_told_to_use_manifest_memory():
     channels = {
         "manifest skill": skills()["manifest"],
         "Gemini context": (PLUGIN / "CONTEXT.md").read_text(),
-        "/mcp instructions": (ROOT / "deploy" / "cloudflare" / "src" / "mcp-account.mjs").read_text(),
+        "/mcp instructions": (
+            ROOT / "deploy" / "cloudflare" / "src" / "mcp-account.mjs"
+        ).read_text(),
         "local voice": (ROOT / "mcp_server" / "src" / "manifest_cli" / "agents.py").read_text(),
-        "hosted voice": (ROOT / "backend" / "app" / "services" / "voice" / "live" / "bot.py").read_text(),
+        "hosted voice": (
+            ROOT / "backend" / "app" / "services" / "voice" / "live" / "bot.py"
+        ).read_text(),
     }
     for name, text in channels.items():
         assert "recall" in text and "remember" in text, name
