@@ -28,7 +28,9 @@ def test_catalog_matches_the_agent_plugin_and_core_tools_exist():
 def test_model_sees_core_tools_plus_meta_tools_not_the_whole_catalog():
     names = [d["name"] for d in tools.model_tool_definitions()]
     assert {"find_tools", "use_tool", "show_in_app", "end_conversation"} <= set(names)
-    # Goals (ADR 0020) and memory (ADR 0021) added everyday tools; keep the per-turn list short.
+    # Goals (ADR 0020) and memory (ADR 0021) added everyday tools, and edit_goal_draft joined
+    # for going through waiting messages by voice (ADR 0026). Small on purpose: every turn
+    # carries these.
     assert len(names) < 32 < len(tools.load_catalog())
 
 
@@ -254,3 +256,20 @@ def test_sending_a_message_needs_a_spoken_yes():
     ):
         result = asyncio.run(executor.run(name, args))
         assert result.get("needs_confirmation") is True, (name, result)
+
+
+def test_live_voice_talks_like_a_person_and_its_voice_is_expressive():
+    """Issue #131 / ADR 0024: warm, specific, brief and honest; the TTS gets a style to match."""
+    from app.services.voice.live import bot
+
+    prompt = bot.SYSTEM_PROMPT.lower()
+    for rule in (
+        "one breath",
+        "react",
+        "never fawning",
+        "praise only what's earned",
+        "never name or guess",
+    ):
+        assert rule in prompt
+    assert "Warm, calm and clear" not in bot.TTS_STYLE
+    assert "warm" in bot.TTS_STYLE and "Pacing" in bot.TTS_STYLE

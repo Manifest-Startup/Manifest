@@ -60,10 +60,21 @@ interface SearchIdeaResult {
   creatorAvatar?: string | null;
 }
 
+interface SearchMessageResult {
+  conversationId: string;
+  kind: string;
+  title: string;
+  preview?: string | null;
+  lastMessageAt: string;
+  unreadCount: number;
+  ideaTitle?: string | null;
+}
+
 interface UniversalSearchPayload {
   query: string;
   myIdeas: SearchIdeaResult[];
   publishedIdeas: SearchIdeaResult[];
+  messages?: SearchMessageResult[];
 }
 
 interface UniversalSearchResponse {
@@ -74,7 +85,7 @@ interface IdeasResponse {
   ideas: IdeaListItem[];
 }
 
-type RowIcon = "ask" | "plus" | "idea" | "published" | "arrow";
+type RowIcon = "ask" | "plus" | "idea" | "published" | "message" | "arrow";
 
 interface PaletteItem {
   id: string;
@@ -232,6 +243,12 @@ const Glyph: React.FC<{
           <path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5Z" />
         </svg>
       );
+    case "message":
+      return (
+        <svg {...common}>
+          <path d="M20.5 12c0 4.1-3.8 7.5-8.5 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15.1 3.5 13.6 3.5 12c0-4.1 3.8-7.5 8.5-7.5s8.5 3.4 8.5 7.5Z" />
+        </svg>
+      );
     case "arrow":
       return (
         <svg {...common}>
@@ -340,6 +357,11 @@ const UniversalSearch: React.FC = () => {
     sidebarVar({ ...sidebarState, currentIdeaId: ideaId });
     closePalette();
     safeNavigate(navigate, setMessage, `/ideas/${ideaId}/description`);
+  };
+
+  const handleOpenConversation = (conversationId: string) => {
+    closePalette();
+    safeNavigate(navigate, setMessage, `/messages/${encodeURIComponent(conversationId)}`);
   };
 
   const handleCreateIdea = async (title: string, description?: string) => {
@@ -675,6 +697,20 @@ const UniversalSearch: React.FC = () => {
       });
     });
 
+    searchResults?.messages?.forEach((conversation) => {
+      items.push({
+        id: `message-${conversation.conversationId}`,
+        section: "Messages",
+        icon: "message",
+        title: conversation.title,
+        highlight: trimmedQuery,
+        subtitle:
+          distinctSubtitle(conversation.title, conversation.preview) ||
+          (conversation.ideaTitle ? `Re: ${conversation.ideaTitle}` : undefined),
+        onSelect: () => handleOpenConversation(conversation.conversationId),
+      });
+    });
+
     searchResults?.publishedIdeas.forEach((idea) => {
       items.push({
         id: `published-idea-${idea.ideaId}`,
@@ -976,7 +1012,7 @@ const UniversalSearch: React.FC = () => {
         type="button"
         onClick={() => setIsOpen(true)}
         className="hidden min-h-10 w-full min-w-0 items-center gap-2 rounded-md border border-transparent bg-stone50 px-3 py-1 text-left transition-colors hover:border-stone200 dark:bg-neutral800 dark:hover:border-neutral700 md:flex"
-        aria-label="Search ideas, notes, and the web"
+        aria-label="Search ideas, messages, and the web"
       >
         <div className="flex h-6 w-6 flex-none items-center justify-center">
           <Glyph

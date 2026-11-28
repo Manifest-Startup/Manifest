@@ -24,5 +24,10 @@ Short records of decisions that shape Manifest's architecture, in Michael Nygard
 - [0019 — Feedback said to Manifest becomes one GitHub issue, with everyone who asked counted](0019-feedback-becomes-github-issues.md)
 - [0020 — Goals that run: a plan, an approval, Open Media, and what was learned](0020-goals-that-run.md)
 - [0021 — One memory for every agent, kept as files in the vault](0021-one-memory-for-every-agent.md)
+- [0022 — Standing approvals: the person can say "don't ask again" for a few people](0022-standing-approvals.md)
+- [0023 — One bridge, several agents, honest setup](0023-one-bridge-several-agents.md)
+- [0024 — A voice that sounds like a person, and reads tone on the device](0024-a-voice-that-sounds-like-a-person.md)
+- [0025 — AGPL-3.0 core, Apache-2.0 agent packages, CC BY 4.0 docs](0025-agpl-core-apache-agent-packages-cc-by-docs.md)
+- [0026 — Outreach waits in Messages, goes from your own mailbox, and comes back in their words](0026-first-customers-wait-in-messages.md)
 
 Notes for agents: add a record when a change moves ownership of data between systems, adds an external dependency, or removes a feature. Keep each under a page and link the code and docs it governs.

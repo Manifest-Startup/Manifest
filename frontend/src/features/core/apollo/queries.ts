@@ -42,6 +42,15 @@ import type {
   GetMyCollaborationInvitationsData,
   GetMyInboxData,
   GetGoalsData,
+  EditGoalDraftData,
+  EditGoalDraftVariables,
+  RetryGoalStepData,
+  FollowUpGoalData,
+  GetGoalTimelineData,
+  GetStandingAuthorizationsData,
+  GrantStandingAuthorizationData,
+  GrantStandingAuthorizationVariables,
+  RevokeStandingAuthorizationData,
   DecideApprovalData,
   DecideApprovalVariables,
   GetMyInboxVariables,
@@ -680,6 +689,17 @@ export const UNIVERSAL_SEARCH = gql`
         url
         hostname
       }
+      messages {
+        conversationId
+        kind
+        title
+        initials
+        avatarUrl
+        preview
+        lastMessageAt
+        unreadCount
+        ideaTitle
+      }
     }
   }
 `;
@@ -959,6 +979,7 @@ const GOAL_SUMMARY_FIELDS = `
     riskTier
     scopeSha256
     status
+    scope
   }
   report {
     completed
@@ -967,6 +988,7 @@ const GOAL_SUMMARY_FIELDS = `
     needsYou
     next
   }
+  draft
 `;
 
 export const GET_GOALS: TypedDocumentNode<GetGoalsData, NoVariables> = gql`
@@ -977,10 +999,95 @@ export const GET_GOALS: TypedDocumentNode<GetGoalsData, NoVariables> = gql`
   }
 `;
 
+export const GET_GOAL_TIMELINE: TypedDocumentNode<GetGoalTimelineData, { goalId: string }> = gql`
+  query GetGoalTimeline($goalId: String!) {
+    goal(goalId: $goalId) {
+      id
+      timeline {
+        type
+        summary
+        createdAt
+      }
+      facts {
+        id
+        subject
+        predicate
+        value
+        kind
+        confidence
+        status
+      }
+    }
+  }
+`;
+
 export const DECIDE_APPROVAL: TypedDocumentNode<DecideApprovalData, DecideApprovalVariables> = gql`
   mutation DecideApproval($approvalId: String!, $approve: Boolean!, $scopeSha256: String!) {
     decideApproval(approvalId: $approvalId, approve: $approve, scopeSha256: $scopeSha256) {
       ${GOAL_SUMMARY_FIELDS}
+    }
+  }
+`;
+
+export const EDIT_GOAL_DRAFT: TypedDocumentNode<EditGoalDraftData, EditGoalDraftVariables> = gql`
+  mutation EditGoalDraft($goalId: String!, $body: String, $subject: String) {
+    editGoalDraft(goalId: $goalId, body: $body, subject: $subject) {
+      ${GOAL_SUMMARY_FIELDS}
+    }
+  }
+`;
+
+export const FOLLOW_UP_GOAL: TypedDocumentNode<FollowUpGoalData, { goalId: string; body?: string | null }> = gql`
+  mutation FollowUpGoal($goalId: String!, $body: String) {
+    followUpGoal(goalId: $goalId, body: $body) {
+      ${GOAL_SUMMARY_FIELDS}
+    }
+  }
+`;
+
+export const RETRY_GOAL_STEP: TypedDocumentNode<RetryGoalStepData, { goalId: string; stepKey: string }> = gql`
+  mutation RetryGoalStep($goalId: String!, $stepKey: String!) {
+    retryGoalStep(goalId: $goalId, stepKey: $stepKey) {
+      ${GOAL_SUMMARY_FIELDS}
+    }
+  }
+`;
+
+const STANDING_AUTHORIZATION_FIELDS = `
+  id
+  action
+  recipients
+  maxPerWeek
+  usedThisWeek
+  expiresAt
+`;
+
+export const GET_STANDING_AUTHORIZATIONS: TypedDocumentNode<GetStandingAuthorizationsData, NoVariables> = gql`
+  query GetStandingAuthorizations {
+    standingAuthorizations {
+      ${STANDING_AUTHORIZATION_FIELDS}
+    }
+  }
+`;
+
+export const GRANT_STANDING_AUTHORIZATION: TypedDocumentNode<
+  GrantStandingAuthorizationData,
+  GrantStandingAuthorizationVariables
+> = gql`
+  mutation GrantStandingAuthorization($recipients: [String!]!, $maxPerWeek: Int, $days: Int) {
+    grantStandingAuthorization(recipients: $recipients, maxPerWeek: $maxPerWeek, days: $days) {
+      ${STANDING_AUTHORIZATION_FIELDS}
+    }
+  }
+`;
+
+export const REVOKE_STANDING_AUTHORIZATION: TypedDocumentNode<
+  RevokeStandingAuthorizationData,
+  { authorizationId: string }
+> = gql`
+  mutation RevokeStandingAuthorization($authorizationId: String!) {
+    revokeStandingAuthorization(authorizationId: $authorizationId) {
+      ${STANDING_AUTHORIZATION_FIELDS}
     }
   }
 `;

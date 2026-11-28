@@ -11,6 +11,7 @@ import {
   isBargeIn,
   isEcho,
   NATURAL_VOICE_MISSING_NOTE,
+  bridgeNotReadyMessage,
   naturalVoiceMissing,
   probeBridge,
   runBridgeTurn,
@@ -23,6 +24,15 @@ import {
   type Speaker,
 } from './localAgent';
 import { recallForVoice } from './voiceMemory';
+import {
+  setToneReading,
+  startProsodyMeter,
+  TONE_NOTICE,
+  toneCommand,
+  toneReadingEnabled,
+  type ProsodyMeter,
+  type ToneCue,
+} from './voiceProsody';
 import { contextFromPath, withIdeaTitle, type LiveVoiceLevels, type PipecatVoiceSessionApi } from './usePipecatVoiceSession';
 
 const log = createLogger('useLocalAgentVoiceSession');
@@ -31,7 +41,12 @@ const log = createLogger('useLocalAgentVoiceSession');
 export const FINAL_SETTLE_MS = 350;
 /** …or after the words in progress stop changing this long (faster than waiting for final). */
 export const INTERIM_SETTLE_MS = 700;
-const NUDGE_AFTER_MS = 3000;
+/** No words yet after this long: say a short "one moment" (pre-made, so it's instant). */
+export const NUDGE_AFTER_MS = 2000;
+/** Said while a slow answer is on its way; varied so it doesn't sound like a machine. */
+/** Below this a tone cue is too weak to pass on (measured: an early baseline misread a calm turn at 0.22). */
+export const MIN_TONE_CONFIDENCE = 0.3;
+export const HOLD_ON = ['One moment.', 'Let me think.', 'Hang on, looking.', 'Give me a second.'];
 /** The first question waits at most this long for what Manifest remembers. */
 export const MEMORY_WAIT_MS = 1200;
 /** While the natural voice is still loading, look again this often (and switch to it). */
@@ -102,6 +117,9 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     },
     [apollo],
   );
+  // Opt-in: read the tone of voice on this device (pitch, loudness, pace), never sent as audio.
+  const toneOnRef = useRef(toneReadingEnabled());
+  const meterRef = useRef<ProsodyMeter | null>(null);
 
   const clearSettle = () => {
     if (settleRef.current !== null) window.clearTimeout(settleRef.current);
@@ -117,7 +135,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
   }, []);
 
   const turn = useCallback(
-    async (text: string) => {
+    async (text: string, tone: ToneCue | null = null) => {
       const trimmed = text.trim();
       if (!trimmed || !activeRef.current) return;
       interrupt(); // a new question replaces an answer still coming
@@ -131,7 +149,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
       let step = 0;
       const current = () => id === turnRef.current && activeRef.current;
       const nudge = window.setTimeout(() => {
-        if (!spoke && current()) speakerRef.current?.say('One moment.');
+        if (!spoke && current()) speakerRef.current?.say(HOLD_ON[id % HOLD_ON.length]); // varied, like a person
       }, NUDGE_AFTER_MS);
       const remembered = memoryFor(contextRef.current.ideaId);
       let memory: BridgeMemory[] | undefined;
@@ -158,6 +176,12 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
               dispatch({ type: 'botOutput', text: event.kind === 'error' ? event.text : said });
               speakerRef.current?.say(said);
             } else if (event.kind === 'tool') {
+              if (!spoke && !usedTools) {
+                // A tool takes a while: say so at once instead of leaving silence.
+                window.clearTimeout(nudge);
+                spoke = true;
+                speakerRef.current?.say(HOLD_ON[id % HOLD_ON.length]);
+              }
               usedTools = true;
               step += 1;
               dispatch({ type: 'tool', activity: { id: `local-${id}-${step}`, label: event.text, status: 'done' } });
@@ -165,6 +189,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
           },
           controller.signal,
           memory,
+          tone,
         );
       } catch (error) {
         if (!controller.signal.aborted && current()) {
@@ -198,7 +223,25 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     const text = `${final} ${interim}`.trim();
     warmedRef.current = false;
     if (interim) recognitionRef.current?.restart(); // its "final" for these words would repeat them
-    if (text) void turn(text);
+    const wantsTone = text ? toneCommand(text) : null;
+    if (wantsTone !== null) {
+      // "Stop reading my tone" / "read my tone again": handled here, never sent to the agent.
+      setToneReading(wantsTone);
+      toneOnRef.current = wantsTone;
+      meterRef.current?.stop();
+      meterRef.current = wantsTone && micRef.current ? startProsodyMeter(micRef.current) : null;
+      dispatch({ type: 'userInput', text, final: true });
+      const said = wantsTone ? "Okay, I'll follow your tone again." : "Okay, I've stopped reading your tone.";
+      dispatch({ type: 'botOutput', text: said });
+      speakerRef.current?.say(said);
+      return;
+    }
+    // How it was said, compared with how this person sounded earlier (opt-in, on this device).
+    const cue = text ? (meterRef.current?.take(text.split(/\s+/).length) ?? null) : null;
+    // A turn that sounds like their usual self, or a weak reading (an early baseline), adds
+    // nothing: send no cue, so no extra tokens (the bridge drops these too).
+    const tone = cue && cue.label !== 'steady' && cue.confidence >= MIN_TONE_CONFIDENCE ? cue : null;
+    if (text) void turn(text, tone);
   }, [turn]);
 
   const onHeard = useCallback(
@@ -216,6 +259,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
         warmBridgeSpeech(); // page the voice in while they're still talking
       }
       const heard = heardRef.current;
+      if (!heard.final && !heard.interim) meterRef.current?.begin(); // a new turn starts
       if (final) heardRef.current = { final: `${heard.final} ${text}`.trim(), interim: '' };
       else heardRef.current = { ...heard, interim: text };
       levelsRef.current.mic = 0.7;
@@ -233,6 +277,8 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     interrupt();
     recognitionRef.current?.stop();
     recognitionRef.current = null;
+    meterRef.current?.stop();
+    meterRef.current = null;
     micRef.current?.getTracks().forEach(track => track.stop());
     micRef.current = null;
     speakerRef.current = null;
@@ -260,11 +306,31 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
       });
       return;
     }
+    const notReady = bridgeNotReadyMessage(bridge);
+    if (notReady) {
+      // The bridge runs but its agent can't answer (issue #132): say what to do, don't fail later.
+      dispatch({ type: 'error', error: { kind: 'setup', message: notReady } });
+      return;
+    }
     activeRef.current = true;
     agentRef.current = bridge.agent ?? 'Your agent';
     memoryRef.current = { key: null, items: Promise.resolve([]), sent: true }; // a new conversation
     memoryFor(contextRef.current.ideaId); // fetched while the mic opens
+    if (bridge.warning) {
+      // It can talk, but can't reach Manifest's tools: say so up front, with the fix.
+      dispatch({
+        type: 'tool',
+        activity: { id: 'bridge-warning', label: `${bridge.warning.message} ${bridge.warning.fix}`, status: 'failed' },
+      });
+    }
+    let preloaded = false;
     const onSpeaking = (speaking: boolean) => {
+      if (!speaking && !preloaded) {
+        // Once the first answer is over and the voice is idle, make the "one moment" lines,
+        // so later they play instantly without competing with a real answer for the voice.
+        preloaded = true;
+        speakerRef.current?.preload?.(HOLD_ON);
+      }
       if (!speaking) quietSinceRef.current = Date.now();
       levelsRef.current.bot = speaking ? 0.6 : 0;
       dispatch({ type: speaking ? 'botStarted' : 'botStopped' });
@@ -277,6 +343,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     naturalRef.current =
       canPlay && !missing && (Boolean(bridge.speech) || (bridge.speechStatus ?? 'off') !== 'off');
     speakerRef.current = naturalRef.current ? createBridgeSpeaker(onSpeaking) : createSilentSpeaker();
+
     if (!naturalRef.current) {
       dispatch({
         type: 'tool',
@@ -297,6 +364,11 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
       levels.mic = mutedRef.current ? 0 : Math.max(0.12, levels.mic * 0.85);
     }, 50);
     micRef.current = await echoCancelledMic();
+    if (toneOnRef.current && micRef.current) {
+      meterRef.current = startProsodyMeter(micRef.current);
+      // Say it's on, once, when it starts: no button, the person turns it off by saying so.
+      if (meterRef.current) dispatch({ type: 'tool', activity: { id: 'tone-reading', label: TONE_NOTICE, status: 'done' } });
+    }
     recognitionRef.current = startRecognition(
       {
         onText: onHeard,
@@ -327,8 +399,19 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
 
   const sendText = useCallback((text: string) => turn(text), [turn]);
 
+
   useEffect(() => () => void end(), [end]);
 
   const agentName = useCallback(() => agentRef.current, []);
-  return { state, levelsRef, context, start, end, toggleMute, sendText, interrupt, agentName };
+  return {
+    state,
+    levelsRef,
+    context,
+    start,
+    end,
+    toggleMute,
+    sendText,
+    interrupt,
+    agentName,
+  };
 }

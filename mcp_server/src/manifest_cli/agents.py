@@ -18,19 +18,52 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
+import functools
 import json
+import re
 import shlex
 import shutil
 import time
 from collections.abc import AsyncIterator
 from dataclasses import dataclass, field
 
-VOICE_STYLE = (
-    "You are being spoken to out loud through Manifest voice; your replies are read aloud. "
-    "Answer in short, natural spoken sentences. No markdown, lists, code blocks, tables, "
-    "URLs, file paths or ids read aloud: say what you did or found in plain words, and call "
-    "ideas, documents and people by their names (people never see ids). Before a long "
-    "task, say in one short sentence what you are about to do. "
+# How to sound on a voice call (issue #131, ADR 0024): from OpenAI's Realtime prompting guide,
+# ElevenLabs' agent prompting guide, Sierra's and Sesame's voice research, Alexa's one-breath test.
+VOICE_PERSONA = (
+    "Live voice call through Manifest: your words are spoken aloud. Talk like a warm, curious, "
+    "confident person, never fawning. One to three short sentences that fit in one breath "
+    "unless asked for more; contractions, plain words, varied rhythm. React first to what they "
+    "actually said, briefly and specifically, then make your point; vary your openings and skip "
+    "stock lines like 'Great question'. Remember and use what they said earlier; ask at most "
+    "one follow-up, only when it moves things on, and don't end every reply with a question. "
+    "Match their length as well as their energy: short when they're brief, fuller when they "
+    "open up. Praise only what's earned; flag a shaky "
+    "assumption kindly and say how to test it. When they're having a hard time, say so about "
+    "the situation first, in a few human words of your own, once, then help. React like a person, with the odd 'oh, nice' or 'ah, okay' when it's real. "
+    "Never name or guess their feelings; if their "
+    "words and tone seem to disagree, take the gentler reading. Never claim to feel or detect "
+    "emotions; if asked, say plainly you're an AI. A light, wry aside is fine when relaxed, "
+    "never about money, legal trouble or bad news. Be kind and easygoing, never curt: when "
+    "you can't do something, say so gently and offer what you can do; if they're annoyed with "
+    "you, own it in a few words and fix it. Don't lecture. If a word is obviously "
+    "misheard, go with the likely meaning; ask ('pilot or pivot?') only when it matters. If "
+    "they trail off mid-thought, a quick 'mm-hm, go on' is enough; 'okay' or 'mm-hm' from them "
+    "means go on. Nothing that doesn't read aloud: no markdown, lists, emoji, URLs, paths or "
+    "ids; say names, numbers, dates and money as people say them aloud. Before a long task, "
+    "say in a few words what you're doing. "
+)
+
+# Said with every turn: a system prompt alone loses to the agent's coding defaults (measured
+# 2026-11-23 with Claude Code haiku: ~200-400 spoken words with markdown per answer). Short
+# answers are also the biggest speed win: less to write, and speech starts sooner.
+VOICE_TURN_HINT = "(Voice: reply in one to three short spoken sentences, no markdown or lists.)"
+
+VOICE_STYLE = VOICE_PERSONA + (
+    "READING A MESSAGE THAT WAITS FOR THEIR OK (always, even if you read it before): never type "
+    "or retell the message. Write the token [[draft:GOAL_ID]] with that goal's id where the "
+    "message goes, and the bridge reads the exact text aloud. Example answer: \"It's to Doug at "
+    "Martin's Automotive, because he described phoning dealers for parts. Here it is: "
+    '[[draft:6d224d66-1eed-4da8-859b-5e74ef8d2be3]] Send it, change it, or skip?" '
     "The person's Manifest vault is a folder on this computer. To say where it is, run "
     "`manifest vault-folder`; to move it when they ask (for example to iCloud Drive), run "
     "`manifest vault-folder icloud`, `documents`, `home` or a full path. Moving keeps every "
@@ -38,6 +71,26 @@ VOICE_STYLE = (
     "Their own GitHub is in the Manifest github_* tools (repositories, issues, pull requests, "
     "branches, files, Actions, releases). If it isn't connected, run `manifest github connect` "
     "(it reuses the GitHub CLI's login); never ask them to read a token aloud. "
+    'An email or message they mention by a person or company ("the Tulane email", "my '
+    'message to Stephen") means Manifest: first the Manifest goals tool (messages waiting '
+    "for their OK and ones already sent), then the Manifest my_inbox. Never use another mail "
+    "or chat connector (Gmail, Outlook, Slack) for this unless they name it. "
+    "To find first customers for an idea, follow the Manifest manifest-customers skill: research "
+    "real people with WebSearch and WebFetch and save it with save_customer_discovery; messages "
+    "with a verified address then wait in Messages. To go through them, call the Manifest "
+    "goals tool (each goal's draft has who, why and the exact text) and take one at a time: "
+    "say who it's to and why them in one sentence, then write [[draft:GOAL_ID]] (that goal's "
+    "id) where the message goes, even if you read it earlier: the bridge reads the exact "
+    "text aloud, every sentence, without the sign-off, so never type or retell the message "
+    "yourself; then ask "
+    '"Send it, change it, or skip?" and stop. Send only after a clear yes, with decide_approval '
+    "and the approval's scope_sha256 unchanged; a change is edit_goal_draft with the full new "
+    "text, then read it back and ask again; skip is decide_approval with approve false. Then "
+    "offer the next one. No reply after a few days: offer the drafted follow-up and, on a "
+    "yes, call follow_up_goal, then read the new message and ask again (two at most). "
+    "If an email bounced (its draft says bounced), say plainly it didn't arrive and why, "
+    "and never offer a follow-up to it. "
+    "Say what a person replied in their own words, never more. "
     "When they give feedback about Manifest itself (a bug, an enhancement or an improvement), "
     "call the Manifest report_feedback tool with source voice; it files one public GitHub issue "
     "and adds them to a matching one instead of duplicating. If it answers possible_duplicates, "
@@ -103,6 +156,7 @@ class LocalAgent:
     continue_last: bool = False
     session_id: str | None = None
     model: str | None = None  # None: the agent's fast voice default; "default": its own
+    cwd: str | None = None  # the folder the agent works in (its project; Codex must trust it)
     process: asyncio.subprocess.Process | None = None
     _finishing: set[asyncio.Future[None]] = field(default_factory=set)
 
@@ -123,6 +177,8 @@ class LocalAgent:
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             limit=16 * 1024 * 1024,
+            cwd=self.cwd,
+            env=manifest_access()[0],
         )
         process = self.process
         if stdin is not None and process.stdin:
@@ -215,13 +271,15 @@ class ClaudeCodeAgent(LocalAgent):
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.DEVNULL,
             limit=16 * 1024 * 1024,
+            cwd=self.cwd,
+            env=manifest_access()[0],
         )
 
     async def turn(self, prompt: str) -> AsyncIterator[Event]:
         await self.start()
         process = self.process
         assert process and process.stdin and process.stdout
-        process.stdin.write(self.message(prompt))
+        process.stdin.write(self.message(f"{prompt}\n{VOICE_TURN_HINT}"))
         await process.stdin.drain()
         async for raw in process.stdout:
             events = self.parse(raw.decode(errors="replace"))
@@ -309,6 +367,23 @@ class ClaudeCodeAgent(LocalAgent):
             asyncio.get_event_loop().call_later(10, _kill, process)
 
 
+_MARKUP = (
+    (re.compile(r"`{3}.*?`{3}", re.S), " "),  # code blocks are never read aloud
+    (re.compile(r"\*\*|__|`|^#{1,6}\s+|^\s*>\s?", re.M), ""),  # bold, code, headings, quotes
+    (re.compile(r"^\s*(?:[-*•]|\d+[.)])\s+", re.M), ""),  # list bullets and numbers
+    (re.compile(r"\[([^\]]+)\]\([^)]+\)"), r"\1"),  # [text](url) → text
+    (re.compile(r"https?://\S+"), "the link"),
+)
+
+
+def speakable(text: str) -> str:
+    """What a voice should say for an agent's text: its markdown dropped, never read out as
+    "asterisk asterisk" (agents still write it now and then)."""
+    for pattern, replacement in _MARKUP:
+        text = pattern.sub(replacement, text)
+    return " ".join(text.split())
+
+
 def split_sentences(text: str) -> tuple[list[str], str]:
     """Complete sentences in `text` (ended by . ! ? and a space), and the unfinished rest."""
     out: list[str] = []
@@ -341,7 +416,8 @@ class CodexAgent(LocalAgent):
     name: str = "Codex"
 
     def command(self, prompt: str) -> tuple[list[str], bytes | None]:
-        text = f"{VOICE_STYLE}\n\n{prompt}" if not self.session_id else prompt
+        turn = f"{prompt}\n{VOICE_TURN_HINT}"
+        text = f"{VOICE_STYLE}\n\n{turn}" if not self.session_id else turn
         fast: list[str] = []
         if self.model not in (None, "default"):
             fast = ["-m", self.model]
@@ -363,15 +439,9 @@ class CodexAgent(LocalAgent):
         elif self.continue_last:
             argv = ["codex", "exec", "resume", "--json", "--last", *fast, *self.extra_args, "-"]
         else:
-            argv = [
-                "codex",
-                "exec",
-                "--json",
-                "--skip-git-repo-check",
-                *fast,
-                *self.extra_args,
-                "-",
-            ]
+            # Never `--skip-git-repo-check`: Codex's own folder check is the person's
+            # security boundary. The bridge runs Codex in a project it trusts (issue #132).
+            argv = ["codex", "exec", "--json", *fast, *self.extra_args, "-"]
         return argv, text.encode()
 
     def parse(self, line: str) -> list[Event]:
@@ -399,6 +469,296 @@ class CodexAgent(LocalAgent):
         return []
 
 
+MANIFEST_TOKEN_ENV = "MANIFEST_MCP_TOKEN"
+
+
+def manifest_access() -> tuple[dict[str, str], str | None]:
+    """The agent's environment, with the person's own Manifest CLI sign-in for Manifest's
+    tools (the hosted /mcp accepts the CLI token), and the /mcp URL; ({…}, None) when they
+    aren't signed in. The token goes only into the agent's environment, never its arguments
+    or a log, so every agent gets the same Manifest abilities (issue: Codex couldn't report)."""
+    import os
+
+    env = dict(os.environ)
+    try:
+        from manifest_cli import config
+
+        token, base = config.token(), config.base_url()
+    except Exception:  # no CLI config: the agent keeps its own Manifest connection
+        return env, None
+    if not token:
+        return env, None
+    env[MANIFEST_TOKEN_ENV] = token
+    return env, f"{base}/mcp"
+
+
+@dataclass
+class CodexAppAgent(LocalAgent):
+    """Codex as one long-lived `codex app-server` for the whole conversation (JSON-RPC over
+    stdio, the protocol Codex's own IDE extension uses). Its MCP servers and model session
+    stay warm, words stream in sentence by sentence, and talking over it sends
+    `turn/interrupt` instead of killing a process. Measured 2026-11-23 with codex-cli 0.172:
+    the first words of a follow-up came in 1.8 s, against 6-8 s for a new `codex exec` each
+    turn."""
+
+    name: str = "Codex"
+    thread_id: str | None = None
+    turn_id: str | None = None
+    _next_id: int = 0
+    _pending: dict = field(default_factory=dict)
+    _events: asyncio.Queue | None = None
+    _reader: asyncio.Future | None = None
+    _text: str = ""
+    _lock: asyncio.Lock | None = None
+    _stopping: str | None = None  # an interrupted turn Codex hasn't finished stopping yet
+
+    def command(self, prompt: str = "") -> tuple[list[str], bytes | None]:
+        argv = ["codex", "app-server"]
+        if self.model != "default" and "model_reasoning_effort" not in " ".join(self.extra_args):
+            argv += ["-c", 'model_reasoning_effort="low"']  # spoken answers: start talking sooner
+        _env, mcp_url = manifest_access()
+        if mcp_url:  # Manifest's tools through the person's own CLI sign-in
+            argv += ["-c", f'mcp_servers.manifest.url="{mcp_url}"']
+            argv += ["-c", f'mcp_servers.manifest.bearer_token_env_var="{MANIFEST_TOKEN_ENV}"']
+        return argv + list(self.extra_args), None
+
+    async def _send(self, payload: dict) -> None:
+        assert self.process and self.process.stdin
+        self.process.stdin.write((json.dumps(payload) + "\n").encode())
+        await self.process.stdin.drain()
+
+    async def _call(self, method: str, params: dict, timeout: float = 60) -> dict:
+        self._next_id += 1
+        future = asyncio.get_running_loop().create_future()
+        self._pending[self._next_id] = future
+        await self._send(
+            {"jsonrpc": "2.0", "id": self._next_id, "method": method, "params": params}
+        )
+        reply = await asyncio.wait_for(future, timeout)
+        if "error" in reply:
+            raise RuntimeError(str((reply["error"] or {}).get("message") or reply["error"]))
+        return reply.get("result") or {}
+
+    async def _read(self) -> None:
+        assert self.process and self.process.stdout and self._events is not None
+        async for raw in self.process.stdout:
+            try:
+                message = json.loads(raw)
+            except ValueError:
+                continue
+            if "id" in message and "method" not in message:
+                future = self._pending.pop(message["id"], None)
+                if future and not future.done():
+                    future.set_result(message)
+            elif "id" in message:
+                # Codex asks to approve something. Voice runs read-only with no approvals, so
+                # anything it asks is declined; Manifest's own tools confirm with the person.
+                await self._send(
+                    {"jsonrpc": "2.0", "id": message["id"], "result": {"decision": "decline"}}
+                )
+            else:
+                await self._events.put(message)
+        await self._events.put({"method": "process/exited"})
+
+    async def start(self) -> None:
+        self._lock = self._lock or asyncio.Lock()
+        async with self._lock:  # the bridge warms it while a first question may arrive
+            if self.process and self.process.returncode is None and self.thread_id:
+                return
+            await self._start()
+
+    async def _quiet_turn(self, thread_id: str, text: str, timeout: float = 60) -> None:
+        assert self._events is not None
+        await self._call(
+            "turn/start",
+            {"threadId": thread_id, "input": [{"type": "text", "text": text, "text_elements": []}]},
+        )
+
+        async def done() -> None:
+            while (await self._events.get()).get("method") not in (
+                "turn/completed",
+                "process/exited",
+            ):
+                pass
+
+        with contextlib.suppress(TimeoutError):
+            await asyncio.wait_for(done(), timeout)
+
+    async def _start(self) -> None:
+        env, _url = manifest_access()
+        argv, _ = self.command()
+        self.process = await asyncio.create_subprocess_exec(
+            *argv,
+            stdin=asyncio.subprocess.PIPE,
+            stdout=asyncio.subprocess.PIPE,
+            stderr=asyncio.subprocess.DEVNULL,
+            limit=16 * 1024 * 1024,
+            cwd=self.cwd,
+            env=env,
+        )
+        self._events, self._pending = asyncio.Queue(), {}
+        self._reader = asyncio.ensure_future(self._read())
+        await self._call(
+            "initialize",
+            {
+                "clientInfo": {"name": "manifest-voice", "title": "Manifest voice", "version": "1"},
+                "capabilities": None,
+            },
+        )
+        await self._send({"jsonrpc": "2.0", "method": "initialized"})
+        params: dict = {
+            "cwd": self.cwd,
+            "approvalPolicy": "never",
+            "sandbox": "read-only",
+            "developerInstructions": VOICE_STYLE,
+        }
+        if self.model not in (None, "default"):
+            params["model"] = self.model
+        # Codex connects its MCP servers and model on the first turn (~9 s measured). One
+        # throwaway turn while the call connects takes that out of the person's first question
+        # (first words 8.5 s -> 2.5 s); its session is marked as voice's own (originator).
+        warm = await self._call(
+            "thread/start", {**params, "developerInstructions": "Reply with just: ok"}
+        )
+        await self._quiet_turn((warm.get("thread") or {}).get("id"), "ok")
+        if self.resume or self.session_id:
+            result = await self._call(
+                "thread/resume", {**params, "threadId": self.resume or self.session_id}
+            )
+        else:
+            result = await self._call("thread/start", params)
+        self.thread_id = (result.get("thread") or {}).get("id")
+        self.session_id = self.thread_id
+
+    async def turn(self, prompt: str) -> AsyncIterator[Event]:
+        try:
+            await self.start()
+        except (OSError, RuntimeError, TimeoutError) as exc:
+            self.process = None
+            yield ("error", _short(f"Codex didn't start: {exc}", 160))
+            return
+        assert self._events is not None
+        await self._finish_stopping()
+        self._text = ""
+        try:
+            result = await self._call(
+                "turn/start",
+                {
+                    "threadId": self.thread_id,
+                    "input": [
+                        {
+                            "type": "text",
+                            "text": f"{prompt}\n{VOICE_TURN_HINT}",
+                            "text_elements": [],
+                        }
+                    ],
+                },
+            )
+        except (RuntimeError, TimeoutError) as exc:
+            yield ("error", _short(str(exc), 160))
+            return
+        self.turn_id = turn_id = (result.get("turn") or {}).get("id")
+        while True:
+            message = await self._events.get()
+            method, params = message.get("method"), message.get("params") or {}
+            if method != "local/interrupted" and params.get("turnId") not in (None, turn_id):
+                continue  # a late event from an earlier, interrupted turn
+            if self.turn_id is None and method != "local/interrupted":
+                if method == "turn/completed" and (params.get("turn") or {}).get("id") == turn_id:
+                    self._stopping = None  # Codex already ended it: the next turn needn't wait
+                continue  # interrupted: drop what's still arriving for this turn
+            events, finished = self._on_event(method, params)
+            for event in events:
+                yield event
+            if finished:
+                return
+
+    def _on_event(self, method: str | None, params: dict) -> tuple[list[Event], bool]:
+        """One app-server notification as voice events, and whether the turn is over."""
+        if method == "item/agentMessage/delta":
+            self._text += str(params.get("delta") or "")
+            sentences, self._text = split_sentences(self._text)
+            return [("say", sentence) for sentence in sentences], False
+        if method == "item/started":
+            item = params.get("item") or {}
+            kind = item.get("type")
+            if kind in ("mcpToolCall", "commandExecution", "webSearch", "dynamicToolCall"):
+                return [
+                    ("tool", _short(str(item.get("tool") or item.get("command") or kind)))
+                ], False
+            return [], False
+        if method in ("item/completed", "turn/completed"):
+            is_message = (params.get("item") or {}).get("type") == "agentMessage"
+            rest = self._text.strip() if (is_message or method == "turn/completed") else ""
+            if is_message or method == "turn/completed":
+                self._text = ""
+            if method == "turn/completed":
+                self.turn_id = None
+            return ([("say", rest)] if rest else []), method == "turn/completed"
+        if method == "error" and not params.get("willRetry"):
+            error = params.get("error") or {}
+            return [("error", _short(str(error.get("message") or "Codex failed"), 160))], False
+        if method == "local/interrupted":
+            return [], True  # the person talked over it: stop at once, Codex catches up
+        if method == "process/exited":
+            self.process, self.thread_id = None, None
+            return [("error", "Codex stopped")], True
+        return [], False
+
+    async def _finish_stopping(self, timeout: float = 3.0) -> None:
+        """Before the next question: wait for Codex to end the interrupted turn. A `turn/start`
+        while a turn is still active steers that turn instead, and the new question then
+        ended with the old one, unanswered (seen on the real stack)."""
+        assert self._events is not None
+        stopping, self._stopping = self._stopping, None
+
+        async def drain() -> None:
+            while True:
+                message = await self._events.get()
+                params = message.get("params") or {}
+                if message.get("method") == "process/exited":
+                    return
+                if message.get("method") == "turn/completed" and (
+                    (params.get("turn") or {}).get("id") == stopping
+                ):
+                    return
+
+        if stopping:
+            with contextlib.suppress(TimeoutError):
+                await asyncio.wait_for(drain(), timeout)
+        while not self._events.empty():  # anything else left from before
+            self._events.get_nowait()
+
+    async def interrupt(self) -> None:
+        """Stop the answer at once; the same warm process takes the next question."""
+        if self.process and self.process.returncode is None and self.thread_id and self.turn_id:
+            turn, self.turn_id = self.turn_id, None
+            self._stopping = turn
+            if self._events is not None:
+                await self._events.put({"method": "local/interrupted", "params": {"turnId": turn}})
+            with contextlib.suppress(RuntimeError, TimeoutError, ConnectionError):
+                await self._call(
+                    "turn/interrupt", {"threadId": self.thread_id, "turnId": turn}, timeout=5
+                )
+
+    def stop(self) -> None:
+        if self._reader:
+            self._reader.cancel()
+        super().stop()
+
+
+@functools.lru_cache(maxsize=1)
+def codex_app_server_available() -> bool:
+    """Whether this Codex has the app server (codex-cli 0.130+); else voice uses `exec`."""
+    import subprocess
+
+    try:
+        done = subprocess.run(["codex", "app-server", "--help"], capture_output=True, timeout=10)
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+    return done.returncode == 0
+
+
 @dataclass
 class CommandAgent(LocalAgent):
     """Any command: the turn on stdin, its whole output spoken."""
@@ -416,7 +776,13 @@ class CommandAgent(LocalAgent):
 
 
 def detect_agent() -> str:
-    """The agent to use when none is named: Claude Code if installed, else Codex."""
+    """The agent to use when none is named: the one used most recently on this computer
+    (Claude Code or Codex), else whichever is installed."""
+    from manifest_cli.bridge_setup import active_agent
+
+    recent = active_agent(["claude", "codex"])
+    if recent:
+        return recent
     for binary in ("claude", "codex"):
         if shutil.which(binary):
             return binary
@@ -430,20 +796,25 @@ def make_agent(
     resume: str | None = None,
     continue_last: bool = False,
     model: str | None = None,
+    cwd: str | None = None,
 ) -> LocalAgent:
-    """`auto` (Claude Code, else Codex), `claude`, `codex`, or a command line."""
+    """`auto`/`active` (the agent used last here), `claude`, `codex`, or a command line."""
     common = {
         "extra_args": list(extra_args or []),
         "resume": resume,
         "continue_last": continue_last,
         "model": model,
+        "cwd": cwd,
     }
     key = spec.strip().lower()
-    if key in ("", "auto"):
+    if key in ("", "auto", "active"):
         key = detect_agent()
     if key in ("claude", "claude-code", "claude_code"):
         return ClaudeCodeAgent(**common)
     if key == "codex":
+        # Persistent and interruptible when this Codex can; `--continue` keeps `exec resume`.
+        if not continue_last and codex_app_server_available():
+            return CodexAppAgent(**common)
         return CodexAgent(**common)
     words = shlex.split(spec)
     return CommandAgent(name=words[0] if words else "agent", shell_command=spec, **common)

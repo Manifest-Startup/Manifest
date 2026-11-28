@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "354efe3e5339c093b58450b363e07b6caf21c6d2656f257c8771555b3e254802",
+ "schema_sha256": "c1f5dd3d691f4693f6b9e2cccf861cf75614f4ecf8b55f79bb7f3e4276684ca0",
  "operations": [
   {
    "name": "me",
@@ -260,6 +260,16 @@
    "destructive": false,
    "returns": "AiKeyStatus!",
    "selection": "{ configured source last4 }",
+   "args": []
+  },
+  {
+   "name": "integrationHealth",
+   "command": "integration-health",
+   "kind": "query",
+   "description": "Is each connection working right now? Open Media is checked live (goals send through it); others are judged from what is stored. Credentials are never returned.",
+   "destructive": false,
+   "returns": "[IntegrationHealth!]!",
+   "selection": "{ service name state detail checkedAt }",
    "args": []
   },
   {
@@ -998,10 +1008,10 @@
    "name": "universalSearch",
    "command": "universal-search",
    "kind": "query",
-   "description": "Search your ideas, documents and people at once (optionally the web).",
+   "description": "Search your ideas, documents, messages and people at once (optionally the web).",
    "destructive": false,
    "returns": "UniversalSearchResults!",
-   "selection": "{ query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } }",
+   "selection": "{ query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } messages { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } }",
    "args": [
     {
      "name": "query",
@@ -1097,7 +1107,7 @@
    "description": "One inbox conversation laid out for reading by Open Media (email as clean text).",
    "destructive": false,
    "returns": "InboxThread!",
-   "selection": "{ conversation { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject attachmentCount quotedHistoryHidden groupStart groupEnd } }",
+   "selection": "{ conversation { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject text attachmentCount quotedHistoryHidden groupStart groupEnd } }",
    "args": [
     {
      "name": "conversationId",
@@ -1474,7 +1484,7 @@
    "description": "Your goals, most recently active first (closed ones with includeClosed), each with its steps, approvals waiting for you and a progress report (``report.spoken``).",
    "destructive": false,
    "returns": "[Goal!]!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "includeClosed",
@@ -1494,7 +1504,7 @@
    "description": "One goal with its steps, approvals, timeline, facts and a progress report to say aloud (``report.spoken``). Reading it doesn't run anything; use advanceGoal for that.",
    "destructive": false,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "goalId",
@@ -1557,6 +1567,26 @@
     {
      "name": "includeHistory",
      "flag": "--include-history",
+     "type": "Boolean!",
+     "kind": "scalar",
+     "required": false,
+     "default": false,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "standingAuthorizations",
+   "command": "standing-authorizations",
+   "kind": "query",
+   "description": "What Manifest may do without asking each time (ADR 0022), with this week's uses.",
+   "destructive": false,
+   "returns": "[StandingAuthorization!]!",
+   "selection": "{ id action recipients maxPerWeek usedThisWeek note status expiresAt createdAt }",
+   "args": [
+    {
+     "name": "includeInactive",
+     "flag": "--include-inactive",
      "type": "Boolean!",
      "kind": "scalar",
      "required": false,
@@ -4404,7 +4434,7 @@
    "name": "draftOutreach",
    "command": "draft-outreach",
    "kind": "mutation",
-   "description": "Write one short, personal customer-discovery email per prospect (all of them, or the names/ids given), using only the evidence found. Nothing is sent. Uses your OpenAI key.",
+   "description": "Write one short, honest customer-discovery message per prospect (all of them, or the names/ids given), from the evidence only and checked against the outreach rules. Those with a verified address wait in Messages for the person's yes; nothing is sent. Uses your OpenAI key.",
    "destructive": false,
    "returns": "CustomerDiscovery!",
    "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",
@@ -4442,7 +4472,7 @@
    "name": "saveCustomerDiscovery",
    "command": "save-customer-discovery",
    "kind": "mutation",
-   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add) and outreach, in the shapes customer_discovery returns. Every prospect needs a source URL; unsourced findings are stored as hypotheses.",
+   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add), outreach and sender_name, in the shapes customer_discovery returns. Every prospect needs a source URL; kind \"person\" for an individual (creator, freelancer, consumer). contact.source must be the public page that shows the address (it is read to check), or contact.verified_by \"apollo\"/\"person\". Outreach that breaks the rules (see the manifest-customers skill) comes back in limitations to rewrite; the rest waits in Messages for the person's yes (queue: false to hold it).",
    "destructive": false,
    "returns": "CustomerDiscovery!",
    "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",
@@ -4460,6 +4490,73 @@
      "name": "work",
      "flag": "--work",
      "type": "JSON!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "queueOutreach",
+   "command": "queue-outreach",
+   "kind": "mutation",
+   "description": "Put the prepared messages (all, or the names/ids given) in Messages, each waiting for the person's yes; one already waiting is updated, one already sent is left alone. Drafting and saving already do this, so call it only to retry. Nothing is sent.",
+   "destructive": false,
+   "returns": "CustomerDiscovery!",
+   "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "prospects",
+     "flag": "--prospects",
+     "type": "[String!]",
+     "kind": "list",
+     "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "setOutreachRecipient",
+   "command": "set-outreach-recipient",
+   "kind": "mutation",
+   "description": "Use the email address or Open Media @handle the person gave for a prospect (name or id). Only an address the person said; never one you guessed. Its message then waits in Messages for their yes.",
+   "destructive": false,
+   "returns": "CustomerDiscovery!",
+   "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "prospect",
+     "flag": "--prospect",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "address",
+     "flag": "--address",
+     "type": "String!",
      "kind": "scalar",
      "required": true,
      "default": null,
@@ -4503,7 +4600,7 @@
    "description": "Save a goal the person committed to, with a plan: steps = [{key, capability, input, depends_on}] (see goalCapabilities; reference an earlier step's result as \"$steps.<key>\" or \"$steps.<key>.<field>\"). Runs what it can at once; tier 2+ steps wait for approval. Only for real commitments, not ideas being explored. An active goal with the same title is returned instead of a duplicate (existing: true).",
    "destructive": false,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "title",
@@ -4559,7 +4656,7 @@
    "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval.",
    "destructive": false,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "handle",
@@ -4618,13 +4715,80 @@
    ]
   },
   {
+   "name": "editGoalDraft",
+   "command": "edit-goal-draft",
+   "kind": "mutation",
+   "description": "Change a prepared message (its text, and an email's subject) before it is sent, as the person asked. The old approval is replaced by one for the new text: read the new version back and get a fresh yes. Nothing is sent.",
+   "destructive": false,
+   "returns": "Goal!",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
+   "args": [
+    {
+     "name": "goalId",
+     "flag": "--goal-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "body",
+     "flag": "--body",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "subject",
+     "flag": "--subject",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "followUpGoal",
+   "command": "follow-up-goal",
+   "kind": "mutation",
+   "description": "Prepare a follow-up to an email that got no reply (at least three days on, at most two ever), in the same thread, waiting for the person's yes like the first. body is their own wording; otherwise the drafted follow-up. Returns the new goal; nothing is sent.",
+   "destructive": false,
+   "returns": "Goal!",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
+   "args": [
+    {
+     "name": "goalId",
+     "flag": "--goal-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "body",
+     "flag": "--body",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
    "name": "advanceGoal",
    "command": "advance-goal",
    "kind": "mutation",
    "description": "Run every step that can run now (and check for replies), then report progress.",
    "destructive": false,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "goalId",
@@ -4644,7 +4808,7 @@
    "description": "Approve or decline one request. Only after the person clearly said yes or no to this exact request (its summary and consequences); pass its scopeSha256 unchanged. Approving runs the step at once.",
    "destructive": true,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "approvalId",
@@ -4676,13 +4840,89 @@
    ]
   },
   {
+   "name": "grantStandingAuthorization",
+   "command": "grant-standing-authorization",
+   "kind": "mutation",
+   "description": "Let Manifest send messages to these Open Media handles without asking each time, up to maxPerWeek a week for `days` days (max 90). Only from the Manifest web app, signed in: agents and API tokens can't grant themselves permission.",
+   "destructive": false,
+   "returns": "StandingAuthorization!",
+   "selection": "{ id action recipients maxPerWeek usedThisWeek note status expiresAt createdAt }",
+   "args": [
+    {
+     "name": "recipients",
+     "flag": "--recipients",
+     "type": "[String!]!",
+     "kind": "list",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "maxPerWeek",
+     "flag": "--max-per-week",
+     "type": "Int!",
+     "kind": "scalar",
+     "required": false,
+     "default": 3,
+     "description": ""
+    },
+    {
+     "name": "days",
+     "flag": "--days",
+     "type": "Int!",
+     "kind": "scalar",
+     "required": false,
+     "default": 30,
+     "description": ""
+    },
+    {
+     "name": "note",
+     "flag": "--note",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "",
+     "description": ""
+    },
+    {
+     "name": "action",
+     "flag": "--action",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "message.send",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "revokeStandingAuthorization",
+   "command": "revoke-standing-authorization",
+   "kind": "mutation",
+   "description": "Stop a standing approval now; Manifest asks again for each action.",
+   "destructive": true,
+   "returns": "StandingAuthorization!",
+   "selection": "{ id action recipients maxPerWeek usedThisWeek note status expiresAt createdAt }",
+   "args": [
+    {
+     "name": "authorizationId",
+     "flag": "--authorization-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
    "name": "cancelGoal",
    "command": "cancel-goal",
    "kind": "mutation",
    "description": "Stop a goal: open steps and pending approvals are cancelled; history stays.",
    "destructive": true,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "goalId",
@@ -4702,7 +4942,7 @@
    "description": "Try a blocked or failed step again after the person fixed what blocked it.",
    "destructive": false,
    "returns": "Goal!",
-   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } }",
+   "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
    "args": [
     {
      "name": "goalId",

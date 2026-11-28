@@ -53,7 +53,7 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 
 ## What's inside
 
-- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **195 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). The few operations that stay in the app are listed there with the reason.
+- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **202 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). The few operations that stay in the app are listed there with the reason.
 - **13 skills**: `manifest` (start here), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team`, `manifest-account` and `manifest-admin`.
 - **13 slash commands**: `new-idea`, `note`, `ideas`, `plan`, `customers`, `write-docs`, `vault`, `github`, `feedback`, `pitch`, `messages`, `portfolio` and `account`.
 
@@ -92,3 +92,7 @@ skills/*/SKILL.md ◀── tests/tooling/test_agent_plugin.py fails if any tool
 | `../.claude-plugin/marketplace.json`, `../.agents/plugins/marketplace.json` | Claude Code and Codex marketplaces |
 
 After a schema or `rest.py` change: `python3 scripts/generate_cli_catalog.py && python3 scripts/generate_agent_tools.py`. `python3 scripts/check.py` (area `plugin`) fails until the tools are regenerated and every new tool is in a skill. Keep the name, version and server URL equal in every manifest (the same test checks).
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE) and [NOTICE](NOTICE). The rest of the Manifest repository is AGPL-3.0-only; see the root [NOTICE](../NOTICE).

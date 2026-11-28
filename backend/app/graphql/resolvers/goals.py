@@ -17,6 +17,7 @@ from app.graphql.types.goals import (
     Goal,
     GoalCapability,
     KnowledgeFact,
+    StandingAuthorization,
     map_approval,
     map_fact,
     map_goal,
@@ -41,6 +42,29 @@ async def _call(fn: Any, *args: Any, **kwargs: Any) -> Any:
 
 def _goal(view: dict[str, Any]) -> Goal:
     return map_goal(view["goal"], view)
+
+
+def _grant(row: dict[str, Any], used: int) -> StandingAuthorization:
+    return StandingAuthorization(
+        id=row["id"],
+        action=row["action"],
+        recipients=list(row.get("recipients") or []),
+        max_per_week=int(row["max_per_week"]),
+        used_this_week=used,
+        note=row.get("note") or "",
+        status=row["status"],
+        expires_at=row.get("expires_at"),
+        created_at=row.get("created_at"),
+    )
+
+
+def _signed_in_browser(info: strawberry.Info) -> bool:
+    """The person in the web app (session cookie), not a token an agent or script holds."""
+    request = info.context["request"]
+    cookies = getattr(request, "cookies", {}) or {}
+    return not request.headers.get("authorization") and bool(
+        cookies.get("session_token") or cookies.get("access_token")
+    )
 
 
 def _via(info: strawberry.Info) -> str:
@@ -107,6 +131,15 @@ class GoalsQuery:
             include_history=include_history,
         )
         return [map_fact(f) for f in rows]
+
+    @strawberry.field
+    async def standing_authorizations(
+        self, info: strawberry.Info, include_inactive: bool = False
+    ) -> list[StandingAuthorization]:
+        """What Manifest may do without asking each time (ADR 0022), with this week's uses."""
+        db, uid = info.context["db"], _uid(info)
+        rows = await _call(policy.grants, db, uid, include_inactive=include_inactive)
+        return [_grant(r, policy._uses_this_week(db, uid, r["id"])) for r in rows]
 
 
 @strawberry.type
@@ -176,6 +209,33 @@ class GoalsMutation:
         return _goal(view)
 
     @strawberry.mutation
+    async def edit_goal_draft(
+        self,
+        info: strawberry.Info,
+        goal_id: str,
+        body: str | None = None,
+        subject: str | None = None,
+    ) -> Goal:
+        """Change a prepared message (its text, and an email's subject) before it is sent, as the
+        person asked. The old approval is replaced by one for the new text: read the new
+        version back and get a fresh yes. Nothing is sent."""
+        view = await _call(
+            engine.edit_draft, info.context["db"], _uid(info), goal_id, body=body, subject=subject
+        )
+        return _goal(view)
+
+    @strawberry.mutation
+    async def follow_up_goal(
+        self, info: strawberry.Info, goal_id: str, body: str | None = None
+    ) -> Goal:
+        """Prepare a follow-up to an email that got no reply (at least three days on, at most
+        two ever), in the same thread, waiting for the person's yes like the first. body is
+        their own wording; otherwise the drafted follow-up. Returns the new goal; nothing is
+        sent."""
+        view = await _call(engine.follow_up, info.context["db"], _uid(info), goal_id, body=body)
+        return _goal(view)
+
+    @strawberry.mutation
     async def advance_goal(self, info: strawberry.Info, goal_id: str) -> Goal:
         """Run every step that can run now (and check for replies), then report progress."""
         view = await _call(
@@ -200,6 +260,44 @@ class GoalsMutation:
             via=_via(info),
         )
         return _goal(view)
+
+    @strawberry.mutation
+    async def grant_standing_authorization(
+        self,
+        info: strawberry.Info,
+        recipients: list[str],
+        max_per_week: int = 3,
+        days: int = 30,
+        note: str = "",
+        action: str = "message.send",
+    ) -> StandingAuthorization:
+        """Let Manifest send messages to these Open Media handles without asking each time,
+        up to maxPerWeek a week for `days` days (max 90). Only from the Manifest web app,
+        signed in: agents and API tokens can't grant themselves permission."""
+        if not _signed_in_browser(info):
+            raise ValueError(
+                "Standing approvals can only be given in the Manifest app (Messages), not by an agent."
+            )
+        row = await _call(
+            policy.grant,
+            info.context["db"],
+            _uid(info),
+            action=action,
+            recipients=recipients,
+            max_per_week=max_per_week,
+            days=days,
+            note=note,
+        )
+        return _grant(row, 0)
+
+    @strawberry.mutation
+    async def revoke_standing_authorization(
+        self, info: strawberry.Info, authorization_id: str
+    ) -> StandingAuthorization:
+        """Stop a standing approval now; Manifest asks again for each action."""
+        db, uid = info.context["db"], _uid(info)
+        row = await _call(policy.revoke, db, uid, authorization_id)
+        return _grant(row, policy._uses_this_week(db, uid, row["id"]))
 
     @strawberry.mutation
     async def cancel_goal(self, info: strawberry.Info, goal_id: str) -> Goal:

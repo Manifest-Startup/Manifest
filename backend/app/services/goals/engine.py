@@ -75,6 +75,246 @@ def outreach_plan(
     ]
 
 
+def email_outreach_plan(
+    *,
+    to: str,
+    subject: str,
+    body: str,
+    to_name: str | None = None,
+    organization: str | None = None,
+    why: str = "",
+    evidence: list[dict[str, Any]] | None = None,
+    follow_up: str | None = None,
+    purpose: str = "",
+    wait_days: int = 5,
+    thread: dict[str, Any] | None = None,
+) -> list[dict[str, Any]]:
+    """Email someone from the person's own mailbox and hear back: prepare, approve and send,
+    wait for the reply, remember what they said. ``thread`` (in_reply_to, follow_up_of,
+    follow_up_number) makes it a follow-up in the same thread."""
+    return [
+        {
+            "key": "draft",
+            "capability": "email.prepare",
+            "input": {
+                **(thread or {}),
+                "to": to,
+                "to_name": to_name,
+                "organization": organization,
+                "subject": subject,
+                "body": body,
+                "why": why,
+                "evidence": evidence or [],
+                "follow_up": follow_up,
+                "purpose": purpose,
+            },
+        },
+        {
+            "key": "send",
+            "capability": "email.send",
+            "input": {"draft": "$steps.draft"},
+            "depends_on": ["draft"],
+        },
+        {
+            "key": "reply",
+            "capability": "reply.await",
+            "input": {"after": "$steps.send", "days": wait_days},
+            "depends_on": ["send"],
+        },
+        {
+            "key": "learn",
+            "capability": "knowledge.record",
+            "input": {"reply": "$steps.reply"},
+            "depends_on": ["reply"],
+        },
+    ]
+
+
+PREPARE_STEPS = ("message.prepare", "email.prepare")
+
+
+def edit_draft(
+    db: Any,
+    user_id: str,
+    goal_id: str,
+    *,
+    body: str | None = None,
+    subject: str | None = None,
+) -> dict[str, Any]:
+    """Change a prepared message before it is sent. The pending approval is replaced by one for
+    the new text, so a yes always covers exactly what goes out."""
+    goal = _goal(db, user_id, goal_id)
+    tasks = _tasks(db, goal_id)
+    prepared = next(
+        (
+            t
+            for t in tasks
+            if t["capability"] in PREPARE_STEPS
+            and t["status"] == DONE
+            and any(
+                t["step_key"] in (o.get("depends_on") or []) and o["status"] not in FINISHED
+                for o in tasks
+            )
+        ),
+        None,
+    )
+    if goal["status"] not in ("active", "blocked") or prepared is None:
+        raise GoalError("There's no unsent message to change in this goal.")
+    result = dict(prepared.get("result") or {})
+    text = (body if body is not None else result.get("body") or "").strip()
+    if not text:
+        raise GoalError("The message can't be empty.")
+    if len(text) > 20_000:
+        raise GoalError("That message is too long.")
+    result["body"] = text
+    if prepared["capability"] == "email.prepare":
+        new_subject = " ".join(
+            (subject if subject is not None else result.get("subject") or "").split()
+        )
+        if not new_subject:
+            raise GoalError("The email needs a subject.")
+        result["subject"] = new_subject[:200]
+        result["compose_url"] = capabilities.compose_link(result["to"], result["subject"], text)
+    result["edited"] = True
+    if not store.cas_update(db, store.TASKS, prepared["id"], {"status": DONE}, {"result": result}):
+        raise GoalError("That message just changed. Look again and retry.")
+    if result.get("open_media_draft_id"):
+        try:  # keep the copy in their Open Media conversation in step (best effort)
+            capabilities.messaging.update_draft(
+                user_id, str(result["open_media_draft_id"]), body=text
+            )
+        except Exception as exc:
+            logger.info(
+                "goal draft not updated in Open Media",
+                extra={"exception.type": type(exc).__name__, "goal_id": goal_id},
+            )
+    store.record_event(
+        db,
+        user_id,
+        goal_id,
+        "draft.edited",
+        "You changed the message before sending.",
+        {"task_id": prepared["id"]},
+        dedupe_key=f"draft.edited:{prepared['id']}:{policy.scope_sha256(result)}",
+    )
+    # A send that was blocked (e.g. no mailbox) gets another try with the new text.
+    for task in tasks:
+        if prepared["step_key"] in (task.get("depends_on") or []) and task["status"] == "blocked":
+            store.cas_update(
+                db, store.TASKS, task["id"], {"status": "blocked"}, {"status": "ready"}
+            )
+    if goal["status"] == "blocked":
+        store.cas_update(db, store.GOALS, goal_id, {"status": "blocked"}, {"status": "active"})
+    return advance(db, user_id, goal_id)
+
+
+FOLLOW_UP_AFTER = timedelta(days=3)
+MAX_FOLLOW_UPS = 2
+
+
+def follow_up_status(tasks: list[dict[str, Any]]) -> dict[str, Any]:
+    """Whether a sent email may get a follow-up now: sent, unanswered, not already followed up,
+    at least three days ago, and at most two follow-ups to anyone."""
+    prepared = next((t for t in tasks if t["capability"] == "email.prepare"), None)
+    send = next((t for t in tasks if t["capability"] == "email.send"), None)
+    reply = next((t for t in tasks if t["capability"] == "reply.await"), None)
+    sent = (send or {}).get("result") or {}
+    number = int(((prepared or {}).get("result") or {}).get("follow_up_number") or 0)
+    if not send or send["status"] != DONE or not sent.get("message_id"):
+        return {"allowed": False, "reason": "It hasn't been sent yet."}
+    if reply and reply["status"] == DONE:
+        return {"allowed": False, "reason": "They already replied."}
+    if reply and (reply.get("result") or {}).get("bounced"):
+        return {"allowed": False, "reason": "It didn't arrive, so a follow-up wouldn't either."}
+    if reply and (reply.get("result") or {}).get("followed_up_by"):
+        return {"allowed": False, "reason": "You already followed up."}
+    if number >= MAX_FOLLOW_UPS:
+        return {"allowed": False, "reason": "That's two follow-ups already; better to stop here."}
+    sent_at = store.parse_time(sent.get("sent_at"))
+    if sent_at and store.now() - sent_at < FOLLOW_UP_AFTER:
+        ready = sent_at + FOLLOW_UP_AFTER
+        return {
+            "allowed": False,
+            "reason": f"Give them a few days; a follow-up is fine from {ready:%A}.",
+            "after": ready.isoformat(),
+        }
+    return {"allowed": True, "number": number + 1}
+
+
+def follow_up(db: Any, user_id: str, goal_id: str, *, body: str | None = None) -> dict[str, Any]:
+    """Prepare the follow-up to an unanswered email, in the same thread, waiting for the
+    person's yes like the first one. Their own words win over the drafted follow-up."""
+    from app.services.ideas import outreach
+
+    goal = _goal(db, user_id, goal_id)
+    tasks = _tasks(db, goal_id)
+    status = follow_up_status(tasks)
+    if not status["allowed"]:
+        raise GoalError(status["reason"])
+    first = next(t for t in tasks if t["capability"] == "email.prepare")["result"]
+    sent = next(t for t in tasks if t["capability"] == "email.send")["result"]
+    text = (body or first.get("follow_up") or "").strip()
+    if not text:
+        raise GoalError("Say what the follow-up should say.")
+    problems, _notes = outreach.check(first["subject"], text, follow_up=True)
+    if problems:
+        raise GoalError(" ".join(problems))
+    subject = (
+        first["subject"]
+        if first["subject"].lower().startswith("re:")
+        else f"Re: {first['subject']}"
+    )
+    who = first.get("to_name") or first.get("organization") or first["to"]
+    view_ = create_goal(
+        db,
+        user_id,
+        title=f"Follow up with {who}",
+        idea_id=goal.get("idea_id"),
+        steps=email_outreach_plan(
+            to=first["to"],
+            to_name=first.get("to_name"),
+            organization=first.get("organization"),
+            subject=subject,
+            body=outreach.finish(text, outreach.sender_name(db, user_id)),
+            why=f"No reply to your email of {store.parse_time(sent.get('sent_at')):%B %-d}.",
+            evidence=first.get("evidence") or [],
+            purpose=first.get("purpose") or "",
+            wait_days=7,
+            thread={
+                "in_reply_to": sent["message_id"],
+                "follow_up_of": goal_id,
+                "follow_up_number": status["number"],
+            },
+        ),
+        desired_outcome=goal.get("desired_outcome") or "",
+        source={**(goal.get("source") or {}), "follow_up_of": goal_id},
+    )
+    new_id = view_["goal"]["id"]
+    # The new goal carries the thread on; the first one stops waiting.
+    reply = next((t for t in tasks if t["capability"] == "reply.await"), None)
+    if reply and reply["status"] not in FINISHED:
+        store.cas_update(
+            db,
+            store.TASKS,
+            reply["id"],
+            {"status": reply["status"]},
+            {
+                "status": "cancelled",
+                "result": {**(reply.get("result") or {}), "followed_up_by": new_id},
+            },
+        )
+        _cancel_dependents(db, user_id, goal_id, reply["step_key"])
+    if goal["status"] in ("active", "blocked"):
+        store.cas_update(
+            db, store.GOALS, goal_id, {"status": goal["status"]}, {"status": "cancelled"}
+        )
+    store.record_event(
+        db, user_id, goal_id, "goal.followed_up", f"Followed up: {view_['goal']['title']}",
+        {"follow_up_goal_id": new_id}, dedupe_key=f"goal.followed_up:{goal_id}",
+    )  # fmt: skip
+    return view(db, user_id, new_id)
+
+
 def _validate_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
     if not steps:
         raise GoalError("A goal needs at least one step.")
@@ -272,16 +512,18 @@ def _run(db: Any, user_id: str, goal: dict[str, Any], task: dict[str, Any], step
             scope = capability.scope(ctx, data) if capability.scope else {"task": task["id"]}
             if not policy.is_authorized(db, user_id, task["id"], scope):
                 described = capability.describe(ctx, data) if capability.describe else {}
-                policy.request(
-                    db,
-                    user_id=user_id,
-                    goal_id=goal["id"],
-                    task=task,
-                    scope=scope,
-                    summary=described.get("summary", capability.title),
-                    reason=described.get("reason", goal["title"]),
-                    consequences=described.get("consequences", ""),
-                )
+                ask = {
+                    "user_id": user_id,
+                    "goal_id": goal["id"],
+                    "task": task,
+                    "scope": scope,
+                    "summary": described.get("summary", capability.title),
+                    "reason": described.get("reason", goal["title"]),
+                    "consequences": described.get("consequences", ""),
+                }
+                if policy.use_standing(db, **ask) is None:
+                    policy.request(db, **ask)
+            if not policy.is_authorized(db, user_id, task["id"], scope):
                 if task["status"] != "awaiting_authorization":
                     store.cas_update(
                         db,
@@ -427,6 +669,25 @@ def advance(db: Any, user_id: str, goal_id: str, *, force_check: bool = False) -
     return view(db, user_id, goal_id)
 
 
+def _clear_unsent_drafts(user_id: str, goal_id: str, db: Any) -> None:
+    """A goal step that won't be sent leaves no draft behind in Open Media (best effort)."""
+    tasks = _tasks(db, goal_id)
+    for task in tasks:
+        draft_id = (task.get("result") or {}).get("open_media_draft_id")
+        if task.get("capability") != "message.prepare" or not draft_id:
+            continue
+        senders = [t for t in tasks if task["step_key"] in (t.get("depends_on") or [])]
+        if any(t["status"] not in ("cancelled", "failed") for t in senders):
+            continue  # still going to be sent, or already sent (the send clears it)
+        try:
+            capabilities.messaging.discard_draft(user_id, str(draft_id))
+        except Exception as exc:
+            logger.info(
+                "goal draft not discarded in Open Media",
+                extra={"exception.type": type(exc).__name__, "goal_id": goal_id},
+            )
+
+
 def decide_approval(
     db: Any, user_id: str, approval_id: str, *, approve: bool, scope_sha256: str, via: str
 ) -> dict[str, Any]:
@@ -443,6 +704,7 @@ def decide_approval(
             {"status": "cancelled"},
         )
         _cancel_dependents(db, user_id, decided["goal_id"], task["step_key"])
+        _clear_unsent_drafts(user_id, decided["goal_id"], db)
     return advance(db, user_id, decided["goal_id"])
 
 
@@ -462,6 +724,7 @@ def cancel_goal(db: Any, user_id: str, goal_id: str) -> dict[str, Any]:
                 db, store.APPROVALS, approval["id"], {"status": "pending"}, {"status": "superseded"}
             )
         store.record_event(db, user_id, goal_id, "goal.cancelled", f"Cancelled: {goal['title']}")
+        _clear_unsent_drafts(user_id, goal_id, db)
     return view(db, user_id, goal_id)
 
 
@@ -548,8 +811,10 @@ def _report(
         elif status == "running":
             report["in_progress"].append(task["title"])
         elif status == "waiting_external":
-            who = (task.get("result") or {}).get("waiting_for")
-            report["waiting"].append(f"{task['title']}" + (f" from @{who}" if who else ""))
+            result = task.get("result") or {}
+            who = result.get("waiting_for")
+            who = (who if result.get("channel") == "email" else f"@{who}") if who else None
+            report["waiting"].append(f"{task['title']}" + (f" from {who}" if who else ""))
         elif status == "awaiting_authorization" and task["id"] in pending:
             report["needs_you"].append(f"Approve or decline: {pending[task['id']]['summary']}")
         elif status in ("blocked", "failed"):
@@ -557,6 +822,22 @@ def _report(
     nxt = next((t for t in tasks if t["status"] in OPEN), None)
     if nxt and goal["status"] == "active":
         report["next"].append(nxt["title"])
+    return report
+
+
+def _with_learned(
+    report: dict[str, list[str]], facts: list[dict[str, Any]]
+) -> dict[str, list[str]]:
+    """Unconfirmed needs and questions from replies go under "needs you": they ask for a
+    decision (answer, build, or say no), and Manifest never promises anything itself."""
+    labels = {"needs": "says they need", "asked": "asked"}
+    for fact in facts:
+        if fact.get("kind") == "inferred" and fact.get("status") == "current":
+            label = labels.get(fact.get("predicate") or "")
+            if label:
+                report["needs_you"].append(
+                    f"{fact['subject_key']} {label}: \"{fact['object_value'][:120]}\" (from their reply)"
+                )
     return report
 
 
@@ -568,20 +849,34 @@ def view(db: Any, user_id: str, goal_id: str) -> dict[str, Any]:
     events = store.select(db, store.EVENTS, order="created_at", goal_id=goal_id, user_id=user_id)
     for task in tasks:
         task["result"] = capabilities.fenced_reply(task.get("result") or {})
+    facts = knowledge.for_goal(db, user_id, goal_id)
     return {
         "goal": goal,
         "tasks": tasks,
         "approvals": approvals,
         "events": events,
-        "facts": knowledge.for_goal(db, user_id, goal_id),
-        "report": _report(goal, tasks, approvals),
+        "facts": facts,
+        "report": _with_learned(_report(goal, tasks, approvals), facts),
     }
 
 
+RECENTLY_ACHIEVED = timedelta(days=14)
+
+
 def list_goals(db: Any, user_id: str, *, include_closed: bool = False) -> list[dict[str, Any]]:
+    """Open goals, plus ones achieved in the last two weeks: an answered outreach is when the
+    person most wants to see what came back."""
     goals = store.select(db, store.GOALS, user_id=user_id)
     goals.sort(key=lambda g: g.get("updated_at") or "", reverse=True)
-    return [g for g in goals if include_closed or g["status"] in ("active", "blocked")]
+    since = store.now() - RECENTLY_ACHIEVED
+
+    def shown(goal: dict[str, Any]) -> bool:
+        if include_closed or goal["status"] in ("active", "blocked"):
+            return True
+        updated = store.parse_time(goal.get("updated_at"))
+        return goal["status"] == "achieved" and updated is not None and updated >= since
+
+    return [g for g in goals if shown(g)]
 
 
 def pending_approvals(db: Any, user_id: str) -> list[dict[str, Any]]:

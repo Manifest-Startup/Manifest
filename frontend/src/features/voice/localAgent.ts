@@ -6,6 +6,7 @@
  * whether Manifest may reach devices on the local network; that is this bridge.
  */
 import type { LiveVoiceContext } from './liveVoice';
+import type { ToneCue } from './voiceProsody';
 
 export const BRIDGE_URL = 'http://127.0.0.1:47821';
 /** The same bridge over HTTPS (`manifest bridge --install` sets it up): Safari only allows this. */
@@ -42,6 +43,21 @@ export interface BridgeInfo {
   speech: string | null;
   /** "ready", "loading", "off", or what's wrong with the natural voice. */
   speechStatus?: string;
+  /** False when the agent can't answer yet (e.g. Codex has no trusted project); see `problem`. */
+  ready: boolean;
+  /** Why it can't answer, and the next step (issue #132). */
+  problem: { message: string; fix: string } | null;
+  /** It answers, but something is missing, e.g. the agent isn't signed in to Manifest. */
+  warning?: { message: string; fix: string } | null;
+  /** Every agent set up on this computer; say "switch to Codex" to change. */
+  agents: { id: string; name: string; ready: boolean }[];
+}
+
+/** The one line to show when the bridge runs but its agent can't answer yet. */
+export function bridgeNotReadyMessage(bridge: BridgeInfo): string | null {
+  if (bridge.ready) return null;
+  const problem = bridge.problem;
+  return problem ? `${problem.message} ${problem.fix}` : `${bridge.agent} can't answer yet. Run: manifest bridge --doctor`;
 }
 
 export type BridgeEvent = { kind: 'say' | 'tool' | 'error'; text: string } | { kind: 'done'; text: string };
@@ -78,12 +94,40 @@ async function probeAt(base: string, signal: AbortSignal): Promise<BridgeInfo | 
       interrupt?: boolean;
       speech?: string | null;
       speech_status?: string;
+      ready?: boolean;
+      problems?: { message?: unknown; fix?: unknown }[];
+      warnings?: { message?: unknown; fix?: unknown }[];
+      agents?: { id?: unknown; name?: unknown; ready?: unknown }[];
     };
     const voice = typeof body.voice === 'string' && /^ws:\/\/127\.0\.0\.1:\d+$/.test(body.voice) ? body.voice : null;
     const speech = typeof body.speech === 'string' && body.speech ? body.speech : null;
     const speechStatus = typeof body.speech_status === 'string' ? body.speech_status.slice(0, 300) : undefined;
+    const first = Array.isArray(body.problems) ? body.problems[0] : undefined;
+    const problem =
+      first && typeof first.message === 'string'
+        ? { message: first.message.slice(0, 400), fix: typeof first.fix === 'string' ? first.fix.slice(0, 400) : '' }
+        : null;
+    const note = Array.isArray(body.warnings) ? body.warnings[0] : undefined;
+    const warning =
+      note && typeof note.message === 'string'
+        ? { message: note.message.slice(0, 400), fix: typeof note.fix === 'string' ? note.fix.slice(0, 400) : '' }
+        : null;
+    const agents = (Array.isArray(body.agents) ? body.agents : [])
+      .filter(a => typeof a.id === 'string' && typeof a.name === 'string')
+      .map(a => ({ id: String(a.id), name: String(a.name), ready: Boolean(a.ready) }));
     return body.ok
-      ? { agent: body.agent || 'Your agent', voice, interrupt: Boolean(body.interrupt), speech, speechStatus }
+      ? {
+          agent: body.agent || 'Your agent',
+          voice,
+          interrupt: Boolean(body.interrupt),
+          speech,
+          speechStatus,
+          // Older bridges don't say; they were ready whenever they answered.
+          ready: body.ready !== false,
+          problem,
+          warning,
+          agents,
+        }
       : null;
   } catch {
     return null; // not running, or (Safari) plain HTTP to this computer is blocked
@@ -146,6 +190,7 @@ export async function runBridgeTurn(
   onEvent: (event: BridgeEvent) => void,
   signal?: AbortSignal,
   memory?: BridgeMemory[],
+  tone?: ToneCue | null,
 ): Promise<void> {
   const response = await fetch(`${bridgeBase}/turn`, {
     method: 'POST',
@@ -158,6 +203,8 @@ export async function runBridgeTurn(
         idea_title: context.ideaTitle ?? null,
         ...(memory && memory.length ? { memory: memory.map(m => ({ id: m.id, text: m.text })) } : {}),
       },
+      // Opt-in tone of voice, read on this device: a label and fixed phrases, never audio.
+      ...(tone ? { tone } : {}),
     }),
     signal,
   });
@@ -325,6 +372,8 @@ export interface Speaker {
   cancel: () => void;
   /** How loud it is right now (0–1), for the orb; absent when unknown. */
   level?: () => number;
+  /** Make these short lines' audio now, so saying them later is instant (fillers). */
+  preload?: (texts: string[]) => void;
 }
 
 const words = (text: string) =>
@@ -460,6 +509,8 @@ export function createBridgeSpeaker(onSpeaking: (speaking: boolean) => void): Sp
   let generation = 0;
   let said: string[] = []; // pieces already played (or playing), the last few
   let sayingNow: string | null = null;
+  // Short lines made ahead of time ("One moment."): they play the instant they're needed.
+  const ready = new Map<string, Promise<AudioBuffer | null>>();
 
   const fetchOnce = async (text: string, abort: AbortController): Promise<AudioBuffer | null> => {
     try {
@@ -534,12 +585,18 @@ export function createBridgeSpeaker(onSpeaking: (speaking: boolean) => void): Sp
       if (context.state === 'suspended') void context.resume();
       for (const piece of speechPieces(text)) {
         const abort = new AbortController();
-        queue = [...queue, { text: piece, abort, audio: fetchAudio(piece, abort) }];
+        const made = ready.get(piece);
+        queue = [...queue, { text: piece, abort, audio: made ?? fetchAudio(piece, abort) }];
       }
       if (!playing) {
         playing = true;
         onSpeaking(true);
         void playNext(generation);
+      }
+    },
+    preload(texts: string[]) {
+      for (const text of texts) {
+        if (!ready.has(text)) ready.set(text, fetchAudio(text, new AbortController()));
       }
     },
     get speaking() {

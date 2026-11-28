@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "bfecd2939f4b61f9b7cc403dba673dc1cea4a4cf4d9881c5935e0ac5662ca6b9",
+ "catalog_sha256": "9f673305a49046195dfcda45a2502afbdf75c0353648454f61cbba45ecad66ec",
  "excluded": {
   "startGuestSession": "Creates a throwaway guest workspace; agents always act as the signed-in person.",
   "logoutUser": "Would end the agent's own session. Disconnect an agent under Account → Security → Active sessions, or use revoke_account_session.",
@@ -9,6 +9,7 @@
   "saveApolloApiKey": "Secret keys never go through chat. Add your Apollo.io key in Account → AI settings.",
   "connectIntegration": "Takes raw OAuth tokens. Connect integrations from Account → Integrations in the app, where the provider's sign-in runs.",
   "runBackgroundTasks": "Superseded by enqueue_background_tasks, which is durable and deduplicated.",
+  "grantStandingAuthorization": "Only the person can give Manifest standing permission, in the Manifest app (Messages); agents can't grant themselves permission (ADR 0022).",
   "rest:upload-profile-picture": "Needs a file upload (multipart). Change your picture in Account → Profile."
  },
  "tools": [
@@ -373,7 +374,7 @@
    "_call": {
     "via": "graphql",
     "field": "advanceGoal",
-    "document": "mutation AdvanceGoal($goalId: String!) { advanceGoal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation AdvanceGoal($goalId: String!) { advanceGoal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "goalId"
     ]
@@ -589,7 +590,7 @@
    "_call": {
     "via": "graphql",
     "field": "cancelGoal",
-    "document": "mutation CancelGoal($goalId: String!) { cancelGoal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation CancelGoal($goalId: String!) { cancelGoal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "goalId"
     ]
@@ -829,7 +830,7 @@
    "_call": {
     "via": "graphql",
     "field": "createGoal",
-    "document": "mutation CreateGoal($title: String!, $steps: JSON!, $desiredOutcome: String, $successCriteria: [String!], $ideaId: String) { createGoal(title: $title, steps: $steps, desiredOutcome: $desiredOutcome, successCriteria: $successCriteria, ideaId: $ideaId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation CreateGoal($title: String!, $steps: JSON!, $desiredOutcome: String, $successCriteria: [String!], $ideaId: String) { createGoal(title: $title, steps: $steps, desiredOutcome: $desiredOutcome, successCriteria: $successCriteria, ideaId: $ideaId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "title",
      "steps",
@@ -1127,7 +1128,7 @@
    "_call": {
     "via": "graphql",
     "field": "decideApproval",
-    "document": "mutation DecideApproval($approvalId: String!, $approve: Boolean!, $scopeSha256: String!) { decideApproval(approvalId: $approvalId, approve: $approve, scopeSha256: $scopeSha256) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation DecideApproval($approvalId: String!, $approve: Boolean!, $scopeSha256: String!) { decideApproval(approvalId: $approvalId, approve: $approve, scopeSha256: $scopeSha256) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "approvalId",
      "approve",
@@ -1293,7 +1294,7 @@
   {
    "name": "draft_outreach",
    "title": "Draft outreach",
-   "description": "Write one short, personal customer-discovery email per prospect (all of them, or the names/ids given), using only the evidence found. Nothing is sent. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Write one short, honest customer-discovery message per prospect (all of them, or the names/ids given), from the evidence only and checked against the outreach rules. Those with a verified address wait in Messages for the person's yes; nothing is sent. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1554,6 +1555,46 @@
    }
   },
   {
+   "name": "edit_goal_draft",
+   "title": "Edit goal draft",
+   "description": "Change a prepared message (its text, and an email's subject) before it is sent, as the person asked. The old approval is replaced by one for the new text: read the new version back and get a fresh yes. Nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "subject": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Edit goal draft",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "editGoalDraft",
+    "document": "mutation EditGoalDraft($goalId: String!, $body: String, $subject: String) { editGoalDraft(goalId: $goalId, body: $body, subject: $subject) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
+    "variables": [
+     "goalId",
+     "body",
+     "subject"
+    ]
+   }
+  },
+  {
    "name": "enqueue_background_tasks",
    "title": "Enqueue background tasks",
    "description": "Enqueue document generation as a durable job and return immediately (Phase 3). The dedicated worker drains the queue; poll `generationJob` for status. Unlike the legacy fire-and-forget `runBackgroundTasks`, the work survives a process restart and is deduplicated per `idempotencyKey`. Returns the existing job if one is already in flight for that key. Changes the person's Manifest account; say what you will do before calling.",
@@ -1749,6 +1790,42 @@
     "document": "query FindSimilarIdeas($ideaDescription: String!) { findSimilarIdeas(ideaDescription: $ideaDescription) { similarIdeas } }",
     "variables": [
      "ideaDescription"
+    ]
+   }
+  },
+  {
+   "name": "follow_up_goal",
+   "title": "Follow up goal",
+   "description": "Prepare a follow-up to an email that got no reply (at least three days on, at most two ever), in the same thread, waiting for the person's yes like the first. body is their own wording; otherwise the drafted follow-up. Returns the new goal; nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Follow up goal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "followUpGoal",
+    "document": "mutation FollowUpGoal($goalId: String!, $body: String) { followUpGoal(goalId: $goalId, body: $body) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
+    "variables": [
+     "goalId",
+     "body"
     ]
    }
   },
@@ -3453,7 +3530,7 @@
    "_call": {
     "via": "graphql",
     "field": "goal",
-    "document": "query Goal($goalId: String!) { goal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "query Goal($goalId: String!) { goal(goalId: $goalId) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "goalId"
     ]
@@ -3506,7 +3583,7 @@
    "_call": {
     "via": "graphql",
     "field": "goals",
-    "document": "query Goals($includeClosed: Boolean) { goals(includeClosed: $includeClosed) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "query Goals($includeClosed: Boolean) { goals(includeClosed: $includeClosed) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "includeClosed"
     ]
@@ -3902,7 +3979,7 @@
    "_call": {
     "via": "graphql",
     "field": "inboxConversation",
-    "document": "query InboxConversation($conversationId: String!) { inboxConversation(conversationId: $conversationId) { conversation { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject attachmentCount quotedHistoryHidden groupStart groupEnd } } }",
+    "document": "query InboxConversation($conversationId: String!) { inboxConversation(conversationId: $conversationId) { conversation { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject text attachmentCount quotedHistoryHidden groupStart groupEnd } } }",
     "variables": [
      "conversationId"
     ]
@@ -3938,6 +4015,29 @@
     "variables": [
      "serviceId"
     ]
+   }
+  },
+  {
+   "name": "integration_health",
+   "title": "Integration health",
+   "description": "Is each connection working right now? Open Media is checked live (goals send through it); others are judged from what is stored. Credentials are never returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Integration health",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "integrationHealth",
+    "document": "query IntegrationHealth { integrationHealth { service name state detail checkedAt } }",
+    "variables": []
    }
   },
   {
@@ -5187,6 +5287,45 @@
    }
   },
   {
+   "name": "queue_outreach",
+   "title": "Queue outreach",
+   "description": "Put the prepared messages (all, or the names/ids given) in Messages, each waiting for the person's yes; one already waiting is updated, one already sent is left alone. Drafting and saving already do this, so call it only to retry. Nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string"
+     },
+     "prospects": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Queue outreach",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "queueOutreach",
+    "document": "mutation QueueOutreach($ideaId: String!, $prospects: [String!]) { queueOutreach(ideaId: $ideaId, prospects: $prospects) { ideaId stage summary segment notePath demo limitations updatedAt speakingTip data } }",
+    "variables": [
+     "ideaId",
+     "prospects"
+    ]
+   }
+  },
+  {
    "name": "recall",
    "title": "Recall",
    "description": "What you remember about the person and their ideas: decisions, preferences, people, plans. Call it at the start of Manifest work (with the idea's id) and whenever earlier context would help; query narrows it by words. Memories are Markdown files in the person's vault (Memory/), the same for every agent.",
@@ -5814,7 +5953,7 @@
    "_call": {
     "via": "graphql",
     "field": "retryGoalStep",
-    "document": "mutation RetryGoalStep($goalId: String!, $stepKey: String!) { retryGoalStep(goalId: $goalId, stepKey: $stepKey) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation RetryGoalStep($goalId: String!, $stepKey: String!) { retryGoalStep(goalId: $goalId, stepKey: $stepKey) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "goalId",
      "stepKey"
@@ -5883,6 +6022,42 @@
     "field": "revokeOtherAccountSessions",
     "document": "mutation RevokeOtherAccountSessions { revokeOtherAccountSessions }",
     "variables": []
+   }
+  },
+  {
+   "name": "revoke_standing_authorization",
+   "title": "Revoke standing authorization",
+   "description": "Stop a standing approval now; Manifest asks again for each action. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorizationId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorizationId"
+    ]
+   },
+   "annotations": {
+    "title": "Revoke standing authorization",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "revokeStandingAuthorization",
+    "document": "mutation RevokeStandingAuthorization($authorizationId: String!) { revokeStandingAuthorization(authorizationId: $authorizationId) { id action recipients maxPerWeek usedThisWeek note status expiresAt createdAt } }",
+    "variables": [
+     "authorizationId"
+    ]
    }
   },
   {
@@ -5966,7 +6141,7 @@
   {
    "name": "save_customer_discovery",
    "title": "Save customer discovery",
-   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add) and outreach, in the shapes customer_discovery returns. Every prospect needs a source URL; unsourced findings are stored as hypotheses. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add), outreach and sender_name, in the shapes customer_discovery returns. Every prospect needs a source URL; kind \"person\" for an individual (creator, freelancer, consumer). contact.source must be the public page that shows the address (it is read to check), or contact.verified_by \"apollo\"/\"person\". Outreach that breaks the rules (see the manifest-customers skill) comes back in limitations to rewrite; the rest waits in Messages for the person's yes (queue: false to hold it). Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6151,6 +6326,48 @@
    }
   },
   {
+   "name": "set_outreach_recipient",
+   "title": "Set outreach recipient",
+   "description": "Use the email address or Open Media @handle the person gave for a prospect (name or id). Only an address the person said; never one you guessed. Its message then waits in Messages for their yes. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string"
+     },
+     "prospect": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "prospect",
+     "address"
+    ]
+   },
+   "annotations": {
+    "title": "Set outreach recipient",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "setOutreachRecipient",
+    "document": "mutation SetOutreachRecipient($ideaId: String!, $prospect: String!, $address: String!) { setOutreachRecipient(ideaId: $ideaId, prospect: $prospect, address: $address) { ideaId stage summary segment notePath demo limitations updatedAt speakingTip data } }",
+    "variables": [
+     "ideaId",
+     "prospect",
+     "address"
+    ]
+   }
+  },
+  {
    "name": "set_variable_cost_cap",
    "title": "Set variable cost cap",
    "description": "Set your monthly AI spend cap in USD, or pause AI spend. Changes the person's Manifest account; say what you will do before calling.",
@@ -6180,6 +6397,36 @@
     "variables": [
      "monthlyCapUsd",
      "paused"
+    ]
+   }
+  },
+  {
+   "name": "standing_authorizations",
+   "title": "Standing authorizations",
+   "description": "What Manifest may do without asking each time (ADR 0022), with this week's uses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeInactive": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Standing authorizations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "standingAuthorizations",
+    "document": "query StandingAuthorizations($includeInactive: Boolean) { standingAuthorizations(includeInactive: $includeInactive) { id action recipients maxPerWeek usedThisWeek note status expiresAt createdAt } }",
+    "variables": [
+     "includeInactive"
     ]
    }
   },
@@ -6331,7 +6578,7 @@
    "_call": {
     "via": "graphql",
     "field": "startOutreachGoal",
-    "document": "mutation StartOutreachGoal($handle: String!, $message: String!, $purpose: String, $title: String, $ideaId: String, $waitDays: Int) { startOutreachGoal(handle: $handle, message: $message, purpose: $purpose, title: $title, ideaId: $ideaId, waitDays: $waitDays) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } } }",
+    "document": "mutation StartOutreachGoal($handle: String!, $message: String!, $purpose: String, $title: String, $ideaId: String, $waitDays: Int) { startOutreachGoal(handle: $handle, message: $message, purpose: $purpose, title: $title, ideaId: $ideaId, waitDays: $waitDays) { id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft } }",
     "variables": [
      "handle",
      "message",
@@ -6673,7 +6920,7 @@
   {
    "name": "universal_search",
    "title": "Universal search",
-   "description": "Search your ideas, documents and people at once (optionally the web).",
+   "description": "Search your ideas, documents, messages and people at once (optionally the web).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6704,7 +6951,7 @@
    "_call": {
     "via": "graphql",
     "field": "universalSearch",
-    "document": "query UniversalSearch($query: String!, $limit: Int, $includeWeb: Boolean) { universalSearch(query: $query, limit: $limit, includeWeb: $includeWeb) { query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } } }",
+    "document": "query UniversalSearch($query: String!, $limit: Int, $includeWeb: Boolean) { universalSearch(query: $query, limit: $limit, includeWeb: $includeWeb) { query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } messages { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } } }",
     "variables": [
      "query",
      "limit",

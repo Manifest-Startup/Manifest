@@ -395,6 +395,34 @@ export interface GoalApproval {
   riskTier: number;
   scopeSha256: string;
   status: string;
+  scope: { to?: string | null; action?: string | null } | null;
+}
+
+export interface StandingAuthorization {
+  id: string;
+  action: string;
+  recipients: string[];
+  maxPerWeek: number;
+  usedThisWeek: number;
+  expiresAt: string | null;
+}
+
+export interface GetStandingAuthorizationsData {
+  standingAuthorizations: StandingAuthorization[];
+}
+
+export interface GrantStandingAuthorizationData {
+  grantStandingAuthorization: StandingAuthorization;
+}
+
+export interface GrantStandingAuthorizationVariables {
+  recipients: string[];
+  maxPerWeek?: number;
+  days?: number;
+}
+
+export interface RevokeStandingAuthorizationData {
+  revokeStandingAuthorization: StandingAuthorization;
 }
 
 export interface GoalReport {
@@ -405,12 +433,82 @@ export interface GoalReport {
   next: string[];
 }
 
+/** The message a goal prepared, and where it stands (Goal.draft). */
+export interface GoalDraft {
+  channel: "email" | "open_media";
+  to: string | null;
+  toName: string | null;
+  organization: string | null;
+  subject: string | null;
+  body: string | null;
+  why: string | null;
+  evidence: { text: string; url: string }[];
+  followUp: string | null;
+  composeUrl: string | null;
+  edited: boolean;
+  sendStatus: string | null;
+  sendError: string | null;
+  sentAt: string | null;
+  from: string | null;
+  /** False when no mailbox can send yet (known before Send); null when not checked. */
+  mailboxReady?: boolean | null;
+  replyStatus: string | null;
+  reply: string | null;
+  /** A delivery-failure notice came back for it, and the server's reason. */
+  bounced?: boolean;
+  bounceReason?: string | null;
+  /** 1 or 2 for a follow-up; 0 for a first message. */
+  followUpNumber?: number;
+  followedUp?: boolean;
+  /** Whether a follow-up can be prepared now, and if not why (or from when). */
+  followUpState?: { allowed: boolean; reason: string | null; after: string | null };
+}
+
+export interface FollowUpGoalData {
+  followUpGoal: GoalSummary;
+}
+
 export interface GoalSummary {
   id: string;
   title: string;
   status: string;
   approvals: GoalApproval[];
   report: GoalReport | null;
+  draft: GoalDraft | null;
+}
+
+export interface EditGoalDraftVariables {
+  goalId: string;
+  body?: string | null;
+  subject?: string | null;
+}
+
+export interface EditGoalDraftData {
+  editGoalDraft: GoalSummary;
+}
+
+export interface RetryGoalStepData {
+  retryGoalStep: GoalSummary;
+}
+
+export interface GoalTimelineEvent {
+  type: string;
+  summary: string;
+  createdAt: string | null;
+}
+
+export interface GoalFact {
+  id: string;
+  subject: string;
+  predicate: string;
+  value: string;
+  kind: string;
+  confidence: number;
+  status: string;
+}
+
+export interface GetGoalTimelineData {
+  goal: { id: string; timeline: GoalTimelineEvent[]; facts: GoalFact[] };
 }
 
 export interface GetGoalsData {
