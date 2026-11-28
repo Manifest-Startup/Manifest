@@ -59,6 +59,11 @@ VOICE_PERSONA = (
 VOICE_TURN_HINT = "(Voice: reply in one to three short spoken sentences, no markdown or lists.)"
 
 VOICE_STYLE = VOICE_PERSONA + (
+    "READING A MESSAGE THAT WAITS FOR THEIR OK (always, even if you read it before): never type "
+    "or retell the message. Write the token [[draft:GOAL_ID]] with that goal's id where the "
+    "message goes, and the bridge reads the exact text aloud. Example answer: \"It's to Doug at "
+    "Martin's Automotive, because he described phoning dealers for parts. Here it is: "
+    '[[draft:6d224d66-1eed-4da8-859b-5e74ef8d2be3]] Send it, change it, or skip?" '
     "The person's Manifest vault is a folder on this computer. To say where it is, run "
     "`manifest vault-folder`; to move it when they ask (for example to iCloud Drive), run "
     "`manifest vault-folder icloud`, `documents`, `home` or a full path. Moving keeps every "
