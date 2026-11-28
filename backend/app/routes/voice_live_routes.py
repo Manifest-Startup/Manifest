@@ -1,6 +1,7 @@
 """Live voice (Pipecat) routes: one WebSocket per conversation, plus a cheap status probe.
 
 ``GET  /api/voice-agent/live/status``  can this person talk to Manifest right now?
+``POST /api/voice-agent/ask``          a typed question (⌘K search), streamed text
 ``WS   /api/voice-agent/live``         the conversation (RTVI over protobuf frames)
     ``?mode=agent``    (default) Manifest's own agent with every Manifest tool
     ``?mode=relay``    the person's own agent (Claude Code, Codex, …) answers on the client
@@ -24,7 +25,8 @@ from app.security.config import frontend_origins_from_env, is_production_environ
 from app.services.ai.credentials import MISSING_KEY_MESSAGE
 from app.services.ai.user_keys import load_user_key
 from app.utils.logger import logger
-from fastapi import APIRouter, Depends, WebSocket
+from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/voice-agent", tags=["voice-agent"])
@@ -249,3 +251,115 @@ async def live_voice(websocket: WebSocket) -> None:
         )
     finally:
         logger.info("[voice.live] session ended", extra={"enduser.id": str(user_id)})
+
+
+class AskRequest(BaseModel):
+    question: str
+    messages: list[dict[str, Any]] = []
+    path: str | None = None
+    idea_id: str | None = None
+    idea_title: str | None = None
+
+
+def _request_token(request: Request) -> tuple[str | None, bool]:
+    """(token, came_from_cookie) for an HTTP request, like ``_session_token`` for sockets."""
+    for name in ("session_token", "access_token"):
+        token = request.cookies.get(name)
+        if token:
+            return token, True
+    header = request.headers.get("authorization") or ""
+    if header.startswith("Bearer "):
+        return header.removeprefix("Bearer ").strip() or None, False
+    return None, False
+
+
+def _sse(event: dict[str, Any]) -> str:
+    return f"data: {json.dumps(event, default=str)}\n\n"
+
+
+@router.post("/ask")
+async def ask_manifest(
+    body: AskRequest, request: Request, user_id: str = Depends(require_user_id)
+) -> StreamingResponse:
+    """A typed question to the voice agent (the ⌘K search box), answered as streamed text.
+
+    Same agent, tools, model and key as live voice; the reply streams as Server-Sent Events
+    (see ``app/services/voice/live/text.py``). 402 means no OpenAI key: the app then asks the
+    person's own agent through the local bridge, as voice does.
+    """
+    from starlette.concurrency import run_in_threadpool
+
+    token, from_cookie = _request_token(request)
+    if from_cookie and not origin_allowed(
+        request.headers.get("origin"), request.headers.get("host")
+    ):
+        raise HTTPException(status_code=403, detail="Origin not allowed")
+    if not token:
+        raise HTTPException(status_code=401, detail="Sign in to ask Manifest")
+    question = body.question.strip()
+    if not question:
+        raise HTTPException(status_code=422, detail="Ask a question")
+    openai_key = await run_in_threadpool(_key_for, str(user_id))
+    if not openai_key:
+        raise HTTPException(status_code=402, detail=MISSING_KEY_MESSAGE)
+
+    from app.services.voice.live.bot import VoiceSessionContext, VoiceSettings
+    from app.services.voice.live.text import clean_history, run_text_turn
+    from app.services.voice.live.tools import ToolExecutor
+    from openai import AsyncOpenAI
+
+    settings = VoiceSettings.from_env()
+    session = VoiceSessionContext(
+        first_name=await run_in_threadpool(_first_name, str(user_id)),
+        path=(body.path or "")[:200] or None,
+        idea_id=(body.idea_id or "")[:80] or None,
+        idea_title=(body.idea_title or "")[:200] or None,
+    )
+    forwarded = request.headers.get("cf-connecting-ip")
+    executor = ToolExecutor(
+        api_origin=_api_origin(),
+        session_token=token,
+        client_ip=forwarded or (request.client.host if request.client else None),
+    )
+    client = AsyncOpenAI(
+        api_key=openai_key,
+        base_url=settings.llm_base_url or settings.base_url,
+        max_retries=1,
+        timeout=60,
+    )
+
+    async def stream() -> Any:
+        try:
+            async for event in run_text_turn(
+                client=client,
+                executor=executor,
+                session=session,
+                history=clean_history(body.messages),
+                question=question,
+                settings=settings,
+            ):
+                yield _sse(event)
+        except Exception as exc:  # the stream has started; report, don't 500
+            logger.warning(
+                "[voice.ask] turn failed",
+                extra={"enduser.id": str(user_id), "exception.type": type(exc).__name__},
+            )
+            yield _sse({"type": "error", "error": _ask_error(exc)})
+        finally:
+            await executor.aclose()
+            await client.close()
+
+    return StreamingResponse(
+        stream(),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+def _ask_error(exc: Exception) -> str:
+    name = type(exc).__name__
+    if name == "AuthenticationError":
+        return "Your OpenAI key was refused. Check it in Account → AI settings."
+    if name == "RateLimitError":
+        return "OpenAI says your key is out of quota or busy. Try again in a moment."
+    return "Manifest couldn't answer that just now. Try again."

@@ -58,6 +58,9 @@ CORE_TOOLS: tuple[str, ...] = (
     "decide_approval",
     "edit_goal_draft",
     "report_feedback",
+    "recall",
+    "remember",
+    "forget_memory",
 )
 
 # Tools whose answers carry what other people wrote (messages, emails, comments). Those text
@@ -87,6 +90,7 @@ APP_PAGES: dict[str, str] = {
     "new_idea": "/ideas/qualify",
     "account": "/account",
     "ai_settings": "/account#ai-key",
+    "memory": "/account#memory",
     "billing": "/account/billing",
     "messages": "/messages",
     "pitch_reels": "/pitch-reels",
@@ -409,10 +413,10 @@ def model_tool_definitions() -> list[dict[str, Any]]:
     definitions += [
         {
             "name": "find_tools",
-            "description": "Search all of Manifest's abilities (about 130: pitch decks, PRDs, patents, "
-            "canvas, collaborators, investments, cap tables, messages, vault, account, privacy, API "
-            "keys, integrations, pitch reels and more). Returns matching tools with their parameters; "
-            "then run one with use_tool.",
+            "description": f"Search all of Manifest's abilities ({len(catalog)}: pitch decks, PRDs, "
+            "patents, canvas, collaborators, investments, cap tables, messages, vault, account, "
+            "privacy, API keys, integrations, pitch reels and more; everything the app can do). "
+            "Returns matching tools with their parameters; then run one with use_tool.",
             "parameters": {
                 "type": "object",
                 "properties": {
