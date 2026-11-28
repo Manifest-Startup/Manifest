@@ -547,3 +547,58 @@ def test_a_turn_carries_the_tone_cue_to_the_agent():
     assert "quieter and lower in energy (slower than usual)" in said and said.endswith(
         "not sure anymore"
     )
+
+
+def test_voice_reads_a_waiting_message_word_for_word_not_the_agents_retelling():
+    """Live, a model dropped "I'm Mihir, and" while reading a draft aloud. The agent writes a
+    placeholder; the bridge puts the exact stored text there, without the sign-off."""
+    gid = "dea321f5-23ca-4246-9b3f-d1a50f1b4fa1"
+    body = (
+        "Hi Stephen,\n\nI'm Mihir, and I'm building Manifest. It's early.\n\n"
+        "If this isn't relevant, just say so and I won't follow up.\n\nMihir Kavishwar\n"
+        "Manifest, manifeststartup.com"
+    )
+
+    async def fetch(goal_id):
+        assert goal_id == gid
+        return body
+
+    said = asyncio.run(bridge.exact_drafts(f"Here it is: [[draft:{gid}]] Send it, change it, or skip?", fetch))
+    assert "I'm Mihir, and I'm building Manifest." in said
+    assert "Mihir Kavishwar" not in said and "manifeststartup.com" not in said
+    assert said.endswith("won't follow up. Send it, change it, or skip?")
+
+    async def broken(goal_id):
+        raise RuntimeError("offline")
+
+    assert "couldn't load" in asyncio.run(bridge.exact_drafts(f"[[draft:{gid}]]", broken))
+    assert asyncio.run(bridge.exact_drafts("No placeholder here.", fetch)) == "No placeholder here."
+    # A placeholder split across streamed chunks is held until it's whole.
+    assert bridge._DRAFT_OPEN.search("Here it is: [[dra")
+    assert bridge._DRAFT_OPEN.search(f"Here it is: [[draft:{gid[:10]}")
+    assert not bridge._DRAFT_OPEN.search(f"Here it is: [[draft:{gid}]] ok")
+
+
+def test_a_placeholder_split_across_the_agents_output_is_read_from_manifest(monkeypatch):
+    gid = "dea321f5-23ca-4246-9b3f-d1a50f1b4fa1"
+
+    async def fetch(goal_id):
+        return "Hi Stephen,\n\nI'm Mihir, and I'm building Manifest.\n\nMihir"
+
+    monkeypatch.setattr(bridge, "_fetch_draft_body", fetch)
+    script = f"import sys; sys.stdin.read(); print('Here it is: [[dra', flush=True); print('ft:{gid}]] Send it?')"
+    agent = agents.make_agent(f'{sys.executable} -c "{script}"')
+
+    async def run():
+        b = bridge.Bridge(agent, origins=bridge.DEFAULT_ORIGINS, out=io.StringIO())
+        server = await asyncio.start_server(b.handle, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            return await _request(port, _post("/turn", {"text": "read Stephen's email"}))
+
+    turn = asyncio.run(run())
+    said = " ".join(
+        e["text"] for e in map(json.loads, turn[2].decode().splitlines()) if e["kind"] == "say"
+    )
+    assert "[[" not in said and "I'm Mihir, and I'm building Manifest." in said
+    assert said.endswith("Send it?")

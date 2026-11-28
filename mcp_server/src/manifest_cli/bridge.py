@@ -593,13 +593,19 @@ class Bridge:
             self.pool.remember("Person", text)
             spoken: list[str] = []
             watcher = asyncio.ensure_future(link.watch())
+            held = ""
             try:
                 async for kind, value in agent.turn(self.pool.prompt_for(key, prompt)):
                     if kind == "error":
                         profile = self.pool.settings.agents.get(key) or setup.AgentProfile()
                         value = setup.explain_agent_error(key, value, profile.folder)
                     if kind == "say":
-                        value = speakable(value)
+                        # A waiting message is read from Manifest word for word, never retold.
+                        value, held = f"{held} {value}".strip() if held else value, ""
+                        if _DRAFT_OPEN.search(value):
+                            held = value  # the placeholder is split across chunks; wait
+                            continue
+                        value = speakable(await exact_drafts(value))
                         if not value:
                             continue
                     if kind in ("say", "tool", "error") and not link.gone:
@@ -615,6 +621,56 @@ class Bridge:
                 self.pool.remember(agent.name, " ".join(spoken))
                 self.pool.last_turn = time.monotonic()
         await emit("done")
+
+
+_DRAFT_MARK = re.compile(r"\[\[draft:([0-9a-fA-F-]{36})\]\]")
+_DRAFT_OPEN = re.compile(r"\[\[[^\[\]]{0,60}\]?$")  # a placeholder not closed yet
+
+
+def spoken_body(text: str) -> str:
+    """A message as it should be heard: every sentence, without the sign-off lines."""
+    lines = [line.strip() for line in text.strip().splitlines()]
+    while lines and (not lines[-1] or len(lines[-1].split()) <= 5):
+        lines.pop()
+    return " ".join(line for line in lines if line)
+
+
+async def exact_drafts(text: str, fetch: Any = None) -> str:
+    """Replace each ``[[draft:<goal id>]]`` the agent wrote with that goal's exact message, so
+    voice reads what will be sent, not the agent's retelling of it."""
+    # Streaming can break a placeholder with spaces or a line break ("[[dra ft:…]]").
+    text = re.sub(
+        r"\[\[([^\[\]]{0,80})\]\]", lambda m: "[[" + "".join(m.group(1).split()) + "]]", text
+    )
+    ids = _DRAFT_MARK.findall(text)
+    if not ids:
+        return text
+    fetch = fetch or _fetch_draft_body
+    for goal_id in dict.fromkeys(ids):
+        try:
+            body = spoken_body(await fetch(goal_id))
+        except Exception:  # the agent's own words are better than silence
+            body = ""
+        text = text.replace(f"[[draft:{goal_id}]]", body or "(I couldn't load that message.)")
+    return text
+
+
+async def _fetch_draft_body(goal_id: str) -> str:
+    from manifest_mcp.client import ManifestClient
+
+    from manifest_cli import config
+
+    async with ManifestClient(
+        base_url=config.base_url(),
+        auth_token=config.token(),
+        timeout=20.0,
+        user_agent="manifest-bridge",
+    ) as client:
+        body = await client.graphql(
+            "query DraftBody($id: String!) { goal(goalId: $id) { draft } }", {"id": goal_id}
+        )
+    goal = (body.get("data") or {}).get("goal") or {}
+    return str((goal.get("draft") or {}).get("body") or "")
 
 
 class _TurnLink:
