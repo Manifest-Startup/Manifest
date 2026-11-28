@@ -11,8 +11,25 @@ import { MESSAGES_FALLBACK_POLL_MS, useLiveMessages } from "../hooks/useLiveMess
 import GoalsPanel from "./GoalsPanel";
 import InboxList from "./InboxList";
 import InboxThread from "./InboxThread";
+import { findEmailConversation } from "../utils/emailConversation";
 import OutreachDraft, { pendingApproval } from "./OutreachDraft";
 import "../inbox.css";
+
+/** The same filters as Open Media's Messages: People are one person; Companies are a company's mail. */
+const FILTERS = [
+  { key: "all", label: "All" },
+  { key: "people", label: "People" },
+  { key: "companies", label: "Companies" },
+  { key: "groups", label: "Groups" },
+] as const;
+type Filter = (typeof FILTERS)[number]["key"];
+
+const matchesFilter = (conversation: InboxConversation, filter: Filter) => {
+  if (filter === "people") return !conversation.group && !conversation.company;
+  if (filter === "companies") return Boolean(conversation.company);
+  if (filter === "groups") return conversation.group;
+  return true;
+};
 
 /** One inbox: every Open Media chat and email conversation, assembled by Open Media. */
 const MessagesPage: React.FC = () => {
@@ -46,6 +63,7 @@ const MessagesPage: React.FC = () => {
 
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
+  const [filter, setFilter] = useState<Filter>("all");
   const { data, loading, error, refetch } = useQuery(GET_MY_INBOX, {
     variables: { limit: 100 },
     skip: !openMedia.ready,
@@ -61,6 +79,7 @@ const MessagesPage: React.FC = () => {
   const shown = useMemo(
     () =>
       conversations.filter((c) => {
+        if (!matchesFilter(c, filter)) return false;
         // The open conversation stays listed after reading it clears its unread mark.
         if (unreadOnly && c.unreadCount === 0 && c.conversationId !== selectedId) return false;
         if (!words.length) return true;
@@ -68,9 +87,13 @@ const MessagesPage: React.FC = () => {
         return words.every((word) => text.includes(word));
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [conversations, unreadOnly, selectedId, search],
+    [conversations, unreadOnly, selectedId, search, filter],
   );
-  const unreadTotal = conversations.reduce((sum, c) => sum + (c.unreadCount > 0 ? 1 : 0), 0);
+  // Prepared and sent outreach is to people, so it shows under All and People.
+  const showGoals = filter === "all" || filter === "people";
+  const draftConversationId = draftGoal?.draft?.channel === "email"
+    ? findEmailConversation(draftGoal.draft.to, conversations.map((c) => c.conversationId))
+    : null;
   const open = useCallback(
     (conversation: InboxConversation) => navigate(`/messages/${encodeURIComponent(conversation.conversationId)}`),
     [navigate],
@@ -110,20 +133,20 @@ const MessagesPage: React.FC = () => {
         <aside className="om-list-pane" aria-label="Inbox">
           <div className="om-heading">
             <h1 className="om-title">Messages</h1>
+            {/* Unread only, an envelope with a dot like Apple Mail's; filled while it's on (as in Open Media). */}
             <button
               type="button"
-              className="om-icon-button om-filter-button"
+              className="om-round-button"
               aria-pressed={unreadOnly}
-              aria-label={unreadOnly ? "Show all conversations" : "Show unread only"}
+              aria-label="Unread only"
               title={unreadOnly ? "Show all" : "Unread only"}
               onClick={() => setUnreadOnly((value) => !value)}
               data-testid="inbox-unread-filter"
             >
-              <svg width="19" height="19" viewBox="0 0 24 24" fill={unreadOnly ? "currentColor" : "none"} stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-                <path strokeLinejoin="round" d="M3 7.5A2.5 2.5 0 0 1 5.5 5h9M21 11v6.5a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10l9 6 4.5-3" />
-                <circle cx="19" cy="6" r="2.6" fill="currentColor" stroke="none" />
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
+                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 5.5H5.5A2.5 2.5 0 0 0 3 8v9.5A2.5 2.5 0 0 0 5.5 20h13a2.5 2.5 0 0 0 2.5-2.5V11M3.5 8l8.5 5.5 4-2.6" />
+                <circle cx="19" cy="5.5" r="2.8" fill="currentColor" stroke="none" />
               </svg>
-              {unreadTotal > 0 && !unreadOnly ? <span className="om-filter-dot" aria-hidden="true" /> : null}
             </button>
           </div>
           <div className="om-search">
@@ -143,13 +166,28 @@ const MessagesPage: React.FC = () => {
               data-testid="inbox-search"
             />
           </div>
+          <div className="om-chips" role="group" aria-label="Show">
+            {FILTERS.map(({ key, label }) => (
+              <button
+                key={key}
+                type="button"
+                className="om-chip"
+                aria-pressed={filter === key}
+                onClick={() => setFilter(key)}
+                data-testid={`inbox-filter-${key}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
           <div className="om-list">
-            <GoalsPanel selectedGoalId={draftGoal?.id} onOpenDraft={openDraft} />
-            {goals.some((g) => g.draft) && shown.length ? <p className="om-section-label om-inbox-label">Inbox</p> : null}
+            {showGoals ? <GoalsPanel selectedGoalId={draftGoal?.id} onOpenDraft={openDraft} /> : null}
+            {showGoals && goals.some((g) => g.draft) && shown.length ? <p className="om-section-label om-inbox-label">Inbox</p> : null}
             <InboxList
               conversations={shown}
-              filtered={Boolean(words.length) || unreadOnly}
+              filtered={Boolean(words.length) || unreadOnly || filter !== "all"}
               unreadOnly={unreadOnly && !words.length}
+              filterLabel={!words.length && !unreadOnly && filter !== "all" ? FILTERS.find((f) => f.key === filter)?.label : undefined}
               loading={loading}
               error={error}
               selectedId={selectedId}
@@ -171,6 +209,8 @@ const MessagesPage: React.FC = () => {
             }
             onBack={() => openDraft(undefined)}
             onDecided={() => void afterDecision()}
+            conversationId={draftConversationId}
+            onOpenConversation={(conversationId) => navigate(`/messages/${encodeURIComponent(conversationId)}`)}
             onOpenGoal={(goalId) => {
               void refetchGoals().then(() => openDraft(goalId));
             }}

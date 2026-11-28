@@ -1,10 +1,19 @@
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { useMutation } from "@apollo/client/react";
 
-import { DECIDE_APPROVAL, EDIT_GOAL_DRAFT, FOLLOW_UP_GOAL, RETRY_GOAL_STEP } from "features/core/apollo/queries";
+import {
+  DECIDE_APPROVAL,
+  EDIT_GOAL_DRAFT,
+  FOLLOW_UP_GOAL,
+  GET_MY_INBOX,
+  REPLY_IN_INBOX,
+  RETRY_GOAL_STEP,
+} from "features/core/apollo/queries";
 import type { GoalDraft, GoalSummary } from "features/core/apollo/operationTypes";
 
+import { emailConversationCandidates } from "../utils/emailConversation";
 import InboxAvatar from "./InboxAvatar";
+import InboxComposer from "./InboxComposer";
 
 export const draftName = (draft: GoalDraft) =>
   draft.toName || (draft.channel === "open_media" && draft.to ? `@${draft.to}` : draft.to) || "Someone";
@@ -78,17 +87,38 @@ interface OutreachDraftProps {
   onDecided: () => void;
   /** Open another goal's card (a follow-up just prepared). */
   onOpenGoal?: (goalId: string) => void;
+  /** The Open Media conversation this email went into, when it's in the inbox. */
+  conversationId?: string | null;
+  /** Open that conversation (after a reply, or from "Open conversation"). */
+  onOpenConversation?: (conversationId: string) => void;
 }
+
+const newClientId = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
 
 /** One prepared message in full: who and why, the exact text, and Send / Edit / Skip. Sending
  * approves exactly this text (ADR 0020); an edit replaces the approval before anything goes out. */
-const OutreachDraft: React.FC<OutreachDraftProps> = ({ goal, position, onBack, onDecided, onOpenGoal }) => {
+const OutreachDraft: React.FC<OutreachDraftProps> = ({
+  goal,
+  position,
+  onBack,
+  onDecided,
+  onOpenGoal,
+  conversationId,
+  onOpenConversation,
+}) => {
   const draft = goal.draft as GoalDraft;
   const approval = pendingApproval(goal);
   const [decide, { loading: deciding }] = useMutation(DECIDE_APPROVAL);
   const [edit, { loading: saving }] = useMutation(EDIT_GOAL_DRAFT);
   const [retry, { loading: retrying }] = useMutation(RETRY_GOAL_STEP);
   const [followUp, { loading: following }] = useMutation(FOLLOW_UP_GOAL);
+  const [replyInInbox] = useMutation(REPLY_IN_INBOX, { refetchQueries: [GET_MY_INBOX] });
+  const [message, setMessage] = useState("");
+  const [replying, setReplying] = useState(false);
+  const [replyError, setReplyError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [subject, setSubject] = useState(draft.subject ?? "");
   const [body, setBody] = useState(draft.body ?? "");
@@ -149,6 +179,50 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({ goal, position, onBack, o
   const blocked = draft.sendStatus === "blocked" || draft.sendStatus === "failed";
   const count = words(editing ? body : draft.body ?? "");
 
+  // Once it's out, the conversation carries on like any other: the same message box at the bottom.
+  // Email replies go into the Open Media conversation the email landed in, in the same thread.
+  const sent = Boolean(draft.sentAt) && !approval && !blocked && !draft.bounced;
+  const targets = isEmail
+    ? conversationId
+      ? [conversationId]
+      : emailConversationCandidates(draft.to)
+    : draft.conversationId
+      ? [draft.conversationId]
+      : [];
+  const threadId = isEmail ? conversationId : draft.conversationId ?? null;
+  // A sent message opens at the latest, like a chat; a draft opens at the top, to read it through.
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const latestKey = `${goal.id}:${draft.reply ? "reply" : ""}:${sent}`;
+  useLayoutEffect(() => {
+    const node = scrollRef.current;
+    if (node && sent) node.scrollTop = node.scrollHeight;
+  }, [latestKey, sent]);
+
+  const sendReply = async () => {
+    const content = message.trim();
+    if (!content || !targets.length) return;
+    setReplying(true);
+    setReplyError(null);
+    const clientId = newClientId();
+    let lastError: unknown = null;
+    for (const target of targets) {
+      try {
+        await replyInInbox({ variables: { conversationId: target, content, clientId } });
+        // Only what was sent: anything typed while it was on its way stays.
+        setMessage((current) => (current.trim() === content ? "" : current));
+        setReplying(false);
+        onOpenConversation?.(target);
+        return;
+      } catch (err) {
+        lastError = err;
+      }
+    }
+    setReplying(false);
+    setReplyError(
+      lastError instanceof Error && lastError.message ? lastError.message : "Not delivered. Try again.",
+    );
+  };
+
   return (
     <section className="om-thread-pane" aria-label={`Message to ${name}`} data-testid={`outreach-draft-${goal.id}`}>
       <header className="om-thread-header">
@@ -167,7 +241,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({ goal, position, onBack, o
         </div>
         <span className="om-header-spacer" />
       </header>
-      <div className="om-thread-scroll">
+      <div className="om-thread-scroll" ref={scrollRef}>
         <div className="om-draft">
           {draft.why || evidence.length ? (
             <div className="om-draft-why">
@@ -249,7 +323,15 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({ goal, position, onBack, o
               <div className="om-bubble">
                 <div className="om-bubble-text">{draft.reply.replace(/<<<UNTRUSTED_(BEGIN|END):reply>>>/g, "").trim()}</div>
               </div>
-              <p className="om-receipt">The whole conversation is in your inbox. Ask Voice to help you answer.</p>
+              <p className="om-receipt">
+                {threadId && onOpenConversation ? (
+                  <button type="button" className="om-receipt-link" onClick={() => onOpenConversation(threadId)}>
+                    Open the whole conversation
+                  </button>
+                ) : (
+                  "The whole conversation is in your inbox."
+                )}
+              </p>
             </div>
           ) : null}
 
@@ -365,6 +447,23 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({ goal, position, onBack, o
             </p>
           ) : null}
         </footer>
+      ) : sent && targets.length ? (
+        <>
+          {replyError ? (
+            <p role="alert" className="om-goal-error om-composer-error">
+              {replyError}
+            </p>
+          ) : null}
+          <InboxComposer
+            value={message}
+            onChange={setMessage}
+            onSend={() => void sendReply()}
+            sending={replying}
+            placeholder={isEmail ? `Reply to ${name}` : "Message"}
+            label={isEmail ? `Reply to ${name} by email` : `Message ${name}`}
+            hint={isEmail ? "Sends from your mailbox, in the same email thread. " : null}
+          />
+        </>
       ) : null}
     </section>
   );

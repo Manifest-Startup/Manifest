@@ -201,6 +201,8 @@ def goal_draft(tasks: list[dict[str, Any]]) -> dict[str, Any] | None:
         "sendStatus": send.get("status"),
         "sendError": send.get("last_error"),
         "sentAt": sent.get("sent_at"),
+        # An Open Media message's chat, so the conversation can carry on from the card.
+        "conversationId": sent.get("conversation_id"),
         "from": sent.get("from") or r.get("from"),
         "mailboxReady": r.get("mailbox_ready"),
         "replyStatus": reply.get("status"),
