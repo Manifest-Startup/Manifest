@@ -49,7 +49,10 @@ class MessagingQuery:
         """The whole Open Media inbox, newest first: chats and email in one list (read live, not stored)."""
         user_id = get_current_user_id(info.context["request"])
         from app.services.integrations.open_media import inbox as om_inbox
+        from app.services.integrations.open_media import mail as om_mail
 
+        # Open Media fetches mail only while its own app is open: fetch it now (throttled).
+        await asyncio.to_thread(om_mail.fetch_new_mail, user_id)
         rows = await call_open_media(om_inbox.list_inbox, user_id, limit=limit)
         return [map_inbox_conversation(r) for r in rows]
 

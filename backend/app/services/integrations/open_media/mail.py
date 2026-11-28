@@ -9,12 +9,17 @@ stored in the person's mail, so the conversation and any reply show up in Messag
 
 from __future__ import annotations
 
+import logging
 import re
+import threading
+import time
 import uuid
 from typing import Any
 from urllib.parse import quote
 
 from app.services.integrations.open_media.client import get_client
+
+logger = logging.getLogger(__name__)
 
 EMAIL = re.compile(r"^[^@\s<>]+@[^@\s<>]+\.[a-z]{2,}$", re.IGNORECASE)
 MAX_SUBJECT_CHARS = 200
@@ -93,3 +98,40 @@ def sync(user_id: str, mailbox_id: str) -> None:
     get_client().connected(
         user_id, "POST", f"/mailboxes/{quote(str(mailbox_id), safe='')}/sync", idempotent=True
     )
+
+
+# Opening Messages fetches new mail, at most this often per person (each fetch is an IMAP
+# round trip in Open Media). Outreach reply checks keep their own pace (goals/capabilities.py).
+FETCH_ON_OPEN_EVERY_S = 120.0
+_last_fetch: dict[str, float] = {}
+_fetch_lock = threading.Lock()
+
+
+def fetch_new_mail(user_id: str, *, wait_s: float = 4.0) -> int:
+    """Ask Open Media to fetch new mail into every connected mailbox, so Messages shows what
+    arrived since its app was last open. Waits up to ``wait_s``; a slower fetch finishes in
+    the background and shows on the next refresh. Never raises. Returns mailboxes asked."""
+    now = time.monotonic()
+    with _fetch_lock:
+        if now - _last_fetch.get(user_id, -FETCH_ON_OPEN_EVERY_S) < FETCH_ON_OPEN_EVERY_S:
+            return 0
+        _last_fetch[user_id] = now
+    try:
+        ids = [str(m["id"]) for m in mailboxes(user_id) if m.get("id")]
+    except Exception as exc:  # noqa: BLE001 - the inbox still loads from what Open Media has
+        logger.info("mail fetch skipped: %s", type(exc).__name__)
+        return 0
+
+    def one(mailbox_id: str) -> None:
+        try:
+            sync(user_id, mailbox_id)
+        except Exception as exc:  # noqa: BLE001
+            logger.info("mailbox fetch failed: %s", type(exc).__name__)
+
+    threads = [threading.Thread(target=one, args=(i,), daemon=True) for i in ids]
+    for t in threads:
+        t.start()
+    deadline = time.monotonic() + wait_s
+    for t in threads:
+        t.join(max(0.0, deadline - time.monotonic()))
+    return len(ids)
