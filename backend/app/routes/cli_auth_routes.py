@@ -71,6 +71,8 @@ p{{margin:.75rem auto 0;max-width:24rem;font-size:.875rem;line-height:1.5rem;col
 .primary{{margin-top:2rem;display:flex;width:100%;justify-content:center;border-radius:9999px;background:var(--btn);color:var(--btn-fg);padding:.875rem 1.5rem;font-weight:600;text-decoration:none}}
 .secondary{{display:inline-block;margin-top:1rem;font-size:.875rem;font-weight:600;color:var(--muted)}}
 .note{{margin-top:2.5rem;font-size:.75rem;border-top:1px solid var(--line);padding-top:1rem}}
+button.primary{{border:0;cursor:pointer;font:inherit;font-weight:600}}
+.field{{display:block;width:100%;margin-top:1.5rem;padding:.75rem 1rem;border-radius:.75rem;border:1px solid var(--line);font:inherit;background:transparent;color:inherit}}
 </style></head>
 <body><main><span class="brand"><span class="mark">M</span>Manifest</span>{body}</main></body></html>"""
     return HTMLResponse(content, status_code=status_code, headers=_NO_STORE)

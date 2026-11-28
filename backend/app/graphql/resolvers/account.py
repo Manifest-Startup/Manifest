@@ -320,11 +320,10 @@ class AccountMutation:
 
     @strawberry.mutation
     async def logout_user(self, info: strawberry.Info) -> bool:
-        """Clear auth cookies so the client is fully logged out.
+        """Sign out this session: the browser, the CLI or, for an agent, the agent itself
+        (the person reconnects Manifest in their AI app to use it again).
 
-        Session tokens are stateless JWTs, so we don't need to revoke them
-        server-side – simply removing the cookie (and any client-side storage)
-        is enough to end the session from the browser's perspective.
+        Revokes the current session row and clears the auth cookies.
         """
         request = info.context["request"]
         user_id = get_current_user_id_optional(request)

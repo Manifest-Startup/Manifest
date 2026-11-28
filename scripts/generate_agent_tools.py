@@ -6,7 +6,7 @@ itself generated from the schema) and the REST list (``manifest_cli/rest.py``) a
 sources. This script turns them into MCP tool definitions that the edge Worker serves at
 ``/mcp`` (``deploy/cloudflare/src/mcp-tools.generated.json``) and writes the tool table in
 ``agent-plugin/TOOLS.md``. Nothing about a tool is written by hand except the short
-``EXCLUDED`` list below, and each exclusion carries the reason an agent can give.
+``REPLACED_BY`` map below, which names the tool that does each remaining operation's job.
 
     python3 scripts/generate_agent_tools.py          # write
     python3 scripts/generate_agent_tools.py --check  # fail if the committed files drift
@@ -33,17 +33,50 @@ TABLE = ROOT / "agent-plugin" / "TOOLS.md"
 sys.path.insert(0, str(ROOT / "mcp_server" / "src"))
 from manifest_cli.rest import REST_COMMANDS  # noqa: E402
 
-# Operations people can't or shouldn't do through an agent, with the reason shown to agents.
-EXCLUDED: dict[str, str] = {
-    "startGuestSession": "Creates a throwaway guest workspace; agents always act as the signed-in person.",
-    "logoutUser": "Would end the agent's own session. Disconnect an agent under Account → Security → Active sessions, or use revoke_account_session.",
-    "openMediaRealtimeToken": "Returns a live Open Media credential for the web app's realtime socket; agents never hold credentials.",
-    "saveOpenaiApiKey": "Secret keys never go through chat. Add your OpenAI key in Account → AI settings.",
-    "saveApolloApiKey": "Secret keys never go through chat. Add your Apollo.io key in Account → AI settings.",
-    "connectIntegration": "Takes raw OAuth tokens. Connect integrations from Account → Integrations in the app, where the provider's sign-in runs.",
-    "runBackgroundTasks": "Superseded by enqueue_background_tasks, which is durable and deduplicated.",
-    "grantStandingAuthorization": "Only the person can give Manifest standing permission, in the Manifest app (Messages); agents can't grant themselves permission (ADR 0022).",
-    "rest:upload-profile-picture": "Needs a file upload (multipart). Change your picture in Account → Profile.",
+# Operations that aren't tools themselves because another tool does the same job better for
+# an agent. Nothing is out of an agent's reach (ADR 0027): each entry names that tool, and
+# build() fails if it doesn't exist. Steps only the person can do (a provider's sign-in, a
+# secret key, a file, a standing approval, a fresh sign-in) are hand-off links, not refusals.
+REPLACED_BY: dict[str, tuple[str, str]] = {
+    "startGuestSession": (
+        "create_idea",
+        "Agents always work in the person's own account, so there's no guest workspace to make; "
+        "create_idea and the idea tools do everything a guest can.",
+    ),
+    "openMediaRealtimeToken": (
+        "my_conversations",
+        "The web app's live socket needs a raw credential; agents read the same messages with "
+        "my_conversations, conversation_messages and unread_message_count.",
+    ),
+    "saveOpenaiApiKey": (
+        "start_integration_connection",
+        "Keys never go through chat: call start_integration_connection with serviceId 'openai' "
+        "and give the person the link, where they paste the key.",
+    ),
+    "saveApolloApiKey": (
+        "start_integration_connection",
+        "Keys never go through chat: call start_integration_connection with serviceId 'apollo' "
+        "and give the person the link, where they paste the key.",
+    ),
+    "connectIntegration": (
+        "start_integration_connection",
+        "Takes raw provider tokens; start_integration_connection runs the provider's own "
+        "sign-in and returns its link.",
+    ),
+    "runBackgroundTasks": (
+        "enqueue_background_tasks",
+        "Superseded: enqueue_background_tasks is durable and deduplicated.",
+    ),
+    "grantStandingAuthorization": (
+        "request_standing_authorization",
+        "Only the person can give standing permission (ADR 0022): request_standing_authorization "
+        "prepares it and returns the link where they choose Allow.",
+    ),
+    "rest:upload-profile-picture": (
+        "set_profile_picture_from_url",
+        "Takes a multipart file: use set_profile_picture_from_url for an image link, or "
+        "request_profile_picture_upload for a link where the person picks the file.",
+    ),
 }
 
 # Fields never selected into agent context, even when the person owns them.
@@ -155,7 +188,7 @@ def describe(base: str, *, kind: str, destructive: bool, admin: bool) -> str:
 def graphql_tools(catalog: dict) -> list[dict]:
     tools = []
     for op in catalog["operations"]:
-        if op["name"] in EXCLUDED:
+        if op["name"] in REPLACED_BY:
             continue
         props, required = {}, []
         for arg in op["args"]:
@@ -216,8 +249,12 @@ def rest_tools() -> list[dict]:
     tools = []
     for cmd in REST_COMMANDS:
         key = f"rest:{cmd.command.replace(' ', '-')}"
-        if key in EXCLUDED or cmd.upload:
+        if key in REPLACED_BY:
             continue
+        if cmd.upload:
+            raise SystemExit(
+                f"{key} takes a file upload: add a URL or hand-off tool to REPLACED_BY"
+            )
         name = snake(f"{cmd.group}_{cmd.name}" if cmd.name else cmd.group)
         props, required = {}, []
         for param in re.findall(r"{(\w+)}", cmd.path):
@@ -273,10 +310,21 @@ def build() -> dict:
     dupes = {n for n in names if names.count(n) > 1}
     if dupes:
         raise SystemExit(f"duplicate tool names: {sorted(dupes)}")
+    missing = {use for use, _ in REPLACED_BY.values()} - set(names)
+    if missing:
+        raise SystemExit(f"REPLACED_BY names tools that don't exist: {sorted(missing)}")
+    replaced = {
+        snake(op.removeprefix("rest:")): {
+            "operation": op.removeprefix("rest:"),
+            "use": use,
+            "why": why,
+        }
+        for op, (use, why) in REPLACED_BY.items()
+    }
     return {
         "generated_by": "scripts/generate_agent_tools.py",
         "catalog_sha256": hashlib.sha256(CATALOG.read_bytes()).hexdigest(),
-        "excluded": EXCLUDED,
+        "replaced": replaced,
         "tools": sorted(tools, key=lambda t: t["name"]),
     }
 
@@ -305,9 +353,16 @@ def table(data: dict) -> str:
         )
         text = tool["description"].split(". ")[0].rstrip(".").replace("|", "\\|")
         rows.append(f"| `{tool['name']}` | {kind} | {text}. |")
-    rows += ["", "## Not available to agents, and why", ""]
-    for name, reason in data["excluded"].items():
-        rows.append(f"- `{name.removeprefix('rest:')}`: {reason}")
+    rows += [
+        "",
+        "## Same job, another tool",
+        "",
+        "Every operation in Manifest is reachable by an agent. These few are done by the tool "
+        "named instead; calling the old name answers with that pointer.",
+        "",
+    ]
+    for entry in data["replaced"].values():
+        rows.append(f"- `{entry['operation']}` → `{entry['use']}`: {entry['why']}")
     return "\n".join(rows) + "\n"
 
 

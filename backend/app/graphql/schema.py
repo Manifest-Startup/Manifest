@@ -35,6 +35,7 @@ from app.graphql.resolvers.documents import (  # noqa: F401
 )
 from app.graphql.resolvers.github import GithubMutation, GithubQuery
 from app.graphql.resolvers.goals import GoalsMutation, GoalsQuery
+from app.graphql.resolvers.handoffs import HandoffsMutation
 from app.graphql.resolvers.ideas import IdeasMutation, IdeasQuery
 from app.graphql.resolvers.integrations import (  # noqa: F401
     IntegrationsMutation,
@@ -119,6 +120,7 @@ class Mutation(
     CanvasMutation,
     DiscoveryMutation,
     GoalsMutation,
+    HandoffsMutation,
     VoiceMutation,
     VaultSyncMutation,
     MemoryMutation,
@@ -544,6 +546,15 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "githubApiRequest": "account.write",
         "start_integration_connection": "account.write",
         "startIntegrationConnection": "account.write",
+        "connectors": "account.read",
+        "request_step_up": "account.read",
+        "requestStepUp": "account.read",
+        "request_standing_authorization": "account.write",
+        "requestStandingAuthorization": "account.write",
+        "request_profile_picture_upload": "account.write",
+        "requestProfilePictureUpload": "account.write",
+        "set_profile_picture_from_url": "account.write",
+        "setProfilePictureFromUrl": "account.write",
         "disconnect_integration": "account.write",
         "disconnectIntegration": "account.write",
     }

@@ -82,6 +82,7 @@ class AdminMutation:
         from app.security.permissions import ASSIGNABLE_ROLES, resolve_principal
         from app.security.step_up import (
             DEFAULT_TTL_SECONDS,
+            STEP_UP_REQUIRED,
             _recent_login_satisfies,
             has_recent_step_up,
         )
@@ -100,10 +101,7 @@ class AdminMutation:
             _recent_login_satisfies(request, DEFAULT_TTL_SECONDS)
             or has_recent_step_up(actor_id, actor_session_id, max_age_seconds=DEFAULT_TTL_SECONDS)
         ):
-            raise Exception(
-                "Re-authentication required: complete a step-up at "
-                "/api/auth/step-up before changing roles."
-            )
+            raise Exception(STEP_UP_REQUIRED)
         new_role = (role or "").strip().lower()
         if new_role not in ASSIGNABLE_ROLES:
             raise Exception(

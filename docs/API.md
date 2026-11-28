@@ -117,6 +117,17 @@ Every AI feature runs on the signed-in customer's own OpenAI API key.
 - `saveOpenaiApiKey(apiKey)` checks the key with OpenAI, encrypts it with the user's tenant data key and stores it (`integrations.service_id = 'openai'`, ciphertext only). Malformed or rejected keys return a readable error.
 - `removeOpenaiApiKey` deletes the stored key.
 - An AI request made without a key fails with a message that starts with "Add your OpenAI API key". The web app turns that message into a banner linking to `/account#ai-key`.
+- Agents and the CLI never send a key: `startIntegrationConnection(serviceId: "openai" | "apollo")` returns `needs_browser` and a `connectUrl` hand-off page where the person pastes it (ADR 0027).
+
+### Connectors and hand-offs (ADR 0027)
+
+- `connectors` → `[{ serviceId, name, kind, connected, unlocks, tools, howToConnect, install }]`: everything Manifest can connect to (Open Media, OpenAI key, GitHub, Gmail, Apollo.io key, Google, the person's partners), read from storage, never live. `kind` is `sign_in`, `key` or `partner`.
+- `startIntegrationConnection(serviceId, name)` connects anything; `needs_browser` comes with a `connectUrl` (the provider's sign-in, or a hand-off page for a key).
+- Steps only the person can do return a `HandoffLink { action, url, message, checkWith, expiresAt }` (15 minutes, bound to the person and the asking session; the page at `GET/POST /api/handoff` opens only in a browser signed in as them):
+  - `requestStepUp`: confirm it's them; the asking session passes step-up for 5 minutes. Step-up refusals all read `Re-authentication required: …` (REST: `401` + `X-Step-Up-Required: 1`).
+  - `requestStandingAuthorization(recipients, maxPerWeek = 3, days = 30, note, action = "message.send")`: validated first, then given by the person on the page (ADR 0022).
+  - `requestProfilePictureUpload`: pick a file on the page.
+- `setProfilePictureFromUrl(imageUrl)`: public https PNG, JPEG, WebP or GIF up to 3 MB, fetched through `safe_http`; returns the stored URL.
 
 ### Query operations
 

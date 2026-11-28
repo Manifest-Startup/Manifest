@@ -24,12 +24,12 @@ def test_profile_picture_uses_supabase_storage_when_configured():
     db = _db()
     try:
         with (
-            patch("app.routes.account_routes._supabase_configured", return_value=True),
+            patch("app.services.identity.profile_picture._supabase_configured", return_value=True),
             patch(
-                "app.routes.account_routes.upload_bytes_to_supabase",
+                "app.services.identity.profile_picture.upload_bytes_to_supabase",
                 return_value="https://ref.supabase.co/storage/v1/object/public/profile-pictures/user-1/a.png",
             ) as upload,
-            patch("app.routes.account_routes.create_database_client", return_value=db),
+            patch("app.services.identity.profile_picture.create_database_client", return_value=db),
         ):
             response = _client().post(
                 "/api/account/profile-picture", files={"file": ("a.png", PNG, "image/png")}
@@ -52,9 +52,9 @@ def test_profile_picture_falls_back_to_local_disk_without_storage(tmp_path):
     db = _db()
     try:
         with (
-            patch("app.routes.account_routes._supabase_configured", return_value=False),
-            patch("app.routes.account_routes.GENERATED_PDF_ROOT", tmp_path),
-            patch("app.routes.account_routes.create_database_client", return_value=db),
+            patch("app.services.identity.profile_picture._supabase_configured", return_value=False),
+            patch("app.services.identity.profile_picture.GENERATED_PDF_ROOT", tmp_path),
+            patch("app.services.identity.profile_picture.create_database_client", return_value=db),
         ):
             response = _client().post(
                 "/api/account/profile-picture", files={"file": ("a.png", PNG, "image/png")}

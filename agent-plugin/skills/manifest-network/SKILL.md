@@ -5,7 +5,7 @@ description: "Manifest's founder network: pitch shorts (short pitch videos), lik
 
 # Pitch shorts, people and messages
 
-Pitch shorts, likes, comments, reshares and messages run on the person's linked **Open Media** account. `open_media_link` shows whether it is linked; if not, tell them to connect Open Media in Manifest (Account → Integrations). The Open Media plugin can do more with that same account (feed, inbox, posting).
+Pitch shorts, likes, comments, reshares and messages run on the person's linked **Open Media** account. `open_media_link` shows whether it is linked; if not, offer to connect it: `start_integration_connection` with serviceId `open_media` returns the sign-in link. The Open Media plugin can do more with that same account (feed, inbox, posting).
 
 ## Pitch shorts
 - `pitch_reels_feed` lists published pitch shorts with their clips.

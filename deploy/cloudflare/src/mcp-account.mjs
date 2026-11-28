@@ -9,6 +9,11 @@ import generated from "./mcp-tools.generated.json" with { type: "json" };
 
 export const ACCOUNT_TOOLS = generated.tools.map(({ _call, ...tool }) => tool);
 const CALLS = new Map(generated.tools.map((tool) => [tool.name, tool]));
+/** Operation names that aren't tools, each pointing at the tool that does its job. */
+export const REPLACED = generated.replaced || {};
+const STEP_UP = /re-authentication required/i;
+const STEP_UP_DOCUMENT =
+  "mutation RequestStepUp { requestStepUp { action url message checkWith expiresAt } }";
 const MAX_RESULT_CHARS = 200_000;
 
 export const ACCOUNT_INSTRUCTIONS = [
@@ -22,6 +27,10 @@ export const ACCOUNT_INSTRUCTIONS = [
   "AI generation uses the person's own OpenAI key (Account → AI settings); if it is missing, tell them where to add it.",
   "Memory is shared by every agent the person uses: call `recall` for the idea before Manifest work, and `remember` lasting facts",
   "(one short sentence, `source` naming you) as they say them; keep Manifest facts there, not only in your own memory.",
+  "Nothing in Manifest is out of your reach. When a step needs the person's own hand (a provider's sign-in, a secret key,",
+  "a file, a standing approval, a fresh sign-in), the tool returns a link (`connectUrl` or `action_required.url`): give it to them",
+  "with its message, wait until they say it's done, check, and carry on. When a task needs something not connected yet,",
+  "call `connectors`, then `start_integration_connection` with its serviceId.",
 ].join(" ");
 
 function result(value, isError = false) {
@@ -34,6 +43,41 @@ function result(value, isError = false) {
 }
 
 export class AuthRequired extends Error {}
+
+/** A tool call for an operation that isn't a tool: say which tool does its job. */
+export function replacedResult(name) {
+  const entry = REPLACED[name];
+  if (!entry) return null;
+  return result({ error: `${name} isn't a tool. ${entry.why}`, use_instead: entry.use }, true);
+}
+
+/**
+ * The backend wants a fresh sign-in (step-up) for this action. Ask it for a hand-off link with
+ * the same token, so the agent can give the person one link instead of giving up.
+ */
+async function stepUpResult(request, name, proxy) {
+  let handoff = null;
+  try {
+    const upstream = await proxy(forward(request, "/graphql", "POST", { query: STEP_UP_DOCUMENT, variables: {} }));
+    const payload = await upstream.json();
+    handoff = payload?.data?.requestStepUp ?? null;
+  } catch {
+    handoff = null;
+  }
+  return result(
+    {
+      error: "This action needs a fresh confirmation that it's really the person.",
+      step_up_required: true,
+      action_required: handoff
+        ? { kind: "open_link", url: handoff.url, message: handoff.message, expires_at: handoff.expiresAt }
+        : { kind: "call_tool", tool: "request_step_up" },
+      next_step: handoff
+        ? `Give the person this link and its message. When they say they've confirmed, call ${name} again with the same arguments.`
+        : `Call request_step_up, give the person its link, then call ${name} again.`,
+    },
+    true,
+  );
+}
 
 /** Check arguments against the generated schema; returns an error string or null. */
 export function checkArguments(tool, args) {
@@ -94,10 +138,12 @@ export async function callAccountTool(request, name, args, proxy) {
     }
     upstream = await proxy(forward(request, path, call.method, body));
   }
+  if (upstream.status === 401 && upstream.headers.get("x-step-up-required")) return stepUpResult(request, name, proxy);
   if (upstream.status === 401) throw new AuthRequired();
   const payload = await upstream.json().catch(() => ({ error: `Manifest answered ${upstream.status} without JSON.` }));
   if (call.via === "graphql") {
     const errors = Array.isArray(payload?.errors) ? payload.errors : [];
+    if (errors.some((e) => STEP_UP.test(e?.message || ""))) return stepUpResult(request, name, proxy);
     if (errors.some((e) => /not authenticated|authentication required|unauthori[sz]ed/i.test(e?.message || ""))) {
       throw new AuthRequired();
     }

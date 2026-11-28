@@ -40,8 +40,11 @@ test("a signed-in agent sees every generated tool, without call internals", asyn
   for (const name of ["create_idea", "generate_pitch_deck", "send_message", "my_portfolio", "invite_collaborator"]) {
     assert.ok(names.has(name), name);
   }
-  for (const excluded of ["start_guest_session", "open_media_realtime_token", "save_openai_api_key"]) {
-    assert.ok(!names.has(excluded), excluded);
+  for (const replaced of ["start_guest_session", "open_media_realtime_token", "save_openai_api_key"]) {
+    assert.ok(!names.has(replaced), replaced);
+  }
+  for (const name of ["connectors", "request_step_up", "request_standing_authorization", "set_profile_picture_from_url", "logout_user"]) {
+    assert.ok(names.has(name), name);
   }
 });
 
@@ -125,4 +128,43 @@ test("every write tool says so in its annotations", () => {
     if (a.destructiveHint) assert.ok("confirm" in tool.inputSchema.properties, tool.name);
     if (tool._call.via === "rest") assert.equal(a.readOnlyHint, tool._call.method === "GET", tool.name);
   }
+});
+
+test("an operation that isn't a tool points at the tool that does its job", async () => {
+  const { calls, proxy } = recorder();
+  const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "save_openai_api_key", arguments: { apiKey: "sk-x" } }), proxy)).json();
+  assert.equal(calls.length, 0);
+  assert.equal(res.result.isError, true);
+  assert.equal(res.result.structuredContent.use_instead, "start_integration_connection");
+  for (const entry of Object.values(generated.replaced)) {
+    assert.ok(generated.tools.some((t) => t.name === entry.use), entry.use);
+  }
+});
+
+test("a step-up refusal becomes a confirmation link, not a sign-in error", async () => {
+  const link = { action: "step_up", url: "https://manifeststartup.com/api/handoff?t=abc", message: "Open the link", checkWith: "retry", expiresAt: "2026-11-28T00:15:00Z" };
+  const calls = [];
+  const proxy = async (request) => {
+    const body = request.body ? await request.json() : null;
+    calls.push({ url: request.url, body });
+    if (body?.query?.includes("requestStepUp")) return Response.json({ data: { requestStepUp: link } });
+    return Response.json({ detail: "Re-authentication required" }, { status: 401, headers: { "x-step-up-required": "1" } });
+  };
+  const rest = await handleManifestMcpRequest(rpc("tools/call", { name: "keys_delete_client", arguments: { client_id: "c1", confirm: true } }), proxy);
+  assert.equal(rest.status, 200);
+  const { result } = await rest.json();
+  assert.equal(result.isError, true);
+  assert.equal(result.structuredContent.step_up_required, true);
+  assert.equal(result.structuredContent.action_required.url, link.url);
+  assert.equal(calls.at(-1).url, "https://manifeststartup.com/graphql");
+
+  const gql = recorder((call) => (call.body.query.includes("requestStepUp") ? { data: { requestStepUp: link } } : { errors: [{ message: "Re-authentication required: confirm it's you, then try again." }] }));
+  const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "export_ideas", arguments: {} }), gql.proxy)).json();
+  assert.equal(res.result.structuredContent.action_required.url, link.url);
+});
+
+test("instructions tell agents nothing is out of reach and how to connect what's missing", async () => {
+  const { result } = await (await handleManifestMcpRequest(rpc("initialize", {}), recorder().proxy)).json();
+  assert.match(result.instructions, /connectors/);
+  assert.match(result.instructions, /start_integration_connection/);
 });

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "c1f5dd3d691f4693f6b9e2cccf861cf75614f4ecf8b55f79bb7f3e4276684ca0",
+ "schema_sha256": "412d0ac018af862434dcd6dca8fe21012951b79b77e1eac967dcf44a99f30340",
  "operations": [
   {
    "name": "me",
@@ -260,6 +260,16 @@
    "destructive": false,
    "returns": "AiKeyStatus!",
    "selection": "{ configured source last4 }",
+   "args": []
+  },
+  {
+   "name": "connectors",
+   "command": "connectors",
+   "kind": "query",
+   "description": "Everything Manifest can connect to (Open Media, your OpenAI key, GitHub, Gmail, Apollo.io, Google, partners): whether it's connected, what it unlocks, which tools need it and how to connect it. Call it whenever a task needs something not connected yet, then start_integration_connection.",
+   "destructive": false,
+   "returns": "[Connector!]!",
+   "selection": "{ serviceId name kind connected unlocks tools howToConnect install }",
    "args": []
   },
   {
@@ -2155,7 +2165,7 @@
    "name": "startIntegrationConnection",
    "command": "start-integration-connection",
    "kind": "mutation",
-   "description": "Connect a partner (Notion, Stripe, any service) so it appears in Key Partners. Partners with their own sign-in return a connectUrl to approve in a browser.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks.",
    "destructive": false,
    "returns": "IntegrationConnection!",
    "selection": "{ serviceId status message connectUrl }",
@@ -3164,7 +3174,7 @@
    "name": "logoutUser",
    "command": "logout-user",
    "kind": "mutation",
-   "description": "Clear auth cookies so the client is fully logged out.",
+   "description": "Sign out this session: the browser, the CLI or, for an agent, the agent itself (the person reconnects Manifest in their AI app to use it again).",
    "destructive": true,
    "returns": "Boolean!",
    "selection": "",
@@ -5015,6 +5025,102 @@
      "type": "String",
      "kind": "scalar",
      "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "requestStepUp",
+   "command": "request-step-up",
+   "kind": "mutation",
+   "description": "When a tool answers that a fresh sign-in (step-up) is required: get a link where the person confirms it's them; then this session can do sensitive actions (API keys, export, erasure, admin changes) for five minutes. Retry the tool after they confirm.",
+   "destructive": false,
+   "returns": "HandoffLink!",
+   "selection": "{ action url message checkWith expiresAt }",
+   "args": []
+  },
+  {
+   "name": "requestStandingAuthorization",
+   "command": "request-standing-authorization",
+   "kind": "mutation",
+   "description": "Prepare a standing approval (\"don't ask again\") for messages to these Open Media handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards.",
+   "destructive": false,
+   "returns": "HandoffLink!",
+   "selection": "{ action url message checkWith expiresAt }",
+   "args": [
+    {
+     "name": "recipients",
+     "flag": "--recipients",
+     "type": "[String!]!",
+     "kind": "list",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "maxPerWeek",
+     "flag": "--max-per-week",
+     "type": "Int!",
+     "kind": "scalar",
+     "required": false,
+     "default": 3,
+     "description": ""
+    },
+    {
+     "name": "days",
+     "flag": "--days",
+     "type": "Int!",
+     "kind": "scalar",
+     "required": false,
+     "default": 30,
+     "description": ""
+    },
+    {
+     "name": "note",
+     "flag": "--note",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "",
+     "description": ""
+    },
+    {
+     "name": "action",
+     "flag": "--action",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "message.send",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "requestProfilePictureUpload",
+   "command": "request-profile-picture-upload",
+   "kind": "mutation",
+   "description": "Get a link where the person picks a picture file from their device to use as their profile picture. With a public image URL, use set_profile_picture_from_url instead.",
+   "destructive": false,
+   "returns": "HandoffLink!",
+   "selection": "{ action url message checkWith expiresAt }",
+   "args": []
+  },
+  {
+   "name": "setProfilePictureFromUrl",
+   "command": "set-profile-picture-from-url",
+   "kind": "mutation",
+   "description": "Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up to 3 MB). Returns the new picture's URL.",
+   "destructive": false,
+   "returns": "String!",
+   "selection": "",
+   "args": [
+    {
+     "name": "imageUrl",
+     "flag": "--image-url",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
      "default": null,
      "description": ""
     }

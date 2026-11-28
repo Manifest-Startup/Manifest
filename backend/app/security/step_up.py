@@ -23,6 +23,12 @@ from app.utils.logger import logger
 from fastapi import Depends, HTTPException, Request
 
 DEFAULT_TTL_SECONDS = 300  # 5 minutes
+# Every step-up refusal says the same thing, so agents (and the MCP Worker) recognise it and
+# hand the person a confirmation link (requestStepUp, app/services/identity/handoffs.py).
+STEP_UP_REQUIRED = (
+    "Re-authentication required: confirm it's you, then try again. Agents: call "
+    "request_step_up and give the person its link."
+)
 MAX_TTL_SECONDS = 30 * 60  # 30 minutes
 
 
@@ -124,7 +130,7 @@ def require_recent_auth(max_age_seconds: int = DEFAULT_TTL_SECONDS) -> Callable:
         if not has_recent_step_up(user_id, session_id, max_age_seconds=max_age_seconds):
             raise HTTPException(
                 status_code=401,
-                detail="Re-authentication required",
+                detail=STEP_UP_REQUIRED,
                 headers={"X-Step-Up-Required": "1"},
             )
         return user_id
