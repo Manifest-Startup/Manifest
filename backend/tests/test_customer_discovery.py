@@ -306,6 +306,71 @@ def test_agents_without_a_key_save_their_own_research_under_the_same_rules(db):
     assert cd.load_state(db, USER, IDEA)["prospects"][0]["name"] == "Brightside Social"
 
 
+@pytest.mark.parametrize(
+    "link",
+    [
+        {"prospect_id": "p1"},  # the agent's own id for a prospect it saved in this call
+        {"prospect_name": "brightside social, inc."},
+        {"prospect": "Brightside Social"},
+        {"company": "Brightside"},  # a partial name that picks out one prospect
+        {"website": "https://www.brightside.example/about"},
+    ],
+)
+def test_outreach_links_to_its_prospect_whichever_key_the_agent_used(db, link):
+    """Issue #128: every email was skipped as an "unknown prospect" by voice."""
+    first = prospect("Brightside Social", "https://brightside.example")
+    second = prospect("Northwind Agency", "https://northwind.example")
+    work = {
+        "prospects": [{**first, "id": "p1"}, second],
+        "outreach": [{**link, "subject": "Client inboxes", "body": BODY}],
+    }
+    result = cd.save_agent_work(db=db, user_id=USER, idea=IDEA, work=work)
+    assert [o["prospect_name"] for o in result["state"]["outreach"]] == ["Brightside Social"]
+    assert not any("Skipped an email" in x for x in result["limitations"])
+
+
+def test_outreach_saved_later_finds_a_prospect_that_merged_into_an_existing_one(db):
+    cd.save_agent_work(
+        db=db, user_id=USER, idea=IDEA,
+        work={"prospects": [prospect("Brightside Social", "https://brightside.example")]},
+    )
+    again = {**prospect("Brightside", "https://brightside.example"), "id": "agent-7"}
+    result = cd.save_agent_work(
+        db=db, user_id=USER, idea=IDEA,
+        work={
+            "append": True,
+            "prospects": [again],
+            "outreach": [{"prospect_id": "agent-7", "subject": "Client inboxes", "body": BODY}],
+        },
+    )
+    assert [o["prospect_name"] for o in result["state"]["outreach"]] == ["Brightside Social"]
+
+
+def test_an_email_for_no_saved_prospect_names_the_ones_that_exist(db):
+    work = {
+        "prospects": [prospect("Brightside Social", "https://brightside.example")],
+        "outreach": [{"prospect_name": "Globex", "subject": "Client inboxes", "body": BODY}],
+    }
+    result = cd.save_agent_work(db=db, user_id=USER, idea=IDEA, work=work)
+    assert result["state"]["outreach"] == []
+    assert any(
+        "'Globex', which isn't a saved prospect" in x and "Brightside Social" in x
+        for x in result["limitations"]
+    )
+
+
+def test_an_ambiguous_partial_name_is_not_guessed(db):
+    work = {
+        "prospects": [
+            prospect("Brightside Social", "https://brightside.example"),
+            prospect("Brightside Media", "https://brightmedia.example"),
+        ],
+        "outreach": [{"prospect_name": "Brightside", "subject": "Client inboxes", "body": BODY}],
+    }
+    result = cd.save_agent_work(db=db, user_id=USER, idea=IDEA, work=work)
+    assert result["state"]["outreach"] == []
+
+
 def test_no_key_says_how_to_continue(db):
     layer = SimpleNamespace(router=SimpleNamespace(is_available=lambda: False))
     with pytest.raises(connectors.ConnectorUnavailable, match="save_customer_discovery"):
