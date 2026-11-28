@@ -1,4 +1,4 @@
-import { probeBridge, runBridgeTurn, startRecognition } from '../localAgent';
+import { bridgeToolLabel, probeBridge, runBridgeTurn, startRecognition } from '../localAgent';
 
 function streamed(chunks: string[]) {
   const encoder = new TextEncoder();
@@ -87,4 +87,12 @@ it('prefers the HTTPS bridge (all Safari allows) and uses it for every call', as
   expect(bridgeUrl()).toBe(BRIDGE_HTTPS_URL);
   up.delete(BRIDGE_URL); // Safari: plain HTTP to this computer is blocked
   expect(await probeBridge()).toMatchObject({ agent: 'Claude Code' });
+});
+
+test('bridge tool steps read like voice labels and hide agent plumbing', () => {
+  expect(bridgeToolLabel('mcp__plugin_manifest_manifest__create_idea')).toBe('Create idea');
+  expect(bridgeToolLabel('mcp__plugin_manifest_manifest__idea')).toBe('Idea');
+  expect(bridgeToolLabel('ToolSearch')).toBeNull();
+  expect(bridgeToolLabel('TodoWrite')).toBeNull();
+  expect(bridgeToolLabel('Read')).toBe('Read');
 });

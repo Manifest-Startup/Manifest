@@ -364,10 +364,10 @@ def model_tool_definitions() -> list[dict[str, Any]]:
     definitions += [
         {
             "name": "find_tools",
-            "description": "Search all of Manifest's abilities (about 130: pitch decks, PRDs, patents, "
-            "canvas, collaborators, investments, cap tables, messages, vault, account, privacy, API "
-            "keys, integrations, pitch reels and more). Returns matching tools with their parameters; "
-            "then run one with use_tool.",
+            "description": f"Search all of Manifest's abilities ({len(catalog)}: pitch decks, PRDs, "
+            "patents, canvas, collaborators, investments, cap tables, messages, vault, account, "
+            "privacy, API keys, integrations, pitch reels and more; everything the app can do). "
+            "Returns matching tools with their parameters; then run one with use_tool.",
             "parameters": {
                 "type": "object",
                 "properties": {

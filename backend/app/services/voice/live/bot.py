@@ -34,6 +34,7 @@ from __future__ import annotations
 import json
 import os
 import threading
+from collections.abc import Awaitable, Callable
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -265,22 +266,48 @@ def _summarize(result: dict[str, Any]) -> tuple[bool, str]:
 class VoiceToolHandlers:
     """Pipecat function-call handlers: catalog tools plus the voice-only meta tools."""
 
-    def __init__(self, *, executor: ToolExecutor, session: VoiceSessionContext) -> None:
+    def __init__(
+        self,
+        *,
+        executor: ToolExecutor,
+        session: VoiceSessionContext,
+        sink: Callable[[dict[str, Any]], Awaitable[None]] | None = None,
+    ) -> None:
         self.executor, self.session = executor, session
         self.worker: Any = None  # PipelineWorker, attached once built
+        # Where app events go when there is no Pipecat worker (the typed agent in search).
+        self.sink = sink
 
     def handler_for(self, name: str) -> Any:
-        special = {
-            "find_tools": self.on_find_tools,
-            "use_tool": self.on_use_tool,
-            "show_in_app": self.on_show_in_app,
-            "end_conversation": self.on_end_conversation,
-        }
-        return special.get(name, self.on_catalog_tool)
+        # end_conversation also stops the pipeline; every other tool runs through call().
+        return self.on_end_conversation if name == "end_conversation" else self.on_catalog_tool
 
     async def notify(self, data: dict[str, Any]) -> None:
-        if self.worker is not None:
+        if self.sink is not None:
+            await self.sink(data)
+        elif self.worker is not None:
             await self.worker.rtvi.send_server_message(data)
+
+    async def call(self, name: str, args: dict[str, Any], call_id: str) -> dict[str, Any]:
+        """Run one tool call by name, the same way for voice and for typed questions."""
+        if name == "find_tools":
+            matches = find_tools(str(args.get("query") or ""))
+            return {"tools": matches} if matches else {"tools": [], "hint": "Try other words."}
+        if name == "use_tool":
+            arguments = args.get("arguments")
+            arguments = arguments if isinstance(arguments, dict) else {}
+            return await self.run_catalog_tool(str(args.get("name") or ""), arguments, call_id)
+        if name == "show_in_app":
+            path = app_path(args.get("page"), args.get("idea_id"), args.get("section"))
+            if not path:
+                return {"error": "Say which page or idea to open."}
+            await self.notify({"type": "manifest.navigate", "path": path})
+            self.session.path = path
+            return {"shown": path}
+        if name == "end_conversation":
+            await self.notify({"type": "manifest.end"})
+            return {"ended": True}
+        return await self.run_catalog_tool(name, args, call_id)
 
     async def run_catalog_tool(
         self, name: str, args: dict[str, Any], call_id: str
@@ -301,35 +328,9 @@ class VoiceToolHandlers:
         return result
 
     async def on_catalog_tool(self, params: Any) -> None:
-        args = dict(params.arguments or {})
         await params.result_callback(
-            await self.run_catalog_tool(params.function_name, args, params.tool_call_id)
+            await self.call(params.function_name, dict(params.arguments or {}), params.tool_call_id)
         )
-
-    async def on_find_tools(self, params: Any) -> None:
-        matches = find_tools(str((params.arguments or {}).get("query") or ""))
-        await params.result_callback(
-            {"tools": matches} if matches else {"tools": [], "hint": "Try other words."}
-        )
-
-    async def on_use_tool(self, params: Any) -> None:
-        args = params.arguments or {}
-        arguments = args.get("arguments")
-        arguments = arguments if isinstance(arguments, dict) else {}
-        name = str(args.get("name") or "")
-        await params.result_callback(
-            await self.run_catalog_tool(name, arguments, params.tool_call_id)
-        )
-
-    async def on_show_in_app(self, params: Any) -> None:
-        args = params.arguments or {}
-        path = app_path(args.get("page"), args.get("idea_id"), args.get("section"))
-        if not path:
-            await params.result_callback({"error": "Say which page or idea to open."})
-            return
-        await self.notify({"type": "manifest.navigate", "path": path})
-        self.session.path = path
-        await params.result_callback({"shown": path})
 
     async def on_end_conversation(self, params: Any) -> None:
         from pipecat.frames.frames import EndFrame, FunctionCallResultProperties

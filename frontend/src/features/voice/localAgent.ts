@@ -46,6 +46,22 @@ export interface BridgeInfo {
 
 export type BridgeEvent = { kind: 'say' | 'tool' | 'error'; text: string } | { kind: 'done'; text: string };
 
+/** The agent's own plumbing (finding tools, to-do lists): not something the person asked for. */
+const AGENT_PLUMBING = new Set(['ToolSearch', 'TodoWrite', 'TodoRead', 'Skill', 'ExitPlanMode', 'EnterPlanMode']);
+
+/**
+ * A readable label for a bridge tool step, or null to leave it out. MCP names such as
+ * `mcp__plugin_manifest_manifest__create_idea` become "Create idea", like voice's labels.
+ */
+export function bridgeToolLabel(raw: string): string | null {
+  const name = raw.trim();
+  if (!name || AGENT_PLUMBING.has(name)) return null;
+  const mcp = /^mcp__.+__([A-Za-z0-9_-]+)$/.exec(name);
+  if (!mcp) return name;
+  const words = mcp[1].replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+}
+
 /**
  * The running bridge, or null. A bridge that isn't running fails at once (connection
  * refused), so the generous timeout only matters while Chrome asks the person whether
@@ -158,7 +174,13 @@ export async function runBridgeTurn(
       buffered = buffered.slice(newline + 1);
       if (line) {
         try {
-          onEvent(JSON.parse(line) as BridgeEvent);
+          const event = JSON.parse(line) as BridgeEvent;
+          if (event.kind === 'tool') {
+            const label = bridgeToolLabel(String(event.text ?? ''));
+            if (label) onEvent({ kind: 'tool', text: label });
+          } else {
+            onEvent(event);
+          }
         } catch {
           // A partial or foreign line: skip it.
         }

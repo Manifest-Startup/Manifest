@@ -1,14 +1,45 @@
-import React, { useDeferredValue, useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { useApolloClient, useMutation } from "@apollo/client/react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
-import { CREATE_IDEA, GET_IDEAS, UNIVERSAL_SEARCH } from "features/core/apollo/queries";
+import {
+  CREATE_IDEA,
+  GET_IDEAS,
+  UNIVERSAL_SEARCH,
+} from "features/core/apollo/queries";
 import { sidebarVar } from "features/core/apollo/localState";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { safeNavigate } from "utils/safeNavigate";
 import { subscribeToVoiceSearchCommand } from "features/voice/voiceCommandEvents";
+import {
+  askManifest,
+  AskUnavailableError,
+  type AskEvent,
+  type AskSource,
+} from "features/voice/askManifest";
+import type { LiveActivity } from "features/voice/liveVoice";
+import {
+  contextFromPath,
+  withIdeaTitle,
+} from "features/voice/usePipecatVoiceSession";
+
+import AnswerText from "./AnswerText";
+import "./universalSearch.css";
+
+/*
+ * ⌘K is one place to find things and to ask Manifest. Typing searches your ideas at once;
+ * the first row asks Manifest, the same agent (prompt, tools, key) that answers in voice.
+ * Asking turns the panel into a conversation; Backspace on an empty field goes back to search.
+ */
 
 interface IdeaListItem {
   ideaId: string;
@@ -29,19 +60,10 @@ interface SearchIdeaResult {
   creatorAvatar?: string | null;
 }
 
-interface SearchWebSource {
-  title: string;
-  url: string;
-  hostname?: string | null;
-}
-
 interface UniversalSearchPayload {
   query: string;
-  assistantSummary?: string | null;
-  webSummary?: string | null;
   myIdeas: SearchIdeaResult[];
   publishedIdeas: SearchIdeaResult[];
-  webSources: SearchWebSource[];
 }
 
 interface UniversalSearchResponse {
@@ -52,27 +74,39 @@ interface IdeasResponse {
   ideas: IdeaListItem[];
 }
 
+type RowIcon = "ask" | "plus" | "idea" | "published" | "arrow";
+
 interface PaletteItem {
   id: string;
   section: string;
-  kind: "action" | "idea" | "published" | "web";
+  icon: RowIcon;
   title: string;
-  subtitle: string;
-  meta?: string;
-  actionLabel: string;
-  creatorName?: string | null;
-  sources?: SearchWebSource[];
+  subtitle?: string;
+  highlight?: string;
   onSelect: () => void | Promise<void>;
 }
 
 interface SearchState {
   results: UniversalSearchPayload | null;
   loading: boolean;
-  webLoading: boolean;
   error: string | null;
 }
 
+export interface AskTurn {
+  id: number;
+  question: string;
+  answer: string;
+  activities: LiveActivity[];
+  status: "thinking" | "answering" | "done" | "error";
+  error?: string;
+}
+
 const RESULT_LIMIT = 4;
+const EMPTY_SEARCH: SearchState = {
+  results: null,
+  loading: false,
+  error: null,
+};
 
 const stripMarkup = (value?: string | null) =>
   (value || "")
@@ -81,15 +115,21 @@ const stripMarkup = (value?: string | null) =>
     .replace(/\s+/g, " ")
     .trim();
 
+// A subtitle that only repeats the title adds noise; drop it.
+const distinctSubtitle = (title: string, value?: string | null) => {
+  const text = stripMarkup(value);
+  return text && text.toLowerCase() !== title.trim().toLowerCase()
+    ? text
+    : undefined;
+};
+
 const isEditableTarget = (target: EventTarget | null) => {
   if (!(target instanceof HTMLElement)) {
     return false;
   }
-
   if (target.isContentEditable) {
     return true;
   }
-
   const tagName = target.tagName.toLowerCase();
   return tagName === "input" || tagName === "textarea" || tagName === "select";
 };
@@ -102,78 +142,146 @@ const buildIdeaTitle = (value: string, fallback = "Brand New Idea") => {
 const buildSeedDescription = (
   query: string,
   results: UniversalSearchPayload | null,
-  selectedPublishedIdea?: SearchIdeaResult
+  selectedPublishedIdea?: SearchIdeaResult,
 ) => {
-  const normalizedQuery = buildIdeaTitle(query, "Brand New Idea");
-  const lines: string[] = [`Idea seed: ${normalizedQuery}`];
-
-  if (results?.assistantSummary) {
-    lines.push(`Manifest search synthesis:\n${results.assistantSummary}`);
-  } else if (results?.webSummary) {
-    lines.push(`Web research summary:\n${results.webSummary}`);
-  } else {
-    lines.push("Direction:\nTurn this search into a differentiated startup idea with a clear customer, product, and go-to-market angle.");
-  }
+  const lines: string[] = [`Idea seed: ${buildIdeaTitle(query)}`];
 
   if (selectedPublishedIdea) {
-    const creator = selectedPublishedIdea.creatorName ? ` by ${selectedPublishedIdea.creatorName}` : "";
+    const creator = selectedPublishedIdea.creatorName
+      ? ` by ${selectedPublishedIdea.creatorName}`
+      : "";
     lines.push(
-      `Published inspiration:\n${selectedPublishedIdea.title}${creator}\n${selectedPublishedIdea.snippet}`
+      `Published inspiration:\n${selectedPublishedIdea.title}${creator}\n${selectedPublishedIdea.snippet}`,
     );
   }
-
   if (results?.myIdeas?.length) {
     lines.push(
       `Relevant internal notes:\n${results.myIdeas
         .slice(0, 3)
         .map((idea) => `- ${idea.title}: ${idea.snippet}`)
-        .join("\n")}`
+        .join("\n")}`,
     );
   }
-
-  if (results?.publishedIdeas?.length) {
-    lines.push(
-      `Related published ideas:\n${results.publishedIdeas
-        .slice(0, 3)
-        .map((idea) => {
-          const creator = idea.creatorName ? ` by ${idea.creatorName}` : "";
-          return `- ${idea.title}${creator}: ${idea.snippet}`;
-        })
-        .join("\n")}`
-    );
-  }
-
-  if (results?.webSources?.length) {
-    lines.push(
-      `Web sources:\n${results.webSources
-        .slice(0, 5)
-        .map((source) => `- ${source.title}: ${source.url}`)
-        .join("\n")}`
-    );
-  }
-
   return lines.join("\n\n").trim();
 };
 
-const SearchIcon: React.FC<{ className?: string }> = ({ className = "" }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    <circle cx="11" cy="11" r="7" />
-    <path strokeLinecap="round" d="m20 20-3.5-3.5" />
-  </svg>
+/** The part of `text` that matches the query, bold, as Apple's search does. */
+const Highlighted: React.FC<{ text: string; query?: string }> = ({
+  text,
+  query,
+}) => {
+  const needle = (query || "").trim();
+  const at = needle ? text.toLowerCase().indexOf(needle.toLowerCase()) : -1;
+  if (at < 0) {
+    return <>{text}</>;
+  }
+  return (
+    <>
+      {text.slice(0, at)}
+      <mark>{text.slice(at, at + needle.length)}</mark>
+      {text.slice(at + needle.length)}
+    </>
+  );
+};
+
+const Glyph: React.FC<{
+  name: RowIcon | "search" | "clear" | "check" | "warn";
+  className?: string;
+}> = ({ name, className = "h-4 w-4" }) => {
+  const common = {
+    className,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  switch (name) {
+    case "search":
+      return (
+        <svg {...common}>
+          <circle cx="11" cy="11" r="7" />
+          <path d="m20 20-3.5-3.5" />
+        </svg>
+      );
+    case "ask":
+      return (
+        <svg {...common} fill="currentColor" stroke="none">
+          <path d="M12 2.5c.4 3.9 1.6 6.3 3.4 7.7 1.4 1.1 3.3 1.6 6.1 1.8-2.8.2-4.7.7-6.1 1.8-1.8 1.4-3 3.8-3.4 7.7-.4-3.9-1.6-6.3-3.4-7.7C7.2 12.7 5.3 12.2 2.5 12c2.8-.2 4.7-.7 6.1-1.8 1.8-1.4 3-3.8 3.4-7.7Z" />
+        </svg>
+      );
+    case "plus":
+      return (
+        <svg {...common}>
+          <path d="M12 5v14M5 12h14" />
+        </svg>
+      );
+    case "idea":
+      return (
+        <svg {...common}>
+          <path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5Z" />
+          <path d="M14 3.5V8h4M10 12.5h5M10 16h5" />
+        </svg>
+      );
+    case "published":
+      return (
+        <svg {...common}>
+          <circle cx="12" cy="12" r="8.5" />
+          <path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5Z" />
+        </svg>
+      );
+    case "arrow":
+      return (
+        <svg {...common}>
+          <path d="M5 12h13M13 6.5 18.5 12 13 17.5" />
+        </svg>
+      );
+    case "clear":
+      return (
+        <svg {...common} strokeWidth={2.4}>
+          <path d="m8.5 8.5 7 7M15.5 8.5l-7 7" />
+        </svg>
+      );
+    case "check":
+      return (
+        <svg {...common} strokeWidth={2.2}>
+          <path d="m5 12.5 4.5 4.5L19 7.5" />
+        </svg>
+      );
+    case "warn":
+      return (
+        <svg {...common} strokeWidth={2}>
+          <path d="M12 7v6M12 17h.01" />
+        </svg>
+      );
+  }
+};
+
+const ActivityStep: React.FC<{ activity: LiveActivity }> = ({ activity }) => (
+  <div className={`us-step is-${activity.status}`}>
+    <span className="us-step-dot">
+      {activity.status === "running" ? (
+        <span className="us-spinner" />
+      ) : (
+        <Glyph
+          name={activity.status === "done" ? "check" : "warn"}
+          className="h-3.5 w-3.5"
+        />
+      )}
+    </span>
+    <span>
+      {activity.label}
+      {activity.summary && activity.summary !== "Done"
+        ? ` · ${activity.summary}`
+        : ""}
+    </span>
+  </div>
 );
 
-const PlusIcon: React.FC<{ className?: string }> = ({ className = "" }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    <path strokeLinecap="round" d="M12 5v14M5 12h14" />
-  </svg>
-);
-
-const ArrowTurnIcon: React.FC<{ className?: string }> = ({ className = "" }) => (
-  <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true">
-    <path strokeLinecap="round" strokeLinejoin="round" d="M8 8h7a4 4 0 0 1 0 8H9" />
-    <path strokeLinecap="round" strokeLinejoin="round" d="m8 8 3-3M8 8l3 3" />
-  </svg>
-);
+const sourceLabel = (source: AskSource | null) =>
+  source?.via === "bridge" ? `${source.agent} on this Mac` : "Manifest AI";
 
 const UniversalSearch: React.FC = () => {
   const client = useApolloClient();
@@ -181,17 +289,27 @@ const UniversalSearch: React.FC = () => {
   const location = useLocation();
   const { setMessage } = useMessage();
   const inputRef = useRef<HTMLInputElement | null>(null);
+  const threadEndRef = useRef<HTMLDivElement | null>(null);
   const requestIdRef = useRef(0);
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
   const [activeIndex, setActiveIndex] = useState(0);
-  const [searchState, setSearchState] = useState<SearchState>({
-    results: null,
-    loading: false,
-    webLoading: false,
-    error: null,
-  });
+  const [searchState, setSearchState] = useState<SearchState>(EMPTY_SEARCH);
+
+  // The conversation with Manifest (kept in the client; the server stores nothing).
+  const [turns, setTurns] = useState<AskTurn[]>([]);
+  const [source, setSource] = useState<AskSource | null>(null);
+  const historyRef = useRef<unknown[]>([]);
+  const preferBridgeRef = useRef(false);
+  const abortRef = useRef<AbortController | null>(null);
+  const turnIdRef = useRef(0);
+  const agentNavigatedRef = useRef(false);
+
+  const asking = turns.length > 0;
+  const working = turns.some(
+    (turn) => turn.status === "thinking" || turn.status === "answering",
+  );
 
   const { data: ideasData } = useSafeQuery<IdeasResponse>(GET_IDEAS, {
     skip: !isOpen,
@@ -202,17 +320,20 @@ const UniversalSearch: React.FC = () => {
     refetchQueries: [{ query: GET_IDEAS }],
   });
 
-  const closePalette = () => {
+  const leaveConversation = useCallback(() => {
+    abortRef.current?.abort();
+    abortRef.current = null;
+    historyRef.current = [];
+    setTurns([]);
+  }, []);
+
+  const closePalette = useCallback(() => {
     setIsOpen(false);
     setQuery("");
     setActiveIndex(0);
-    setSearchState({
-      results: null,
-      loading: false,
-      webLoading: false,
-      error: null,
-    });
-  };
+    setSearchState(EMPTY_SEARCH);
+    leaveConversation();
+  }, [leaveConversation]);
 
   const handleOpenIdea = (ideaId: string) => {
     const sidebarState = sidebarVar();
@@ -239,14 +360,115 @@ const UniversalSearch: React.FC = () => {
       sidebarVar({
         ...sidebarState,
         currentIdeaId: newIdeaId,
-        allIdeaIds: [newIdeaId, ...sidebarState.allIdeaIds.filter((ideaId) => ideaId !== newIdeaId)],
+        allIdeaIds: [
+          newIdeaId,
+          ...sidebarState.allIdeaIds.filter((ideaId) => ideaId !== newIdeaId),
+        ],
       });
 
       closePalette();
       safeNavigate(navigate, setMessage, `/ideas/${newIdeaId}/description`);
     } catch (error) {
       console.error("Failed to create idea from search:", error);
-      setMessage("Failed to start an idea from search. Please try again.", "error");
+      setMessage(
+        "Failed to start an idea from search. Please try again.",
+        "error",
+      );
+    }
+  };
+
+  const updateTurn = (id: number, change: (turn: AskTurn) => AskTurn) =>
+    setTurns((current) =>
+      current.map((turn) => (turn.id === id ? change(turn) : turn)),
+    );
+
+  const handleAskEvent = (id: number, event: AskEvent) => {
+    if (event.kind === "text") {
+      updateTurn(id, (turn) => ({
+        ...turn,
+        status: "answering",
+        answer: turn.answer + event.text,
+      }));
+    } else if (event.kind === "activity") {
+      updateTurn(id, (turn) => {
+        const others = turn.activities.filter(
+          (activity) => activity.id !== event.activity.id,
+        );
+        const index = turn.activities.findIndex(
+          (activity) => activity.id === event.activity.id,
+        );
+        const activities =
+          index < 0
+            ? [...others, event.activity]
+            : turn.activities.map((a, i) => (i === index ? event.activity : a));
+        return { ...turn, activities };
+      });
+    } else if (event.kind === "navigate") {
+      // Show the page behind the panel; the conversation stays open.
+      agentNavigatedRef.current = true;
+      safeNavigate(navigate, setMessage, event.path);
+    } else if (event.kind === "source") {
+      setSource(event.source);
+    } else if (event.kind === "refresh") {
+      window.dispatchEvent(new Event("manifest:vault-sync-now"));
+      void client
+        .refetchQueries?.({ include: "active" })
+        ?.catch?.(() => undefined);
+    }
+  };
+
+  const ask = async (question: string) => {
+    const trimmed = question.trim();
+    if (!trimmed || working) {
+      return;
+    }
+    turnIdRef.current += 1;
+    const id = turnIdRef.current;
+    setTurns((current) => [
+      ...current,
+      { id, question: trimmed, answer: "", activities: [], status: "thinking" },
+    ]);
+    setQuery("");
+    setSearchState(EMPTY_SEARCH);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    try {
+      const result = await askManifest({
+        question: trimmed,
+        messages: historyRef.current,
+        context: withIdeaTitle(
+          contextFromPath(location.pathname),
+          client.cache,
+        ),
+        onEvent: (event) => {
+          if (!controller.signal.aborted) handleAskEvent(id, event);
+        },
+        signal: controller.signal,
+        preferBridge: preferBridgeRef.current,
+      });
+      if (controller.signal.aborted) return;
+      historyRef.current = result.messages;
+      preferBridgeRef.current = result.source.via === "bridge";
+      setSource(result.source);
+      updateTurn(id, (turn) => ({
+        ...turn,
+        status: "done",
+        answer:
+          turn.answer.trim() ||
+          (turn.activities.length
+            ? "Done."
+            : "I don't have an answer for that yet."),
+      }));
+    } catch (error) {
+      if (controller.signal.aborted) return;
+      const message =
+        error instanceof AskUnavailableError || error instanceof Error
+          ? error.message
+          : "Manifest couldn't answer that. Try again.";
+      updateTurn(id, (turn) => ({ ...turn, status: "error", error: message }));
+    } finally {
+      if (abortRef.current === controller) abortRef.current = null;
     }
   };
 
@@ -254,12 +476,10 @@ const UniversalSearch: React.FC = () => {
     if (!isOpen) {
       return;
     }
-
     const frame = window.requestAnimationFrame(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
     });
-
     return () => window.cancelAnimationFrame(frame);
   }, [isOpen]);
 
@@ -267,7 +487,6 @@ const UniversalSearch: React.FC = () => {
     if (!isOpen) {
       return;
     }
-
     document.body.style.overflow = "hidden";
     return () => {
       document.body.style.overflow = "";
@@ -275,13 +494,23 @@ const UniversalSearch: React.FC = () => {
   }, [isOpen]);
 
   useEffect(() => {
+    if (agentNavigatedRef.current) {
+      agentNavigatedRef.current = false;
+      return;
+    }
     closePalette();
+    // Only a route change should close the palette.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [location.pathname]);
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
+        if (isOpen) {
+          inputRef.current?.focus();
+          inputRef.current?.select();
+        }
         setIsOpen(true);
         return;
       }
@@ -292,7 +521,14 @@ const UniversalSearch: React.FC = () => {
         return;
       }
 
-      if (!isOpen && !event.metaKey && !event.ctrlKey && !event.altKey && event.key === "/" && !isEditableTarget(event.target)) {
+      if (
+        !isOpen &&
+        !event.metaKey &&
+        !event.ctrlKey &&
+        !event.altKey &&
+        event.key === "/" &&
+        !isEditableTarget(event.target)
+      ) {
         event.preventDefault();
         setIsOpen(true);
       }
@@ -300,10 +536,11 @@ const UniversalSearch: React.FC = () => {
 
     window.addEventListener("keydown", handleGlobalKeyDown);
     return () => window.removeEventListener("keydown", handleGlobalKeyDown);
-  }, [isOpen]);
+  }, [closePalette, isOpen]);
 
+  // Search your ideas as you type (fast, no AI cost). Asking is a separate, explicit step.
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || asking) {
       return;
     }
 
@@ -311,172 +548,129 @@ const UniversalSearch: React.FC = () => {
     setActiveIndex(0);
 
     if (!trimmedQuery) {
-      setSearchState({
-        results: null,
-        loading: false,
-        webLoading: false,
-        error: null,
-      });
+      setSearchState(EMPTY_SEARCH);
       return;
     }
 
     const currentRequestId = requestIdRef.current + 1;
     requestIdRef.current = currentRequestId;
+    setSearchState((previous) => ({ ...previous, loading: true, error: null }));
 
-    setSearchState({
-      results: null,
-      loading: true,
-      webLoading: false,
-      error: null,
-    });
-
-    const fastTimer = window.setTimeout(async () => {
+    const timer = window.setTimeout(async () => {
       try {
         const { data } = await client.query<UniversalSearchResponse>({
           query: UNIVERSAL_SEARCH,
-          variables: { query: trimmedQuery, limit: RESULT_LIMIT, includeWeb: false },
+          variables: {
+            query: trimmedQuery,
+            limit: RESULT_LIMIT,
+            includeWeb: false,
+          },
           fetchPolicy: "no-cache",
         });
-
         if (requestIdRef.current !== currentRequestId) {
           return;
         }
         if (!data) {
           throw new Error("Universal search returned no data.");
         }
-
-        setSearchState((previous) => ({
-          ...previous,
+        setSearchState({
           results: data.universalSearch,
           loading: false,
           error: null,
-        }));
+        });
       } catch (error) {
         if (requestIdRef.current !== currentRequestId) {
           return;
         }
-
-        console.error("Fast universal search failed:", error);
+        console.error("Universal search failed:", error);
         setSearchState({
           results: null,
           loading: false,
-          webLoading: false,
           error: "Search results could not be loaded.",
         });
       }
     }, 120);
 
-    const webTimer = window.setTimeout(async () => {
-      if (requestIdRef.current !== currentRequestId) {
-        return;
-      }
+    return () => window.clearTimeout(timer);
+  }, [asking, client, deferredQuery, isOpen]);
 
-      setSearchState((previous) => ({
-        ...previous,
-        webLoading: true,
-      }));
+  useEffect(() => {
+    threadEndRef.current?.scrollIntoView?.({ block: "end" });
+  }, [turns]);
 
-      try {
-        const { data } = await client.query<UniversalSearchResponse>({
-          query: UNIVERSAL_SEARCH,
-          variables: { query: trimmedQuery, limit: RESULT_LIMIT, includeWeb: true },
-          fetchPolicy: "no-cache",
-        });
-
-        if (requestIdRef.current !== currentRequestId) {
-          return;
-        }
-        if (!data) {
-          throw new Error("Universal search returned no data.");
-        }
-
-        setSearchState({
-          results: data.universalSearch,
-          loading: false,
-          webLoading: false,
-          error: null,
-        });
-      } catch (error) {
-        if (requestIdRef.current !== currentRequestId) {
-          return;
-        }
-
-        console.error("Web universal search failed:", error);
-        setSearchState((previous) => ({
-          ...previous,
-          webLoading: false,
-        }));
-      }
-    }, 520);
-
-    return () => {
-      window.clearTimeout(fastTimer);
-      window.clearTimeout(webTimer);
-    };
-  }, [client, deferredQuery, isOpen]);
-
-  const recentIdeas = useMemo(() => (ideasData?.ideas || []).slice(0, 4), [ideasData?.ideas]);
+  const recentIdeas = useMemo(
+    () => (ideasData?.ideas || []).slice(0, 4),
+    [ideasData?.ideas],
+  );
   const trimmedQuery = query.trim();
   const searchResults = searchState.results;
+  const context = contextFromPath(location.pathname);
 
   const paletteItems = useMemo<PaletteItem[]>(() => {
+    if (asking) {
+      return [];
+    }
+
     if (!trimmedQuery) {
-      const quickStart: PaletteItem[] = [
+      const suggestions = context.ideaId
+        ? [
+            "What should I do next on this idea?",
+            "Draft the pitch deck for this idea",
+            "Who could I partner with?",
+          ]
+        : [
+            "What should I work on next?",
+            "Summarize my ideas",
+            "What's new in my inbox?",
+          ];
+      return [
+        ...suggestions.map((suggestion, index) => ({
+          id: `suggest-${index}`,
+          section: "Ask Manifest",
+          icon: "ask" as const,
+          title: suggestion,
+          onSelect: () => ask(suggestion),
+        })),
+        ...recentIdeas.map((idea) => ({
+          id: `recent-${idea.ideaId}`,
+          section: "Recent",
+          icon: "idea" as const,
+          title: idea.title || "Untitled Idea",
+          subtitle: distinctSubtitle(
+            idea.title || "Untitled Idea",
+            idea.description,
+          ),
+          onSelect: () => handleOpenIdea(idea.ideaId),
+        })),
         {
           id: "new-blank-idea",
-          section: "New",
-          kind: "action",
+          section: "Recent",
+          icon: "plus",
           title: "New blank idea",
-          subtitle: "Start a blank idea.",
-          actionLabel: "Create",
           onSelect: () => handleCreateIdea("Brand New Idea"),
         },
       ];
-
-      const recentItems = recentIdeas.map((idea) => ({
-        id: `recent-${idea.ideaId}`,
-        section: "Recent",
-        kind: "idea" as const,
-        title: idea.title || "Untitled Idea",
-        subtitle: stripMarkup(idea.description) || "Open this idea.",
-        actionLabel: "Open",
-        onSelect: () => handleOpenIdea(idea.ideaId),
-      }));
-
-      return [...quickStart, ...recentItems];
     }
-
-    const synthesis =
-      searchResults?.assistantSummary?.trim() ||
-      searchResults?.webSummary?.trim() ||
-      "";
 
     const items: PaletteItem[] = [
       {
-        id: "start-from-query",
-        section: "New",
-        kind: synthesis ? "web" : "action",
-        title: "New idea",
-        subtitle: synthesis || `From “${trimmedQuery}”.`,
-        sources: searchResults?.webSources,
-        actionLabel: "Create",
-        onSelect: () =>
-          handleCreateIdea(
-            trimmedQuery,
-            buildSeedDescription(trimmedQuery, searchResults)
-          ),
+        id: "ask",
+        section: "Ask Manifest",
+        icon: "ask",
+        title: trimmedQuery,
+        subtitle: "Answers and actions, same as voice",
+        onSelect: () => ask(trimmedQuery),
       },
     ];
 
     searchResults?.myIdeas.forEach((idea) => {
       items.push({
         id: `my-idea-${idea.ideaId}`,
-        section: "Ideas",
-        kind: "idea",
+        section: "Your ideas",
+        icon: "idea",
         title: idea.title,
-        subtitle: idea.snippet,
-        meta: idea.matchedIn || "Idea",
-        actionLabel: "Open",
+        highlight: trimmedQuery,
+        subtitle: distinctSubtitle(idea.title, idea.snippet),
         onSelect: () => handleOpenIdea(idea.ideaId),
       });
     });
@@ -485,22 +679,39 @@ const UniversalSearch: React.FC = () => {
       items.push({
         id: `published-idea-${idea.ideaId}`,
         section: "Published",
-        kind: "published",
+        icon: "published",
         title: idea.title,
-        subtitle: idea.snippet,
-        meta: idea.matchedIn || "Published",
-        creatorName: idea.creatorName,
-        actionLabel: "Start",
+        highlight: trimmedQuery,
+        subtitle: [idea.creatorName, distinctSubtitle(idea.title, idea.snippet)]
+          .filter(Boolean)
+          .join(" · "),
         onSelect: () =>
           handleCreateIdea(
             trimmedQuery || idea.title,
-            buildSeedDescription(trimmedQuery || idea.title, searchResults, idea)
+            buildSeedDescription(
+              trimmedQuery || idea.title,
+              searchResults,
+              idea,
+            ),
           ),
       });
     });
 
+    items.push({
+      id: "start-from-query",
+      section: "New",
+      icon: "plus",
+      title: `New idea: ${buildIdeaTitle(trimmedQuery)}`,
+      onSelect: () =>
+        handleCreateIdea(
+          trimmedQuery,
+          buildSeedDescription(trimmedQuery, searchResults),
+        ),
+    });
+
     return items;
-  }, [recentIdeas, searchResults, trimmedQuery]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [asking, context.ideaId, recentIdeas, searchResults, trimmedQuery]);
 
   useEffect(() => {
     if (activeIndex < paletteItems.length) {
@@ -514,23 +725,41 @@ const UniversalSearch: React.FC = () => {
       setIsOpen(true);
       setQuery(nextQuery || "");
       setActiveIndex(0);
-
       window.setTimeout(() => {
         inputRef.current?.focus();
       }, 30);
     });
   }, []);
 
-  const handlePaletteKeyDown = async (event: React.KeyboardEvent<HTMLDivElement | HTMLInputElement>) => {
+  const handlePaletteKeyDown = async (
+    event: React.KeyboardEvent<HTMLDivElement | HTMLInputElement>,
+  ) => {
+    if (asking) {
+      if (event.key === "Enter" && !event.shiftKey) {
+        event.preventDefault();
+        await ask(query);
+      } else if (event.key === "Backspace" && !query) {
+        event.preventDefault();
+        leaveConversation();
+      }
+      return;
+    }
+
     if (event.key === "ArrowDown") {
       event.preventDefault();
-      setActiveIndex((current) => (paletteItems.length ? (current + 1) % paletteItems.length : 0));
+      setActiveIndex((current) =>
+        paletteItems.length ? (current + 1) % paletteItems.length : 0,
+      );
       return;
     }
 
     if (event.key === "ArrowUp") {
       event.preventDefault();
-      setActiveIndex((current) => (paletteItems.length ? (current - 1 + paletteItems.length) % paletteItems.length : 0));
+      setActiveIndex((current) =>
+        paletteItems.length
+          ? (current - 1 + paletteItems.length) % paletteItems.length
+          : 0,
+      );
       return;
     }
 
@@ -539,83 +768,136 @@ const UniversalSearch: React.FC = () => {
       if (!item) {
         return;
       }
-
       event.preventDefault();
       await item.onSelect();
-      return;
-    }
-
-    if (event.key === "Escape") {
-      event.preventDefault();
-      closePalette();
     }
   };
 
-  const renderEmptyState = () => {
-    if (trimmedQuery && searchState.loading) {
-      return (
-        <div className="px-4 py-10 text-center text-sm text-gray500 dark:text-gray400">
-          Searching…
-        </div>
-      );
+  const renderStatus = () => {
+    if (trimmedQuery && searchState.error) {
+      return <div className="us-status">{searchState.error}</div>;
     }
-
-    if (trimmedQuery && searchState.error && paletteItems.length <= 1) {
-      return (
-        <div className="px-4 py-10 text-center text-sm font-medium text-red-600 dark:text-red-300">
-          {searchState.error}
-        </div>
-      );
+    if (isCreating) {
+      return <div className="us-status">Creating…</div>;
     }
-
-    if (trimmedQuery && paletteItems.length === 1) {
-      return (
-        <div className="px-4 py-6 text-center text-sm text-gray500 dark:text-gray400">
-          No matches yet — create a new idea below.
-        </div>
-      );
-    }
-
-    if (!trimmedQuery && recentIdeas.length === 0) {
-      return (
-        <div className="px-4 py-6 text-center text-sm text-gray500 dark:text-gray400">
-          Create a blank idea or search to explore.
-        </div>
-      );
-    }
-
     return null;
   };
 
-  let lastSection = "";
+  const renderResults = () => {
+    let lastSection = "";
+    return (
+      <div role="listbox" aria-label="Universal search results">
+        {paletteItems.map((item, index) => {
+          const isActive = index === activeIndex;
+          const showSection = item.section !== lastSection;
+          lastSection = item.section;
+          return (
+            <React.Fragment key={item.id}>
+              {showSection ? (
+                <div className="us-section">{item.section}</div>
+              ) : null}
+              <button
+                type="button"
+                role="option"
+                aria-selected={isActive}
+                onMouseMove={() => setActiveIndex(index)}
+                onClick={() => {
+                  void item.onSelect();
+                }}
+                className="us-row"
+              >
+                <span
+                  className={`us-row-icon${item.icon === "ask" ? " is-ai" : ""}`}
+                >
+                  <Glyph name={item.icon} />
+                </span>
+                <span className="us-row-text">
+                  <span className="us-row-title">
+                    <Highlighted text={item.title} query={item.highlight} />
+                  </span>
+                  {item.subtitle ? (
+                    <span className="us-row-sub">{item.subtitle}</span>
+                  ) : null}
+                </span>
+                <span className="us-row-key" aria-hidden="true">
+                  {item.icon === "ask" ? "Ask ↵" : "↵"}
+                </span>
+              </button>
+            </React.Fragment>
+          );
+        })}
+        {trimmedQuery && searchState.loading && !searchResults ? (
+          <div className="us-status">Searching your ideas…</div>
+        ) : null}
+      </div>
+    );
+  };
+
+  const renderThread = () => (
+    <div className="us-thread" aria-live="polite">
+      {turns.map((turn) => (
+        <div key={turn.id}>
+          <div className="us-question">{turn.question}</div>
+          {turn.activities.length ? (
+            <div className="us-steps">
+              {turn.activities.map((activity) => (
+                <ActivityStep key={activity.id} activity={activity} />
+              ))}
+            </div>
+          ) : null}
+          {turn.status === "error" ? (
+            <div className="us-answer is-error">{turn.error}</div>
+          ) : turn.answer ? (
+            <div className="us-answer">
+              <AnswerText text={turn.answer} />
+            </div>
+          ) : (
+            <div className="us-thinking">Thinking…</div>
+          )}
+        </div>
+      ))}
+      <div ref={threadEndRef} />
+    </div>
+  );
+
+  const placeholder = asking ? "Ask a follow-up" : "Search or ask Manifest";
+  const showGhost = !asking && Boolean(trimmedQuery) && activeIndex === 0;
 
   const paletteOverlay =
     isOpen && typeof document !== "undefined"
       ? createPortal(
           <div
-            className="manifest-modal-backdrop items-start overflow-y-auto px-3 py-3 sm:px-4 sm:pb-8 sm:pt-16"
+            className="us-curtain"
             onMouseDown={(event) => {
               if (event.target === event.currentTarget) {
                 closePalette();
               }
             }}
           >
-            <div
-              className="manifest-modal manifest-modal-compact flex max-h-[calc(100dvh-1.5rem)] w-full max-w-4xl flex-col overflow-hidden rounded-[32px] border border-stone200/90 bg-white/96 shadow-panel dark:border-white/10 dark:bg-[radial-gradient(circle_at_top_left,_rgba(59,130,246,0.14),_transparent_28%),linear-gradient(180deg,_rgba(15,23,42,0.98),_rgba(3,7,18,0.98))] sm:max-h-[calc(100dvh-5rem)]"
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="universal-search-title"
-              onKeyDown={handlePaletteKeyDown}
-            >
-              <div className="manifest-modal-header shrink-0 border-b border-stone200/80 px-0 py-0 dark:border-white/10">
+            <div className={`us-shell${working ? " is-thinking" : ""}`}>
+              <div className="us-glow" aria-hidden="true" />
+              <div className="us-ring" aria-hidden="true" />
+              <div
+                className="us-panel"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="universal-search-title"
+                onKeyDown={handlePaletteKeyDown}
+              >
                 <p id="universal-search-title" className="sr-only">
-                  Search workspace
+                  Search or ask Manifest
                 </p>
-                <div className="flex w-full items-center gap-3 bg-white/90 px-4 py-3.5 dark:bg-white/[0.04] sm:gap-3.5 sm:px-5 sm:py-4">
-                  <div className="flex h-9 w-9 flex-none items-center justify-center rounded-xl bg-stone100/95 text-neutral900 dark:bg-white/10 dark:text-white">
-                    <SearchIcon className="h-[1.05rem] w-[1.05rem] text-gray500 dark:text-gray300" />
-                  </div>
-                  <label htmlFor="universal-search-input" className="min-w-0 flex-1 cursor-text">
+                <div className="us-field">
+                  <span className="us-field-icon">
+                    <Glyph
+                      name={asking ? "ask" : "search"}
+                      className="h-[22px] w-[22px]"
+                    />
+                  </span>
+                  <label
+                    htmlFor="universal-search-input"
+                    className="us-input-wrap"
+                  >
                     <span className="sr-only">Query</span>
                     <input
                       id="universal-search-input"
@@ -623,154 +905,68 @@ const UniversalSearch: React.FC = () => {
                       type="text"
                       value={query}
                       onChange={(event) => setQuery(event.target.value)}
-                      placeholder="Search ideas, notes, web…"
-                      className="w-full min-w-0 border-none bg-transparent text-[1.0625rem] font-medium leading-snug tracking-[-0.01em] text-neutral900 outline-none placeholder:text-gray400/95 dark:text-white dark:placeholder:text-gray500"
+                      placeholder={placeholder}
+                      className="us-input"
                       aria-label="Search everything"
+                      autoComplete="off"
+                      spellCheck={false}
                     />
+                    {showGhost ? (
+                      <span className="us-ghost" aria-hidden="true">
+                        <span className="invisible">{query}</span>
+                        <span className="us-ghost-hint"> — Ask Manifest</span>
+                      </span>
+                    ) : null}
                   </label>
                   {query ? (
                     <button
                       type="button"
                       onClick={() => setQuery("")}
-                      className="flex-none rounded-lg border border-stone200/90 bg-stone50/90 px-2.5 py-1.5 text-xs font-semibold text-gray600 transition-colors hover:border-stone300 hover:bg-white hover:text-neutral900 dark:border-white/12 dark:bg-white/5 dark:text-gray300 dark:hover:border-white/22 dark:hover:bg-white/10 dark:hover:text-white"
+                      className="us-clear"
                       aria-label="Clear search"
                     >
-                      Clear
+                      <Glyph name="clear" className="h-3 w-3" />
                     </button>
                   ) : null}
                 </div>
-              </div>
 
-              <div className="manifest-modal-body min-h-0 flex-1 max-h-none overflow-y-auto px-3 pb-4 pt-3 sm:px-4">
-                {renderEmptyState()}
+                <div className="us-body">
+                  {asking ? renderThread() : renderResults()}
+                  {renderStatus()}
+                </div>
 
-                {paletteItems.length > 0 ? (
-                  <div role="listbox" aria-label="Universal search results" className="space-y-1.5">
-                    {paletteItems.map((item, index) => {
-                      const isActive = index === activeIndex;
-                      const showSection = item.section !== lastSection;
-                      if (showSection) {
-                        lastSection = item.section;
-                      }
-
-                      return (
-                        <React.Fragment key={item.id}>
-                          {showSection ? (
-                            <div className="px-2 pb-2 pt-5">
-                              <div className="flex items-center gap-3">
-                                <span className="text-[0.68rem] font-bold uppercase tracking-[0.16em] text-gray500 dark:text-gray400">
-                                  {item.section}
-                                </span>
-                                <div className="h-px flex-1 bg-stone200/80 dark:bg-white/10" />
-                              </div>
-                            </div>
-                          ) : null}
-                          <button
-                            type="button"
-                            role="option"
-                            aria-selected={isActive}
-                            onMouseEnter={() => setActiveIndex(index)}
-                            onClick={() => {
-                              void item.onSelect();
-                            }}
-                            className={`group w-full rounded-[26px] border px-4 py-4 text-left transition-all ${
-                              isActive
-                                ? "border-accent-300 bg-[linear-gradient(180deg,rgba(239,246,255,0.96),rgba(247,250,252,0.94))] shadow-soft dark:border-accent-700 dark:bg-[linear-gradient(180deg,rgba(30,41,59,0.96),rgba(15,23,42,0.96))]"
-                                : "border-transparent bg-transparent hover:border-stone200 hover:bg-white/70 dark:hover:border-white/10 dark:hover:bg-white/[0.035]"
-                            }`}
-                          >
-                            <div className="flex items-start gap-3">
-                              <div
-                                className={`mt-0.5 flex h-11 w-11 flex-none items-center justify-center rounded-2xl border ${
-                                  item.kind === "action"
-                                    ? "border-neutral900 bg-neutral900 text-white dark:border-white/10 dark:bg-white dark:text-neutral900"
-                                    : item.kind === "published"
-                                      ? "border-stone200 bg-stone50 text-neutral900 dark:border-white/10 dark:bg-white/8 dark:text-white"
-                                      : item.kind === "web"
-                                        ? "border-accent-100 bg-accent-50 text-accent-700 dark:border-accent-800/60 dark:bg-accent-900/30 dark:text-accent-200"
-                                        : "border-stone200 bg-stone50 text-neutral900 dark:border-white/10 dark:bg-white/8 dark:text-white"
-                                }`}
-                              >
-                                {item.kind === "action" ? (
-                                  <PlusIcon className="h-4 w-4" />
-                                ) : item.kind === "published" ? (
-                                  <ArrowTurnIcon className="h-4 w-4" />
-                                ) : (
-                                  <SearchIcon className="h-4 w-4" />
-                                )}
-                              </div>
-
-                              <div className="min-w-0 flex-1">
-                                <div className="flex flex-wrap items-start gap-2">
-                                  <p className="truncate text-[0.97rem] font-semibold text-neutral900 dark:text-white">
-                                    {item.title}
-                                  </p>
-                                  {item.meta ? (
-                                    <span className="rounded-full border border-stone200/80 bg-stone50 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-gray500 dark:border-white/10 dark:bg-white/5 dark:text-gray400">
-                                      {item.meta}
-                                    </span>
-                                  ) : null}
-                                  {item.creatorName ? (
-                                    <span className="rounded-full border border-stone200/80 bg-stone50 px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-gray500 dark:border-white/10 dark:bg-white/5 dark:text-gray400">
-                                      {item.creatorName}
-                                    </span>
-                                  ) : null}
-                                </div>
-                                <p className="mt-2 line-clamp-2 text-sm leading-6 text-gray500 dark:text-gray400">
-                                  {item.subtitle}
-                                </p>
-                                {item.sources?.length ? (
-                                  <div className="mt-3 flex flex-wrap gap-2">
-                                    {item.sources.slice(0, 4).map((source) => (
-                                      <a
-                                        key={source.url}
-                                        href={source.url}
-                                        target="_blank"
-                                        rel="noreferrer"
-                                        onClick={(event) => event.stopPropagation()}
-                                        className="rounded-full border border-stone200 bg-white px-2.5 py-1 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-gray500 hover:border-stone300 hover:text-neutral900 dark:border-white/10 dark:bg-white/5 dark:text-gray400 dark:hover:border-white/20 dark:hover:text-white"
-                                      >
-                                        {source.hostname || source.title}
-                                      </a>
-                                    ))}
-                                  </div>
-                                ) : null}
-                              </div>
-
-                              <div className="pt-0.5">
-                                <span
-                                  className={`rounded-full border px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] transition-colors ${
-                                    isActive
-                                      ? "border-accent-200 bg-white/90 text-accent-700 dark:border-accent-700/70 dark:bg-accent-950/40 dark:text-accent-200"
-                                      : "border-stone200 bg-white/80 text-gray500 group-hover:border-stone300 group-hover:text-neutral900 dark:border-white/10 dark:bg-white/5 dark:text-gray400 dark:group-hover:border-white/20 dark:group-hover:text-white"
-                                  }`}
-                                >
-                                  {item.actionLabel}
-                                </span>
-                              </div>
-                            </div>
-                          </button>
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                ) : null}
-
-                {trimmedQuery && searchState.webLoading ? (
-                  <div className="px-3 pb-2 pt-3 text-center text-xs font-medium text-gray400 dark:text-gray500">
-                    Enriching results…
-                  </div>
-                ) : null}
-
-                {isCreating ? (
-                  <div className="px-3 pb-2 pt-3 text-center text-xs font-medium text-gray400 dark:text-gray500">
-                    Creating…
-                  </div>
-                ) : null}
+                <div className="us-footer">
+                  <span className="us-footer-source">
+                    {sourceLabel(source)} · same as voice
+                  </span>
+                  {asking ? (
+                    <>
+                      <span className="us-kbd">
+                        <kbd>↵</kbd> Send
+                      </span>
+                      <span className="us-kbd">
+                        <kbd>⌫</kbd> Back to search
+                      </span>
+                    </>
+                  ) : (
+                    <>
+                      <span className="us-kbd">
+                        <kbd>↑</kbd>
+                        <kbd>↓</kbd> Move
+                      </span>
+                      <span className="us-kbd">
+                        <kbd>↵</kbd> Open
+                      </span>
+                    </>
+                  )}
+                  <span className="us-kbd">
+                    <kbd>esc</kbd> Close
+                  </span>
+                </div>
               </div>
             </div>
           </div>,
-          document.body
+          document.body,
         )
       : null;
 
@@ -783,10 +979,19 @@ const UniversalSearch: React.FC = () => {
         aria-label="Search ideas, notes, and the web"
       >
         <div className="flex h-6 w-6 flex-none items-center justify-center">
-          <SearchIcon className="h-[0.95rem] w-[0.95rem] text-gray500 dark:text-gray300" />
+          <Glyph
+            name="search"
+            className="h-[0.95rem] w-[0.95rem] text-gray500 dark:text-gray300"
+          />
         </div>
         <span className="min-w-0 flex-1 truncate text-left text-[0.9375rem] font-medium tracking-[-0.01em] text-neutral800 dark:text-white/95">
-          Search
+          Search or ask
+        </span>
+        <span
+          className="flex-none text-xs text-gray400 dark:text-gray500"
+          aria-hidden="true"
+        >
+          ⌘K
         </span>
       </button>
 
@@ -796,7 +1001,10 @@ const UniversalSearch: React.FC = () => {
         className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone200 bg-white/80 shadow-soft transition-all hover:-translate-y-0.5 hover:border-stone300 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20 md:hidden"
         aria-label="Open universal search"
       >
-        <SearchIcon className="h-4 w-4 text-gray500 dark:text-gray300" />
+        <Glyph
+          name="search"
+          className="h-4 w-4 text-gray500 dark:text-gray300"
+        />
       </button>
 
       {paletteOverlay}
