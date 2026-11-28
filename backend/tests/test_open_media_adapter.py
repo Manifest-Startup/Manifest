@@ -181,7 +181,7 @@ def test_rejected_refresh_marks_link_for_reconnect(om):
 
 
 def test_unlinked_user_gets_a_clear_error(om):
-    with pytest.raises(OpenMediaNotLinked, match="Connect your Open Media account"):
+    with pytest.raises(OpenMediaNotLinked, match="isn.t linked to this Manifest account"):
         messaging.list_conversations("nobody")
     assert om["router"].calls == []
 

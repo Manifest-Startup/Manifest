@@ -13,6 +13,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 import strawberry
+from app.services.integrations.open_media import settings as om_settings
 from app.services.integrations.open_media.client import OpenMediaError
 
 CONNECT_PATH = "/api/auth/open-media/start"
@@ -142,6 +143,8 @@ def map_link(status: dict[str, Any]) -> OpenMediaLink:
         handle=status.get("handle"),
         display_name=status.get("display_name"),
         avatar_url=status.get("avatar_url"),
+        # Absolute, so an agent can hand it to the person mid-task (voice shows it as a button).
+        connect_url=om_settings.connect_url(),
     )
 
 

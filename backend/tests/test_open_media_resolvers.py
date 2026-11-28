@@ -68,7 +68,7 @@ def test_open_media_link_reports_status_without_tokens(monkeypatch):
         "linked": True,
         "handle": "ada",
         "needsReconnect": False,
-        "connectUrl": "/api/auth/open-media/start",
+        "connectUrl": "https://manifeststartup.com/api/auth/open-media/start?next=%2Fmessages",
     }
 
 
@@ -118,7 +118,8 @@ def test_unlinked_user_sees_the_connect_message(monkeypatch):
 
     monkeypatch.setattr(messaging, "list_conversations", not_linked)
     result = run("query { myConversations { conversationId } }")
-    assert "Connect your Open Media account" in result.errors[0].message
+    assert "isn't linked to this Manifest account" in result.errors[0].message
+    assert "/api/auth/open-media/start?next=%2Fmessages" in result.errors[0].message
 
 
 def test_unread_count_never_breaks_the_nav(monkeypatch):

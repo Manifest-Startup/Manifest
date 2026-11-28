@@ -29,8 +29,13 @@ _SAFE_METHODS = {"GET", "HEAD", "PUT", "DELETE"}
 _REFRESH_MARGIN = timedelta(seconds=60)
 
 UNAVAILABLE_MESSAGE = "Open Media is unavailable right now. Try again in a moment."
-NOT_LINKED_MESSAGE = "Connect your Open Media account in Account settings to use this."
-RECONNECT_MESSAGE = "Your Open Media connection expired. Reconnect it in Account settings."
+NOT_LINKED_MESSAGE = (
+    "Open Media isn't linked to this Manifest account yet. Connect it with one tap: "
+    "{url} — then this continues."
+)
+RECONNECT_MESSAGE = (
+    "Your Open Media connection expired. Reconnect it with one tap: {url} — then this continues."
+)
 DISABLED_MESSAGE = "Messages and Pitch Shorts are not available on this server."
 
 
@@ -51,8 +56,9 @@ class OpenMediaNotLinked(OpenMediaError):
     """The Manifest user has no usable Open Media link."""
 
     def __init__(self, *, reconnect: bool = False) -> None:
+        self.connect_url = settings.connect_url()
         super().__init__(
-            RECONNECT_MESSAGE if reconnect else NOT_LINKED_MESSAGE,
+            (RECONNECT_MESSAGE if reconnect else NOT_LINKED_MESSAGE).format(url=self.connect_url),
             status=401,
             code="reconnect_open_media" if reconnect else "open_media_not_linked",
         )
