@@ -68,6 +68,18 @@ def describe_context(context: Any) -> str:
     """One line telling the agent what the person is looking at in Manifest."""
     if not isinstance(context, dict):
         return ""
+    line = _where(context)
+    if context.get("fresh"):
+        # The person tapped Start over after a misunderstanding (issue #153).
+        fresh = (
+            "(The person tapped Start over: drop the request you were stuck on and don't bring "
+            "it up again. Answer what they say now as a new conversation.)"
+        )
+        return f"{fresh} {line}".strip()
+    return line
+
+
+def _where(context: dict[str, Any]) -> str:
     title = str(context.get("idea_title") or "").strip()[:200]
     idea = str(context.get("idea_id") or "").strip()[:80]
     path = str(context.get("path") or "").strip()[:200]

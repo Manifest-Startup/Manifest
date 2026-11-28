@@ -94,6 +94,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
   const mutedRef = useRef(false);
   const activeRef = useRef(false);
   const turnRef = useRef(0); // the current turn; answers of older ones are dropped
+  const freshRef = useRef(false); // the next turn follows Start over
   const heardRef = useRef({ final: '', interim: '' });
   const settleRef = useRef<number | null>(null);
   const decayRef = useRef<number | null>(null);
@@ -168,9 +169,11 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
         }
       }
       try {
+        const fresh = freshRef.current;
+        freshRef.current = false;
         await runBridgeTurn(
           trimmed,
-          withIdeaTitle(contextRef.current, apollo.cache),
+          { ...withIdeaTitle(contextRef.current, apollo.cache), ...(fresh ? { fresh } : {}) },
           event => {
             if (!current()) return;
             if (event.kind === 'say' || event.kind === 'error') {
@@ -404,6 +407,13 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
 
   const sendText = useCallback((text: string) => turn(text), [turn]);
 
+  /** Start over: a clean screen, and the agent drops the request it was stuck on. */
+  const restart = useCallback(async () => {
+    await end();
+    freshRef.current = true;
+    await start();
+  }, [end, start]);
+
 
   useEffect(() => () => void end(), [end]);
 
@@ -418,5 +428,6 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     sendText,
     interrupt,
     agentName,
+    restart,
   };
 }

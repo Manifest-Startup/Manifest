@@ -38,6 +38,8 @@ export interface PipecatVoiceSessionApi {
   interrupt?: () => void;
   /** The person's own agent answering through `manifest bridge` (local voice only). */
   agentName?: () => string | null;
+  /** Start over after a misunderstanding: a new conversation with a clean screen. */
+  restart?: () => Promise<void>;
 }
 
 /**
@@ -274,5 +276,11 @@ export function usePipecatVoiceSession(wsUrl?: string): PipecatVoiceSessionApi {
     [disconnect],
   );
 
-  return { state, levelsRef, context, start, end, toggleMute, sendText };
+  // A new connection is a new conversation on the server, so ending and starting is enough.
+  const restart = useCallback(async () => {
+    await end();
+    await start();
+  }, [end, start]);
+
+  return { state, levelsRef, context, start, end, toggleMute, sendText, restart };
 }

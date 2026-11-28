@@ -247,6 +247,8 @@ export interface LiveVoiceContext {
   path: string;
   ideaId?: string | null;
   ideaTitle?: string | null;
+  /** The person tapped Start over: the agent drops what it was stuck on (issue #153). */
+  fresh?: boolean;
 }
 
 /** `agent` = Manifest's voice agent; `dictate` = speech to text only, for writing a note. */
