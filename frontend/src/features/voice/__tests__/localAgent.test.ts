@@ -34,6 +34,23 @@ describe('local agent bridge', () => {
     expect(JSON.parse(init.body)).toMatchObject({ text: 'what ideas do I have', context: { idea_id: 'a1' } });
   });
 
+  it('opens what the agent shows, and ignores paths that leave the app', async () => {
+    global.fetch = jest.fn().mockResolvedValue(
+      streamed([
+        '{"kind":"navigate","text":"/ideas/a1/pitch-deck"}\n',
+        '{"kind":"navigate","text":"//evil.example"}\n{"kind":"navigate","text":"https://x.y"}\n',
+        '{"kind":"say","text":"Here it is."}\n{"kind":"done","text":""}\n',
+      ]),
+    ) as unknown as typeof fetch;
+    const events: unknown[] = [];
+    await runBridgeTurn('open the deck', { path: '/ideas' }, e => events.push(e));
+    expect(events).toEqual([
+      { kind: 'navigate', text: '/ideas/a1/pitch-deck' },
+      { kind: 'say', text: 'Here it is.' },
+      { kind: 'done', text: '' },
+    ]);
+  });
+
   it('sends the opt-in tone cue with a turn, and nothing when it is off', async () => {
     const fetchMock = jest.fn().mockResolvedValue(streamed(['{"kind":"done","text":""}\n']));
     global.fetch = fetchMock as unknown as typeof fetch;

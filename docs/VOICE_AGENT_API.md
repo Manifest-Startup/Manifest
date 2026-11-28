@@ -280,7 +280,7 @@ Request: `{question, messages?, path?, idea_id?, idea_title?}`. `messages` is th
 
 Response: Server-Sent Events, one JSON object per `data:` line: `delta {text}`, the voice server messages `manifest.tool`, `manifest.navigate`, `manifest.changed`, then `done {messages}` or `error {error}`. Errors: 401 not signed in, 402 no OpenAI key, 403 origin, 422 empty question.
 
-With no key (402) the app asks the person's own agent through `manifest bridge` (`POST /turn` on 127.0.0.1), exactly as keyless voice does, and names it in the panel footer ("Claude Code on this Mac").
+With no key (402) the app asks the person's own agent through `manifest bridge` (`POST /turn` on 127.0.0.1), exactly as keyless voice does, and names it in the panel footer ("Claude Code on this Mac"). That agent moves the screen too: where it writes `[[show:idea:ID]]`, `[[show:idea:ID:SECTION]]` or `[[show:PAGE]]` (the same pages and sections as `show_in_app`), the bridge removes the token from what is said and sends `{"kind": "navigate", "text": "/ideas/ID/description"}`, and the app opens it, in ⌘K and in voice alike (`manifest_cli/bridge.py` `take_shows`).
 
 ### Configuration
 

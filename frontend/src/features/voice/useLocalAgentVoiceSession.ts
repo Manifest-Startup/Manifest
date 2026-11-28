@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from 'react';
 import { useApolloClient } from '@apollo/client/react';
-import { useLocation } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 
 import { createLogger } from '../core/logError';
 import { INITIAL_LIVE_VOICE_STATE, liveVoiceReducer } from './liveVoice';
@@ -78,6 +78,9 @@ async function echoCancelledMic(): Promise<MediaStream | null> {
  */
 export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
   const location = useLocation();
+  const navigate = useNavigate();
+  const navigateRef = useRef(navigate);
+  navigateRef.current = navigate;
   const apollo = useApolloClient();
   const [state, dispatch] = useReducer(liveVoiceReducer, INITIAL_LIVE_VOICE_STATE);
   const levelsRef = useRef<LiveVoiceLevels>({ mic: 0, bot: 0 });
@@ -175,6 +178,8 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
               const said = event.kind === 'error' ? 'Something went wrong. The details are in the bridge log.' : event.text;
               dispatch({ type: 'botOutput', text: event.kind === 'error' ? event.text : said });
               speakerRef.current?.say(said);
+            } else if (event.kind === 'navigate') {
+              navigateRef.current(event.text);
             } else if (event.kind === 'tool') {
               if (!spoke && !usedTools) {
                 // A tool takes a while: say so at once instead of leaving silence.
