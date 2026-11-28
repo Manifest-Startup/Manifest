@@ -10,6 +10,8 @@ interface InboxListProps {
   /** True when nothing matched the search or the unread filter (the inbox itself isn't empty). */
   filtered?: boolean;
   unreadOnly?: boolean;
+  /** The chip in use ("People"), for "No people yet". */
+  filterLabel?: string;
   loading?: boolean;
   error?: unknown;
   selectedId?: string;
@@ -72,7 +74,7 @@ const InboxRow = memo(function InboxRow({
 });
 
 /** Every Open Media chat and email conversation in one list, newest first, as Open Media shows it. */
-const InboxList: React.FC<InboxListProps> = ({ conversations, filtered, unreadOnly, loading, error, selectedId, onSelect, onRetry }) => {
+const InboxList: React.FC<InboxListProps> = ({ conversations, filtered, unreadOnly, filterLabel, loading, error, selectedId, onSelect, onRetry }) => {
   if (loading && conversations.length === 0 && !filtered) {
     return (
       <div className="om-list" aria-busy="true">
@@ -110,6 +112,13 @@ const InboxList: React.FC<InboxListProps> = ({ conversations, filtered, unreadOn
         <div className="om-state" data-testid="inbox-caught-up">
           <strong>You&apos;re all caught up</strong>
           No unread messages or email.
+        </div>
+      );
+    }
+    if (filtered && filterLabel) {
+      return (
+        <div className="om-state" data-testid="inbox-filter-empty">
+          <strong>No {filterLabel.toLowerCase()} yet</strong>
         </div>
       );
     }
