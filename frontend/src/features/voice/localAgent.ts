@@ -5,7 +5,7 @@
  * The bridge listens on 127.0.0.1 and answers only Manifest's pages. Chrome may ask once
  * whether Manifest may reach devices on the local network; that is this bridge.
  */
-import type { LiveVoiceContext } from './liveVoice';
+import { resolveVoicePath, type LiveVoiceContext } from './liveVoice';
 import type { ToneCue } from './voiceProsody';
 
 export const BRIDGE_URL = 'http://127.0.0.1:47821';
@@ -60,7 +60,8 @@ export function bridgeNotReadyMessage(bridge: BridgeInfo): string | null {
   return problem ? `${problem.message} ${problem.fix}` : `${bridge.agent} can't answer yet. Run: manifest bridge --doctor`;
 }
 
-export type BridgeEvent = { kind: 'say' | 'tool' | 'error'; text: string } | { kind: 'done'; text: string };
+/** `navigate`: the agent wrote [[show:…]], so open `text` (an app path) like voice's show_in_app. */
+export type BridgeEvent = { kind: 'say' | 'tool' | 'error' | 'navigate'; text: string } | { kind: 'done'; text: string };
 
 /** The agent's own plumbing (finding tools, to-do lists): not something the person asked for. */
 const AGENT_PLUMBING = new Set(['ToolSearch', 'TodoWrite', 'TodoRead', 'Skill', 'ExitPlanMode', 'EnterPlanMode']);
@@ -225,6 +226,9 @@ export async function runBridgeTurn(
           if (event.kind === 'tool') {
             const label = bridgeToolLabel(String(event.text ?? ''));
             if (label) onEvent({ kind: 'tool', text: label });
+          } else if (event.kind === 'navigate') {
+            const path = resolveVoicePath(String(event.text ?? ''));
+            if (path) onEvent({ kind: 'navigate', text: path });
           } else {
             onEvent(event);
           }

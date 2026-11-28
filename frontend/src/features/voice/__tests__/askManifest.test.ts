@@ -1,4 +1,4 @@
-import { parseAskFrame } from '../askManifest';
+import { askManifest, parseAskFrame } from '../askManifest';
 
 describe('parseAskFrame', () => {
   it('maps text, activity, navigation and the end of a turn', () => {
@@ -25,5 +25,31 @@ describe('parseAskFrame', () => {
     expect(parseAskFrame('data: not json')).toBeNull();
     expect(parseAskFrame('data: {"type":"manifest.navigate","path":"https://evil.example"}')).toBeNull();
     expect(parseAskFrame('data: {"type":"manifest.navigate","path":"//evil.example"}')).toBeNull();
+  });
+});
+
+describe('asking the agent on this Mac', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('opens what the agent shows, so "open it" works without an OpenAI key', async () => {
+    const localAgent = await import('../localAgent');
+    jest.spyOn(localAgent, 'probeBridge').mockResolvedValue({ agent: 'Claude Code' } as never);
+    jest.spyOn(localAgent, 'runBridgeTurn').mockImplementation(async (_text, _context, onEvent) => {
+      onEvent({ kind: 'navigate', text: '/ideas/a1/description' });
+      onEvent({ kind: 'say', text: 'Here it is.' });
+    });
+    const events: unknown[] = [];
+    await askManifest({
+      question: 'open it',
+      messages: [],
+      context: { path: '/ideas', ideaId: 'a1' },
+      onEvent: e => events.push(e),
+      preferBridge: true,
+    });
+    expect(events).toEqual([
+      { kind: 'source', source: { via: 'bridge', agent: 'Claude Code' } },
+      { kind: 'navigate', path: '/ideas/a1/description' },
+      { kind: 'text', text: 'Here it is.' },
+    ]);
   });
 });

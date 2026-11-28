@@ -16,7 +16,7 @@ default here; see ``agents.py``).
                     "choice", "folder", "voice", "interrupt", "speech", "speech_status"}
     POST /agent    {"agent": "codex" | "claude" | "active"} → switch now (saved); 409 + error if not ready
     POST /turn     {"text": "...", "context": {"path", "idea_id", "idea_title"}}
-                   → newline-delimited JSON: {"kind": "say"|"tool"|"error", "text"}…
+                   → newline-delimited JSON: {"kind": "say"|"tool"|"error"|"navigate", "text"}…
                      then {"kind": "done"}. Closing the connection early interrupts the
                      agent (the person talked over it).
     POST /voice/wrap-up   the conversation ended: the agent saves what it didn't remember yet
@@ -658,7 +658,7 @@ class Bridge:
                         if _DRAFT_OPEN.search(value):
                             held = value  # the placeholder is split across chunks; wait
                             continue
-                        value = speakable(await exact_drafts(value))
+                        value = await link.speak_and_show(value)
                         if not value:
                             continue
                     if kind in ("say", "tool", "error") and not link.gone:
@@ -677,6 +677,28 @@ class Bridge:
 
 
 _DRAFT_MARK = re.compile(r"\[\[draft:([0-9a-fA-F-]{36})\]\]")
+_SHOW_MARK = re.compile(r"\s*\[\[show:([^\[\]]{1,120})\]\]")
+_SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
+
+
+def show_path(target: str) -> str | None:
+    """The app path for one ``[[show:…]]`` target, or None when it names nothing valid."""
+    from manifest_cli.agents import APP_PAGES, IDEA_SECTIONS
+
+    parts = target.strip().split(":")
+    if parts[0] == "idea" and len(parts) in (2, 3) and _SAFE_ID.match(parts[1]):
+        section = parts[2] if len(parts) == 3 else "description"
+        return f"/ideas/{parts[1]}/{section}" if section in IDEA_SECTIONS else None
+    return APP_PAGES.get(target.strip()) if len(parts) == 1 else None
+
+
+def take_shows(text: str) -> tuple[str, list[str]]:
+    """Remove every ``[[show:…]]`` the agent wrote; return the words to say and the paths to
+    open, in order (invalid targets are dropped, never read aloud)."""
+    paths = [p for p in (show_path(m) for m in _SHOW_MARK.findall(text)) if p]
+    return _SHOW_MARK.sub("", text).strip(), list(dict.fromkeys(paths))
+
+
 _DRAFT_OPEN = re.compile(r"\[\[[^\[\]]{0,60}\]?$")  # a placeholder not closed yet
 
 
@@ -748,6 +770,14 @@ class _TurnLink:
             while await self.reader.read(1024):
                 pass
         await self.hung_up()
+
+    async def speak_and_show(self, text: str) -> str:
+        """Words to say for an agent's text: waiting messages read exactly, and every
+        ``[[show:…]]`` sent to the app as a ``navigate`` event instead of being said."""
+        said, shows = take_shows(await exact_drafts(text))
+        for path in shows:
+            await self.emit("navigate", path)
+        return speakable(said)
 
     async def emit(self, kind: str, value: str = "") -> None:
         if self.gone:

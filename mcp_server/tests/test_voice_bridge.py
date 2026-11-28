@@ -610,7 +610,9 @@ def test_voice_reads_a_waiting_message_word_for_word_not_the_agents_retelling():
         assert goal_id == gid
         return body
 
-    said = asyncio.run(bridge.exact_drafts(f"Here it is: [[draft:{gid}]] Send it, change it, or skip?", fetch))
+    said = asyncio.run(
+        bridge.exact_drafts(f"Here it is: [[draft:{gid}]] Send it, change it, or skip?", fetch)
+    )
     assert "I'm Mihir, and I'm building Manifest." in said
     assert "Mihir Kavishwar" not in said and "manifeststartup.com" not in said
     assert said.endswith("won't follow up. Send it, change it, or skip?")
@@ -649,3 +651,54 @@ def test_a_placeholder_split_across_the_agents_output_is_read_from_manifest(monk
     )
     assert "[[" not in said and "I'm Mihir, and I'm building Manifest." in said
     assert said.endswith("Send it?")
+
+
+def test_show_tokens_become_app_paths_and_are_never_read_aloud():
+    """⌘K and voice through Claude Code or Codex can open the screen, like show_in_app."""
+    said, paths = bridge.take_shows(
+        "Here's the deck. [[show:idea:6d224d66-1eed:pitch-deck]] The ask is on the last slide."
+    )
+    assert said == "Here's the deck. The ask is on the last slide."
+    assert paths == ["/ideas/6d224d66-1eed/pitch-deck"]
+    assert bridge.take_shows("[[show:idea:a1]]") == ("", ["/ideas/a1/description"])
+    assert bridge.take_shows("Your ideas. [[show:ideas]]")[1] == ["/ideas"]
+    for bad in ("idea:a1:secrets", "idea:../../x", "https://evil.example", "idea:a b", "nope"):
+        said, paths = bridge.take_shows(f"Okay. [[show:{bad}]]")
+        assert (said, paths) == ("Okay.", []), bad
+
+
+def test_a_turn_opens_what_the_agent_shows():
+    class FakeAgent(agents.LocalAgent):
+        def __init__(self) -> None:
+            super().__init__(name="Fake")
+
+        async def turn(self, prompt):  # type: ignore[override]
+            yield ("say", "Here it is. [[show:idea:i1]]")
+
+    async def run():
+        b = bridge.Bridge(FakeAgent(), origins=bridge.DEFAULT_ORIGINS, out=io.StringIO())
+        server = await asyncio.start_server(b.handle, "127.0.0.1", 0)
+        port = server.sockets[0].getsockname()[1]
+        async with server:
+            return await _request(port, _post("/turn", {"text": "open it show me"}))
+
+    _, _, body = asyncio.run(run())
+    events = [json.loads(line) for line in body.decode().splitlines() if line.strip()]
+    assert events[:2] == [
+        {"kind": "navigate", "text": "/ideas/i1/description"},
+        {"kind": "say", "text": "Here it is."},
+    ]
+
+
+def test_agents_are_told_they_can_show_the_screen_with_the_same_pages_as_voice():
+    from pathlib import Path
+
+    assert "[[show:idea:IDEA_ID]]" in agents.VOICE_STYLE
+    assert "never say you can't open" in agents.VOICE_STYLE
+    tools = (
+        Path(__file__).resolve().parents[2] / "backend/app/services/voice/live/tools.py"
+    ).read_text()
+    for page, path in agents.APP_PAGES.items():
+        assert f'"{page}": "{path}"' in tools, page
+    for section in agents.IDEA_SECTIONS:
+        assert f'"{section}"' in tools, section

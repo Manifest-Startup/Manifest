@@ -134,6 +134,8 @@ async function askBridge(options: AskOptions): Promise<AskResult> {
       if (event.kind === 'say' || event.kind === 'error') {
         options.onEvent({ kind: 'text', text: `${said ? ' ' : ''}${event.text}` });
         said = true;
+      } else if (event.kind === 'navigate') {
+        options.onEvent({ kind: 'navigate', path: event.text });
       } else if (event.kind === 'tool') {
         toolsRan = true;
         step += 1;
