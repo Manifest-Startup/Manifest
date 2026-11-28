@@ -3,7 +3,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MockedProvider } from "@apollo/client/testing/react";
 
 import GoalsPanel from "../GoalsPanel";
-import OutreachDraft, { draftStatus } from "../OutreachDraft";
+import OutreachDraft, { draftContext, draftName, draftStatus, initialsOf } from "../OutreachDraft";
 import {
   DECIDE_APPROVAL,
   EDIT_GOAL_DRAFT,
@@ -295,4 +295,14 @@ test("an Open Media message carries on in its chat, and text typed while one sen
   await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith("chat-1"));
   expect(mockMutate).toHaveBeenCalledWith(expect.objectContaining({ variables: expect.objectContaining({ conversationId: "chat-1", content: "First" }) }));
   expect(box).toHaveValue("Second, typed while sending");
+});
+
+test("a program inbox is named by its organization, and initials skip punctuation", () => {
+  const draft = { channel: "email", to: "hunterhub@ucalgary.ca", toName: null, organization: "Hunter Hub Launchpad" } as never;
+  expect(draftName(draft)).toBe("Hunter Hub Launchpad");
+  expect(draftContext(draft)).toBeNull(); // not repeated underneath
+  const person = { channel: "email", to: "tamara@x.com", toName: "Tamara", organization: "Tacklebox" } as never;
+  expect([draftName(person), draftContext(person)]).toEqual(["Tamara", "Tacklebox"]);
+  expect(initialsOf("Mihir (Gmail test)")).toBe("MG");
+  expect(initialsOf("@manifest")).toBe("M");
 });
