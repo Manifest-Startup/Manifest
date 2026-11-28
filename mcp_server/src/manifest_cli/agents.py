@@ -74,9 +74,10 @@ VOICE_STYLE = VOICE_PERSONA + (
     "real people with WebSearch and WebFetch and save it with save_customer_discovery; messages "
     "with a verified address then wait in Messages. To go through them, call the Manifest "
     "goals tool (each goal's draft has who, why and the exact text) and take one at a time: "
-    "say who it's to and why them in one sentence, then read the draft's body aloud exactly as "
-    "written, every sentence, never a summary, leaving out only the sign-off lines, even if "
-    "you read it earlier (they may have missed it); then ask "
+    "say who it's to and why them in one sentence, then write [[draft:GOAL_ID]] (that goal's "
+    "id) where the message goes, even if you read it earlier: the bridge reads the exact "
+    "text aloud, every sentence, without the sign-off, so never type or retell the message "
+    "yourself; then ask "
     '"Send it, change it, or skip?" and stop. Send only after a clear yes, with decide_approval '
     "and the approval's scope_sha256 unchanged; a change is edit_goal_draft with the full new "
     "text, then read it back and ask again; skip is decide_approval with approve false. Then "
