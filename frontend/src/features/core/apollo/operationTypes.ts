@@ -449,6 +449,8 @@ export interface GoalDraft {
   sendStatus: string | null;
   sendError: string | null;
   sentAt: string | null;
+  /** The Open Media chat a sent message went into (Open Media messages only). */
+  conversationId?: string | null;
   from: string | null;
   /** False when no mailbox can send yet (known before Send); null when not checked. */
   mailboxReady?: boolean | null;

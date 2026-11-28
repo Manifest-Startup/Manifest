@@ -542,3 +542,18 @@ def test_waiting_survives_open_media_outages_and_syncs_at_most_every_two_minutes
         view = engine.advance(db, USER, goal_id, force_check=True)
     reply = next(t for t in view["tasks"] if t["step_key"] == "reply")
     assert reply["status"] == "waiting_external" and view["goal"]["status"] == "active"
+
+
+def test_a_sent_open_media_message_names_its_chat_so_the_card_can_carry_on():
+    from app.graphql.types.goals import goal_draft
+
+    tasks = [
+        {"capability": "message.prepare", "status": "completed", "result": {"channel": "open_media", "to": "priya", "body": "Hi"}},
+        {"capability": "message.send", "status": "completed", "result": {"conversation_id": "chat-1", "sent_at": "2026-11-28T10:00:00Z"}},
+    ]
+    draft = goal_draft(tasks)
+    assert draft is not None
+    assert draft["conversationId"] == "chat-1"
+    # Email has no chat id; the page finds its inbox conversation from the address.
+    tasks[1]["result"] = {"message_id": "<m@x>", "sent_at": "2026-11-28T10:00:00Z"}
+    assert goal_draft(tasks)["conversationId"] is None

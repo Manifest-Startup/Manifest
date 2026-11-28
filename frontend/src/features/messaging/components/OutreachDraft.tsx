@@ -182,11 +182,14 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
   // Once it's out, the conversation carries on like any other: the same message box at the bottom.
   // Email replies go into the Open Media conversation the email landed in, in the same thread.
   const sent = Boolean(draft.sentAt) && !approval && !blocked && !draft.bounced;
-  const targets = conversationId
-    ? [conversationId]
-    : isEmail
-      ? emailConversationCandidates(draft.to)
+  const targets = isEmail
+    ? conversationId
+      ? [conversationId]
+      : emailConversationCandidates(draft.to)
+    : draft.conversationId
+      ? [draft.conversationId]
       : [];
+  const threadId = isEmail ? conversationId : draft.conversationId ?? null;
   // A sent message opens at the latest, like a chat; a draft opens at the top, to read it through.
   const scrollRef = useRef<HTMLDivElement>(null);
   const latestKey = `${goal.id}:${draft.reply ? "reply" : ""}:${sent}`;
@@ -205,7 +208,8 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
     for (const target of targets) {
       try {
         await replyInInbox({ variables: { conversationId: target, content, clientId } });
-        setMessage("");
+        // Only what was sent: anything typed while it was on its way stays.
+        setMessage((current) => (current.trim() === content ? "" : current));
         setReplying(false);
         onOpenConversation?.(target);
         return;
@@ -320,8 +324,8 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
                 <div className="om-bubble-text">{draft.reply.replace(/<<<UNTRUSTED_(BEGIN|END):reply>>>/g, "").trim()}</div>
               </div>
               <p className="om-receipt">
-                {conversationId && onOpenConversation ? (
-                  <button type="button" className="om-receipt-link" onClick={() => onOpenConversation(conversationId)}>
+                {threadId && onOpenConversation ? (
+                  <button type="button" className="om-receipt-link" onClick={() => onOpenConversation(threadId)}>
                     Open the whole conversation
                   </button>
                 ) : (
