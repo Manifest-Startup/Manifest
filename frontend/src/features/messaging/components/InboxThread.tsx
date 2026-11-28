@@ -13,6 +13,7 @@ import type { InboxItem } from "features/core/apollo/operationTypes";
 import { MESSAGES_FALLBACK_POLL_MS } from "../hooks/useLiveMessages";
 import { formatClockTime, threadTimeParts } from "../utils/inboxTime";
 import InboxAvatar from "./InboxAvatar";
+import InboxComposer from "./InboxComposer";
 import "../inbox.css";
 
 const newClientId = () =>
@@ -22,10 +23,6 @@ const newClientId = () =>
 
 /** Unsent text per conversation, so switching chats never loses a half-written reply. */
 const drafts = new Map<string, string>();
-
-/** The composer grows with the text up to six lines, like Open Media's. */
-const COMPOSER_LINE = 20;
-const COMPOSER_MAX_LINES = 6;
 
 /** How close to the bottom still counts as "reading the latest" (new messages then scroll into view). */
 const NEAR_BOTTOM_PX = 120;
@@ -105,18 +102,6 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
     },
     [conversationId],
   );
-
-  // Grow the composer with its text (and shrink it back), measured from zero each time.
-  useLayoutEffect(() => {
-    const node = inputRef.current;
-    if (!node) return;
-    node.style.height = "0px";
-    // Empty: one line (a long placeholder must not make it taller).
-    const content = draft ? node.scrollHeight : 0;
-    const height = Math.min(Math.max(content, COMPOSER_LINE + 16), COMPOSER_LINE * COMPOSER_MAX_LINES + 16);
-    node.style.height = `${height}px`;
-    node.style.overflowY = node.scrollHeight > height ? "auto" : "hidden";
-  }, [draft, conversation?.canReply]);
 
   // Scroll only the thread pane (never the page): to the end on open, and when something new
   // arrives while the person is already reading the latest messages.
@@ -306,41 +291,15 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
           </p>
         </div>
       ) : (
-        <div className="om-composer">
-          <div className="om-composer-shell">
-            <textarea
-              ref={inputRef}
-              value={draft}
-              rows={1}
-              onChange={(event) => setDraft(event.target.value)}
-              onKeyDown={(event) => {
-                if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                  event.preventDefault();
-                  send();
-                }
-              }}
-              placeholder={isEmail ? `Reply to ${title}` : "Message"}
-              aria-label={isEmail ? `Reply to ${title} by email` : `Message ${title}`}
-              data-testid="inbox-composer"
-            />
-            <button
-              type="button"
-              className="om-send"
-              onClick={send}
-              disabled={!draft.trim()}
-              aria-label="Send"
-              data-testid="inbox-send"
-            >
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
-              </svg>
-            </button>
-          </div>
-          <p className="om-composer-hint">
-            {isEmail ? "Sends as an email from your mailbox in Open Media. " : ""}
-            <span className="om-composer-keys">Enter to send · Shift+Enter for a new line</span>
-          </p>
-        </div>
+        <InboxComposer
+          ref={inputRef}
+          value={draft}
+          onChange={setDraft}
+          onSend={send}
+          placeholder={isEmail ? `Reply to ${title}` : "Message"}
+          label={isEmail ? `Reply to ${title} by email` : `Message ${title}`}
+          hint={isEmail ? "Sends as an email from your mailbox in Open Media. " : null}
+        />
       )}
     </div>
   );

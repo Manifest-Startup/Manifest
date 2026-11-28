@@ -154,6 +154,29 @@ describe("MessagesPage", () => {
     expect(screen.getByTestId("inbox-unread-filter")).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("filters to people, companies and groups like Open Media", async () => {
+    renderPage([linkMock(), inboxMock([...inbox, inboxRow({ conversationId: "g1", title: "Ada, Bo and Cy", group: true })])]);
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.getByTestId("inbox-filter-all")).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(screen.getByTestId("inbox-filter-companies"));
+    expect(screen.getByText("DoorDash")).toBeInTheDocument();
+    expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("inbox-filter-people"));
+    expect(screen.getByText("Ada Lovelace")).toBeInTheDocument();
+    expect(screen.queryByText("DoorDash")).not.toBeInTheDocument();
+    expect(screen.queryByText("Ada, Bo and Cy")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("inbox-filter-groups"));
+    expect(screen.getByText("Ada, Bo and Cy")).toBeInTheDocument();
+    expect(screen.queryByText("Ada Lovelace")).not.toBeInTheDocument();
+  });
+
+  it("says when a filter has nothing yet", async () => {
+    renderPage([linkMock(), inboxMock()]);
+    expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("inbox-filter-groups"));
+    expect(screen.getByTestId("inbox-filter-empty")).toHaveTextContent("No groups yet");
+  });
+
   it("says when everything is read under the unread filter", async () => {
     renderPage([linkMock(), inboxMock([inbox[0]])]);
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();

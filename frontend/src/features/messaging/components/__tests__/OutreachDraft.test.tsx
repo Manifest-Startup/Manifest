@@ -240,3 +240,36 @@ test("a bounced email says it didn't arrive, why, and offers no follow-up", () =
   expect(screen.getByTestId("bounce-notice")).toHaveTextContent("CS101");
   expect(screen.queryByText("No reply yet?")).not.toBeInTheDocument();
 });
+
+test("once it's sent, the same message box as any conversation replies in the email's thread", async () => {
+  const sent = goal({
+    approvals: [{ ...approval, status: "approved" }],
+    draft: { ...draft, sendStatus: "completed", sentAt: "2026-11-27T10:00:00Z", replyStatus: "completed", reply: "Happy to chat." } as never,
+  });
+  const onOpenConversation = jest.fn();
+  mockMutate.mockResolvedValue({ data: { replyInInbox: true } });
+  render(
+    <MockedProvider mocks={[]}>
+      <OutreachDraft goal={sent} onBack={jest.fn()} onDecided={jest.fn()} conversationId="mail-conversation-x" onOpenConversation={onOpenConversation} />
+    </MockedProvider>,
+  );
+  expect(screen.queryByTestId("outreach-send")).not.toBeInTheDocument();
+  fireEvent.change(screen.getByTestId("inbox-composer"), { target: { value: "Tuesday at 10?" } });
+  fireEvent.keyDown(screen.getByTestId("inbox-composer"), { key: "Enter" });
+  await waitFor(() => expect(onOpenConversation).toHaveBeenCalledWith("mail-conversation-x"));
+  expect(mockMutate).toHaveBeenCalledWith(
+    expect.objectContaining({ variables: expect.objectContaining({ conversationId: "mail-conversation-x", content: "Tuesday at 10?" }) }),
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Open the whole conversation" }));
+  expect(onOpenConversation).toHaveBeenLastCalledWith("mail-conversation-x");
+});
+
+test("a draft waiting for your OK has Send, not a message box", () => {
+  render(
+    <MockedProvider mocks={[]}>
+      <OutreachDraft goal={goal()} onBack={jest.fn()} onDecided={jest.fn()} />
+    </MockedProvider>,
+  );
+  expect(screen.getByTestId("outreach-send")).toBeInTheDocument();
+  expect(screen.queryByTestId("inbox-composer")).not.toBeInTheDocument();
+});
