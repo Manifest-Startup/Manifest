@@ -19,9 +19,11 @@ import {
   VOICE_SETUP_COMMAND,
   voiceAudioContext,
   warmBridgeSpeech,
+  type BridgeMemory,
   type RecognitionHandle,
   type Speaker,
 } from './localAgent';
+import { recallForVoice } from './voiceMemory';
 import {
   setToneReading,
   startProsodyMeter,
@@ -45,6 +47,8 @@ export const NUDGE_AFTER_MS = 2000;
 /** Below this a tone cue is too weak to pass on (measured: an early baseline misread a calm turn at 0.22). */
 export const MIN_TONE_CONFIDENCE = 0.3;
 export const HOLD_ON = ['One moment.', 'Let me think.', 'Hang on, looking.', 'Give me a second.'];
+/** The first question waits at most this long for what Manifest remembers. */
+export const MEMORY_WAIT_MS = 1200;
 /** While the natural voice is still loading, look again this often (and switch to it). */
 /** For this long after it stops talking, words that repeat what it said are its own echo. */
 export const ECHO_TAIL_MS = 1500;
@@ -94,6 +98,25 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
   const micRef = useRef<MediaStream | null>(null);
   const quietSinceRef = useRef(0); // when it last stopped talking
   const warmedRef = useRef(false); // woke the voice for this question already
+  const agentRef = useRef<string | null>(null); // the bridge's agent, named in the saved conversation
+  // What Manifest remembers (ADR 0021), sent with the first question about each idea.
+  const memoryRef = useRef<{ key: string | null; items: Promise<BridgeMemory[]>; sent: boolean }>({
+    key: null,
+    items: Promise.resolve([]),
+    sent: true,
+  });
+
+  /** Fetch what's remembered for this idea once (also called early, while the mic opens). */
+  const memoryFor = useCallback(
+    (ideaId: string | null | undefined) => {
+      const key = ideaId ?? '';
+      if (memoryRef.current.key !== key) {
+        memoryRef.current = { key, items: recallForVoice(apollo, ideaId), sent: false };
+      }
+      return memoryRef.current;
+    },
+    [apollo],
+  );
   // Opt-in: read the tone of voice on this device (pitch, loudness, pace), never sent as audio.
   const toneOnRef = useRef(toneReadingEnabled());
   const meterRef = useRef<ProsodyMeter | null>(null);
@@ -128,6 +151,19 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
       const nudge = window.setTimeout(() => {
         if (!spoke && current()) speakerRef.current?.say(HOLD_ON[id % HOLD_ON.length]); // varied, like a person
       }, NUDGE_AFTER_MS);
+      const remembered = memoryFor(contextRef.current.ideaId);
+      let memory: BridgeMemory[] | undefined;
+      if (!remembered.sent) {
+        remembered.sent = true;
+        memory = await Promise.race([
+          remembered.items,
+          new Promise<BridgeMemory[]>(resolve => window.setTimeout(() => resolve([]), MEMORY_WAIT_MS)),
+        ]);
+        if (!current()) {
+          window.clearTimeout(nudge);
+          return;
+        }
+      }
       try {
         await runBridgeTurn(
           trimmed,
@@ -152,6 +188,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
             }
           },
           controller.signal,
+          memory,
           tone,
         );
       } catch (error) {
@@ -175,7 +212,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
         void apollo.refetchQueries({ include: 'active' }).catch(() => undefined);
       }
     },
-    [apollo, interrupt],
+    [apollo, interrupt, memoryFor],
   );
 
   /** The person paused: send what they said (and let the browser forget its pending copy). */
@@ -276,6 +313,9 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
       return;
     }
     activeRef.current = true;
+    agentRef.current = bridge.agent ?? 'Your agent';
+    memoryRef.current = { key: null, items: Promise.resolve([]), sent: true }; // a new conversation
+    memoryFor(contextRef.current.ideaId); // fetched while the mic opens
     if (bridge.warning) {
       // It can talk, but can't reach Manifest's tools: say so up front, with the fix.
       dispatch({
@@ -343,7 +383,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     }
     // No spoken greeting: it listens at once, like a phone call that's already connected.
     dispatch({ type: 'ready' });
-  }, [end, onHeard]);
+  }, [end, memoryFor, onHeard]);
 
   const toggleMute = useCallback(() => {
     const muted = !mutedRef.current;
@@ -362,6 +402,7 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
 
   useEffect(() => () => void end(), [end]);
 
+  const agentName = useCallback(() => agentRef.current, []);
   return {
     state,
     levelsRef,
@@ -371,5 +412,6 @@ export function useLocalAgentVoiceSession(): PipecatVoiceSessionApi {
     toggleMute,
     sendText,
     interrupt,
+    agentName,
   };
 }

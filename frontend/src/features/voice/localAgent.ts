@@ -62,6 +62,22 @@ export function bridgeNotReadyMessage(bridge: BridgeInfo): string | null {
 
 export type BridgeEvent = { kind: 'say' | 'tool' | 'error'; text: string } | { kind: 'done'; text: string };
 
+/** The agent's own plumbing (finding tools, to-do lists): not something the person asked for. */
+const AGENT_PLUMBING = new Set(['ToolSearch', 'TodoWrite', 'TodoRead', 'Skill', 'ExitPlanMode', 'EnterPlanMode']);
+
+/**
+ * A readable label for a bridge tool step, or null to leave it out. MCP names such as
+ * `mcp__plugin_manifest_manifest__create_idea` become "Create idea", like voice's labels.
+ */
+export function bridgeToolLabel(raw: string): string | null {
+  const name = raw.trim();
+  if (!name || AGENT_PLUMBING.has(name)) return null;
+  const mcp = /^mcp__.+__([A-Za-z0-9_-]+)$/.exec(name);
+  if (!mcp) return name;
+  const words = mcp[1].replace(/[_-]+/g, ' ').trim();
+  return words ? words.charAt(0).toUpperCase() + words.slice(1) : null;
+}
+
 /**
  * The running bridge, or null. A bridge that isn't running fails at once (connection
  * refused), so the generous timeout only matters while Chrome asks the person whether
@@ -135,11 +151,45 @@ export async function probeBridge(timeoutMs = 20000): Promise<BridgeInfo | null>
 }
 
 /** Send one turn; `onEvent` gets each spoken sentence and action as the agent works. */
+/** Memories sent with a turn (ADR 0021): what Manifest remembers, for the agent's context. */
+export interface BridgeMemory {
+  id: string;
+  text: string;
+}
+
+/** The longest the app waits for the agent's last pass for memories after voice ends. */
+export const WRAP_UP_TIMEOUT_MS = 50_000;
+
+/**
+ * Voice ended: the agent gets one silent turn to remember what it hasn't yet. Resolves with
+ * how many it saved; 0 when the bridge is older, offline or slow (the transcript still saves).
+ */
+export async function wrapUpBridge(timeoutMs = WRAP_UP_TIMEOUT_MS): Promise<number> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const response = await fetch(`${bridgeBase}/voice/wrap-up`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: '{}',
+      signal: controller.signal,
+    });
+    if (!response.ok) return 0;
+    const body = (await response.json()) as { remembered?: number };
+    return typeof body.remembered === 'number' ? body.remembered : 0;
+  } catch {
+    return 0;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function runBridgeTurn(
   text: string,
   context: LiveVoiceContext,
   onEvent: (event: BridgeEvent) => void,
   signal?: AbortSignal,
+  memory?: BridgeMemory[],
   tone?: ToneCue | null,
 ): Promise<void> {
   const response = await fetch(`${bridgeBase}/turn`, {
@@ -147,7 +197,12 @@ export async function runBridgeTurn(
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({
       text,
-      context: { path: context.path, idea_id: context.ideaId ?? null, idea_title: context.ideaTitle ?? null },
+      context: {
+        path: context.path,
+        idea_id: context.ideaId ?? null,
+        idea_title: context.ideaTitle ?? null,
+        ...(memory && memory.length ? { memory: memory.map(m => ({ id: m.id, text: m.text })) } : {}),
+      },
       // Opt-in tone of voice, read on this device: a label and fixed phrases, never audio.
       ...(tone ? { tone } : {}),
     }),
@@ -166,7 +221,13 @@ export async function runBridgeTurn(
       buffered = buffered.slice(newline + 1);
       if (line) {
         try {
-          onEvent(JSON.parse(line) as BridgeEvent);
+          const event = JSON.parse(line) as BridgeEvent;
+          if (event.kind === 'tool') {
+            const label = bridgeToolLabel(String(event.text ?? ''));
+            if (label) onEvent({ kind: 'tool', text: label });
+          } else {
+            onEvent(event);
+          }
         } catch {
           // A partial or foreign line: skip it.
         }

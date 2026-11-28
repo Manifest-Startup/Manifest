@@ -1,4 +1,4 @@
-import { probeBridge, runBridgeTurn, startRecognition } from '../localAgent';
+import { bridgeToolLabel, probeBridge, runBridgeTurn, startRecognition } from '../localAgent';
 
 function streamed(chunks: string[]) {
   const encoder = new TextEncoder();
@@ -38,7 +38,7 @@ describe('local agent bridge', () => {
     const fetchMock = jest.fn().mockResolvedValue(streamed(['{"kind":"done","text":""}\n']));
     global.fetch = fetchMock as unknown as typeof fetch;
     const tone = { label: 'energized' as const, arousal: 0.8, confidence: 0.6, signs: ['faster than usual' as const] };
-    await runBridgeTurn('let us go', { path: '/' }, () => undefined, undefined, tone);
+    await runBridgeTurn('let us go', { path: '/' }, () => undefined, undefined, undefined, tone);
     await runBridgeTurn('let us go', { path: '/' }, () => undefined);
     expect(JSON.parse(fetchMock.mock.calls[0][1].body).tone).toEqual(tone);
     expect(JSON.parse(fetchMock.mock.calls[1][1].body)).not.toHaveProperty('tone');
@@ -97,4 +97,12 @@ it('prefers the HTTPS bridge (all Safari allows) and uses it for every call', as
   expect(bridgeUrl()).toBe(BRIDGE_HTTPS_URL);
   up.delete(BRIDGE_URL); // Safari: plain HTTP to this computer is blocked
   expect(await probeBridge()).toMatchObject({ agent: 'Claude Code' });
+});
+
+test('bridge tool steps read like voice labels and hide agent plumbing', () => {
+  expect(bridgeToolLabel('mcp__plugin_manifest_manifest__create_idea')).toBe('Create idea');
+  expect(bridgeToolLabel('mcp__plugin_manifest_manifest__idea')).toBe('Idea');
+  expect(bridgeToolLabel('ToolSearch')).toBeNull();
+  expect(bridgeToolLabel('TodoWrite')).toBeNull();
+  expect(bridgeToolLabel('Read')).toBe('Read');
 });

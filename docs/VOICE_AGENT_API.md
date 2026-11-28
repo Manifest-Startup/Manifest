@@ -272,6 +272,16 @@ One conversation. Query parameters (optional, grounding only): `path`, `idea_id`
 - **Client messages** (RTVI `client-message`): `manifest.context` `{path, idea_id?, idea_title?}` when the person moves around the app. Typed input uses RTVI `send-text`.
 - **Limits:** 30-minute session, 5 minutes idle.
 
+### `POST /api/voice-agent/ask` — the same agent, typed (⌘K)
+
+⌘K (and `/`) opens one panel for search and for asking Manifest. Typing searches the person's ideas at once (`universalSearch`, no AI cost); the first row, **Ask Manifest**, sends the question here. It is the live voice agent with the same system prompt (plus a short "typed, not spoken" note), the same tools (`model_tool_definitions`, minus `end_conversation`), the same model (`VOICE_LLM_MODEL`) and the person's own OpenAI key. Code: `backend/app/services/voice/live/text.py`, client `frontend/src/features/voice/askManifest.ts`, UI `frontend/src/features/navigation/components/UniversalSearch.tsx`.
+
+Request: `{question, messages?, path?, idea_id?, idea_title?}`. `messages` is the conversation the previous `done` event returned; the server stores nothing and accepts only user, assistant and tool messages from it (never a system prompt). Cookie sessions must come from a Manifest origin, like the WebSocket.
+
+Response: Server-Sent Events, one JSON object per `data:` line: `delta {text}`, the voice server messages `manifest.tool`, `manifest.navigate`, `manifest.changed`, then `done {messages}` or `error {error}`. Errors: 401 not signed in, 402 no OpenAI key, 403 origin, 422 empty question.
+
+With no key (402) the app asks the person's own agent through `manifest bridge` (`POST /turn` on 127.0.0.1), exactly as keyless voice does, and names it in the panel footer ("Claude Code on this Mac").
+
 ### Configuration
 
 | Variable | Default | Meaning |

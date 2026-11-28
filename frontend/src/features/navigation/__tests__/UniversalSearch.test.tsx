@@ -10,7 +10,13 @@ const mockSetMessage = jest.fn();
 const mockQuery = jest.fn();
 const mockCreateIdea = jest.fn();
 const mockUseSafeQuery = jest.fn();
-const mockApolloClient = { query: mockQuery };
+const mockAskManifest = jest.fn();
+const mockApolloClient = { query: mockQuery, refetchQueries: jest.fn(), cache: undefined };
+
+jest.mock("features/voice/askManifest", () => {
+  const actual = jest.requireActual("features/voice/askManifest");
+  return { ...actual, askManifest: (...args: unknown[]) => mockAskManifest(...args) };
+});
 
 jest.mock("react-router-dom", () => ({
   ...jest.requireActual("react-router-dom"),
@@ -93,6 +99,7 @@ describe("UniversalSearch", () => {
     await waitFor(() => expect(screen.getByRole("dialog")).toBeInTheDocument());
     expect(screen.getByLabelText(/search everything/i)).toBeInTheDocument();
     expect(await screen.findByText("New blank idea")).toBeInTheDocument();
+    expect(screen.getByText("What should I work on next?")).toBeInTheDocument();
     expect(await screen.findByText("Recent Idea")).toBeInTheDocument();
   });
 
@@ -208,50 +215,19 @@ describe("UniversalSearch", () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/messages/company%3Aacme.vc"));
   });
 
-  it("creates a new idea from the search brief", async () => {
+    it("creates a new idea from the search", async () => {
     const query = "workflow ai";
-    const assistantSummary = "Unified search demand is strongest where teams want AI to blend notes, research, and execution context.";
-    const webSources = [
-      {
-        title: "Enterprise search report",
-        url: "https://example.com/enterprise-search-report",
-        hostname: "example.com",
-      },
-    ];
-
-    mockQuery
-      .mockResolvedValueOnce({
-        data: {
-          universalSearch: {
-            query,
-            assistantSummary: null,
-            webSummary: null,
-            myIdeas: [],
-            publishedIdeas: [],
-            webSources: [],
-          },
-        },
-      })
-      .mockResolvedValueOnce({
-        data: {
-          universalSearch: {
-            query,
-            assistantSummary,
-            webSummary: "Teams increasingly expect a single search surface for notes and research.",
-            myIdeas: [],
-            publishedIdeas: [],
-            webSources,
-          },
-        },
-      });
-    mockCreateIdea.mockResolvedValue({
+    mockQuery.mockResolvedValue({
       data: {
-        createIdea: {
-          ideaId: "created-1",
-          title: "workflow ai",
-          description: "Idea seed: workflow ai",
+        universalSearch: {
+          query,
+          myIdeas: [],
+          publishedIdeas: [],
         },
       },
+    });
+    mockCreateIdea.mockResolvedValue({
+      data: { createIdea: { ideaId: "created-1", title: "workflow ai", description: "Idea seed: workflow ai" } },
     });
 
     renderSearch();
@@ -261,30 +237,63 @@ describe("UniversalSearch", () => {
     fireEvent.change(input, { target: { value: query } });
 
     await act(async () => {
-      jest.advanceTimersByTime(700);
+      jest.advanceTimersByTime(300);
       await Promise.resolve();
     });
 
-    expect(await screen.findByText("New idea")).toBeInTheDocument();
-    expect(
-      await screen.findByText(
-        "Unified search demand is strongest where teams want AI to blend notes, research, and execution context."
-      )
-    ).toBeInTheDocument();
-    expect(await screen.findByText("example.com")).toBeInTheDocument();
-
-    fireEvent.keyDown(input, { key: "Enter" });
+    const create = await screen.findByText("New idea: workflow ai");
+    fireEvent.click(create);
 
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/ideas/created-1/description"));
     expect(mockCreateIdea).toHaveBeenCalledWith({
-      variables: {
-        title: "workflow ai",
-        description: [
-          "Idea seed: workflow ai",
-          `Manifest search synthesis:\n${assistantSummary}`,
-          "Web sources:\n- Enterprise search report: https://example.com/enterprise-search-report",
-        ].join("\n\n"),
-      },
+      variables: { title: "workflow ai", description: "Idea seed: workflow ai" },
     });
+    // Only the fast search runs; asking Manifest is a separate, explicit step.
+    expect(mockQuery).toHaveBeenCalledTimes(1);
+    expect(mockQuery.mock.calls[0][0].variables.includeWeb).toBe(false);
+  });
+
+  it("asks Manifest from the first row and keeps the conversation for follow-ups", async () => {
+    mockQuery.mockResolvedValue({ data: { universalSearch: { query: "q", myIdeas: [], publishedIdeas: [] } } });
+    mockAskManifest.mockImplementation(async ({ onEvent }: { onEvent: (event: unknown) => void }) => {
+      onEvent({ kind: "activity", activity: { id: "c1", label: "List ideas", status: "done" } });
+      onEvent({ kind: "text", text: "You have **two** ideas." });
+      return { source: { via: "manifest" }, messages: [{ role: "user", content: "q" }] };
+    });
+
+    renderSearch();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    const input = await screen.findByLabelText(/search everything/i);
+    fireEvent.change(input, { target: { value: "How many ideas do I have?" } });
+    expect(screen.getByRole("option", { name: /^How many ideas do I have\?/ })).toHaveAttribute("aria-selected", "true");
+
+    fireEvent.keyDown(input, { key: "Enter" });
+
+    expect(await screen.findByText("two")).toBeInTheDocument();
+    expect(screen.getByText("List ideas")).toBeInTheDocument();
+    expect(mockAskManifest).toHaveBeenCalledWith(
+      expect.objectContaining({ question: "How many ideas do I have?", messages: [], preferBridge: false })
+    );
+    expect(input).toHaveAttribute("placeholder", "Ask a follow-up");
+
+    fireEvent.change(input, { target: { value: "Which is newest?" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    await waitFor(() => expect(mockAskManifest).toHaveBeenCalledTimes(2));
+    expect(mockAskManifest.mock.calls[1][0].messages).toEqual([{ role: "user", content: "q" }]);
+
+    // Backspace on an empty field goes back to search.
+    await waitFor(() => expect(input).toHaveValue(""));
+    fireEvent.keyDown(input, { key: "Backspace" });
+    await waitFor(() => expect(input).toHaveAttribute("placeholder", "Search or ask Manifest"));
+  });
+
+  it("explains how to turn asking on when there is no key and no local agent", async () => {
+    mockAskManifest.mockRejectedValue(new Error("Add your OpenAI key in Account → AI settings."));
+    renderSearch();
+    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    const input = await screen.findByLabelText(/search everything/i);
+    fireEvent.change(input, { target: { value: "hello" } });
+    fireEvent.keyDown(input, { key: "Enter" });
+    expect(await screen.findByText(/Add your OpenAI key/)).toBeInTheDocument();
   });
 });
