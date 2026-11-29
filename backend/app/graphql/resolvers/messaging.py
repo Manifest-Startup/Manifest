@@ -22,6 +22,7 @@ from app.graphql.open_media_types import (
 )
 from app.graphql.resolvers.shared import _require_full_account
 from app.graphql.types.messaging import IdeaOwner
+from app.services.shared import live_updates
 
 
 @strawberry.type
@@ -209,6 +210,7 @@ class MessagingMutation:
         msg = await call_open_media(
             om_messaging.send_message, user_id, conversation_id, body=content, client_id=client_id
         )
+        live_updates.publish("messages", user_ids=[user_id], conversation_id=conversation_id)
         mapped = map_message(msg, None)
         mapped.is_mine = True
         return mapped
@@ -235,6 +237,7 @@ class MessagingMutation:
             reply_to_message_id=reply_to_message_id,
             client_id=client_id,
         )
+        live_updates.publish("messages", user_ids=[user_id], conversation_id=conversation_id)
         return True
 
     @strawberry.mutation
@@ -243,7 +246,9 @@ class MessagingMutation:
         user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.integrations.open_media import inbox as om_inbox
 
-        return bool(await call_open_media(om_inbox.mark_read, user_id, conversation_id))
+        read = bool(await call_open_media(om_inbox.mark_read, user_id, conversation_id))
+        live_updates.publish("messages", user_ids=[user_id], conversation_id=conversation_id)
+        return read
 
     @strawberry.mutation
     async def mark_conversation_read(self, info: strawberry.Info, conversation_id: str) -> bool:
@@ -251,4 +256,6 @@ class MessagingMutation:
         user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.integrations.open_media import messaging as om_messaging
 
-        return bool(await call_open_media(om_messaging.mark_read, user_id, conversation_id))
+        read = bool(await call_open_media(om_messaging.mark_read, user_id, conversation_id))
+        live_updates.publish("messages", user_ids=[user_id], conversation_id=conversation_id)
+        return read

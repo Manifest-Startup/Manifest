@@ -10,6 +10,7 @@ import {
 } from "features/core/apollo/queries";
 import type { InboxItem } from "features/core/apollo/operationTypes";
 
+import { livePollInterval, useLiveStatus } from "features/core/live/useLiveUpdates";
 import { MESSAGES_FALLBACK_POLL_MS } from "../hooks/useLiveMessages";
 import { formatClockTime, threadTimeParts } from "../utils/inboxTime";
 import InboxAvatar from "./InboxAvatar";
@@ -79,9 +80,11 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottom = useRef(true);
+  // MessagesPage's useLiveMessages refetches this thread on every message hint.
+  const live = useLiveStatus();
   const { data, loading, error, refetch } = useQuery(GET_INBOX_CONVERSATION, {
     variables: { conversationId },
-    pollInterval: MESSAGES_FALLBACK_POLL_MS,
+    pollInterval: livePollInterval(live, MESSAGES_FALLBACK_POLL_MS),
     fetchPolicy: "cache-and-network",
     notifyOnNetworkStatusChange: false,
   });

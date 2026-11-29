@@ -9,7 +9,8 @@
 
 Browsers authenticate with the session cookie and must come from a Manifest origin
 (cross-site WebSocket hijacking would otherwise ride the cookie). The CLI and other
-agents send ``Authorization: Bearer <session token>``. See docs/VOICE_AGENT_API.md.
+agents send ``Authorization: Bearer <session token>``. The checks live in
+``app.security.websocket_auth`` (shared with GraphQL subscriptions). See docs/VOICE_AGENT_API.md.
 """
 
 from __future__ import annotations
@@ -18,10 +19,10 @@ import contextlib
 import json
 import os
 from typing import Any
-from urllib.parse import urlsplit
 
 from app.auth.current_user import get_current_user_id_optional, require_user_id
-from app.security.config import frontend_origins_from_env, is_production_environment
+from app.security.websocket_auth import origin_allowed
+from app.security.websocket_auth import session_token as _session_token
 from app.services.ai.credentials import MISSING_KEY_MESSAGE
 from app.services.ai.user_keys import load_user_key
 from app.utils.logger import logger
@@ -92,36 +93,6 @@ def live_voice_status(user_id: str = Depends(require_user_id)) -> LiveVoiceStatu
 
         warm_up()
     return status
-
-
-def _session_token(websocket: WebSocket) -> tuple[str | None, bool]:
-    """(token, came_from_cookie)."""
-    for name in ("session_token", "access_token"):
-        token = websocket.cookies.get(name)
-        if token:
-            return token, True
-    header = websocket.headers.get("authorization") or ""
-    if header.startswith("Bearer "):
-        return header.removeprefix("Bearer ").strip() or None, False
-    return None, False
-
-
-def origin_allowed(origin: str | None, host: str | None) -> bool:
-    """Same-origin, a configured frontend origin, or localhost outside production."""
-    if not origin:
-        return False
-    parsed = urlsplit(origin)
-    if not parsed.scheme or not parsed.netloc:
-        return False
-    if host and parsed.netloc == host:
-        return True
-    allowed = set(frontend_origins_from_env())
-    app_base = (os.getenv("APP_BASE_URL") or "").strip().rstrip("/")
-    if app_base:
-        allowed.add(app_base)
-    if origin.rstrip("/") in allowed:
-        return True
-    return not is_production_environment() and parsed.hostname in {"localhost", "127.0.0.1"}
 
 
 def _api_origin() -> str:

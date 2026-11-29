@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "ade37bd2f27104bee2d1e35c028568bec4286634fd11c19892b8b5792fa4133a",
+ "catalog_sha256": "138178993ed03d6cc58dbfe8d470be7fee5394ac8f0f4932f871a7d0fa5a111c",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",

@@ -5,8 +5,8 @@ Headers: ``X-Open-Media-Event``, ``X-Open-Media-Delivery``,
 sha256=<hex HMAC-SHA256(secret, timestamp + "." + raw_body)>``.
 
 Bodies carry IDs only (never message text). Manifest uses them to drop cached
-unread counts and clip stats, so badges and counts refresh on the next read, and a new
-message wakes any goal waiting for a reply in that conversation (ADR 0020).
+unread counts and clip stats, so badges and counts refresh on the next read, tell the
+people's open apps to refetch (``liveUpdates``, docs/REALTIME.md), and a new message wakes any goal waiting for a reply in that conversation (ADR 0020).
 Deliveries older than 5 minutes are rejected and repeated delivery ids are
 ignored (Open Media retries with backoff).
 """
@@ -22,6 +22,7 @@ from typing import Any
 from app.services.integrations.open_media import settings
 from app.services.integrations.open_media.clips import invalidate_clip_stats
 from app.services.integrations.open_media.messaging import invalidate_unread
+from app.services.shared import live_updates
 from app.services.shared.cache import cache_get, cache_set
 from app.utils.logger import logger
 
@@ -106,7 +107,11 @@ def handle(
     if kind in MESSAGE_EVENTS:
         recipients = [str(r) for r in data.get("recipient_ids") or [] if r]
         actor = data.get("actor_id")
-        invalidate_unread(recipients + ([str(actor)] if actor else []))
+        people = recipients + ([str(actor)] if actor else [])
+        invalidate_unread(people)
+        live_updates.publish(
+            "messages", om_user_ids=people, conversation_id=data.get("conversation_id")
+        )
         if kind == "message.created" and data.get("conversation_id"):
             _wake_goals(str(data["conversation_id"]))
     elif kind in POST_EVENTS:

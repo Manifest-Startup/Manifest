@@ -5,6 +5,7 @@ import { useQuery, useReactiveVar } from "@apollo/client/react";
 
 import { performLogout } from "features/auth/logout";
 import { GET_UNREAD_MESSAGE_COUNT } from "features/core/apollo/queries";
+import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpdates";
 import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 
 import Button from "features/common-ui/Button";
@@ -32,6 +33,9 @@ interface DropdownItem {
   badgeCount?: number;
 }
 
+/** The unread badge's poll while live updates are down (they refetch it on every message). */
+const UNREAD_POLL_MS = 120_000;
+
 const NavigationBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -42,12 +46,20 @@ const NavigationBar: React.FC = () => {
   const dropdownRef = useRef<HTMLDivElement>(null);
 
   const openMedia = useOpenMediaLink();
-  const { data: unreadData } = useQuery(GET_UNREAD_MESSAGE_COUNT, {
-    skip: !isLoggedIn || !openMedia.ready,
-    pollInterval: 120000,
+  const unreadEnabled = isLoggedIn && openMedia.ready;
+  const refetchUnreadRef = useRef<() => void>(() => undefined);
+  const unreadLive = useLiveUpdates(
+    ["messages"],
+    () => refetchUnreadRef.current(),
+    unreadEnabled,
+  );
+  const { data: unreadData, refetch: refetchUnread } = useQuery(GET_UNREAD_MESSAGE_COUNT, {
+    skip: !unreadEnabled,
+    pollInterval: livePollInterval(unreadLive, UNREAD_POLL_MS),
     fetchPolicy: "cache-first",
     nextFetchPolicy: "cache-first",
   });
+  refetchUnreadRef.current = () => void refetchUnread();
   const unreadTotal = unreadData?.unreadMessageCount?.count ?? 0;
 
   const navLinks: NavItem[] = useMemo(
