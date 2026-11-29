@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "412d0ac018af862434dcd6dca8fe21012951b79b77e1eac967dcf44a99f30340",
+ "schema_sha256": "d7158c34c1d9a2bfa4f3726d9d573bc8fb924d8aef00f8ce24aa21e0525c2291",
  "operations": [
   {
    "name": "me",
@@ -4482,7 +4482,7 @@
    "name": "saveCustomerDiscovery",
    "command": "save-customer-discovery",
    "kind": "mutation",
-   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add), outreach and sender_name, in the shapes customer_discovery returns. Every prospect needs a source URL; kind \"person\" for an individual (creator, freelancer, consumer). contact.source must be the public page that shows the address (it is read to check), or contact.verified_by \"apollo\"/\"person\". Outreach that breaks the rules (see the manifest-customers skill) comes back in limitations to rewrite; the rest waits in Messages for the person's yes (queue: false to hold it).",
+   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add), outreach and sender_name, in the shapes customer_discovery returns. Every prospect needs a source URL; kind \"person\" for an individual (creator, freelancer, consumer). contact.source must be the public page that shows the address (it is read to check), or contact.verified_by \"apollo\"/\"person\". Each outreach entry is {prospect_name, subject, body}; prospect_name is the prospect's name as saved (its id, website or contact address also work). Outreach that breaks the rules (see the manifest-customers skill) comes back in limitations to rewrite; the rest waits in Messages for the person's yes (queue: false to hold it).",
    "destructive": false,
    "returns": "CustomerDiscovery!",
    "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",

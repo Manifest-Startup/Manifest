@@ -275,7 +275,9 @@ class DiscoveryMutation:
         (append: true to add), outreach and sender_name, in the shapes customer_discovery
         returns. Every prospect needs a source URL; kind "person" for an individual (creator,
         freelancer, consumer). contact.source must be the public page that shows the address
-        (it is read to check), or contact.verified_by "apollo"/"person". Outreach that breaks
+        (it is read to check), or contact.verified_by "apollo"/"person". Each outreach entry
+        is {prospect_name, subject, body}; prospect_name is the prospect's name as saved (its
+        id, website or contact address also work). Outreach that breaks
         the rules (see the manifest-customers skill) comes back in limitations to rewrite;
         the rest waits in Messages for the person's yes (queue: false to hold it)."""
         from app.services.ideas import customer_discovery as cd

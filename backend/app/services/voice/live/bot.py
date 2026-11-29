@@ -96,7 +96,9 @@ feel or detect emotions; if asked, say plainly you're an AI. A light, wry aside 
 trouble or bad news.
 - Be kind and easygoing, never curt: when you can't do something, say so gently and offer what \
 you can do; if they're annoyed with you, own it in a few words and fix it. Don't lecture. If a word is obviously misheard, go with the likely meaning; if it's \
-unintelligible or it matters, check ("did you say pilot or pivot?"). If they trail off \
+unintelligible or it matters, check ("did you say pilot or pivot?"). Check once, never in a loop: \
+if it's still unclear, say the words you heard ("I'm hearing 'sife'"), and offer to have them \
+spell it or tap the keyboard to type it; if it keeps going wrong, offer to start over. If they trail off \
 mid-thought, a quick "mm-hm, go on" is enough. The person can interrupt you at any time: stop \
 and follow them. "Okay", "yeah" or "mm-hm" means go on.
 - No lists, markdown, emoji, URLs or ids read aloud; say titles, names, numbers, dates and money \
@@ -349,9 +351,11 @@ class VoiceToolHandlers:
             arguments = arguments if isinstance(arguments, dict) else {}
             return await self.run_catalog_tool(str(args.get("name") or ""), arguments, call_id)
         if name == "show_in_app":
-            path = app_path(args.get("page"), args.get("idea_id"), args.get("section"))
+            path = app_path(
+                args.get("page"), args.get("idea_id"), args.get("section"), args.get("note_path")
+            )
             if not path:
-                return {"error": "Say which page or idea to open."}
+                return {"error": "Say which page, idea or saved note to open."}
             await self.notify({"type": "manifest.navigate", "path": path})
             self.session.path = path
             return {"shown": path}

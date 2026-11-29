@@ -261,3 +261,59 @@ def test_markdown_pages_are_not_checked_for_html_tags():
     assert not service._should_include_url(
         "https://manifeststartup.com/index.md", "https://manifeststartup.com"
     )
+
+
+def _html_page(url: str, signature: str):
+    from app.services.operations.website_issue_sync import CrawledPage
+
+    return CrawledPage(
+        url=url,
+        status_code=200,
+        response_time_ms=10,
+        content_type="text/html; charset=utf-8",
+        html_size_bytes=5000,
+        title="Manifest",
+        meta_description="Turn an idea into an investable plan.",
+        canonical_url=url,
+        h1_text="Manifest",
+        text_excerpt="Turn an idea into an investable plan." * 5,
+        internal_links=[],
+        js_required_banner=False,
+        error=None,
+        html_signature=signature,
+    )
+
+
+def test_one_route_reached_twice_is_not_a_duplicate_shell():
+    """Issue #127: "https://site" and "https://site/" are the same route, not two routes."""
+    service = WebsiteIssueSyncService()
+    pages = [
+        _html_page("https://manifeststartup.com", "abc"),
+        _html_page("https://manifeststartup.com/", "abc"),
+    ]
+    titles = [c.title for c in service._build_heuristic_candidates(pages)]
+    assert "Different public routes expose the same pre-hydration shell" not in titles
+
+
+def test_two_routes_sharing_a_shell_are_still_reported():
+    service = WebsiteIssueSyncService()
+    pages = [
+        _html_page("https://manifeststartup.com/", "abc"),
+        _html_page("https://manifeststartup.com/about", "abc"),
+    ]
+    shell = [
+        c
+        for c in service._build_heuristic_candidates(pages)
+        if c.title == "Different public routes expose the same pre-hydration shell"
+    ]
+    assert shell and shell[0].evidence == ["Matching HTML shell detected for: /, /about"]
+
+
+def test_canonical_url_ignores_trailing_slash_and_case():
+    service = WebsiteIssueSyncService()
+    assert service._canonical_url("https://Manifeststartup.com/") == service._canonical_url(
+        "https://manifeststartup.com"
+    )
+    assert service._canonical_url("https://manifeststartup.com/about/") == (
+        "https://manifeststartup.com/about"
+    )

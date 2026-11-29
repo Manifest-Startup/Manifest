@@ -45,6 +45,7 @@ SPA_EXACT_ROUTES: frozenset[str] = frozenset(
         "/auth/reset-password",
         "/learn-more",
         "/messages",
+        "/notes",
         "/pitch-reels",
         "/shorts",
         "/discover",

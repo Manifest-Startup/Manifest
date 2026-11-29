@@ -7,6 +7,7 @@ import OpenMediaConnectPrompt from "features/open-media/OpenMediaConnectPrompt";
 import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 import type { InboxConversation } from "features/core/apollo/operationTypes";
 
+import { livePollInterval } from "features/core/live/useLiveUpdates";
 import { MESSAGES_FALLBACK_POLL_MS, useLiveMessages } from "../hooks/useLiveMessages";
 import GoalsPanel from "./GoalsPanel";
 import InboxList from "./InboxList";
@@ -64,14 +65,14 @@ const MessagesPage: React.FC = () => {
   const [search, setSearch] = useState("");
   const [unreadOnly, setUnreadOnly] = useState(false);
   const [filter, setFilter] = useState<Filter>("all");
+  const messagesLive = useLiveMessages(openMedia.ready);
   const { data, loading, error, refetch } = useQuery(GET_MY_INBOX, {
     variables: { limit: 100 },
     skip: !openMedia.ready,
-    pollInterval: MESSAGES_FALLBACK_POLL_MS,
+    pollInterval: livePollInterval(messagesLive, MESSAGES_FALLBACK_POLL_MS),
     fetchPolicy: "cache-and-network",
     nextFetchPolicy: "cache-first",
   });
-  useLiveMessages(openMedia.ready);
 
   const conversations = useMemo(() => data?.myInbox ?? [], [data]);
   const selected = conversations.find((c) => c.conversationId === selectedId);

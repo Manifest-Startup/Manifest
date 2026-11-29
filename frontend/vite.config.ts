@@ -18,7 +18,7 @@ export default defineConfig(({ mode }) => {
       allowedHosts: true,
       proxy: {
         '/api': { target: 'http://localhost:8000', xfwd: true, ws: true },
-        '/graphql': { target: 'http://localhost:8000', xfwd: true },
+        '/graphql': { target: 'http://localhost:8000', xfwd: true, ws: true },
         '/generated': { target: 'http://localhost:8000', xfwd: true },
         '/socket.io': { target: 'http://localhost:8000', xfwd: true, ws: true },
         '^/auth/(login|logout|callback|me|status)$': { target: 'http://localhost:8000', xfwd: true },

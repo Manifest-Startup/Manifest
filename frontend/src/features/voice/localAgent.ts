@@ -203,6 +203,7 @@ export async function runBridgeTurn(
         idea_id: context.ideaId ?? null,
         idea_title: context.ideaTitle ?? null,
         ...(memory && memory.length ? { memory: memory.map(m => ({ id: m.id, text: m.text })) } : {}),
+        ...(context.fresh ? { fresh: true } : {}),
       },
       // Opt-in tone of voice, read on this device: a label and fixed phrases, never audio.
       ...(tone ? { tone } : {}),

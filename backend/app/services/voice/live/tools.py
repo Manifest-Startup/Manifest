@@ -93,6 +93,8 @@ APP_PAGES: dict[str, str] = {
     "memory": "/account#memory",
     "billing": "/account/billing",
     "messages": "/messages",
+    "notes": "/notes",
+    "notes_wall": "/notes?view=wall",
     "pitch_reels": "/pitch-reels",
     "docs": "/docs",
     "user_guide": "/docs/guide",
@@ -446,8 +448,8 @@ def model_tool_definitions() -> list[dict[str, Any]]:
         },
         {
             "name": "show_in_app",
-            "description": "Move the person's screen in the Manifest app: open a page, or one idea "
-            "(optionally a section of it). Use it whenever showing helps, e.g. after creating an idea.",
+            "description": "Move the person's screen in the Manifest app: open a page, one idea "
+            "(optionally a section of it), or one saved note (notes_wall shows every note as cards). Use it whenever showing helps, e.g. after creating an idea.",
             "parameters": {
                 "type": "object",
                 "properties": {
@@ -457,6 +459,11 @@ def model_tool_definitions() -> list[dict[str, Any]]:
                         "description": "Open this idea instead of a page",
                     },
                     "section": {"type": "string", "enum": list(IDEA_SECTIONS)},
+                    "note_path": {
+                        "type": "string",
+                        "description": "Open this saved note instead (its vault path, e.g. "
+                        "Notes/2026-11-28 Pricing.md, from vault_files)",
+                    },
                 },
                 "additionalProperties": False,
             },
@@ -470,8 +477,22 @@ def model_tool_definitions() -> list[dict[str, Any]]:
     return definitions
 
 
-def app_path(page: str | None, idea_id: str | None, section: str | None) -> str | None:
+def note_app_path(note_path: str | None) -> str | None:
+    """/notes?path=… for one saved vault note, or None for a path that isn't one (issue #159)."""
+    clean = (note_path or "").strip().lstrip("/")
+    if not clean or len(clean) > 300 or ".." in clean.split("/") or not clean.endswith(".md"):
+        return None
+    if any(ord(ch) < 32 for ch in clean):
+        return None
+    return "/notes?path=" + quote(clean, safe="")
+
+
+def app_path(
+    page: str | None, idea_id: str | None, section: str | None, note_path: str | None = None
+) -> str | None:
     """The in-app path for a show_in_app call, or None when nothing valid was asked for."""
+    if note_path:
+        return note_app_path(note_path)
     if idea_id:
         safe_id = re.sub(r"[^A-Za-z0-9_-]", "", idea_id)
         if not safe_id:

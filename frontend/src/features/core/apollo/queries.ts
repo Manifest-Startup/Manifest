@@ -3,6 +3,7 @@ import type { TypedDocumentNode } from '@apollo/client';
 
 import type {
   ForgetMemoryData,
+  GetVaultFilesData,
   ForgetMemoryVariables,
   GetMemoriesData,
   RecallData,
@@ -69,6 +70,7 @@ import type {
   GetPitchReelsFeedVariables,
   GetPrivacyStatusData,
   GetUnreadMessageCountData,
+  LiveUpdatesData,
   IdeaIdVariables,
   ImportIdeasData,
   ImportIdeasVariables,
@@ -1889,6 +1891,34 @@ export const SAVE_VOICE_CONVERSATION: TypedDocumentNode<SaveVoiceConversationDat
       turns
       memories {
         ${MEMORY_FIELDS}
+      }
+    }
+  }
+`;
+
+/** Change hints for the signed-in person over WebSocket (graphql-transport-ws, docs/REALTIME.md). */
+export const LIVE_UPDATES: TypedDocumentNode<LiveUpdatesData, NoVariables> = gql`
+  subscription LiveUpdates {
+    liveUpdates {
+      kind
+      ideaId
+      goalId
+      jobId
+      conversationId
+      reelId
+    }
+  }
+`;
+
+// ---- Saved notes (issue #159): the person's own vault files, read on the Notes page ----
+export const GET_VAULT_FILES: TypedDocumentNode<GetVaultFilesData, NoVariables> = gql`
+  query GetVaultFiles {
+    vaultFiles {
+      files {
+        path
+        content
+        deleted
+        updatedAt
       }
     }
   }

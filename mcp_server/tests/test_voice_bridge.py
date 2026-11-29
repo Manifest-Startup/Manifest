@@ -88,6 +88,14 @@ def test_context_line():
     assert "Look up its title" in no_title and "never say the id" in no_title
 
 
+def test_start_over_tells_the_agent_to_drop_the_stuck_request():
+    """Issue #153: after a misheard loop, Start over must not resume the same question."""
+    line = bridge.describe_context({"path": "/messages", "fresh": True})
+    assert line.startswith("(The person tapped Start over")
+    assert line.endswith("(In the Manifest app, the person is on /messages.)")
+    assert "Start over" not in bridge.describe_context({"path": "/messages"})
+
+
 def test_install_writes_a_login_item_that_keeps_the_bridge_running(tmp_path):
     plist = bridge.launch_agent_plist(
         ["--agent", "claude", "--port", "47821"],

@@ -14,7 +14,7 @@ import { recordOraRequest } from "./ora-reporting.mjs";
 async function proxyToOrigin(request, env) {
   const origin = requireOrigin(originFor(new URL(request.url).pathname, env));
   const response = await fetch(buildOriginRequest(request, origin, env.EDGE_SHARED_SECRET));
-  if (response.status === 101) return response; // WebSocket upgrade (Socket.IO)
+  if (response.status === 101) return response; // WebSocket upgrade (GraphQL subscriptions, live voice)
   return rewriteLocation(response, origin, new URL(request.url));
 }
 
@@ -102,7 +102,7 @@ async function handleRequest(request, env, ctx) {
       const knownSpaRoutes = new Set([
         "/", "/home", "/research", "/feedback/survey", "/ideas", "/ideas/qualify",
         "/account", "/account/billing", "/admin/cost", "/login", "/signup", "/auth",
-        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/messages",
+        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/messages", "/notes",
         "/pitch-reels", "/shorts", "/discover", "/pitch-shorts", "/portfolio", "/docs",
         "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
         "/privacy", "/developers"

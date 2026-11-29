@@ -1062,8 +1062,74 @@ def _select(state: dict[str, Any], ids_or_names: list[str] | None) -> list[dict[
     prospects = state.get("prospects") or []
     if not ids_or_names:
         return prospects
-    wanted = {str(x).lower() for x in ids_or_names}
-    return [p for p in prospects if p["id"].lower() in wanted or p["name"].lower() in wanted]
+    find = _prospect_finder(prospects)
+    chosen = {id(p): p for p in (find(x) for x in ids_or_names) if p}
+    return [p for p in prospects if id(p) in chosen]
+
+
+_COMPANY_SUFFIX = re.compile(
+    r"\b(inc|llc|ltd|limited|corp|corporation|co|company|gmbh|plc|pty|sa|ag|bv)\b\.?$"
+)
+
+
+def _name_key(value: Any) -> str:
+    """One key for a company name: Acme, Inc. / acme inc / ACME are the same."""
+    text = re.sub(r"[^a-z0-9& ]+", " ", str(value or "").lower())
+    text = " ".join(text.split())
+    return " ".join(_COMPANY_SUFFIX.sub("", text).split())
+
+
+def _prospect_finder(
+    prospects: list[dict[str, Any]], aliases: dict[str, dict[str, Any]] | None = None
+) -> Any:
+    """Resolve whatever an agent used to point at a prospect: its id, its name in any case or
+    punctuation, its website or domain, the contact address, or the decision maker's name."""
+    exact: dict[str, dict[str, Any]] = {}
+    for p in prospects:
+        maker = p.get("decision_maker") or {}
+        contact = p.get("contact") or {}
+        for key in (
+            p["id"],
+            _name_key(p["name"]),
+            _domain(p.get("website")),
+            str(contact.get("value") or "").lower().lstrip("@"),
+            _name_key(maker.get("name")),
+        ):
+            if key:
+                exact.setdefault(str(key).lower(), p)
+    for key, p in (aliases or {}).items():
+        exact.setdefault(key, p)
+
+    def find(value: Any) -> dict[str, Any] | None:
+        raw = str(value or "").strip()
+        if not raw:
+            return None
+        for key in (raw.lower(), raw.lower().lstrip("@"), _name_key(raw), _domain(_url(raw))):
+            if key and key in exact:
+                return exact[key]
+        # "Acme" for "Acme Robotics": accept a partial name only when it picks out one prospect.
+        wanted = _name_key(raw)
+        if len(wanted) >= 3:
+            hits = [p for p in prospects if wanted in _name_key(p["name"])]
+            if len(hits) == 1:
+                return hits[0]
+        return None
+
+    return find
+
+
+_PROSPECT_KEYS = (
+    "prospect_id",
+    "prospect_name",
+    "prospect",
+    "id",
+    "name",
+    "company",
+    "website",
+    "to",
+    "email",
+    "to_name",
+)
 
 
 def _replace_outreach(state: dict[str, Any], drafts: list[dict[str, Any]]) -> None:
@@ -1199,27 +1265,59 @@ def save_agent_work(
         found.sort(key=lambda p: (-p["score"], p["name"].lower()))
         base = state["prospects"] if work.get("append") else []
         state["prospects"] = _merge(base, found, state.get("excluded") or [])
+        aliases = _agent_aliases(raw, state["prospects"])
+    else:
+        aliases = {}
     if isinstance(work.get("outreach"), list):
-        limitations += _save_agent_outreach(db, user_id, idea, state, work)
+        limitations += _save_agent_outreach(db, user_id, idea, state, work, aliases)
     state["path"] = save_state(db, user_id, idea, state)
     return {"state": state, "limitations": limitations}
 
 
+def _agent_aliases(
+    raw: list[dict[str, Any]], prospects: list[dict[str, Any]]
+) -> dict[str, dict[str, Any]]:
+    """The ids and names an agent gave its prospects in this call, pointing at the prospect
+    they were saved as, even when one merged into a prospect that was already there."""
+    by_key = {(_domain(p.get("website")) or p["name"].lower()): p for p in prospects}
+    aliases: dict[str, dict[str, Any]] = {}
+    for entry in raw:
+        name = _text(entry.get("name"), 160)
+        key = _domain(_url(entry.get("website"))) or (name or "").lower()
+        saved = by_key.get(key)
+        if not saved:
+            continue
+        for alias in (entry.get("id"), name):
+            if alias:
+                aliases[str(alias).strip().lower()] = saved
+    return aliases
+
+
 def _save_agent_outreach(
-    db: Any, user_id: str, idea: dict[str, Any], state: dict[str, Any], work: dict[str, Any]
+    db: Any,
+    user_id: str,
+    idea: dict[str, Any],
+    state: dict[str, Any],
+    work: dict[str, Any],
+    aliases: dict[str, dict[str, Any]] | None = None,
 ) -> list[str]:
     limitations: list[str] = []
-    by_id = {p["id"]: p for p in state.get("prospects") or []}
-    by_name = {p["name"].lower(): p for p in state.get("prospects") or []}
+    prospects = state.get("prospects") or []
+    find = _prospect_finder(prospects, aliases)
     drafts = []
     sender = _text(work.get("sender_name"), 120) or writing.sender_name(db, user_id)
     for entry in work["outreach"]:
         if not isinstance(entry, dict):
             continue
-        key = str(entry.get("prospect_id") or entry.get("prospect_name") or "")
-        prospect = by_id.get(key) or by_name.get(key.lower())
+        keys = [entry[k] for k in _PROSPECT_KEYS if isinstance(entry.get(k), str) and entry[k]]
+        prospect = next((p for p in map(find, keys) if p), None)
         if not prospect:
-            limitations.append(f"Skipped an email for unknown prospect {key!r}.")
+            names = ", ".join(p["name"] for p in prospects[:8]) or "none saved yet"
+            pointed = keys[0] if keys else "nothing"
+            limitations.append(
+                f"Skipped an email: it points to {pointed!r}, which isn't a saved prospect. "
+                f"Set prospect_name to one of: {names}."
+            )
             continue
         draft, problems = normalize_outreach(entry, prospect, "agent", sender)
         if draft:
