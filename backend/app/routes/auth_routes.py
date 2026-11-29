@@ -226,7 +226,19 @@ def open_media_callback(
     )
     detect_impossible_travel(user_id=result.user_id, request_ip=_client_ip(request))
     _resume_pending_reels(result.user_id)
+    _resume_blocked_goals(result.user_id)
     return response
+
+
+def _resume_blocked_goals(user_id: str) -> None:
+    """Outreach that stopped because Open Media wasn't linked carries on now (#129)."""
+    try:
+        from app.db.database import create_database_client
+        from app.services.goals.engine import resume_after_open_media_link
+
+        resume_after_open_media_link(create_database_client(), user_id)
+    except Exception as exc:  # the sign-in itself succeeded
+        logger.warning("[auth] could not resume blocked goals: %s", type(exc).__name__)
 
 
 def _resume_pending_reels(user_id: str) -> None:

@@ -238,7 +238,7 @@ export function interpretServerMessage(data: unknown): LiveServerAction | null {
  */
 export function resolveVoicePath(path: string | undefined | null): string | null {
   if (!path || !path.startsWith('/') || path.startsWith('//')) return null;
-  return /^\/[A-Za-z0-9/_?=#&.-]*$/.test(path) ? path : null;
+  return /^\/[A-Za-z0-9/_?=#&.%-]*$/.test(path) ? path : null;
 }
 
 // ---- connection -------------------------------------------------------------------
@@ -247,6 +247,8 @@ export interface LiveVoiceContext {
   path: string;
   ideaId?: string | null;
   ideaTitle?: string | null;
+  /** The person tapped Start over: the agent drops what it was stuck on (issue #153). */
+  fresh?: boolean;
 }
 
 /** `agent` = Manifest's voice agent; `dictate` = speech to text only, for writing a note. */

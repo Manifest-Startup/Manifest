@@ -268,17 +268,24 @@ Rules:
         parsed_target = urlparse(target_url)
         same_origin = f"{parsed_target.scheme}://{parsed_target.netloc}"
         discovered: list[str] = [target_url]
+        # "https://site" and "https://site/" are one route: compare canonical forms so the
+        # homepage is never crawled twice (and then reported as matching its own shell).
+        seen: set[str] = {self._canonical_url(target_url)}
 
         sitemap_urls = await self._discover_urls_from_sitemap(client, same_origin)
         for url in sitemap_urls:
-            if self._should_include_url(url, same_origin) and url not in discovered:
+            key = self._canonical_url(url)
+            if self._should_include_url(url, same_origin) and key not in seen:
+                seen.add(key)
                 discovered.append(url)
                 if len(discovered) >= max_pages:
                     return discovered[:max_pages]
 
         homepage_links = await self._discover_urls_from_homepage(client, target_url)
         for url in homepage_links:
-            if self._should_include_url(url, same_origin) and url not in discovered:
+            key = self._canonical_url(url)
+            if self._should_include_url(url, same_origin) and key not in seen:
+                seen.add(key)
                 discovered.append(url)
                 if len(discovered) >= max_pages:
                     break
@@ -579,28 +586,38 @@ Rules:
                     )
                 )
 
-        duplicate_shell_pages = [
-            pages_for_signature
-            for pages_for_signature in signature_to_pages.values()
-            if len(pages_for_signature) > 1
-        ]
-        if duplicate_shell_pages:
-            largest_group = max(duplicate_shell_pages, key=len)
-            route_list = ", ".join(self._short_path(page.url) for page in largest_group[:4])
-            candidates.append(
-                IssueCandidate(
-                    title="Different public routes expose the same pre-hydration shell",
-                    category="seo",
-                    severity="medium",
-                    page_url=largest_group[0].url,
-                    summary="Multiple public routes appear to deliver the same initial HTML shell, which can weaken SEO, previews, and route clarity before hydration completes.",
-                    suggested_fix="Add route-specific metadata and critical above-the-fold content to the server-delivered shell for each major landing route.",
-                    evidence=[f"Matching HTML shell detected for: {route_list}"],
-                    labels=self._base_labels("seo", "medium"),
-                )
-            )
+        shell = self._duplicate_shell_candidate(signature_to_pages)
+        if shell:
+            candidates.append(shell)
 
         return self._dedupe_candidates(candidates)
+
+    def _duplicate_shell_candidate(
+        self, signature_to_pages: dict[str, list[CrawledPage]]
+    ) -> IssueCandidate | None:
+        # One group per shell, one page per distinct route: the same route reached twice
+        # (trailing slash, redirect) is not two routes sharing a shell.
+        duplicate_shell_pages: list[list[CrawledPage]] = []
+        for pages_for_signature in signature_to_pages.values():
+            by_route: dict[str, CrawledPage] = {}
+            for page in pages_for_signature:
+                by_route.setdefault(self._short_path(page.url), page)
+            if len(by_route) > 1:
+                duplicate_shell_pages.append(list(by_route.values()))
+        if not duplicate_shell_pages:
+            return None
+        largest_group = max(duplicate_shell_pages, key=len)
+        route_list = ", ".join(self._short_path(page.url) for page in largest_group[:4])
+        return IssueCandidate(
+            title="Different public routes expose the same pre-hydration shell",
+            category="seo",
+            severity="medium",
+            page_url=largest_group[0].url,
+            summary="Multiple public routes appear to deliver the same initial HTML shell, which can weaken SEO, previews, and route clarity before hydration completes.",
+            suggested_fix="Add route-specific metadata and critical above-the-fold content to the server-delivered shell for each major landing route.",
+            evidence=[f"Matching HTML shell detected for: {route_list}"],
+            labels=self._base_labels("seo", "medium"),
+        )
 
     async def _build_issue_candidates(
         self,
@@ -770,8 +787,12 @@ Rules:
         return re.sub(r"[^a-z0-9]+", " ", (title or "").lower()).strip()
 
     def _short_path(self, url: str) -> str:
-        parsed = urlparse(url)
-        return parsed.path or "/"
+        path = urlparse(url).path.rstrip("/")
+        return path or "/"
+
+    def _canonical_url(self, url: str) -> str:
+        parsed = urlparse(url.strip())
+        return f"{parsed.scheme.lower()}://{parsed.netloc.lower()}{self._short_path(url)}"
 
     def _clean_text(self, value: Any) -> str | None:
         if value is None:

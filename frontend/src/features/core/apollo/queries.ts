@@ -3,6 +3,7 @@ import type { TypedDocumentNode } from '@apollo/client';
 
 import type {
   ForgetMemoryData,
+  GetVaultFilesData,
   ForgetMemoryVariables,
   GetMemoriesData,
   RecallData,
@@ -1905,6 +1906,20 @@ export const LIVE_UPDATES: TypedDocumentNode<LiveUpdatesData, NoVariables> = gql
       jobId
       conversationId
       reelId
+    }
+  }
+`;
+
+// ---- Saved notes (issue #159): the person's own vault files, read on the Notes page ----
+export const GET_VAULT_FILES: TypedDocumentNode<GetVaultFilesData, NoVariables> = gql`
+  query GetVaultFiles {
+    vaultFiles {
+      files {
+        path
+        content
+        deleted
+        updatedAt
+      }
     }
   }
 `;

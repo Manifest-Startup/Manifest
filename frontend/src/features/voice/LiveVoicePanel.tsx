@@ -5,6 +5,7 @@ import type { LiveActivity, LiveVoiceError, LiveVoicePhase, LiveVoiceState } fro
 import { suggestionsFor } from './liveVoice';
 import type { BridgeInfo } from './localAgent';
 import type { PipecatVoiceSessionApi } from './usePipecatVoiceSession';
+import { isStuckInClarification, splitConnectLink } from './voiceRecovery';
 import VoiceSetup from './VoiceSetup';
 import './liveVoicePanel.css';
 
@@ -101,6 +102,9 @@ const MIC_OFF = `${MIC}M4 4l16 16`;
 const KEYS = 'M4 7h16v10H4zM7.5 10.5h.01M10.5 10.5h.01M13.5 10.5h.01M16.5 10.5h.01M8.5 14h7';
 const CLOSE = 'M7 7l10 10M17 7L7 17';
 const SEND = 'M12 19V5M6.5 10.5L12 5l5.5 5.5';
+const RESTART = 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2';
+const PENCIL = 'M4 20h4.2L19.4 8.8a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8V20z';
+const OPEN_OUT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 
 function statusLine(mood: Mood, action: LiveActivity | undefined): { text: string; kind: string } {
   if (action?.status === 'confirm' && mood !== 'thinking') return { text: 'Say “yes” to confirm', kind: 'confirm' };
@@ -117,7 +121,7 @@ const Orb: React.FC<{ size: 'sm' | 'lg'; orbRef?: React.RefObject<HTMLDivElement
 );
 
 const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'docked', blocked, onClose, onSetupReady }) => {
-  const { state, context, start, end, toggleMute, sendText, interrupt } = session;
+  const { state, context, start, end, toggleMute, sendText, interrupt, restart } = session;
   const [typing, setTyping] = useState(false);
   const [draft, setDraft] = useState('');
   const glowRef = useRef<HTMLDivElement>(null);
@@ -167,6 +171,28 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
   const status = canInterrupt && action?.status !== 'running' ? { text: 'Talk or tap to interrupt', kind: 'speaking' } : statusLine(mood, action);
   const setup = needsSetup(error);
   const showSuggestions = !error && state.captions.length === 0 && !connecting && !typing;
+  // The answer may carry a one-tap Open Media connect link (#129): a button, never a URL.
+  const reply = lastAssistant ? splitConnectLink(lastAssistant.text) : null;
+  const connect = !error && reply?.url ? reply : null;
+  // Going in circles over misheard words (#153): offer a clear way out.
+  const stuck = !error && !typing && !connecting && isStuckInClarification(state.captions);
+
+  /** Type it instead, starting from the words that were heard so a fix is one edit away. */
+  const typeInstead = (heard?: string) => {
+    if (canInterrupt) interrupt?.();
+    setDraft(heard?.trim() ?? '');
+    setTyping(true);
+  };
+
+  const startOver = async () => {
+    setTyping(false);
+    setDraft('');
+    if (restart) await restart();
+    else {
+      await end();
+      await start();
+    }
+  };
 
   const say = async (text: string) => {
     if (!live) await start();
@@ -217,17 +243,32 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
       </form>
     );
   } else if (userIsNewer && lastUser) {
-    words = (
-      <span className={`lv-line lv-line--heard${lastUser.final ? '' : ' lv-line--live'}`}>
+    words = lastUser.final ? (
+      // What was heard is one tap from being fixed: misheard words are the usual way in (#153).
+      <button
+        aria-label={`Edit what Manifest heard: ${lastUser.text}`}
+        className="lv-heard"
+        data-testid="live-voice-heard"
+        onClick={() => typeInstead(lastUser.text)}
+        type="button"
+      >
+        <span className="lv-line lv-line--heard">{lastUser.text}</span>
+        <span aria-hidden="true" className="lv-heard__edit">
+          <Glyph d={PENCIL} size={11} width={2} />
+          Edit
+        </span>
+      </button>
+    ) : (
+      <span className="lv-line lv-line--heard lv-line--live">
         <span className="lv-sr">You: </span>
         {lastUser.text}
       </span>
     );
-  } else if (lastAssistant) {
+  } else if (lastAssistant && reply) {
     words = (
       <span className="lv-line" data-testid="live-voice-reply" key={lastAssistant.id}>
         <span className="lv-sr">Manifest: </span>
-        {lastAssistant.text}
+        {reply.text}
       </span>
     );
   } else {
@@ -237,7 +278,7 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
   }
 
   return (
-    <div className={`lv lv--${layout}`} data-mood={mood} data-phase={state.phase} data-testid="live-voice-panel">
+    <div className={`lv lv--${layout}`} data-mood={mood} data-phase={state.phase} data-stuck={stuck} data-testid="live-voice-panel">
       {layout === 'docked' ? (
         <div aria-hidden="true" className="lv-edge">
           <div className="lv-edge__ring lv-edge__ring--base" />
@@ -255,6 +296,37 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
           )}
         </div>
       )}
+
+      {connect?.url ? (
+        <a
+          className="lv-connect"
+          data-testid="live-voice-connect"
+          href={connect.url}
+          rel="noopener noreferrer"
+          target="_blank"
+        >
+          <img alt="" aria-hidden="true" className="lv-connect__mark" src="/brand/open-media-mark-dark.png" />
+          <span className="lv-connect__words">
+            <span className="lv-connect__title">{connect.reconnect ? 'Reconnect Open Media' : 'Continue with Open Media'}</span>
+            <span className="lv-connect__sub">Opens in a new tab. The call stays on.</span>
+          </span>
+          <Glyph d={OPEN_OUT} size={15} width={2} />
+        </a>
+      ) : null}
+
+      {stuck ? (
+        <div aria-label="Get unstuck" className="lv-chips lv-rescue" data-testid="live-voice-rescue" role="group">
+          <span className="lv-rescue__hint">Not getting it?</span>
+          <button className="lv-chip lv-chip--icon" onClick={() => typeInstead(lastUser?.text)} type="button">
+            <Glyph d={KEYS} size={15} width={1.8} />
+            Type it instead
+          </button>
+          <button className="lv-chip lv-chip--icon" onClick={() => void startOver()} type="button">
+            <Glyph d={RESTART} size={14} width={2} />
+            Start over
+          </button>
+        </div>
+      ) : null}
 
       {showSuggestions ? (
         <div aria-label="Try" className="lv-chips" role="group">

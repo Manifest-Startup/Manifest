@@ -5,7 +5,7 @@ description: "Manifest's founder network: pitch shorts (short pitch videos), lik
 
 # Pitch shorts, people and messages
 
-Pitch shorts, likes, comments, reshares and messages run on the person's linked **Open Media** account. `open_media_link` shows whether it is linked; if not, offer to connect it: `start_integration_connection` with serviceId `open_media` returns the sign-in link. The Open Media plugin can do more with that same account (feed, inbox, posting).
+Pitch shorts, likes, comments, reshares and messages run on the person's linked **Open Media** account. `open_media_link` shows whether it is linked. Manifest's own tools (`send_message`, `start_conversation`, `queue_outreach`, goals) use that link: never send Manifest messages through the separate Open Media plugin, and never wait on its own sign-in for them. If it isn't linked, don't stop the task: give the person `connectUrl` from `open_media_link` (or `start_integration_connection` with serviceId `open_media`; the error message carries the same link) as one tap, carry on with what doesn't need it, and continue when they say it's done; blocked outreach resumes by itself once they link. On a voice call, say "I've put a Continue with Open Media button on your screen" rather than reading the link. The Open Media plugin can do more with that same account (feed, inbox, posting).
 
 ## Pitch shorts
 - `pitch_reels_feed` lists published pitch shorts with their clips.

@@ -7,7 +7,7 @@ description: "Keep the founder's ideas, Manifest documents and their own notes a
 
 The vault is a folder of Markdown files the person owns: the folder saved by `manifest_vault.py move` (in `~/.config/manifest/vault.json`), or `$MANIFEST_VAULT`, or `~/Manifest Vault` by default (`manifest_vault.py where` prints it; an existing Obsidian vault works too, Manifest only writes under `Manifest/`). On macOS the folder gets the Manifest folder icon. Obsidian's Graph view turns it into a knowledge graph: ideas link to their documents, the skills they need, related ideas, interviews and notes.
 
-The helper is `scripts/manifest_vault.py` next to this file (Claude Code: `${CLAUDE_PLUGIN_ROOT}/skills/manifest-vault/scripts/manifest_vault.py`; run it with `python3`). It needs Python 3.9+, uses only the standard library and works offline; changes sync when back online. It never deletes anything, keeps the person's own writing outside the generated block, and never overwrites a file it didn't write. You need a local shell for it; hosts without one (claude.ai, ChatGPT) can't keep a local vault, so say so.
+The helper is `scripts/manifest_vault.py` next to this file (Claude Code: `${CLAUDE_PLUGIN_ROOT}/skills/manifest-vault/scripts/manifest_vault.py`; run it with `python3`). It needs Python 3.9+, uses only the standard library and works offline; changes sync when back online. It never deletes anything, keeps the person's own writing outside the generated block, and never overwrites a file it didn't write. It needs a local shell. Where there is none, or running it would need an approval the person can't give (a voice call, claude.ai, ChatGPT), don't stop: save notes with `put_vault_file` instead (see **Save notes as the person talks**). Background sync brings them into the local folder.
 
 ## Move the vault folder
 When the person asks to move the vault ("put my vault in iCloud"), run `manifest_vault.py move icloud` (or `documents`, `home`, or a full path; `--json` for a result to read). It moves the whole folder without overwriting anything, saves the choice for the app, voice and every agent, restarts background sync on the new folder and sets the folder icon. With the `manifest` CLI installed, `manifest vault-folder [place]` does the same. In the app it's Settings → Storage → Vault folder on this computer (through `manifest bridge`). If `$MANIFEST_VAULT` is set, it overrides the saved folder; tell them to remove it.
@@ -17,8 +17,29 @@ Whenever the person describes an idea, thinks out loud, or dictates a note, save
 
 1. Keep their words. Light cleanup only (typos, filler); put your summary or open questions under a `## Summary` or `## Questions` heading after their text.
 2. `manifest_vault.py note --title "<short title>" --idea "<idea title>" [--tag <tag>] -` with the text on stdin. Link every idea the note is about with `--idea` (the idea's exact Manifest title) so the graph connects.
+   **No shell, or no approval for one (voice):** call `put_vault_file` with `path` `Notes/<YYYY-MM-DD> <short title>.md`, no `baseSha256`, and `content`:
+   ```markdown
+   ---
+   type: "note"
+   created: "<ISO time with offset>"
+   ideas:
+     - "[[Manifest/Ideas/<idea title>|<idea title>]]"
+   tags:
+     - "note"
+   ---
+   # <short title>
+
+   <their words>
+
+   Related: [[Manifest/Ideas/<idea title>|<idea title>]]
+   ```
+   (The same shape `manifest_vault.py note` writes, so the graph links it the same way.)
+   It's saved to their account at once and reaches the vault folder on every computer with sync on. Never ask for a shell approval just to save a note.
 3. If it's a new idea, also create it in Manifest (`create_idea`, after `find_similar_ideas`; see manifest-ideas), then `manifest_vault.py sync` so the idea's file exists for the note's link and the note reaches their account.
 4. Tell them where it was saved in one line.
+
+## Show and import notes
+Saved notes (everything under `Notes/`) are on the app's **Notes** page, as a list or a wall of cards. To open one for the person, in voice write `[[show:note:<vault path>]]` (the path from `vault_files`); `[[show:notes_wall]]` shows them all. To bring in their Apple Notes on a Mac, run `manifest apple-notes import` (or in voice write `[[import:apple-notes]]`, and the bridge does it); never script Notes with osascript yourself. If macOS refused, say where to allow it: System Settings, Privacy & Security, Automation.
 
 ## Sync with the account (like iCloud Drive or OneDrive)
 The vault syncs both ways with the person's Manifest account, so every computer they sign in on has the same vault. Set it up once per computer:
