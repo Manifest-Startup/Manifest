@@ -38,6 +38,9 @@ Whenever the person describes an idea, thinks out loud, or dictates a note, save
 3. If it's a new idea, also create it in Manifest (`create_idea`, after `find_similar_ideas`; see manifest-ideas), then `manifest_vault.py sync` so the idea's file exists for the note's link and the note reaches their account.
 4. Tell them where it was saved in one line.
 
+## Show and import notes
+Saved notes (everything under `Notes/`) are on the app's **Notes** page, as a list or a wall of cards. To open one for the person, in voice write `[[show:note:<vault path>]]` (the path from `vault_files`); `[[show:notes_wall]]` shows them all. To bring in their Apple Notes on a Mac, run `manifest apple-notes import` (or in voice write `[[import:apple-notes]]`, and the bridge does it); never script Notes with osascript yourself. If macOS refused, say where to allow it: System Settings, Privacy & Security, Automation.
+
 ## Sync with the account (like iCloud Drive or OneDrive)
 The vault syncs both ways with the person's Manifest account, so every computer they sign in on has the same vault. Set it up once per computer:
 

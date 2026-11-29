@@ -83,6 +83,17 @@ Moving keeps every file (it refuses a place that isn't empty), restarts backgrou
 
 A note deleted in Manifest is deleted from the vault too by default (within about 30 s; anything you wrote in it goes to the vault's `.trash/`). `--on-delete keep` keeps your copies instead; it is saved in the same `vault.json` (`on_delete`), shown by `manifest vault-folder` and in Settings → Storage.
 
+### Your Apple Notes: `manifest apple-notes`
+
+```bash
+manifest apple-notes                       # your Apple Notes folders and how many notes each has
+manifest apple-notes import                # every note becomes a Manifest note (Notes/Apple Notes/…)
+manifest apple-notes import --folder Ideas --as ideas   # only the ones that read like startup ideas
+manifest apple-notes --open-settings       # Privacy & Security → Automation, if you said no
+```
+
+It reads Notes through Apple Events (`osascript`) on this Mac and never changes them; locked notes are skipped. Notes land on the Notes page in the app and in every vault folder; importing again keeps any note you've edited in Manifest. macOS asks once whether Manifest may use Notes: the bridge's app ("Manifest Bridge") carries that reason, so the question appears for voice too. If you said no, macOS doesn't ask again, and the command says where to turn it on. The app's **Import from Apple Notes** button (Notes page) and voice ("import my Apple Notes": the agent writes `[[import:apple-notes]]`, and the bridge runs it, so Codex's read-only sandbox works too) go through the bridge's `POST /notes/apple`.
+
 ### Your GitHub: `manifest github`
 
 ```bash

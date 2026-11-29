@@ -71,6 +71,8 @@ APP_PAGES: dict[str, str] = {
     "memory": "/account#memory",
     "billing": "/account/billing",
     "messages": "/messages",
+    "notes": "/notes",
+    "notes_wall": "/notes?view=wall",
     "pitch_reels": "/pitch-reels",
     "docs": "/docs",
     "user_guide": "/docs/guide",
@@ -89,7 +91,9 @@ SHOW_IN_APP = (
     "SHOWING THE SCREEN: you can move the person's Manifest app, so never say you can't open "
     "or show something. To open an idea write [[show:idea:IDEA_ID]], or a part of it with "
     "[[show:idea:IDEA_ID:SECTION]] where SECTION is one of " + ", ".join(IDEA_SECTIONS) + "; "
-    "to open a page write [[show:PAGE]] where PAGE is one of " + ", ".join(APP_PAGES) + ". "
+    "to open a page write [[show:PAGE]] where PAGE is one of " + ", ".join(APP_PAGES) + "; "
+    "to open one saved note write [[show:note:PATH]] with its vault path from vault_files "
+    "(notes_wall shows every note as cards). "
     "The bridge opens it and removes the token, so it is never read aloud. Use it whenever "
     "they say open, show or go to, and whenever showing helps (an idea you just created, the "
     "deck you just wrote). Example answer: \"Here's the pitch deck. "
@@ -109,6 +113,10 @@ VOICE_STYLE = (
         "`manifest vault-folder`; to move it when they ask (for example to iCloud Drive), run "
         "`manifest vault-folder icloud`, `documents`, `home` or a full path. Moving keeps every "
         "file and restarts sync. "
+        "APPLE NOTES: to import their Apple Notes, write [[import:apple-notes]] (one folder: "
+        "[[import:apple-notes:FOLDER]]; only the startup ideas among them: "
+        "[[import:apple-notes-ideas]]). The bridge reads Notes on this Mac, saves them as their "
+        "Manifest notes and says how it went; never run osascript yourself. "
         "Their own GitHub is in the Manifest github_* tools (repositories, issues, pull requests, "
         "branches, files, Actions, releases). If it isn't connected, run `manifest github connect` "
         "(it reuses the GitHub CLI's login); never ask them to read a token aloud. "

@@ -102,7 +102,7 @@ async function handleRequest(request, env, ctx) {
       const knownSpaRoutes = new Set([
         "/", "/home", "/research", "/feedback/survey", "/ideas", "/ideas/qualify",
         "/account", "/account/billing", "/admin/cost", "/login", "/signup", "/auth",
-        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/messages",
+        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/messages", "/notes",
         "/pitch-reels", "/shorts", "/discover", "/pitch-shorts", "/portfolio", "/docs",
         "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
         "/privacy", "/developers"

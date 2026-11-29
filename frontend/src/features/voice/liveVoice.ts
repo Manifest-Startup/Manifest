@@ -238,7 +238,7 @@ export function interpretServerMessage(data: unknown): LiveServerAction | null {
  */
 export function resolveVoicePath(path: string | undefined | null): string | null {
   if (!path || !path.startsWith('/') || path.startsWith('//')) return null;
-  return /^\/[A-Za-z0-9/_?=#&.-]*$/.test(path) ? path : null;
+  return /^\/[A-Za-z0-9/_?=#&.%-]*$/.test(path) ? path : null;
 }
 
 // ---- connection -------------------------------------------------------------------

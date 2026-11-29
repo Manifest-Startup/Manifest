@@ -40,6 +40,7 @@ if (typeof window !== "undefined" && window.location.pathname.startsWith("/ideas
 const IdeaQualificationPage = lazy(() => import("features/ideas/components/IdeaQualificationPage"));
 const PitchReelsPage = lazy(loadPitchReelsPage);
 const MessagesPage = lazy(() => import("features/messaging/components/MessagesPage"));
+const NotesPage = lazy(() => import("features/notes/NotesPage"));
 const LearnMorePage = lazy(() => import("features/marketing/components/LearnMorePage"));
 const AccountPage = lazy(() => import("features/account/components/AccountPage"));
 const BillingDashboardPage = lazy(() => import("features/account/components/BillingDashboardPage"));
@@ -202,6 +203,7 @@ const App = () => {
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     {/* Pitch Reels: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
+                    <Route path="/notes" element={<PrivateRoute><NotesPage /></PrivateRoute>} />
                     <Route path="/pitch-reels" element={<PrivateRoute><PitchReelsPage /></PrivateRoute>} />
                     <Route path="/shorts" element={<Navigate to="/pitch-reels" replace />} />
                     <Route path="/discover" element={<Navigate to="/pitch-reels" replace />} />

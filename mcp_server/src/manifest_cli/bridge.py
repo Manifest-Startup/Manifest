@@ -27,6 +27,10 @@ default here; see ``agents.py``).
     POST /vault/folder   {"place": "icloud" | "documents" | "home" | "/full/path"} → moves it;
                          {"on_delete": "delete" | "keep"} → what a note deleted in Manifest does here
     POST /vault/sync     sync this computer's vault with the account now (pull to refresh)
+    POST /notes/apple    {"folder"?, "as"?: "notes" | "ideas"} → reads Apple Notes here and saves
+                         them to the account: {"ok", "message"}; 409 {"error", "code",
+                         "settingsUrl"?} when macOS hasn't allowed it; {"openSettings": true}
+                         opens Privacy & Security → Automation
 """
 
 from __future__ import annotations
@@ -61,7 +65,7 @@ DEFAULT_ORIGINS = (
 )
 MAX_BODY = 64 * 1024
 WRAP_UP_SECONDS = 45  # the agent's last pass for memories after a conversation ends
-JSON_ROUTES = ("/agent", "/vault/folder", "/vault/sync", "/voice/wrap-up")
+JSON_ROUTES = ("/agent", "/vault/folder", "/vault/sync", "/voice/wrap-up", "/notes/apple")
 
 
 def describe_context(context: Any) -> str:
@@ -528,7 +532,7 @@ class Bridge:
     async def _json_route(
         self, method: str, path: str, reader: asyncio.StreamReader, length: int
     ) -> tuple[str, dict[str, Any]]:
-        if path in ("/agent", "/voice/wrap-up") and method != "POST":
+        if path in ("/agent", "/voice/wrap-up", "/notes/apple") and method != "POST":
             return "405 Method Not Allowed", {"error": f"POST to {path}."}
         if path == "/agent":
             return await self._switch_agent(reader, length)
@@ -536,6 +540,8 @@ class Bridge:
             return "200 OK", await self._wrap_up()
         if path == "/vault/sync":
             return await self._vault_sync(method)
+        if path == "/notes/apple":
+            return await self._apple_notes(reader, length)
         return await self._vault_folder(method, reader, length)
 
     async def _wrap_up(self) -> dict[str, Any]:
@@ -559,6 +565,34 @@ class Bridge:
         self.out.write(f"voice  wrapped up, {saved} remembered\n")
         self.out.flush()
         return {"ok": True, "remembered": saved}
+
+    async def _apple_notes(
+        self, reader: asyncio.StreamReader, length: int
+    ) -> tuple[str, dict[str, Any]]:
+        """The app's Import from Apple Notes (issue #155): {folder?, as?: notes|ideas,
+        openSettings?}. Read here, on this Mac, and saved to the person's account."""
+        from manifest_cli import apple_notes
+
+        payload: Any = {}
+        if 0 < length <= MAX_BODY:
+            with contextlib.suppress(ValueError):
+                payload = json.loads(await reader.readexactly(length))
+        payload = payload if isinstance(payload, dict) else {}
+        if payload.get("openSettings"):
+            return "200 OK", {"opened": await asyncio.to_thread(apple_notes.open_settings)}
+        folder = str(payload.get("folder") or "").strip()[:120] or None
+        try:
+            said = await _import_apple_notes(folder, payload.get("as") == "ideas")
+        except apple_notes.AppleNotesError as exc:
+            return "409 Conflict", exc.as_dict()
+        except Exception as exc:  # the account call failed
+            return "502 Bad Gateway", {
+                "error": str(exc) or "Couldn't save to Manifest.",
+                "code": "failed",
+            }
+        self.out.write(f"notes  {said}\n")
+        self.out.flush()
+        return "200 OK", {"ok": True, "message": said}
 
     async def _vault_sync(self, method: str) -> tuple[str, dict[str, Any]]:
         """Pull to refresh in the app: sync this computer's vault with the account now."""
@@ -689,7 +723,7 @@ class Bridge:
 
 
 _DRAFT_MARK = re.compile(r"\[\[draft:([0-9a-fA-F-]{36})\]\]")
-_SHOW_MARK = re.compile(r"\s*\[\[show:([^\[\]]{1,120})\]\]")
+_SHOW_MARK = re.compile(r"\s*\[\[show:([^\[\]]{1,320})\]\]")
 _SAFE_ID = re.compile(r"^[A-Za-z0-9_-]{1,80}$")
 
 
@@ -697,11 +731,26 @@ def show_path(target: str) -> str | None:
     """The app path for one ``[[show:…]]`` target, or None when it names nothing valid."""
     from manifest_cli.agents import APP_PAGES, IDEA_SECTIONS
 
+    if target.strip().startswith("note:"):
+        return note_path(target.strip()[5:])
     parts = target.strip().split(":")
     if parts[0] == "idea" and len(parts) in (2, 3) and _SAFE_ID.match(parts[1]):
         section = parts[2] if len(parts) == 3 else "description"
         return f"/ideas/{parts[1]}/{section}" if section in IDEA_SECTIONS else None
     return APP_PAGES.get(target.strip()) if len(parts) == 1 else None
+
+
+def note_path(path: str) -> str | None:
+    """/notes?path=… for one saved vault note (issue #159); the same rules as the hosted
+    voice agent's show_in_app note_path."""
+    from urllib.parse import quote
+
+    clean = path.strip().lstrip("/")
+    if not clean or len(clean) > 300 or ".." in clean.split("/") or not clean.endswith(".md"):
+        return None
+    if any(ord(ch) < 32 for ch in clean):
+        return None
+    return "/notes?path=" + quote(clean, safe="")
 
 
 def take_shows(text: str) -> tuple[str, list[str]]:
@@ -726,9 +775,7 @@ async def exact_drafts(text: str, fetch: Any = None) -> str:
     """Replace each ``[[draft:<goal id>]]`` the agent wrote with that goal's exact message, so
     voice reads what will be sent, not the agent's retelling of it."""
     # Streaming can break a placeholder with spaces or a line break ("[[dra ft:…]]").
-    text = re.sub(
-        r"\[\[([^\[\]]{0,80})\]\]", lambda m: "[[" + "".join(m.group(1).split()) + "]]", text
-    )
+    text = re.sub(r"\[\[([^\[\]]{0,80})\]\]", _join_token, text)
     ids = _DRAFT_MARK.findall(text)
     if not ids:
         return text
@@ -740,6 +787,57 @@ async def exact_drafts(text: str, fetch: Any = None) -> str:
             body = ""
         text = text.replace(f"[[draft:{goal_id}]]", body or "(I couldn't load that message.)")
     return text
+
+
+def _join_token(match: re.Match[str]) -> str:
+    inner = match.group(1)
+    if "".join(inner.split()).startswith(("show:note:", "import:")):
+        return f"[[{inner.strip()}]]"  # note paths and folder names keep their spaces
+    return "[[" + "".join(inner.split()) + "]]"
+
+
+_IMPORT_MARK = re.compile(r"\s*\[\[import:apple-notes(?:-(ideas))?(?::([^\[\]]{1,120}))?\]\]")
+
+
+async def run_imports(text: str, run: Any = None) -> tuple[str, list[str]]:
+    """Do each ``[[import:apple-notes]]`` (``[[import:apple-notes:FOLDER]]``, or
+    ``apple-notes-ideas`` to keep only idea-like notes) the agent wrote, here on the Mac: no
+    shell, so it works for Codex's read-only sandbox too (issue #155). The token becomes what
+    happened, in words; the paths are pages to show (the notes, or nothing)."""
+    shows: list[str] = []
+    run = run or (lambda folder, ideas: _import_apple_notes(folder, ideas, open_settings=True))
+    for match in list(_IMPORT_MARK.finditer(text)):
+        as_ideas, folder = bool(match.group(1)), (match.group(2) or "").strip() or None
+        try:
+            said = await run(folder, as_ideas)
+            shows.append("/ideas" if as_ideas else "/notes?view=wall")
+        except Exception as exc:  # say what happened rather than nothing
+            said = str(exc) or "I couldn't import your Apple Notes."
+        text = text.replace(match.group(0), " " + said, 1)
+    return text.strip(), shows
+
+
+async def _import_apple_notes(
+    folder: str | None, as_ideas: bool, *, open_settings: bool = False
+) -> str:
+    from manifest_mcp.client import ManifestClient
+
+    from manifest_cli import apple_notes, config
+
+    try:
+        found = await asyncio.to_thread(apple_notes.read, folder)
+    except apple_notes.AppleNotesError as exc:
+        if open_settings and exc.code == "permission_denied" and apple_notes.open_settings():
+            return f"{exc} I've opened those settings for you."
+        raise
+    async with ManifestClient(
+        base_url=config.base_url(),
+        auth_token=config.token(),
+        timeout=60.0,
+        user_agent="manifest-bridge",
+    ) as client:
+        result = await apple_notes.import_notes(client.graphql, found["notes"], as_ideas=as_ideas)
+    return apple_notes.summary(result, found["locked"])
 
 
 async def _fetch_draft_body(goal_id: str) -> str:
@@ -786,8 +884,9 @@ class _TurnLink:
     async def speak_and_show(self, text: str) -> str:
         """Words to say for an agent's text: waiting messages read exactly, and every
         ``[[show:…]]`` sent to the app as a ``navigate`` event instead of being said."""
-        said, shows = take_shows(await exact_drafts(text))
-        for path in shows:
+        said, imported = await run_imports(await exact_drafts(text))
+        said, shows = take_shows(said)
+        for path in [*shows, *imported]:
             await self.emit("navigate", path)
         return speakable(said)
 

@@ -351,9 +351,11 @@ class VoiceToolHandlers:
             arguments = arguments if isinstance(arguments, dict) else {}
             return await self.run_catalog_tool(str(args.get("name") or ""), arguments, call_id)
         if name == "show_in_app":
-            path = app_path(args.get("page"), args.get("idea_id"), args.get("section"))
+            path = app_path(
+                args.get("page"), args.get("idea_id"), args.get("section"), args.get("note_path")
+            )
             if not path:
-                return {"error": "Say which page or idea to open."}
+                return {"error": "Say which page, idea or saved note to open."}
             await self.notify({"type": "manifest.navigate", "path": path})
             self.session.path = path
             return {"shown": path}
