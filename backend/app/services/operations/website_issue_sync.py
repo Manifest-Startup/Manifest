@@ -586,32 +586,38 @@ Rules:
                     )
                 )
 
+        shell = self._duplicate_shell_candidate(signature_to_pages)
+        if shell:
+            candidates.append(shell)
+
+        return self._dedupe_candidates(candidates)
+
+    def _duplicate_shell_candidate(
+        self, signature_to_pages: dict[str, list[CrawledPage]]
+    ) -> IssueCandidate | None:
         # One group per shell, one page per distinct route: the same route reached twice
         # (trailing slash, redirect) is not two routes sharing a shell.
-        duplicate_shell_pages = []
+        duplicate_shell_pages: list[list[CrawledPage]] = []
         for pages_for_signature in signature_to_pages.values():
             by_route: dict[str, CrawledPage] = {}
             for page in pages_for_signature:
                 by_route.setdefault(self._short_path(page.url), page)
             if len(by_route) > 1:
                 duplicate_shell_pages.append(list(by_route.values()))
-        if duplicate_shell_pages:
-            largest_group = max(duplicate_shell_pages, key=len)
-            route_list = ", ".join(self._short_path(page.url) for page in largest_group[:4])
-            candidates.append(
-                IssueCandidate(
-                    title="Different public routes expose the same pre-hydration shell",
-                    category="seo",
-                    severity="medium",
-                    page_url=largest_group[0].url,
-                    summary="Multiple public routes appear to deliver the same initial HTML shell, which can weaken SEO, previews, and route clarity before hydration completes.",
-                    suggested_fix="Add route-specific metadata and critical above-the-fold content to the server-delivered shell for each major landing route.",
-                    evidence=[f"Matching HTML shell detected for: {route_list}"],
-                    labels=self._base_labels("seo", "medium"),
-                )
-            )
-
-        return self._dedupe_candidates(candidates)
+        if not duplicate_shell_pages:
+            return None
+        largest_group = max(duplicate_shell_pages, key=len)
+        route_list = ", ".join(self._short_path(page.url) for page in largest_group[:4])
+        return IssueCandidate(
+            title="Different public routes expose the same pre-hydration shell",
+            category="seo",
+            severity="medium",
+            page_url=largest_group[0].url,
+            summary="Multiple public routes appear to deliver the same initial HTML shell, which can weaken SEO, previews, and route clarity before hydration completes.",
+            suggested_fix="Add route-specific metadata and critical above-the-fold content to the server-delivered shell for each major landing route.",
+            evidence=[f"Matching HTML shell detected for: {route_list}"],
+            labels=self._base_labels("seo", "medium"),
+        )
 
     async def _build_issue_candidates(
         self,
