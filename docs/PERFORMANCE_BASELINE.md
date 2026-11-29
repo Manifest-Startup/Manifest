@@ -10,9 +10,9 @@ column whenever a phase lands.
 | Phase | Status | Notes |
 |---|---|---|
 | 1 Measurement | ✅ shipped | k6 (`tests/load/`), this doc, size-limit CI gates |
-| 2 Async I/O | ✅ shipped (partial) | `AIRouter.achat`, doc-gen resolvers off the loop, multi-worker uvicorn. Remaining: native AsyncOpenAI, port read resolvers to `execute_raw_async` (behind `ASYNC_DB`) |
+| 2 Async I/O | ✅ shipped (partial) | Native `AsyncOpenAI` behind `AIRouter.achat`/`achat_json`/`aweb_search`, doc-gen resolvers off the loop with a `ManifestManager` per call (no singleton lock), multi-worker uvicorn. Remaining: port read resolvers to `execute_raw_async` (behind `ASYNC_DB`), the sync voice-agent stream |
 | 3 Job queue | ✅ shipped (code) | `generation_jobs` + worker + `enqueueBackgroundTasks`/`generationJob`. **Activate:** apply migration, deploy `manifest-generation-worker`, point producers at it |
-| 4 Caching | ✅ shipped | `cache_service` (Redis when `REDIS_URL` set, else in-process). Remaining: edge GraphQL cache / persisted queries |
+| 4 Caching | ✅ shipped | `cache_service` (Redis when `REDIS_URL` set, else in-process). Rate-limit counters use Redis INCR+EXPIRE when `REDIS_URL` is set, else the Postgres `rate_limit_events` counter. Remaining: edge GraphQL cache / persisted queries |
 | 5 Front-end | ◑ subset shipped | lazy analytics, font de-block, dead deps. **Full Next.js edge SSR is a separate multi-week effort** |
 | 6 Media → object storage | ⬜ not started | needs S3/Supabase Storage |
 | 7 DB pooling (PgBouncer) | ⬜ not started | Supabase transaction pooler config |

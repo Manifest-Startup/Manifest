@@ -1,7 +1,18 @@
+"""Rate-limit counters shared by every worker.
+
+With ``REDIS_URL`` set (and Redis reachable) each bucket is a fixed-window
+counter in Redis: one atomic INCR + EXPIRE per hit, no database round trips.
+Without Redis, or when a Redis call fails, the counter lives in Postgres
+(``rate_limit_events``, a sliding window), exactly as before Redis existed.
+Either way limits hold across workers and instances.
+"""
+
 import hashlib
+import time
 from datetime import datetime, timedelta, timezone
 
 from app.db.database import get_db_connection
+from app.services.shared.cache import cache_incr
 from app.utils.logger import logger
 
 
@@ -9,11 +20,24 @@ def _hash_bucket(bucket_key: str) -> str:
     return hashlib.sha256(bucket_key.encode("utf-8")).hexdigest()
 
 
+def _allow_in_redis(bucket_hash: str, *, limit: int, window_seconds: int) -> bool | None:
+    """Count this hit in the current fixed window; None when Redis is not in use."""
+    window = max(1, int(window_seconds))
+    slot = int(time.time() // window)
+    count = cache_incr(f"ratelimit:{bucket_hash}:{slot}", window)
+    if count is None:
+        return None
+    return count <= limit
+
+
 class RateLimitService:
     def allow(self, bucket_key: str, *, limit: int, window_seconds: int) -> bool:
         if limit <= 0:
             return False
         bucket_hash = _hash_bucket(bucket_key)
+        shared = _allow_in_redis(bucket_hash, limit=limit, window_seconds=window_seconds)
+        if shared is not None:
+            return shared
         now = datetime.now(timezone.utc)
         window_start = now - timedelta(seconds=window_seconds)
         expires_at = now + timedelta(seconds=window_seconds)

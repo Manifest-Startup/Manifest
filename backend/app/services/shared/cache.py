@@ -12,6 +12,9 @@ so the cache can never break a request. Values are JSON-serialized, so only
 JSON-compatible values (str / dict / list / number / bool / None) are cached;
 anything else is silently skipped.
 
+``cache_incr`` is the exception: an atomic counter (rate limits) exists only in
+Redis and returns None without it, so callers keep their own shared fallback.
+
 Env:
   REDIS_URL  — e.g. ``redis://default:pass@host:6379/0``. Unset → in-process.
 """
@@ -107,6 +110,29 @@ def cache_set(key: str, value: Any, ttl_seconds: int) -> None:
 
     with _lock:
         _local[key] = (time.time() + ttl, value)
+
+
+def cache_incr(key: str, ttl_seconds: int) -> int | None:
+    """Add one to the counter at ``key`` in Redis and return the new count.
+
+    INCR and EXPIRE run in one MULTI/EXEC transaction, so concurrent workers
+    never lose a hit and the counter always expires (``ttl_seconds`` after its
+    latest hit). Returns None when Redis is not configured or fails: a counter
+    is only useful when every worker sees it, so there is no in-process
+    stand-in and the caller keeps its own fallback (see ``rate_limit``).
+    """
+    client = _get_redis()
+    if client is None:
+        return None
+    try:
+        pipe = client.pipeline(transaction=True)
+        pipe.incr(key)
+        pipe.expire(key, max(1, int(ttl_seconds)))
+        count, _ = pipe.execute()
+        return int(count)
+    except Exception as exc:  # pragma: no cover - depends on env
+        logger.debug("[cache] redis incr failed (%s); caller falls back", exc)
+        return None
 
 
 def cache_delete(key: str) -> None:
