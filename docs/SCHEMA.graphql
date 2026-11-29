@@ -1,10 +1,1481 @@
-# Manifest GraphQL Schema
-# Auto-generated reference for the Manifest API
-# Version: 1.0.0
+# Manifest GraphQL schema (SDL), generated from backend/app/graphql/schema.py.
+# Regenerate: cd backend && ../.venv/bin/python -c "from app.graphql.schema import schema; print(schema.as_str())"
+# and paste below these header lines. Subscriptions: see docs/REALTIME.md.
 
-# ============================================
-# TYPES
-# ============================================
+type AccessCheckResult {
+  hasAccess: Boolean!
+  role: String
+}
+
+input AccountUpdateInput {
+  email: String = null
+  username: String = null
+  firstName: String = null
+  lastName: String = null
+  country: String = null
+  bio: String = null
+  address: String = null
+  state: String = null
+  gravatarHash: String = null
+  profilePictureUrl: String = null
+  skills: [String!] = null
+}
+
+input AddContributionInput {
+  investmentId: String!
+  contributionType: String!
+  amount: Float! = 0
+  hoursWorked: Float! = 0
+  hourlyRate: Float! = 50
+  description: String = null
+}
+
+type AdminAgentRunRow {
+  id: String!
+  userId: String!
+  userEmail: String
+  agentKind: String!
+  status: String!
+  startedAt: String
+  completedAt: String
+  totalBillableCostUsd: Float!
+  totalInputTokens: Int!
+  totalOutputTokens: Int!
+  errorMessage: String
+  ideaId: String
+  qualificationSessionId: String
+}
+
+type AdminCostOverview {
+  windowDays: Int!
+  windowStart: String!
+  generatedAt: String!
+  totals: AdminCostTotals!
+  burnRatePerDayUsd: Float!
+  monthToDateBillableUsd: Float!
+  projectedMonthBillableUsd: Float!
+  dailySeries: [AdminDailyCostPoint!]!
+  topUsers: [AdminUserSpend!]!
+  byAgentKind: [AdminLabelSpend!]!
+  byModel: [AdminLabelSpend!]!
+  expensiveRuns: [AdminExpensiveRun!]!
+}
+
+type AdminCostTotals {
+  totalBillableUsd: Float!
+  totalModelCostUsd: Float!
+  totalInputTokens: Int!
+  totalOutputTokens: Int!
+  totalRuns: Int!
+  failedRuns: Int!
+  activeUsers: Int!
+}
+
+type AdminDailyCostPoint {
+  date: String!
+  billableUsd: Float!
+  modelCostUsd: Float!
+  eventCount: Int!
+}
+
+type AdminExpensiveRun {
+  id: String!
+  userId: String!
+  userEmail: String
+  agentKind: String!
+  status: String!
+  billableUsd: Float!
+  inputTokens: Int!
+  outputTokens: Int!
+  startedAt: String!
+  completedAt: String
+}
+
+type AdminLabelSpend {
+  label: String!
+  billableUsd: Float!
+}
+
+type AdminProductionTestStats {
+  windowHours: Int!
+  totalRuns: Int!
+  passCount: Int!
+  failCount: Int!
+  flakyCount: Int!
+  errorCount: Int!
+  skippedCount: Int!
+  failureRate: Float!
+  issuesOpened: Int!
+  issuesDeduped: Int!
+  topFailingTests: [AdminTopFailingTest!]!
+}
+
+type AdminTopFailingTest {
+  testName: String!
+  failures: Int!
+}
+
+type AdminUserSpend {
+  userId: String!
+  email: String
+  billableUsd: Float!
+  eventCount: Int!
+}
+
+type AgentRunSummary {
+  id: String!
+  agentKind: String!
+  status: String!
+  startedAt: String
+  completedAt: String
+  totalModelCostUsd: Float!
+  totalBillableCostUsd: Float!
+  totalInputTokens: Int!
+  totalOutputTokens: Int!
+  errorMessage: String
+  qualificationSessionId: String
+  ideaId: String
+}
+
+type AiKeyStatus {
+  configured: Boolean!
+  source: String!
+  last4: String
+}
+
+type ApolloKeyStatus {
+  connected: Boolean!
+  last4: String
+}
+
+type ApprovalRequest {
+  id: String!
+  goalId: String!
+  action: String!
+  summary: String!
+  reason: String!
+  consequences: String!
+  riskTier: Int!
+  scope: JSON!
+  scopeSha256: String!
+  status: String!
+  expiresAt: String
+  decidedAt: String
+}
+
+type AuthUser {
+  userId: String!
+  email: String!
+  token: String!
+  isGuest: Boolean!
+}
+
+type BmcSection {
+  sectionName: String!
+  content: String
+  contentFormat: String!
+  needsUserReview: Boolean!
+  generatedByRunId: String
+  lastGeneratedAt: String
+  lastUserEditAt: String
+}
+
+type CapTableEntry {
+  entryId: String!
+  ideaId: String!
+  stakeholderId: String!
+  stakeholderType: String!
+  equityPercentage: Float!
+  sharesOwned: Float!
+  shareClass: String!
+  vestingStatus: String!
+  vestedPercentage: Float!
+  stakeholderName: String
+  stakeholderAvatar: String
+}
+
+type CitedDocument {
+  documentType: String!
+  markdown: String!
+}
+
+type CollaborationInvitation {
+  collaboratorId: String!
+  ideaId: String!
+  role: String!
+  status: String!
+  ideaTitle: String
+  ideaDescription: String
+  inviterName: String
+  invitedAt: DateTime
+}
+
+type Collaborator {
+  collaboratorId: String
+  ideaId: String!
+  userId: String!
+  role: String!
+  status: String!
+  userEmail: String
+  userName: String
+  userAvatar: String
+  invitedAt: DateTime
+  acceptedAt: DateTime
+}
+
+input ConnectIntegrationInput {
+  serviceId: String!
+  accessToken: String = null
+  refreshToken: String = null
+  expiresAt: DateTime = null
+  metadata: String = null
+}
+
+type Connector {
+  serviceId: String!
+  name: String!
+  kind: String!
+  connected: Boolean!
+  unlocks: String!
+  tools: [String!]!
+  howToConnect: String!
+  install: String
+}
+
+input ContactFormInput {
+  firstName: String!
+  lastName: String!
+  email: String!
+  message: String!
+}
+
+type Conversation {
+  conversationId: String!
+  otherUserId: String!
+  otherUserName: String!
+  otherUserHandle: String
+  otherUserAvatar: String
+  ideaId: String
+  ideaTitle: String
+  lastMessageAt: DateTime!
+  lastMessagePreview: String
+  unreadCount: Int!
+}
+
+input ConversationTurnInput {
+  role: String!
+  text: String!
+}
+
+type CostByLabel {
+  label: String!
+  billableUsd: Float!
+}
+
+type CostPreflight {
+  allowed: Boolean!
+  reason: String
+  monthlyUsageUsd: Float!
+  capUsd: Float!
+  remainingUsd: Float!
+  estimatedCostUsd: Float!
+  paused: Boolean!
+  agentKind: String
+}
+
+input CreateInvestmentInput {
+  ideaId: String!
+  cashAmount: Float! = 0
+  sweatEquityHours: Float! = 0
+  hourlyRate: Float! = 50
+  equityPercentage: Float! = 0
+  investmentType: String! = "cash"
+  role: String = null
+  notes: String = null
+}
+
+type CustomerDiscovery {
+  ideaId: String!
+  stage: String!
+  summary: String!
+  segment: String
+  notePath: String!
+  demo: Boolean!
+  limitations: [String!]!
+  updatedAt: String
+  speakingTip: String!
+  data: JSON!
+}
+
+"""Date with time (isoformat)"""
+scalar DateTime
+
+type DiscoveryCapability {
+  name: String!
+  available: Boolean!
+  provider: String!
+  hint: String
+}
+
+type DocumentGuide {
+  documentType: String!
+  title: String!
+  system: String!
+  instructions: String!
+  saveWith: String!
+}
+
+type EnqueueJobResult {
+  jobId: String!
+  status: String!
+}
+
+type ExportResult {
+  content: String!
+  format: String!
+  filename: String!
+}
+
+type FeedbackCandidate {
+  number: Int!
+  title: String!
+  url: String!
+  score: Float!
+}
+
+type FeedbackReport {
+  status: String!
+  message: String!
+  issueNumber: Int
+  issueUrl: String
+  issueTitle: String
+  reporters: Int!
+  candidates: [FeedbackCandidate!]!
+}
+
+type FollowResult {
+  following: Boolean!
+  followedId: String!
+}
+
+type GenerationJob {
+  id: String!
+  status: String!
+  documentTypes: [String!]!
+  ideaId: String
+  errorMessage: String
+  createdAt: String
+  updatedAt: String
+}
+
+type GithubAccount {
+  connected: Boolean!
+  oauthAvailable: Boolean!
+  login: String
+  name: String
+  avatarUrl: String
+  htmlUrl: String
+  scopes: [String!]!
+  method: String
+  connectedAt: String
+  connectUrl: String
+  message: String
+}
+
+type GithubApiResponse {
+  status: Int!
+  ok: Boolean!
+  body: String!
+  truncated: Boolean!
+}
+
+type GithubBranch {
+  name: String!
+  sha: String!
+  protected: Boolean!
+}
+
+type GithubChangedFile {
+  filename: String!
+  status: String!
+  additions: Int!
+  deletions: Int!
+}
+
+type GithubComment {
+  id: String!
+  body: String!
+  htmlUrl: String!
+  author: String
+  createdAt: String
+}
+
+type GithubCommit {
+  sha: String!
+  message: String!
+  htmlUrl: String!
+  author: String
+  date: String
+}
+
+type GithubContent {
+  type: String!
+  path: String!
+  htmlUrl: String!
+  sha: String
+  size: Int
+  text: String
+  note: String
+  entries: [GithubContentEntry!]!
+}
+
+type GithubContentEntry {
+  name: String!
+  path: String!
+  type: String!
+  size: Int
+}
+
+type GithubFileCommit {
+  path: String!
+  commitSha: String!
+  htmlUrl: String!
+  created: Boolean!
+}
+
+type GithubIssue {
+  number: Int!
+  title: String!
+  state: String!
+  htmlUrl: String!
+  body: String
+  author: String
+  labels: [String!]!
+  assignees: [String!]!
+  commentsCount: Int!
+  isPullRequest: Boolean!
+  createdAt: String
+  updatedAt: String
+  closedAt: String
+  comments: [GithubComment!]!
+}
+
+type GithubPullRequest {
+  number: Int!
+  title: String!
+  state: String!
+  head: String!
+  base: String!
+  htmlUrl: String!
+  body: String
+  author: String
+  draft: Boolean!
+  merged: Boolean!
+  mergeable: Boolean
+  mergeableState: String
+  additions: Int
+  deletions: Int
+  changedFiles: Int
+  createdAt: String
+  updatedAt: String
+  files: [GithubChangedFile!]!
+}
+
+type GithubRelease {
+  id: String!
+  tag: String!
+  htmlUrl: String!
+  name: String
+  body: String
+  draft: Boolean!
+  prerelease: Boolean!
+  publishedAt: String
+}
+
+type GithubRepo {
+  fullName: String!
+  name: String!
+  owner: String!
+  private: Boolean!
+  htmlUrl: String!
+  description: String
+  defaultBranch: String
+  language: String
+  stars: Int!
+  forks: Int!
+  openIssues: Int!
+  archived: Boolean!
+  fork: Boolean!
+  homepage: String
+  topics: [String!]!
+  pushedAt: String
+  updatedAt: String
+}
+
+type GithubWorkflow {
+  id: String!
+  name: String!
+  path: String!
+  state: String!
+  htmlUrl: String!
+}
+
+type GithubWorkflowRun {
+  id: String!
+  name: String!
+  workflowId: String!
+  htmlUrl: String!
+  branch: String
+  event: String
+  status: String
+  conclusion: String
+  createdAt: String
+}
+
+type Goal {
+  id: String!
+  title: String!
+  desiredOutcome: String!
+  successCriteria: [String!]!
+  status: String!
+  ideaId: String
+  createdAt: String
+  updatedAt: String
+  existing: Boolean!
+  steps: [GoalStep!]!
+  approvals: [ApprovalRequest!]!
+  timeline: [GoalEvent!]!
+  facts: [KnowledgeFact!]!
+  report: GoalReport
+
+  """
+  The message this goal prepared (channel, to, toName, organization, subject, body, why, evidence, followUp, composeUrl) and where it stands (sendStatus, sendError, sentAt, reply). Show it in full before the person approves.
+  """
+  draft: JSON
+}
+
+type GoalCapability {
+  name: String!
+  title: String!
+  riskTier: Int!
+  needsApproval: Boolean!
+  description: String!
+  requiredInputs: [String!]!
+}
+
+type GoalEvent {
+  type: String!
+  summary: String!
+  createdAt: String
+  payload: JSON!
+}
+
+type GoalReport {
+  completed: [String!]!
+  inProgress: [String!]!
+  waiting: [String!]!
+  needsYou: [String!]!
+  next: [String!]!
+  spoken: String!
+}
+
+type GoalStep {
+  key: String!
+  title: String!
+  capability: String!
+  riskTier: Int!
+  status: String!
+  dependsOn: [String!]!
+  result: JSON!
+  verification: JSON!
+  attempts: Int!
+  lastError: String
+  nextCheckAt: String
+}
+
+type GuestSessionResult {
+  userId: String!
+  email: String!
+  token: String!
+  mergeSecret: String!
+}
+
+type HandoffLink {
+  action: String!
+  url: String!
+  message: String!
+  checkWith: String!
+  expiresAt: DateTime!
+}
+
+type Idea {
+  ideaId: String!
+  userId: String!
+  title: String!
+  description: String
+  createdAt: DateTime!
+  pitchDeck: String
+  productRequirementsDocument: String
+  provisionalPatent: String
+  businessModelCanvas: String
+  similarIdeas: String
+  isPublished: Boolean!
+  requiredSkills: [String!]!
+
+  """When the idea (note or documents) last changed."""
+  updatedAt: DateTime
+}
+
+type IdeaKnowledgeGraph {
+  ideaId: String!
+  ideaPath: String!
+  passages: [KnowledgePassage!]!
+  concepts: [KnowledgeConcept!]!
+  related: [KnowledgeIdeaRef!]!
+  relations: [KnowledgeRelation!]!
+  documents: [CitedDocument!]!
+}
+
+type IdeaOwner {
+  userId: String!
+  username: String
+  firstName: String
+  lastName: String
+  bio: String
+  profilePictureUrl: String
+  ideaId: String!
+  ideaTitle: String
+  isPublished: Boolean!
+  canMessage: Boolean!
+  openMediaHandle: String
+}
+
+type IdeaQualificationSession {
+  id: String!
+  userId: String!
+  ideaId: String
+  initialIdeaText: String!
+  status: String!
+  transcript: [QualificationMessage!]!
+  nextQuestion: String
+  turnCount: Int!
+  qualificationScore: Int
+  qualificationExplanation: String
+  userSeriousness: Int
+  userDomainKnowledge: Int
+  userGoals: String
+  userBudget: String
+  userTimeline: String
+  userExecutionAbility: Int
+  ideaMarketNeed: Int
+  ideaTargetCustomer: String
+  ideaFeasibility: Int
+  ideaDefensibility: Int
+  ideaRevenuePotential: Int
+  ideaCompetition: String
+  ideaRisks: String
+  createdAt: String
+  updatedAt: String
+}
+
+type IdeaSummary {
+  ideaId: String!
+  userId: String!
+  title: String!
+  description: String
+  hasDescription: Boolean!
+  createdAt: DateTime!
+  isPublished: Boolean!
+  generatedAssetCount: Int!
+  updatedAt: DateTime
+}
+
+type IdeaVersion {
+  versionId: String!
+  ideaId: String!
+  versionNumber: Int!
+  title: String
+  description: String
+  createdBy: String!
+  createdAt: DateTime!
+  changeSummary: String
+  creatorName: String
+  creatorAvatar: String
+  versionKind: String
+}
+
+type ImportResult {
+  importedCount: Int!
+  skippedCount: Int!
+  errors: [String!]!
+}
+
+type InboxConversation {
+  conversationId: String!
+  kind: String!
+  source: String!
+  title: String!
+  initials: String!
+  avatarColor: String
+  avatarUrl: String
+  group: Boolean!
+  company: String
+  preview: String
+  lastMessageAt: DateTime!
+  unreadCount: Int!
+  ideaId: String
+  ideaTitle: String
+  canReply: Boolean!
+}
+
+type InboxItem {
+  kind: String!
+  key: String!
+  at: DateTime
+  messageId: String
+  isMine: Boolean!
+  senderName: String
+  sentAt: DateTime
+  source: String
+  subject: String
+  body: [InboxTextSegment!]!
+
+  """The message as plain text (the body segments joined)."""
+  text: String!
+  attachmentCount: Int!
+  quotedHistoryHidden: Boolean!
+  groupStart: Boolean!
+  groupEnd: Boolean!
+}
+
+type InboxTextSegment {
+  text: String!
+  url: String
+}
+
+type InboxThread {
+  conversation: InboxConversation!
+  items: [InboxItem!]!
+}
+
+type Integration {
+  integrationId: String!
+  userId: String!
+  serviceName: String!
+  serviceId: String!
+  accessToken: String
+  refreshToken: String
+  expiresAt: DateTime
+  connectedAt: DateTime!
+  metadata: String
+  linked: Boolean!
+}
+
+type IntegrationConnection {
+  serviceId: String!
+  status: String!
+  message: String!
+  connectUrl: String
+}
+
+type IntegrationHealth {
+  service: String!
+  name: String!
+  state: String!
+  detail: String!
+  checkedAt: String!
+}
+
+type Investment {
+  investmentId: String!
+  ideaId: String!
+  investorId: String!
+  cashAmount: Float!
+  sweatEquityHours: Float!
+  sweatEquityValue: Float!
+  equityPercentage: Float!
+  investmentType: String!
+  role: String
+  status: String!
+  notes: String
+  createdAt: DateTime!
+  investorName: String
+  investorAvatar: String
+}
+
+input InviteCollaboratorInput {
+  ideaId: String!
+  email: String!
+  role: String! = "viewer"
+}
+
+type InviteResult {
+  success: Boolean!
+  message: String!
+}
+
+"""
+The `JSON` scalar type represents JSON values as specified by [ECMA-404](https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf).
+"""
+scalar JSON @specifiedBy(url: "https://ecma-international.org/wp-content/uploads/ECMA-404_2nd_edition_december_2017.pdf")
+
+type KnowledgeConcept {
+  label: String!
+  path: String!
+  passageIds: [String!]!
+  documentTypes: [String!]!
+  ideas: [KnowledgeIdeaRef!]!
+
+  """who, problem, solution, technology, business, context or skill"""
+  role: String!
+  roleLabel: String!
+  aliases: [String!]!
+
+  """The broader concept this one sits under."""
+  parent: String
+  weight: Float!
+
+  """How the concept was derived."""
+  why: String!
+}
+
+type KnowledgeFact {
+  id: String!
+  subjectType: String!
+  subject: String!
+  predicate: String!
+  value: String!
+  kind: String!
+  confidence: Float!
+  sourceType: String!
+  sourceRef: String!
+  status: String!
+  supersededBy: String
+  createdAt: String
+}
+
+type KnowledgeIdeaRef {
+  ideaId: String!
+  title: String!
+  path: String!
+  concepts: [String!]!
+
+  """Why the ideas are related, in plain words."""
+  reason: String
+}
+
+type KnowledgePassage {
+  id: String!
+  kind: String!
+  text: String!
+}
+
+type KnowledgeRelation {
+  source: String!
+  target: String!
+  label: String!
+  passageIds: [String!]!
+  weight: Int!
+}
+
+type LiveNoteParticipant {
+  userId: String!
+  name: String!
+  avatarUrl: String
+  color: String!
+
+  """app, agent or cli"""
+  via: String!
+  viaLabel: String!
+  canEdit: Boolean!
+  role: String
+  lastActiveAt: DateTime
+}
+
+type LiveUpdate {
+  kind: String!
+  ideaId: String
+  goalId: String
+  jobId: String
+  conversationId: String
+  reelId: String
+}
+
+type Memory {
+  id: String!
+  text: String!
+  kind: String!
+  ideaId: String
+  ideaTitle: String
+  source: String
+  conversation: String
+  createdAt: String
+  updatedAt: String
+  path: String!
+}
+
+type Message {
+  messageId: String!
+  conversationId: String!
+  senderId: String!
+  content: String!
+  createdAt: DateTime!
+  isMine: Boolean!
+}
+
+type MonthlySpend {
+  monthStart: String!
+  totalBillableUsd: Float!
+  totalModelCostUsd: Float!
+  totalInputTokens: Int!
+  totalOutputTokens: Int!
+  eventCount: Int!
+  byAgentKind: [CostByLabel!]!
+  byModel: [CostByLabel!]!
+}
+
+type Mutation {
+  createIdea(title: String!, description: String = null): Idea!
+  updateIdea(ideaId: String!, title: String = null, description: String = null, requiredSkills: [String!] = null): Idea!
+  deleteIdea(ideaId: String!): Boolean!
+  togglePublishIdea(ideaId: String!): PublishResult!
+  upvoteIdea(ideaId: String!): VoteResult!
+  removeVote(ideaId: String!): VoteResult!
+  toggleUpvote(ideaId: String!): VoteResult!
+  exportIdeas(format: String! = "json"): ExportResult!
+  importIdeas(fileContent: String!, fileFormat: String!, filename: String!): ImportResult!
+  saveOpenaiApiKey(apiKey: String!): AiKeyStatus!
+  removeOpenaiApiKey: AiKeyStatus!
+  connectIntegration(input: ConnectIntegrationInput!): Integration!
+  startIntegrationConnection(serviceId: String!, name: String = null): IntegrationConnection!
+  disconnectIntegration(serviceId: String!): Boolean!
+  connectGithub(token: String!): GithubAccount!
+  disconnectGithub: GithubAccount!
+  githubCreateRepo(name: String!, description: String = null, private: Boolean! = true, org: String = null, ideaId: String = null): GithubRepo!
+  githubUpdateRepo(repo: String!, name: String = null, description: String = null, homepage: String = null, private: Boolean = null, archived: Boolean = null, defaultBranch: String = null, topics: [String!] = null): GithubRepo!
+  githubDeleteRepo(repo: String!): Boolean!
+  githubCreateIssue(repo: String!, title: String!, body: String = null, labels: [String!] = null, assignees: [String!] = null): GithubIssue!
+  githubUpdateIssue(repo: String!, number: Int!, title: String = null, body: String = null, state: String = null, stateReason: String = null, labels: [String!] = null, assignees: [String!] = null): GithubIssue!
+  githubComment(repo: String!, number: Int!, body: String!): GithubComment!
+  githubCreatePullRequest(repo: String!, title: String!, head: String!, base: String = null, body: String = null, draft: Boolean! = false): GithubPullRequest!
+  githubMergePullRequest(repo: String!, number: Int!, method: String = "squash", commitTitle: String = null, commitMessage: String = null): GithubPullRequest!
+  githubReviewPullRequest(repo: String!, number: Int!, event: String!, body: String = null): Boolean!
+  githubCreateBranch(repo: String!, branch: String!, fromRef: String = null): GithubBranch!
+  githubDeleteBranch(repo: String!, branch: String!): Boolean!
+  githubPutFile(repo: String!, path: String!, content: String!, message: String = null, branch: String = null): GithubFileCommit!
+  githubDeleteFile(repo: String!, path: String!, message: String = null, branch: String = null): GithubFileCommit!
+  githubRunWorkflow(repo: String!, workflow: String!, ref: String = null, inputs: String = null): Boolean!
+  githubRerunWorkflowRun(repo: String!, runId: String!, failedOnly: Boolean! = false): Boolean!
+  githubCancelWorkflowRun(repo: String!, runId: String!): Boolean!
+  githubCreateRelease(repo: String!, tag: String!, name: String = null, body: String = null, target: String = null, draft: Boolean! = false, prerelease: Boolean! = false): GithubRelease!
+  githubApiRequest(method: String!, path: String!, body: String = null): GithubApiResponse!
+  updateAccount(input: AccountUpdateInput!): User!
+  startGuestSession: GuestSessionResult!
+  logoutUser: Boolean!
+  revokeAccountSession(sessionId: String!): Boolean!
+  revokeOtherAccountSessions: Int!
+  requestAccountDeletion(confirmEmail: String!): Boolean!
+  submitContactForm(input: ContactFormInput!): Boolean!
+  reportFeedback(input: ReportFeedbackInput!): FeedbackReport!
+  submitSurvey(input: SubmitSurveyInput!): Boolean!
+  createInvestment(input: CreateInvestmentInput!): Investment!
+  addInvestmentContribution(input: AddContributionInput!): Boolean!
+  updateInvestmentStatus(investmentId: String!, status: String!): Boolean!
+  followUser(followedId: String!): FollowResult!
+  unfollowUser(followedId: String!): FollowResult!
+  toggleFollow(followedId: String!): FollowResult!
+  togglePitchReelLike(reelId: String!, liked: Boolean!): PitchReelLikeResult!
+  resharePitchReel(reelId: String!, reshared: Boolean!): PitchReelShareResult!
+  createPitchReelComment(reelId: String!, body: String!): PitchReelCommentCreateResult!
+  saveIdeaDocument(ideaId: String!, documentType: String!, content: String!): SavedDocument!
+  generatePitchDeck(ideaId: String!, description: String!): PitchDeckOutput!
+  generateProductRequirementsDocument(ideaId: String!, description: String!): ProductRequirementsDocumentOutput!
+  generateProvisionalPatent(ideaId: String!, description: String!): ProvisionalPatentOutput!
+  runBackgroundTasks(ideaId: String!, description: String!): Boolean!
+  enqueueBackgroundTasks(ideaId: String!, documentTypes: [String!]!, idempotencyKey: String = null): EnqueueJobResult!
+  startConversation(otherUserId: String!, ideaId: String = null): Conversation!
+  sendMessage(conversationId: String!, content: String!, clientId: String = null): Message!
+  replyInInbox(conversationId: String!, content: String!, replyToMessageId: String = null, clientId: String = null): Boolean!
+  markInboxRead(conversationId: String!): Boolean!
+  markConversationRead(conversationId: String!): Boolean!
+  inviteCollaborator(input: InviteCollaboratorInput!): InviteResult!
+  respondToInvitation(ideaId: String!, accept: Boolean!): Boolean!
+  updateCollaboratorRole(ideaId: String!, targetUserId: String!, newRole: String!): Boolean!
+  removeCollaborator(ideaId: String!, targetUserId: String!): Boolean!
+  createIdeaVersion(ideaId: String!, changeSummary: String = null): IdeaVersion!
+  restoreIdeaVersion(ideaId: String!, versionId: String!): Boolean!
+  adminSetUserRole(targetUserId: String!, role: String!): Boolean!
+  startIdeaQualification(initialIdeaText: String!): IdeaQualificationSession!
+  continueIdeaQualification(sessionId: String!, userMessage: String!): IdeaQualificationSession!
+  setVariableCostCap(monthlyCapUsd: Float = null, paused: Boolean = null): UserCostLimits!
+  saveBmcSection(ideaId: String!, sectionName: String!, content: String!): BmcSection!
+  regenerateBmcSection(ideaId: String!, sectionName: String!): BmcSection!
+  regenerateAllBmcSections(ideaId: String!): [BmcSection!]!
+  runPartnerDiscovery(ideaId: String!, maxCandidates: Int = null): [PartnerCandidate!]!
+  approvePartnerCandidate(candidateId: String!, approved: Boolean! = true): PartnerCandidate!
+  saveApolloApiKey(apiKey: String!): ApolloKeyStatus!
+  removeApolloApiKey: ApolloKeyStatus!
+  researchMarket(ideaId: String!, notes: String = null, website: String = null, refresh: Boolean! = false): CustomerDiscovery!
+  findProspects(ideaId: String!, segment: String = null, count: Int! = 5, exclude: [String!] = null, more: Boolean! = false): CustomerDiscovery!
+  excludeProspects(ideaId: String!, names: [String!]!): CustomerDiscovery!
+  draftOutreach(ideaId: String!, prospects: [String!] = null, senderName: String = null): CustomerDiscovery!
+  saveCustomerDiscovery(ideaId: String!, work: JSON!): CustomerDiscovery!
+  queueOutreach(ideaId: String!, prospects: [String!] = null): CustomerDiscovery!
+  setOutreachRecipient(ideaId: String!, prospect: String!, address: String!): CustomerDiscovery!
+  createOutreachEmailDrafts(ideaId: String!, prospects: [String!] = null): CustomerDiscovery!
+  createGoal(title: String!, steps: JSON!, desiredOutcome: String! = "", successCriteria: [String!] = null, ideaId: String = null): Goal!
+  startOutreachGoal(handle: String!, message: String!, purpose: String! = "", title: String = null, ideaId: String = null, waitDays: Int! = 7): Goal!
+  editGoalDraft(goalId: String!, body: String = null, subject: String = null): Goal!
+  followUpGoal(goalId: String!, body: String = null): Goal!
+  advanceGoal(goalId: String!): Goal!
+  decideApproval(approvalId: String!, approve: Boolean!, scopeSha256: String!): Goal!
+  grantStandingAuthorization(recipients: [String!]!, maxPerWeek: Int! = 3, days: Int! = 30, note: String! = "", action: String! = "message.send"): StandingAuthorization!
+  revokeStandingAuthorization(authorizationId: String!): StandingAuthorization!
+  cancelGoal(goalId: String!): Goal!
+  retryGoalStep(goalId: String!, stepKey: String!): Goal!
+  correctKnowledge(subject: String!, predicate: String!, value: String!, subjectType: String! = "person", goalId: String = null): KnowledgeFact!
+  requestStepUp: HandoffLink!
+  requestStandingAuthorization(recipients: [String!]!, maxPerWeek: Int! = 3, days: Int! = 30, note: String! = "", action: String! = "message.send"): HandoffLink!
+  requestProfilePictureUpload: HandoffLink!
+  setProfilePictureFromUrl(imageUrl: String!): String!
+  adminRunVoiceTestCase(scenario: String!, emotion: String!, persona: String = null): VoiceTestRun!
+  putVaultFile(path: String!, content: String = null, baseSha256: String = null, delete: Boolean! = false, device: String = null): VaultPutResult!
+  remember(text: String!, ideaId: String = null, kind: String! = "fact", source: String = null, replaces: String = null): RememberResult!
+  updateMemory(memoryId: String!, text: String!): Memory!
+  forgetMemory(memoryId: String!): Memory!
+  saveVoiceConversation(turns: [ConversationTurnInput!]!, ideaId: String = null, startedAt: String = null, agent: String = null, extract: Boolean! = true): SavedConversation!
+}
+
+type OpenMediaLink {
+  enabled: Boolean!
+  linked: Boolean!
+  needsReconnect: Boolean!
+  handle: String
+  displayName: String
+  avatarUrl: String
+  connectUrl: String!
+}
+
+type OpenMediaRealtimeToken {
+  supabaseUrl: String!
+  anonKey: String!
+  accessToken: String!
+  expiresAt: String
+  omUserId: String
+}
+
+type PartnerCandidate {
+  id: String!
+  ideaId: String!
+  name: String!
+  website: String
+  category: String!
+  whyRelevant: String
+  suggestedUse: String
+  integrationType: String!
+  dataRequired: String
+  actionsPossible: String
+  pricingNotes: String
+  riskNotes: String
+  implementationDifficulty: String
+  recommendedNextStep: String
+  rank: Int!
+  relevanceScore: Int
+  confidence: String
+  approved: Boolean!
+  approvedAt: String
+  generatedByRunId: String
+  lastGeneratedAt: String
+  createdAt: String
+  updatedAt: String
+}
+
+type Patent {
+  patentId: String!
+  title: String!
+  description: String
+  createdAt: DateTime!
+}
+
+type PitchDeckOutput {
+  pitchDeck: String!
+}
+
+type PitchReel {
+  reelId: String!
+  slug: String!
+  title: String!
+  subtitle: String
+  thesis: String
+  description: String
+  tags: [String!]!
+  videoUrl: String!
+  posterUrl: String
+  videoStatus: String!
+  workspacePath: String!
+  accentFrom: String!
+  accentTo: String!
+  createdAt: DateTime!
+  creator: PitchReelCreator!
+  stats: PitchReelSocialStats!
+  viewerState: PitchReelViewerState!
+  ideaId: String
+}
+
+type PitchReelComment {
+  commentId: String!
+  reelId: String!
+  authorId: String!
+  authorName: String!
+  authorHandle: String
+  authorAvatar: String
+  body: String!
+  createdAt: DateTime!
+  isMine: Boolean!
+}
+
+type PitchReelCommentCreateResult {
+  comment: PitchReelComment!
+}
+
+type PitchReelCreator {
+  userId: String!
+  handle: String
+  name: String!
+  role: String
+  initials: String!
+  avatar: String
+  followerCount: Int!
+  isFollowing: Boolean!
+}
+
+type PitchReelLikeResult {
+  reelId: String!
+  liked: Boolean!
+  likeCount: Int
+}
+
+type PitchReelShareResult {
+  reelId: String!
+  reshared: Boolean!
+  shareCount: Int
+}
+
+type PitchReelSocialStats {
+  likeCount: Int!
+  commentCount: Int!
+  shareCount: Int!
+}
+
+type PitchReelViewerState {
+  liked: Boolean!
+  reshared: Boolean!
+}
+
+type PortfolioItem {
+  investmentId: String!
+  ideaId: String!
+  ideaTitle: String!
+  ideaDescription: String
+  cashAmount: Float!
+  sweatEquityValue: Float!
+  equityPercentage: Float!
+  status: String!
+  createdAt: DateTime!
+}
+
+type PrivacyStatus {
+  exportAvailable: Boolean!
+  deletionRequestedAt: DateTime
+  guestRetentionDays: Int!
+}
+
+type ProductRequirementsDocumentOutput {
+  productRequirementsDocument: String!
+}
+
+type ProvisionalPatentOutput {
+  provisionalPatent: String!
+  coversheetPdf: String
+  specificationPdf: String
+}
+
+type PublishResult {
+  ideaId: String!
+  isPublished: Boolean!
+}
+
+type QualificationMessage {
+  role: String!
+  content: String!
+  ts: String
+}
+
+type Query {
+  me: User!
+  account: User!
+  mySessions: [SessionInfo!]!
+  privacyStatus: PrivacyStatus!
+  availableSkills: [String!]!
+  documentGuide(documentType: String!): DocumentGuide!
+  generationJob(jobId: String!): GenerationJob
+  patents: [Patent!]!
+  pitchDeck(ideaId: String!): PitchDeckOutput!
+  productRequirementsDocument(ideaId: String!): ProductRequirementsDocumentOutput!
+  provisionalPatent(ideaId: String!): ProvisionalPatentOutput!
+  ideas(first: Int! = 100, after: String = null): [IdeaSummary!]!
+  idea(ideaId: String!): Idea!
+  findSimilarIdeas(ideaDescription: String!): SimilarIdeas!
+  surveyInsights(windowDays: Int! = 90): SurveyInsights!
+  aiKeyStatus: AiKeyStatus!
+  connectors: [Connector!]!
+  integrationHealth: [IntegrationHealth!]!
+  integrations: [Integration!]!
+  integration(serviceId: String!): Integration
+  githubAccount: GithubAccount!
+  githubRepos(query: String = null, owner: String = null, limit: Int = 30, page: Int = 1): [GithubRepo!]!
+  githubRepo(repo: String!): GithubRepo!
+  githubIssues(repo: String!, state: String = "open", labels: String = null, assignee: String = null, limit: Int = 30, page: Int = 1): [GithubIssue!]!
+  githubIssue(repo: String!, number: Int!): GithubIssue!
+  githubPullRequests(repo: String!, state: String = "open", base: String = null, limit: Int = 30, page: Int = 1): [GithubPullRequest!]!
+  githubPullRequest(repo: String!, number: Int!): GithubPullRequest!
+  githubBranches(repo: String!, limit: Int = 100): [GithubBranch!]!
+  githubCommits(repo: String!, branch: String = null, path: String = null, limit: Int = 20): [GithubCommit!]!
+  githubContents(repo: String!, path: String = null, ref: String = null): GithubContent!
+  githubWorkflows(repo: String!): [GithubWorkflow!]!
+  githubWorkflowRuns(repo: String!, workflow: String = null, branch: String = null, status: String = null, limit: Int = 10): [GithubWorkflowRun!]!
+  githubReleases(repo: String!, limit: Int = 10): [GithubRelease!]!
+  githubApi(path: String!): GithubApiResponse!
+  profile: AuthUser
+  userFollowers(userId: String!): [UserFollow!]!
+  userFollowing(userId: String!): [UserFollow!]!
+  userSocialStats(userId: String!): SocialStats!
+  ideaInvestments(ideaId: String!): [Investment!]!
+  ideaCapTable(ideaId: String!): [CapTableEntry!]!
+  myPortfolio: [PortfolioItem!]!
+  calculateSweatEquity(hours: Float!, hourlyRate: Float! = 50, totalValuation: Float! = 100000): SweatEquityCalculation!
+  pitchReelsFeed(limit: Int! = 20): [PitchReel!]!
+  pitchReelComments(reelId: String!, limit: Int! = 120): [PitchReelComment!]!
+  universalSearch(query: String!, limit: Int! = 5, includeWeb: Boolean! = false): UniversalSearchResults!
+  myConversations(limit: Int! = 50, offset: Int! = 0, allApps: Boolean! = false): [Conversation!]!
+  myInbox(limit: Int! = 100): [InboxConversation!]!
+  inboxConversation(conversationId: String!): InboxThread!
+  conversationMessages(conversationId: String!, limit: Int! = 100, beforeId: String = null): [Message!]!
+  unreadMessageCount: UnreadCount!
+  ideaOwner(ideaId: String!): IdeaOwner
+  openMediaLink: OpenMediaLink!
+  openMediaRealtimeToken: OpenMediaRealtimeToken!
+  ideaCollaborators(ideaId: String!): [Collaborator!]!
+  ideaLivePresence(ideaId: String!): [LiveNoteParticipant!]!
+  mySharedIdeas: [SharedIdea!]!
+  myCollaborationInvitations: [CollaborationInvitation!]!
+  ideaVersions(ideaId: String!): [IdeaVersion!]!
+  checkIdeaAccess(ideaId: String!): AccessCheckResult!
+  ideaQualificationSession(sessionId: String!): IdeaQualificationSession
+  myIdeaQualificationSessions: [IdeaQualificationSession!]!
+  myCostDashboard: UserCostDashboard!
+  myAgentRuns(limit: Int! = 20): [AgentRunSummary!]!
+  myCostPreflight(agentKind: String = null, estCostUsd: Float = null): CostPreflight!
+  bmcSections(ideaId: String!): [BmcSection!]!
+  partnerCandidates(ideaId: String!): [PartnerCandidate!]!
+  apolloKeyStatus: ApolloKeyStatus!
+  customerDiscovery(ideaId: String!): CustomerDiscovery!
+  discoveryCapabilities: [DiscoveryCapability!]!
+  goals(includeClosed: Boolean! = false): [Goal!]!
+  goal(goalId: String!): Goal!
+  pendingApprovals: [ApprovalRequest!]!
+  goalCapabilities: [GoalCapability!]!
+  knowledgeFacts(subject: String!, subjectType: String! = "person", includeHistory: Boolean! = false): [KnowledgeFact!]!
+  standingAuthorizations(includeInactive: Boolean! = false): [StandingAuthorization!]!
+  adminCostOverview(windowDays: Int = null): AdminCostOverview!
+  adminAgentRuns(limit: Int! = 50, agentKind: String = null, status: String = null): [AdminAgentRunRow!]!
+  adminProductionTestStats(hours: Int! = 24): AdminProductionTestStats!
+  adminVoiceTestRuns(limit: Int! = 50, scenario: String = null, emotion: String = null, passOnly: Boolean = null): [VoiceTestRun!]!
+  adminVoiceTestStats(hours: Int! = 168): VoiceTestStats!
+  vaultExport(sinceUpdatedAt: String = null, fingerprint: String = null): VaultExport!
+  ideaKnowledgeGraph(ideaId: String!): IdeaKnowledgeGraph
+  vaultFiles(sinceUpdatedAt: String = null): VaultSyncPage!
+  recall(query: String! = "", ideaId: String = null, limit: Int! = 8): [Memory!]!
+  memories(ideaId: String = null): [Memory!]!
+}
+
+type RememberResult {
+  status: String!
+  memory: Memory!
+}
+
+input ReportFeedbackInput {
+  """
+  bug, enhancement, improvement or feedback (about Manifest, not the person's idea).
+  """
+  kind: String!
+
+  """
+  A short issue title in plain words, e.g. 'Pitch deck export fails on Safari'.
+  """
+  title: String!
+
+  """
+  What happened or what they want, in the person's words. Posted publicly; no names, emails or private details.
+  """
+  details: String! = ""
+
+  """Where it came from: voice, app, agent or cli."""
+  source: String! = "agent"
+
+  """
+  Issue number this is the same as (from an earlier possible_duplicates answer).
+  """
+  duplicateOf: Int = null
+
+  """True when none of the possible duplicates is the same thing."""
+  forceNew: Boolean! = false
+}
+
+type SavedConversation {
+  path: String
+  turns: Int!
+  memories: [Memory!]!
+}
+
+type SavedDocument {
+  ideaId: String!
+  documentType: String!
+  title: String!
+  characters: Int!
+}
+
+type SessionInfo {
+  sessionId: String!
+  current: Boolean!
+  createdAt: DateTime
+  expiresAt: DateTime
+  revokedAt: DateTime
+  lastSeenAt: DateTime
+  requestIp: String
+  userAgent: String
+
+  """
+  `browser` or `cli` (a Manifest CLI session; `userAgent` holds its label).
+  """
+  kind: String!
+}
+
+type SharedIdea {
+  ideaId: String!
+  title: String!
+  description: String
+  userRole: String!
+  createdAt: DateTime!
+}
+
+type SimilarIdeas {
+  similarIdeas: String!
+}
+
+type SocialStats {
+  followerCount: Int!
+  followingCount: Int!
+  isFollowing: Boolean!
+}
+
+type StandingAuthorization {
+  id: String!
+  action: String!
+  recipients: [String!]!
+  maxPerWeek: Int!
+  usedThisWeek: Int!
+  note: String!
+  status: String!
+  expiresAt: String
+  createdAt: String
+}
+
+input SubmitSurveyInput {
+  surveyType: String!
+  answersJson: String!
+  contactEmail: String = null
+}
+
+type Subscription {
+  liveUpdates: LiveUpdate!
+}
+
+type SurveyDistributionItem {
+  label: String!
+  count: Int!
+  percentage: Float
+}
+
+type SurveyInsights {
+  generatedAt: String!
+  windowDays: Int!
+  totalResponses: Int!
+  researchResponses: Int!
+  productFeedbackResponses: Int!
+  researchSignupIntentAvg: Float
+  researchFollowUpRate: Float
+  productPmfVeryDisappointedPct: Float
+  productNpsScore: Int
+  productProgressAvg: Float
+  productDeliverableAvg: Float
+  productSatisfactionAvg: Float
+  productEaseAvg: Float
+  productSatisfactionTopboxPct: Float
+  productAiQualityAvg: Float
+  topResearchRoles: [SurveyDistributionItem!]!
+  topResearchValueProps: [SurveyDistributionItem!]!
+  topResearchBarriers: [SurveyDistributionItem!]!
+  topResearchFirstOutputs: [SurveyDistributionItem!]!
+  topResearchTrustSignals: [SurveyDistributionItem!]!
+  topProductBenefits: [SurveyDistributionItem!]!
+  topProductTasks: [SurveyDistributionItem!]!
+  topActionThemes: [SurveyThemeSummary!]!
+}
+
+type SurveyThemeSummary {
+  theme: String!
+  count: Int!
+}
+
+type SweatEquityCalculation {
+  sweatValue: Float!
+  equityPercentage: Float!
+  hours: Float!
+  hourlyRate: Float!
+}
+
+type UniversalSearchIdeaResult {
+  ideaId: String!
+  title: String!
+  snippet: String!
+  matchedIn: String
+  createdAt: DateTime!
+  userId: String!
+  isPublished: Boolean!
+  creatorName: String
+  creatorAvatar: String
+}
+
+type UniversalSearchResults {
+  query: String!
+  myIdeas: [UniversalSearchIdeaResult!]!
+  publishedIdeas: [UniversalSearchIdeaResult!]!
+  assistantSummary: String
+  webSummary: String
+  webSources: [UniversalSearchWebSource!]!
+  messages: [InboxConversation!]!
+}
+
+type UniversalSearchWebSource {
+  title: String!
+  url: String!
+  hostname: String
+}
+
+type UnreadCount {
+  count: Int!
+}
 
 type User {
   userId: String!
@@ -19,211 +1490,132 @@ type User {
   state: String
   gravatarHash: String
   profilePictureUrl: String
+  skills: [String!]!
 }
 
-type Idea {
-  ideaId: String!
-  userId: String!
-  title: String!
-  description: String
+type UserCostDashboard {
+  limits: UserCostLimits!
+  spend: MonthlySpend!
+  remainingUsd: Float!
+  pctOfCap: Float!
+  warnLevel: String!
+  recentRuns: [AgentRunSummary!]!
+  estimatedTotalWithSubscriptionUsd: Float!
+}
+
+type UserCostLimits {
+  monthlyVariableCapUsd: Float!
+  paused: Boolean!
+  baseSubscriptionUsd: Float!
+  currency: String!
+}
+
+type UserFollow {
+  followId: String!
+  followerId: String!
+  followedId: String!
   createdAt: DateTime!
-  pitchDeck: String
-  productRequirementsDocument: String
-  provisionalPatent: String
-  businessModelCanvas: String
+  userName: String
+  userAvatar: String
 }
 
-type AuthUser {
-  userId: String!
-  email: String!
-  token: String!
+type VaultExport {
+  generatedAt: String!
+  root: String!
+  ideaCount: Int!
+  files: [VaultFile!]!
+
+  """
+  Every file under Manifest/ right now, even ones not sent; a vault removes Manifest's own files that are no longer listed (renamed or deleted ideas). Empty when nothing changed since the fingerprint you passed.
+  """
+  paths: [String!]!
+
+  """Pass it back next time: when nothing changed, the export is empty."""
+  fingerprint: String
 }
 
-type Integration {
-  integrationId: String!
-  userId: String!
-  serviceName: String!
-  serviceId: String!
-  accessToken: String
-  refreshToken: String
-  expiresAt: DateTime
-  connectedAt: DateTime!
-  metadata: String
-}
-
-type PitchDeckOutput {
-  pitchDeck: String!
-}
-
-type GenerationJob {
-  id: String!
-  status: String!
-  documentTypes: [String!]!
-  ideaId: String
-  errorMessage: String
-  createdAt: String
+type VaultFile {
+  path: String!
+  content: String!
   updatedAt: String
 }
 
-type EnqueueJobResult {
-  jobId: String!
+type VaultPutResult {
   status: String!
+  file: VaultSyncFile
 }
 
-type ProductRequirementsDocumentOutput {
-  productRequirementsDocument: String!
+type VaultSyncFile {
+  path: String!
+  content: String
+  sha256: String!
+  deleted: Boolean!
+  device: String
+  updatedAt: String
 }
 
-type ProvisionalPatentOutput {
-  provisionalPatent: String!
-  coversheetPdf: String
-  specificationPdf: String
+type VaultSyncPage {
+  serverTime: String!
+  files: [VaultSyncFile!]!
 }
 
-type SimilarIdeas {
-  similarIdeas: String!
+type VoiceTestAverageScores {
+  intentUnderstanding: Float!
+  emotionalAwareness: Float!
+  helpfulness: Float!
 }
 
-type Patent {
-  patentId: String!
-  title: String!
-  description: String
-  createdAt: DateTime!
+type VoiceTestFailureCount {
+  failure: String!
+  count: Int!
 }
 
-type ExportResult {
-  content: String!
-  format: String!
-  filename: String!
+type VoiceTestRun {
+  id: String!
+  scenario: String!
+  userPersona: String!
+  userEmotion: String!
+  userGoal: String
+  userInput: String!
+  expectedBehavior: String
+  assistantResponse: String
+  executorKind: String!
+  scoreIntentUnderstanding: Int
+  scoreEmotionalAwareness: Int
+  scoreHelpfulness: Int
+  overallScore: Float
+  passStatus: Boolean
+  detectedFailures: [String!]!
+  rootCauseAnalysis: String
+  improvedResponseExample: String
+  simulatorRunId: String
+  executorRunId: String
+  evaluatorRunId: String
+  createdAt: String
 }
 
-type ImportResult {
-  importedCount: Int!
-  skippedCount: Int!
-  errors: [String!]!
+type VoiceTestSlice {
+  label: String!
+  total: Int!
+  passCount: Int!
+  failCount: Int!
 }
 
-type ContactForm {
-  firstName: String!
-  lastName: String!
-  email: String!
-  message: String!
+type VoiceTestStats {
+  windowHours: Int!
+  totalRuns: Int!
+  passed: Int!
+  failed: Int!
+  notEvaluated: Int!
+  passRate: Float!
+  averageScores: VoiceTestAverageScores!
+  byScenario: [VoiceTestSlice!]!
+  byEmotion: [VoiceTestSlice!]!
+  topFailures: [VoiceTestFailureCount!]!
 }
 
-# ============================================
-# INPUT TYPES
-# ============================================
-
-input AccountUpdateInput {
-  email: String
-  username: String
-  firstName: String
-  lastName: String
-  country: String
-  bio: String
-  address: String
-  state: String
-  profilePictureUrl: String
+type VoteResult {
+  voted: Boolean!
+  ideaId: String!
+  voteCount: Int!
 }
-
-input ConnectIntegrationInput {
-  serviceId: String!
-  accessToken: String
-  refreshToken: String
-  expiresAt: DateTime
-  metadata: String
-}
-
-input ContactFormInput {
-  firstName: String!
-  lastName: String!
-  email: String!
-  message: String!
-}
-
-# ============================================
-# QUERIES
-# ============================================
-
-type Query {
-  # Get current authenticated user
-  me: User!
-  
-  # Get account details for current user
-  account: User!
-  
-  # Get current user profile (returns null if not authenticated)
-  profile: AuthUser
-  
-  # List all ideas for current user
-  ideas: [Idea!]!
-
-  # Poll the status of an async document-generation job (owner-only)
-  generationJob(jobId: String!): GenerationJob
-
-  # Get a specific idea by ID
-  idea(ideaId: String!): Idea!
-  
-  # Get pitch deck for an idea
-  pitchDeck(ideaId: String!): PitchDeckOutput!
-  
-  # Get product requirements document for an idea
-  productRequirementsDocument(ideaId: String!): ProductRequirementsDocumentOutput!
-  
-  # Get provisional patent for an idea (includes PDF URLs)
-  provisionalPatent(ideaId: String!): ProvisionalPatentOutput!
-  
-  # Find similar ideas using AI
-  findSimilarIdeas(ideaDescription: String!): SimilarIdeas!
-  
-  # List all patents (placeholder)
-  patents: [Patent!]!
-  
-  # List all connected integrations
-  integrations: [Integration!]!
-  
-  # Get a specific integration by service ID
-  integration(serviceId: String!): Integration
-}
-
-# ============================================
-# MUTATIONS
-# ============================================
-
-type Mutation {
-  # Authentication (sign-in is REST: GET /api/auth/open-media/start; see docs/API.md)
-  logoutUser: Boolean!
-  
-  # Ideas CRUD
-  createIdea(title: String!, description: String): Idea!
-  updateIdea(ideaId: String!, title: String, description: String): Idea!
-  deleteIdea(ideaId: String!): Boolean!
-  
-  # AI Document Generation
-  generatePitchDeck(ideaId: String!, description: String!): PitchDeckOutput!
-  generateProductRequirementsDocument(ideaId: String!, description: String!): ProductRequirementsDocumentOutput!
-  generateProvisionalPatent(ideaId: String!, description: String!): ProvisionalPatentOutput!
-  runBackgroundTasks(ideaId: String!, description: String!): Boolean!
-  # Durable, restart-safe generation queue (poll generationJob for status)
-  enqueueBackgroundTasks(ideaId: String!, documentTypes: [String!]!, idempotencyKey: String): EnqueueJobResult!
-
-  # Account Management
-  updateAccount(input: AccountUpdateInput!): User!
-  
-  # Integrations
-  connectIntegration(input: ConnectIntegrationInput!): Integration!
-  disconnectIntegration(serviceId: String!): Boolean!
-  
-  # Import/Export
-  exportIdeas(format: String!): ExportResult!
-  importIdeas(fileContent: String!, fileFormat: String!, filename: String!): ImportResult!
-  
-  # Contact
-  submitContactForm(input: ContactFormInput!): Boolean!
-}
-
-# ============================================
-# SCALARS
-# ============================================
-
-scalar DateTime
