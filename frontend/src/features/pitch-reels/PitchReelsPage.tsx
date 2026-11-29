@@ -23,12 +23,16 @@ import Button from "features/common-ui/Button";
 
 import { createLogger } from "features/core/logError";
 import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
+import { useLiveUpdates } from "features/core/live/useLiveUpdates";
 import { subscribeToVoiceShortsCommand } from "features/voice/voiceCommandEvents";
 
 import { htmlToPlainText } from "./htmlToPlainText";
 import { mapPitchReelToShortClip } from "./mapPitchReelToShortClip";
 import PitchReelVideo from "./PitchReelVideo";
 import type { ShortClip } from "./types";
+
+const REELS_POLL_MS = 8000;
+const REELS_LIVE_SAFETY_POLL_MS = 60_000;
 
 const InvestmentModal = lazy(
   () => import("features/investments/components/InvestmentModal"),
@@ -333,14 +337,17 @@ const PitchReelsPage: React.FC = () => {
   const initialFeedLoading =
     clips.length === 0 && feedLoading && !feedError && !feedLoadStalled;
 
+  // A finished video publishes a `pitchReels` hint (docs/REALTIME.md), so while that channel
+  // is up the poll is only a slow safety net; while it is down, the 8 s poll does the work.
+  const reelsLive = useLiveUpdates(["pitchReels"], () => void refetch(), hasProcessingReels);
   useEffect(() => {
     if (hasProcessingReels) {
-      startPolling(8000);
+      startPolling(reelsLive ? REELS_LIVE_SAFETY_POLL_MS : REELS_POLL_MS);
     } else {
       stopPolling();
     }
     return () => stopPolling();
-  }, [hasProcessingReels, startPolling, stopPolling]);
+  }, [hasProcessingReels, reelsLive, startPolling, stopPolling]);
 
   useEffect(() => {
     if (!feedLoading || clips.length > 0) {

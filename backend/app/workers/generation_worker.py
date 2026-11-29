@@ -150,6 +150,11 @@ def process_once(db: Any, worker_id: str) -> bool:
     except Exception as exc:  # noqa: BLE001 — a bad job must not kill the worker
         logger.error("[worker] job %s failed: %s", job_id, exc)
         job_service.mark_failed(db, job_id, str(exc))
+    from app.services.shared import live_updates
+
+    live_updates.publish(
+        "generation", user_ids=[job.get("user_id")], job_id=job_id, idea_id=job.get("idea_id")
+    )
     return True
 
 

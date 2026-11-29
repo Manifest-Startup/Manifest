@@ -1,8 +1,9 @@
-import React, { useState, useCallback } from "react";
+import React, { useState, useCallback, useRef } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { useQuery } from '@apollo/client/react';
 import { GET_UNREAD_MESSAGE_COUNT } from 'features/core/apollo/queries';
+import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpdates";
 import { useOpenMediaLink } from 'features/open-media/useOpenMediaLink';
 import { useReactiveVar } from "@apollo/client/react";
 import { userVar, accountVar } from "features/core/apollo/localState";
@@ -17,6 +18,9 @@ const logger = createLogger("IOSNavigationBar");
 /**
  * iOS-styled navigation bar with native iOS design patterns
  */
+/** The unread badge's poll while live updates are down (they refetch it on every message). */
+const UNREAD_POLL_MS = 120_000;
+
 const IOSNavigationBar: React.FC = () => {
   logger.log('rendered');
   const navigate = useNavigate();
@@ -26,12 +30,20 @@ const IOSNavigationBar: React.FC = () => {
   const { isLoggedIn } = useReactiveVar(userVar);
   const { accountData } = useReactiveVar(accountVar);
   const openMedia = useOpenMediaLink();
-  const { data: unreadData } = useQuery(GET_UNREAD_MESSAGE_COUNT, {
-    skip: !isLoggedIn || !openMedia.ready,
-    pollInterval: 120000,
+  const unreadEnabled = isLoggedIn && openMedia.ready;
+  const refetchUnreadRef = useRef<() => void>(() => undefined);
+  const unreadLive = useLiveUpdates(
+    ['messages'],
+    () => refetchUnreadRef.current(),
+    unreadEnabled,
+  );
+  const { data: unreadData, refetch: refetchUnread } = useQuery(GET_UNREAD_MESSAGE_COUNT, {
+    skip: !unreadEnabled,
+    pollInterval: livePollInterval(unreadLive, UNREAD_POLL_MS),
     fetchPolicy: 'cache-first',
     nextFetchPolicy: 'cache-first',
   });
+  refetchUnreadRef.current = () => void refetchUnread();
   const unreadTotal = unreadData?.unreadMessageCount?.count ?? 0;
 
   const handleLogout = useCallback(async () => {

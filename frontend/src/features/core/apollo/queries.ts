@@ -69,6 +69,7 @@ import type {
   GetPitchReelsFeedVariables,
   GetPrivacyStatusData,
   GetUnreadMessageCountData,
+  LiveUpdatesData,
   IdeaIdVariables,
   ImportIdeasData,
   ImportIdeasVariables,
@@ -1890,6 +1891,20 @@ export const SAVE_VOICE_CONVERSATION: TypedDocumentNode<SaveVoiceConversationDat
       memories {
         ${MEMORY_FIELDS}
       }
+    }
+  }
+`;
+
+/** Change hints for the signed-in person over WebSocket (graphql-transport-ws, docs/REALTIME.md). */
+export const LIVE_UPDATES: TypedDocumentNode<LiveUpdatesData, NoVariables> = gql`
+  subscription LiveUpdates {
+    liveUpdates {
+      kind
+      ideaId
+      goalId
+      jobId
+      conversationId
+      reelId
     }
   }
 `;

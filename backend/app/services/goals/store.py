@@ -10,6 +10,8 @@ import uuid
 from datetime import UTC, datetime
 from typing import Any
 
+from app.services.shared import live_updates
+
 GOALS = "goals"
 TASKS = "goal_tasks"
 APPROVALS = "approval_requests"
@@ -130,8 +132,11 @@ def record_event(
         "dedupe_key": dedupe_key,
     }
     try:
-        return insert(db, EVENTS, row)
+        saved = insert(db, EVENTS, row)
     except Exception:  # unique (user_id, dedupe_key): a concurrent writer recorded it first
         if dedupe_key:
             return None
         raise
+    # Every goal or step change lands here, so this one hint keeps open apps current.
+    live_updates.publish("goals", user_ids=[user_id], goal_id=goal_id)
+    return saved

@@ -7,6 +7,7 @@ import json
 import httpx
 import pytest
 from app.routes import voice_live_routes
+from app.security import websocket_auth
 from app.services.voice.live import tools
 from app.services.voice.live.bot import VoiceSessionContext, build_system_prompt
 from fastapi import FastAPI
@@ -164,7 +165,7 @@ def test_origin_check(origin, host, allowed, monkeypatch):
 
 
 def test_origin_check_refuses_localhost_in_production(monkeypatch):
-    monkeypatch.setattr(voice_live_routes, "is_production_environment", lambda: True)
+    monkeypatch.setattr(websocket_auth, "is_production_environment", lambda: True)
     assert not voice_live_routes.origin_allowed("http://localhost:5173", "manifeststartup.com")
 
 

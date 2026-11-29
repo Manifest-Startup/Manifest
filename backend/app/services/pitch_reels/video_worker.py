@@ -63,12 +63,22 @@ def _post_body(title: str, thesis: str) -> str:
 
 
 def run_pitch_reel_video_job(reel_id: str, idea_title: str, idea_description: str) -> None:
-    """Sync entry point (runs in a daemon thread)."""
-    db = create_database_client()
-    service = create_pitch_reel_service(db)
+    """Sync entry point (runs in a daemon thread); tells the creator's open apps when done."""
+    from app.services.shared import live_updates
+
+    service = create_pitch_reel_service(create_database_client())
     reel = service.get_reel(reel_id)
     if not reel or not reel.get("is_published") or reel.get("om_post_id"):
         return
+    try:
+        _make_and_publish_video(service, reel_id, reel, idea_title, idea_description)
+    finally:
+        live_updates.publish("pitchReels", user_ids=[reel.get("creator_user_id")], reel_id=reel_id)
+
+
+def _make_and_publish_video(
+    service: Any, reel_id: str, reel: dict[str, Any], idea_title: str, idea_description: str
+) -> None:
     creator_id = str(reel.get("creator_user_id") or "")
 
     if not identity.handle_for_user(creator_id):

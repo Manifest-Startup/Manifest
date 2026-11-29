@@ -291,8 +291,10 @@ def _update_idea_documents(idea_id, update_data):
     user_id = update_data.get("user_id")
     if user_id:
         from app.services.ideas.list_metadata import refresh_idea_list_metadata
+        from app.services.shared import live_updates
 
         refresh_idea_list_metadata(create_database_client(), idea_id, str(user_id))
+        live_updates.publish("documents", user_ids=[user_id], idea_id=idea_id)
 
 
 def _upsert_generated_document(table_name, idea_id, user_id, description):

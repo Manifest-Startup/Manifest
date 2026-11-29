@@ -813,3 +813,22 @@ export interface SaveVoiceConversationVariables {
   agent?: string | null;
   extract?: boolean;
 }
+
+// ------------------------------ Live updates -------------------------------
+
+/** What changed (docs/REALTIME.md). `ready` means "subscribed: refetch once to catch up". */
+export type LiveUpdateKind = "ready" | "messages" | "goals" | "documents" | "generation" | "pitchReels";
+
+/** `LiveUpdates` subscription: a change hint (ids only), never content. */
+export interface LiveUpdate {
+  kind: LiveUpdateKind;
+  ideaId: string | null;
+  goalId: string | null;
+  jobId: string | null;
+  conversationId: string | null;
+  reelId: string | null;
+}
+
+export interface LiveUpdatesData {
+  liveUpdates: LiveUpdate;
+}

@@ -43,6 +43,7 @@ from app.graphql.resolvers.integrations import (  # noqa: F401
     _visible_integrations,
 )
 from app.graphql.resolvers.investments import InvestmentsMutation, InvestmentsQuery
+from app.graphql.resolvers.live import LIVE_USER_KEY, LiveSubscription
 from app.graphql.resolvers.memory import MemoryMutation, MemoryQuery
 from app.graphql.resolvers.messaging import MessagingMutation, MessagingQuery
 from app.graphql.resolvers.pitch_reels import PitchReelsMutation, PitchReelsQuery
@@ -562,6 +563,12 @@ class _DefaultDenyAuthExtension(SchemaExtension):
     def resolve(self, _next, root, info: strawberry.Info, *args, **kwargs):  # type: ignore[override]
         parent = getattr(info, "parent_type", None)
         parent_name = getattr(parent, "name", "") if parent else ""
+        # Subscriptions authenticate once per socket (app.graphql.router) and carry the
+        # person in the connection context; nothing on that root is public.
+        if parent_name == "Subscription":
+            context = info.context if isinstance(info.context, dict) else {}
+            if not context.get(LIVE_USER_KEY):
+                raise PermissionError(f"Authentication required for Subscription.{info.field_name}")
         # Only enforce on the operation root – nested fields inherit the
         # decision from their parent resolve.
         if parent_name in {"Query", "Mutation"}:
@@ -618,8 +625,14 @@ def _graphql_extensions():
     return exts
 
 
+@strawberry.type
+class Subscription(LiveSubscription):
+    pass
+
+
 schema = strawberry.Schema(
     query=Query,
     mutation=Mutation,
+    subscription=Subscription,
     extensions=_graphql_extensions(),
 )

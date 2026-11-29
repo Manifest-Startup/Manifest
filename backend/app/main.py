@@ -24,6 +24,7 @@ else:
         flush=True,
     )
 
+from app.graphql.router import build_graphql_router
 from app.graphql.schema import schema
 from app.middleware import RequestIDMiddleware
 from app.middleware.metrics import setup_metrics
@@ -48,7 +49,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from socketio import ASGIApp
-from strawberry.fastapi import GraphQLRouter
+from starlette.requests import HTTPConnection
 
 # Configure CORS origins based on environment.
 # Closes SEC-001 — production no longer accepts the localhost regex; the
@@ -346,7 +347,8 @@ app.include_router(sso_router)
 app.include_router(scim_router)
 
 
-def get_context(request: Request, response: Response):
+def get_context(request: HTTPConnection, response: Response):
+    """Per-operation context; ``request`` is the WebSocket for subscriptions."""
     from app.db.database import create_database_client
 
     if os.getenv("PYTEST_CURRENT_TEST"):
@@ -365,7 +367,7 @@ def get_context(request: Request, response: Response):
     }
 
 
-graphql_app = GraphQLRouter(schema, context_getter=get_context)
+graphql_app = build_graphql_router(schema, get_context)
 
 # Add GraphQL endpoint
 app.include_router(graphql_app, prefix="/graphql")

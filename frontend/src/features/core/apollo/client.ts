@@ -16,6 +16,7 @@ import { userVar } from './localState';
 import { setContext } from '@apollo/client/link/context';
 import { buildSessionHeaders } from 'features/auth/session';
 import { Observable } from 'rxjs';
+import { OperationTypeNode } from 'graphql';
 import { isVaultMode } from 'features/vault/mode';
 
 const logger = createLogger('Apollo');
@@ -139,8 +140,33 @@ export function createCloudClient(): ApolloClient {
   });
 }
 
+// Subscriptions go over WebSocket (graphql-transport-ws on /graphql, docs/REALTIME.md). The
+// graphql-ws client loads the first time something subscribes, never in the boot bundle.
+const liveLink = new ApolloLink(
+  (operation) =>
+    new Observable<ApolloLink.Result>((observer) => {
+      let inner: { unsubscribe(): void } | undefined;
+      let cancelled = false;
+      import('./liveSocket').then(
+        ({ liveWsLink }) => {
+          if (!cancelled) inner = liveWsLink(GRAPHQL_URI).request(operation).subscribe(observer);
+        },
+        (error) => observer.error(error),
+      );
+      return () => {
+        cancelled = true;
+        inner?.unsubscribe();
+      };
+    }),
+);
+
+const isSubscription = (operation: ApolloLink.Operation) =>
+  operation.operationType === OperationTypeNode.SUBSCRIPTION;
+
+const accountLink = ApolloLink.split(isSubscription, liveLink, from([errorLink, authLink, httpLink]));
+
 export const client = new ApolloClient({
-  link: ApolloLink.split(() => isVaultMode(), from([errorLink, vaultLink]), from([errorLink, authLink, httpLink])),
+  link: ApolloLink.split(() => isVaultMode(), from([errorLink, vaultLink]), accountLink),
   cache: new InMemoryCache({
     typePolicies: {
       Idea: { keyFields: ['ideaId'] },

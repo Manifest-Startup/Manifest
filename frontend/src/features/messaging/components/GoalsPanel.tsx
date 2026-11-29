@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import {
@@ -10,6 +10,7 @@ import {
   REVOKE_STANDING_AUTHORIZATION,
 } from "features/core/apollo/queries";
 import type { GoalApproval, GoalSummary } from "features/core/apollo/operationTypes";
+import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpdates";
 
 import InboxAvatar from "./InboxAvatar";
 import { draftContext, draftName, draftStatus, initialsOf, pendingApproval } from "./OutreachDraft";
@@ -197,10 +198,14 @@ interface GoalsPanelProps {
 /** What Manifest is doing for the person through Open Media (ADR 0020, 0026): prepared messages
  * waiting for their OK first, then the ones already out, then other goals. */
 const GoalsPanel: React.FC<GoalsPanelProps> = ({ selectedGoalId, onOpenDraft }) => {
+  const refetchRef = useRef<() => void>(() => undefined);
+  // Goal steps publish a hint on every change (docs/REALTIME.md); polling is the fallback.
+  const live = useLiveUpdates(["goals"], () => refetchRef.current());
   const { data, previousData, refetch } = useQuery(GET_GOALS, {
-    pollInterval: GOALS_POLL_MS,
+    pollInterval: livePollInterval(live, GOALS_POLL_MS),
     fetchPolicy: "cache-and-network",
   });
+  refetchRef.current = () => void refetch();
   // Keep the last answer on screen while a refetch is in flight, so a card the person is
   // using never unmounts under their click.
   const goals = (data ?? previousData)?.goals ?? [];
