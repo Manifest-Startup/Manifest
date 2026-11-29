@@ -30,6 +30,7 @@ BUILTINS: dict[str, str] = {
     "voice": "Talk to Manifest out loud: it can do everything the CLI can.",
     "bridge": "Let the Manifest app use Claude Code or Codex on this computer (no OpenAI key).",
     "vault-folder": "Show or move this computer's vault folder: manifest vault-folder icloud.",
+    "apple-notes": "Import your Apple Notes on this Mac: manifest apple-notes import.",
     "github": "Connect your GitHub (manifest github connect), see it, or disconnect it.",
     "commands": "List every command (filter with --search).",
     "graphql": "Run any GraphQL document (escape hatch).",
@@ -661,6 +662,58 @@ def cmd_vault_folder(ctx: Context, argv: list[str]) -> int:
     return 0
 
 
+def cmd_apple_notes(ctx: Context, argv: list[str]) -> int:
+    from manifest_cli import apple_notes
+
+    parser = _sub(
+        "apple-notes",
+        BUILTINS["apple-notes"],
+        epilog="folders lists your Apple Notes folders (nothing is imported). import saves the\n"
+        "notes to your Manifest notes (the Notes page, and every vault folder), or with\n"
+        "--as ideas keeps only the ones that read like startup ideas. Notes in Apple Notes\n"
+        "are never changed. macOS asks once whether Manifest may read Notes; if you said no,\n"
+        "--open-settings opens Privacy & Security, then Automation. Example: manifest\n"
+        "apple-notes import --folder Ideas",
+    )
+    parser.add_argument("action", nargs="?", choices=["folders", "import"], default="folders")
+    parser.add_argument("--folder", help="only this Apple Notes folder")
+    parser.add_argument("--limit", type=int, default=apple_notes.MAX_NOTES, help="most notes")
+    parser.add_argument(
+        "--as", dest="as_", choices=["notes", "ideas"], default="notes", help="what to make"
+    )
+    parser.add_argument(
+        "--open-settings", action="store_true", help="open the macOS Automation settings"
+    )
+    ns = parser.parse_args(argv)
+    if ns.open_settings:
+        apple_notes.open_settings()
+    if ns.action == "import" and not config.token(ns.token):
+        raise CliError("Not signed in. Run `manifest login` first.")
+    try:
+        found = apple_notes.read(ns.folder, ns.limit, list_only=ns.action == "folders")
+        if ns.action == "folders":
+            result: dict[str, Any] = {"folders": found["folders"]}
+            text = "".join(f"{f['name']}: {f['count']} notes\n" for f in found["folders"])
+            text = text or "Apple Notes has no folders.\n"
+        else:
+
+            async def graphql(document: str, variables: dict[str, Any]) -> dict[str, Any]:
+                return await _graphql(ctx, ns, document, variables)
+
+            result = _run(
+                apple_notes.import_notes(graphql, found["notes"], as_ideas=ns.as_ == "ideas")
+            )
+            result["locked"] = found["locked"]
+            text = apple_notes.summary(result, found["locked"]) + "\n"
+    except apple_notes.AppleNotesError as exc:
+        if ns.json:
+            ctx.out.write(json.dumps(exc.as_dict()) + "\n")
+            return 1
+        raise CliError(str(exc)) from exc
+    ctx.out.write(json.dumps(result) + "\n" if ns.json else text)
+    return 0
+
+
 GITHUB_ACCOUNT_FIELDS = (
     "connected oauthAvailable login name htmlUrl scopes method connectUrl message"
 )
@@ -1146,6 +1199,7 @@ def dispatch(ctx: Context, argv: list[str]) -> int:
         "voice": cmd_voice,
         "bridge": cmd_bridge,
         "vault-folder": cmd_vault_folder,
+        "apple-notes": cmd_apple_notes,
         "github": cmd_github,
         "commands": cmd_commands,
         "graphql": cmd_graphql,

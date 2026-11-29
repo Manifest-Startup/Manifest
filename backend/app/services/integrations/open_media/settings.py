@@ -54,5 +54,15 @@ def app_origin() -> str:
     return "https://manifeststartup.com"
 
 
+def connect_url(next_path: str = "/messages") -> str:
+    """One tap to link Open Media to the signed-in Manifest account, then back to next_path.
+    Agents put it in their answer (or the voice screen shows it as a button) so linking
+    happens inside the task instead of stopping it."""
+    from urllib.parse import urlencode
+
+    safe = next_path if next_path.startswith("/") and not next_path.startswith("//") else "/"
+    return f"{app_origin()}/api/auth/open-media/start?{urlencode({'next': safe})}"
+
+
 def clip_url(reel_id: str) -> str:
     return f"{app_origin()}/pitch-reels?clip={reel_id}"

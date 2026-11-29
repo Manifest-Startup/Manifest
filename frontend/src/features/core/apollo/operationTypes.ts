@@ -813,3 +813,16 @@ export interface SaveVoiceConversationVariables {
   agent?: string | null;
   extract?: boolean;
 }
+
+// ------------------------- Saved notes (issue #159) -------------------------
+/** One file of the person's vault kept in their account (Notes/…, Memory/…). */
+export interface VaultFile {
+  path: string;
+  content: string | null;
+  deleted: boolean;
+  updatedAt: string | null;
+}
+
+export interface GetVaultFilesData {
+  vaultFiles: { files: VaultFile[] };
+}

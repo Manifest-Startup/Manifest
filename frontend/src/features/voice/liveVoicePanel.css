@@ -274,6 +274,116 @@
 .lv-chip:nth-child(3) { animation-delay: 0.1s; }
 .lv-chip:hover { background: #000; }
 
+/* ---- getting unstuck (#153): edit what was heard, type instead, start over ---- */
+.lv-heard {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+  margin: -4px -8px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: text;
+  transition: background 0.2s ease;
+}
+.lv-heard:hover,
+.lv-heard:focus-visible { background: var(--lv-fill); outline: none; }
+.lv-heard__edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--lv-ink-2);
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  opacity: 0;
+  transform: translateY(-2px);
+  transition: opacity 0.2s ease, transform 0.2s ease;
+}
+.lv-heard:hover .lv-heard__edit,
+.lv-heard:focus-visible .lv-heard__edit,
+.lv[data-stuck="true"] .lv-heard__edit { opacity: 1; transform: none; }
+@media (hover: none) { .lv-heard__edit { opacity: 1; transform: none; } }
+
+.lv-rescue {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 5px 5px 16px;
+  border-radius: 999px;
+  background: #000;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.1), 0 16px 40px -16px rgba(0, 0, 0, 0.55);
+  animation: lv-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+.lv-rescue__hint {
+  margin-right: 4px;
+  color: var(--lv-ink-2);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.lv-chip--icon {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 15px 0 12px;
+  white-space: nowrap;
+}
+.lv-rescue .lv-chip {
+  height: 32px;
+  background: var(--lv-fill);
+  box-shadow: none;
+  animation: none;
+}
+.lv-rescue .lv-chip:hover { background: var(--lv-fill-2); }
+.lv-rescue .lv-chip:first-of-type { background: var(--lv-ink); color: #000; }
+.lv-rescue .lv-chip:first-of-type:hover { background: #fff; }
+
+/* ---- one tap to link Open Media (#129); the call keeps going ---- */
+.lv-connect {
+  pointer-events: auto;
+  position: relative;
+  z-index: 1;
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  max-width: min(100%, 420px);
+  padding: 9px 16px 9px 10px;
+  border-radius: 22px;
+  background: #000;
+  color: var(--lv-ink);
+  text-decoration: none;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.14), 0 16px 40px -16px rgba(0, 0, 0, 0.6);
+  animation: lv-rise 0.4s cubic-bezier(0.16, 1, 0.3, 1) both;
+  transition: box-shadow 0.2s ease, transform 0.15s ease;
+}
+.lv-connect:hover { box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.32), 0 16px 40px -16px rgba(0, 0, 0, 0.6); }
+.lv-connect:active { transform: scale(0.98); }
+.lv-connect:focus-visible { outline: 2px solid var(--lv-c1); outline-offset: 3px; }
+.lv-connect__mark {
+  flex-shrink: 0;
+  width: 34px;
+  height: 34px;
+  padding: 7px;
+  border-radius: 50%;
+  background: var(--lv-fill);
+}
+.lv-connect__words { display: grid; gap: 1px; min-width: 0; text-align: left; }
+.lv-connect__title { font-size: 14.5px; font-weight: 600; letter-spacing: -0.01em; }
+.lv-connect__sub { color: var(--lv-ink-2); font-size: 12px; font-weight: 500; }
+.lv-connect > svg { flex-shrink: 0; color: var(--lv-ink-2); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lv-connect,
+  .lv-rescue,
+  .lv-heard__edit { animation: none; transition: none; }
+}
+
 /* ---- the orb: a sphere with two clouds of light turning inside ---- */
 .lv-orb {
   position: relative;

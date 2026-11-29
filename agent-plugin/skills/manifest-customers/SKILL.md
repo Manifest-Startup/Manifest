@@ -47,6 +47,7 @@ Example (adapt it; never copy):
 - **Send:** only after a clear yes to that message, `decide_approval` with `approve: true` and its `scopeSha256` unchanged. A "maybe" is not a yes. "Send them all" covers only messages they've heard or seen in this conversation.
 - **Change:** `edit_goal_draft` with the full new text (and subject). The old approval stops working. Read the new version back and ask again.
 - **Skip:** `decide_approval` with `approve: false`.
+- **Blocked "Open Media isn't linked" or "expired":** give them the one-tap link from the message (or `open_media_link.connectUrl`); once they link, the waiting messages carry on by themselves. Keep going with the rest meanwhile; don't send through the separate Open Media plugin.
 - **Blocked "isn't connected for sending":** they connect their mailbox in Open Media (Settings → Email & connections, with outgoing mail), then `retry_goal_step`. Or they use the card's Open in Gmail link.
 
 ## When someone replies

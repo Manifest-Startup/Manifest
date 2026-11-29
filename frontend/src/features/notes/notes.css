@@ -1,0 +1,61 @@
+/* Notes page (issue #159): a list or a wall of cards, and a reader for one note. */
+.manifest-notes-page { max-width: 1120px; margin: 0 auto; padding: 32px 24px 64px; }
+.manifest-notes-header { display: flex; flex-wrap: wrap; gap: 16px; align-items: flex-start; justify-content: space-between; margin-bottom: 24px; }
+.manifest-notes-import { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; max-width: 360px; }
+.manifest-notes-button {
+  border-radius: 999px; padding: 8px 16px; font-size: 14px; font-weight: 500;
+  background: var(--text-primary); color: var(--bg-primary);
+}
+.manifest-notes-button:disabled { opacity: 0.6; }
+.manifest-notes-hint { font-size: 13px; color: var(--text-secondary); text-align: right; margin: 0; }
+.manifest-notes-page > .manifest-notes-hint { text-align: left; margin: 0 0 16px; }
+.manifest-notes-hint.is-problem { color: #b3261e; }
+.dark .manifest-notes-hint.is-problem { color: #ff8a80; }
+.manifest-notes-link { color: var(--accent); font-weight: 500; }
+
+.manifest-notes-toolbar { display: flex; gap: 12px; align-items: center; margin-bottom: 16px; }
+.manifest-notes-toolbar input {
+  flex: 1; min-width: 0; border-radius: 10px; padding: 8px 12px; font-size: 14px;
+  background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid transparent;
+}
+.manifest-notes-toolbar input:focus { outline: none; border-color: var(--accent); }
+.manifest-notes-views { display: inline-flex; padding: 2px; border-radius: 9px; background: var(--bg-tertiary); }
+.manifest-notes-views button { padding: 5px 14px; border-radius: 7px; font-size: 13px; color: var(--text-secondary); }
+.manifest-notes-views button[aria-pressed='true'] { background: var(--surface-raised); color: var(--text-primary); box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12); }
+
+.manifest-notes-list,
+.manifest-notes-wall { list-style: none; margin: 0; padding: 0; }
+.manifest-notes-list { display: flex; flex-direction: column; border-top: 1px solid var(--border-primary); }
+.manifest-notes-list .manifest-note-card { border-bottom: 1px solid var(--border-primary); border-radius: 0; padding: 14px 4px; }
+.manifest-notes-list .manifest-note-preview { -webkit-line-clamp: 1; }
+.manifest-notes-wall { columns: 260px; column-gap: 16px; }
+.manifest-notes-wall li { break-inside: avoid; margin-bottom: 16px; }
+.manifest-notes-wall .manifest-note-card {
+  border-radius: 14px; padding: 16px; background: var(--surface-raised);
+  border: 1px solid var(--border-primary); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+}
+.manifest-notes-wall .manifest-note-preview { -webkit-line-clamp: 8; }
+.manifest-note-card { display: flex; flex-direction: column; gap: 4px; width: 100%; text-align: left; }
+.manifest-note-card:hover .manifest-note-title { color: var(--accent); }
+.manifest-note-title { font-size: 15px; font-weight: 600; color: var(--text-primary); }
+.manifest-note-preview {
+  font-size: 14px; line-height: 1.45; color: var(--text-secondary);
+  display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden;
+}
+.manifest-note-meta { font-size: 12px; color: var(--text-tertiary); }
+
+.manifest-notes-empty-state { padding: 64px 0; text-align: center; color: var(--text-secondary); }
+.manifest-notes-empty-state h2 { font-size: 18px; font-weight: 600; color: var(--text-primary); margin-bottom: 4px; }
+
+.manifest-note-reader { max-width: 720px; margin: 0 auto; }
+.manifest-note-reader header { margin-bottom: 20px; }
+.manifest-note-reader h2 { font-size: 28px; font-weight: 700; color: var(--text-primary); margin: 12px 0 4px; }
+.manifest-note-back { font-size: 14px; color: var(--accent); }
+.manifest-note-back::before { content: '‹ '; }
+.manifest-note-body { font-size: 16px; line-height: 1.6; color: var(--text-primary); }
+.manifest-note-body p, .manifest-note-body ul, .manifest-note-body ol { margin: 0 0 12px; }
+.manifest-note-body ul { list-style: disc; padding-left: 22px; }
+.manifest-note-body ol { list-style: decimal; padding-left: 22px; }
+.manifest-note-body h1, .manifest-note-body h2, .manifest-note-body h3 { font-weight: 600; margin: 20px 0 8px; }
+.manifest-note-body a { color: var(--accent); }
+.manifest-note-empty { color: var(--text-tertiary); }

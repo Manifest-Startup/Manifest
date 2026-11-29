@@ -746,6 +746,35 @@ def retry_step(db: Any, user_id: str, goal_id: str, step_key: str) -> dict[str, 
     return advance(db, user_id, goal_id)
 
 
+# What a step blocked by a missing or expired Open Media link says (today's and earlier wording).
+_LINK_BLOCKS = (
+    "isn't linked to this Manifest account",
+    "Open Media connection expired",
+    "Connect your Open Media account",
+)
+
+
+def _waits_on_open_media_link(error: str) -> bool:
+    return any(marker in error for marker in _LINK_BLOCKS)
+
+
+def resume_after_open_media_link(db: Any, user_id: str) -> int:
+    """The person just linked (or reconnected) Open Media: retry every step that was waiting
+    on it, so outreach carries on without anyone asking. Returns how many steps resumed."""
+    resumed = 0
+    for task in store.select(db, store.TASKS, user_id=user_id, status="blocked"):
+        if not _waits_on_open_media_link(str(task.get("last_error") or "")):
+            continue
+        try:
+            retry_step(db, user_id, task["goal_id"], task["step_key"])
+            resumed += 1
+        except Exception as exc:  # noqa: BLE001 — one goal must not stop the others
+            logger.warning(
+                "[goals] resume after link failed", extra={"exception.type": type(exc).__name__}
+            )
+    return resumed
+
+
 def on_open_media_message(db: Any, conversation_id: str) -> int:
     """An Open Media message arrived: wake goals waiting on that conversation. Returns how many."""
     woken = 0

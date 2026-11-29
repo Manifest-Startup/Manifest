@@ -30,6 +30,7 @@
       "/learn-more",
       "/messages",
       "/messages/*",
+      "/notes",
       "/pitch-reels",
       "/shorts",
       "/discover",

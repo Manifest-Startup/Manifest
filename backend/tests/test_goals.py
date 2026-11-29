@@ -340,6 +340,22 @@ def test_unlinked_open_media_blocks_with_a_clear_ask(db, om):
     assert view["report"]["needs_you"]
 
 
+def test_linking_open_media_resumes_the_blocked_send_by_itself(db, om):
+    """Issue #129: the ask carries a one-tap link, and linking carries the outreach on."""
+    view = _outreach(db)
+    approval = _pending(view)
+    om.fail_send, om.fail_times = OpenMediaNotLinked(), 1
+    view = engine.decide_approval(
+        db, USER, approval["id"], approve=True, scope_sha256=approval["scope_sha256"], via="t"
+    )
+    assert "/api/auth/open-media/start" in " ".join(view["report"]["needs_you"])
+
+    assert engine.resume_after_open_media_link(db, USER) == 1
+    view = engine.view(db, USER, view["goal"]["id"])
+    assert _status(view)["send"] == "completed" and len(om.messages) == 1
+    assert engine.resume_after_open_media_link(db, USER) == 0  # nothing left waiting
+
+
 def test_unknown_handle_blocks_before_anything_is_drafted(db, om):
     view = engine.create_goal(db, USER, title="Reach Zed", steps=engine.outreach_plan("zed", "Hi"))
     assert _status(view)["find"] == "blocked"
