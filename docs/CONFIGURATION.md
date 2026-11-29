@@ -30,3 +30,12 @@ Stored Open Media tokens use the integration-token envelope keys (`MANIFEST_KEK_
 Removed with ADR 0002 (November 2026), delete them from Render: `MFA_ENCRYPTION_KEY` (Manifest TOTP), `RESEND_API_KEY` and `RESEND_FROM_EMAIL` (only password-reset and guest-upgrade email used them), `REPL_ID` and `ISSUER_URL` (Replit sign-in), `DEMO_USER_PASSWORD`, `PASSWORD_RESET_SWEEP_INTERVAL_SEC` and `DISABLE_HIBP_CHECK`.
 
 Also removed in November 2026: `PITCH_REEL_STORAGE_BUCKET`, `PITCH_REEL_STORAGE_PUBLIC_BASE_URL`, `PITCH_REEL_STORAGE_VIDEO_PREFIX`, `PITCH_REEL_STORAGE_HLS_PREFIX`, `PITCH_REEL_ENABLE_HLS`, `PITCH_REEL_FFMPEG_PATH` (videos are served by Open Media).
+
+## Live updates (GraphQL subscriptions)
+
+See [REALTIME.md](REALTIME.md).
+
+| Variable | Where | Default | Notes |
+| --- | --- | --- | --- |
+| `LIVE_UPDATES_ENABLED` | backend | on | `false` stops offering WebSocket subscriptions on `/graphql`; apps keep polling. The rollback switch. |
+| `REDIS_URL` | backend | none | Optional. When set, live hints cross processes through Redis pub/sub; set it before raising `WEB_CONCURRENCY` above 1. |

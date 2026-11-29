@@ -23,6 +23,7 @@ Manifest exposes multiple interfaces:
 1. GraphQL (primary app API)
 - Endpoint: `POST /graphql`
 - Transport: JSON body with `query` and optional `variables`
+- Subscriptions: WebSocket on the same path, subprotocol `graphql-transport-ws`; one field, `liveUpdates` (change hints). See [REALTIME.md](REALTIME.md)
 
 2. Public REST API (API key based)
 - Prefix: `/api/v1`
@@ -287,6 +288,10 @@ Messaging/collaboration:
 - `removeCollaborator(ideaId, targetUserId)`
 - `createIdeaVersion(ideaId, changeSummary)`
 - `restoreIdeaVersion(ideaId, versionId)`
+
+### Subscription operations
+
+- `liveUpdates` — change hints for the signed-in person (`kind` = `ready`, `messages`, `goals`, `documents`, `generation` or `pitchReels`, plus ids; never content). WebSocket only (`graphql-transport-ws` on `/graphql`), authenticated at `connection_init` by the session cookie from an allowed `Origin` or `Authorization: Bearer`; anonymous or foreign-origin sockets close with 4403, and `LIVE_UPDATES_ENABLED=false` turns it off (4406). Protocol, events and fallback: [REALTIME.md](REALTIME.md).
 
 ## REST Endpoints
 
