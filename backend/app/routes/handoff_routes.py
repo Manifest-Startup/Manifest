@@ -166,7 +166,7 @@ def show_handoff(request: Request, t: str | None = None, reauth: str | None = No
     )
 
 
-def _perform(request: Request, handoff: handoffs.Handoff, form) -> tuple[str, str]:
+async def _perform(request: Request, handoff: handoffs.Handoff, form) -> tuple[str, str]:
     """Do the action; returns (title, message) for the done page. Raises ValueError to retry."""
     action, user_id = handoff.action, handoff.user_id
     if action == handoffs.STEP_UP:
@@ -185,7 +185,7 @@ def _perform(request: Request, handoff: handoffs.Handoff, form) -> tuple[str, st
     if action == handoffs.OPENAI_KEY:
         from app.services.ai.user_keys import save_user_key
 
-        save_user_key(user_id, str(form.get("api_key") or ""))
+        await save_user_key(user_id, str(form.get("api_key") or ""))
         return "Key saved", "Manifest will use your OpenAI key for AI features."
     if action == handoffs.APOLLO_KEY:
         from app.services.integrations.discovery_connectors import save_apollo_key
@@ -230,7 +230,7 @@ async def complete_handoff(request: Request):
     if not cli_auth.confirm_token_valid(str(form.get("confirm") or ""), expected):
         return _error(request, "This form isn't valid for your session. Open the link again.", 403)
     try:
-        title, message = _perform(request, handoff, form)
+        title, message = await _perform(request, handoff, form)
     except ValueError as exc:  # bad key, wrong file, invalid grant: let them fix it here
         return _page(request, handoff.spec.title, _body(handoff, token, expected, str(exc)), 400)
     except Exception as exc:  # noqa: BLE001 - never show internals on this page

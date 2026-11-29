@@ -223,7 +223,7 @@ def test_universal_search_includes_web_results_and_ai_summary():
              patch.object(manifest_manager.ai_layer, "is_available", return_value=True), \
              patch.object(
                  manifest_manager.ai_layer,
-                 "perform_web_search",
+                 "aperform_web_search",
                  return_value={
                      "similar_ideas": "Enterprise workflow search is growing as teams centralize research and note-taking.",
                      "sources": [
@@ -234,7 +234,7 @@ def test_universal_search_includes_web_results_and_ai_summary():
              ), \
              patch.object(
                  manifest_manager.ai_layer,
-                 "generate_text",
+                 "agenerate_text",
                  return_value="Search interest is strongest around AI-assisted research and unified note retrieval.",
              ):
             response = client.post(
@@ -255,6 +255,40 @@ def test_universal_search_includes_web_results_and_ai_summary():
     assert len(data["webSources"]) == 2
     assert data["webSources"][0]["url"] == "https://example.com/enterprise-search-report"
     assert data["webSources"][0]["hostname"] == "example.com"
+
+
+def test_universal_search_web_and_summary_are_cached_on_the_async_path():
+    """The AI response cache still fronts the native-async web search and summary."""
+    import time
+    from unittest.mock import AsyncMock
+
+    from app.managers.manifest_manager import manifest_manager
+
+    search_db = MagicMock()
+    search_db.table.side_effect = lambda name: _build_table([])
+    web = AsyncMock(return_value={"similar_ideas": "Web says yes.", "sources": []})
+    summary = AsyncMock(return_value="Cached summary.")
+    query = f"cache check {time.time_ns()}"
+
+    with _override_request_db(search_db):
+        with patch("app.graphql.schema.get_current_user_id", return_value="test_user_id"), \
+             patch("app.graphql.resolvers.search.get_current_user_id", return_value="test_user_id"), \
+             patch.object(manifest_manager.ai_layer, "aperform_web_search", web), \
+             patch.object(manifest_manager.ai_layer, "agenerate_text", summary):
+            for _ in range(2):
+                response = client.post(
+                    "/graphql",
+                    json={
+                        "query": UNIVERSAL_SEARCH_QUERY,
+                        "variables": {"query": query, "includeWeb": True},
+                    },
+                )
+                data = response.json()["data"]["universalSearch"]
+                assert data["webSummary"] == "Web says yes."
+                assert data["assistantSummary"] == "Cached summary."
+
+    assert web.await_count == 1
+    assert summary.await_count == 1
 
 
 MESSAGES_SEARCH_QUERY = """

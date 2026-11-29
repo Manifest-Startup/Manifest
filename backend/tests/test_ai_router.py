@@ -4,7 +4,7 @@ Tests for AIRouter - the shared OpenAI provider wrapper used across Manifest.
 
 import os
 from types import SimpleNamespace
-from unittest.mock import MagicMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -472,61 +472,77 @@ class TestAIRouterSingleton:
         assert isinstance(ai_router, AIRouter)
 
 
+class _FakeAsyncCompletions:
+    """Stands in for ``AsyncOpenAI().chat.completions``: records calls, replays results."""
+
+    def __init__(self, *results, delay=0.0):
+        self.results = list(results)
+        self.calls = []
+        self.delay = delay
+
+    async def create(self, **payload):
+        import asyncio
+
+        self.calls.append(payload)
+        if self.delay:
+            await asyncio.sleep(self.delay)
+        result = self.results.pop(0)
+        if isinstance(result, Exception):
+            raise result
+        return result
+
+
+def _fake_async_client(*results, delay=0.0):
+    completions = _FakeAsyncCompletions(*results, delay=delay)
+    return SimpleNamespace(chat=SimpleNamespace(completions=completions)), completions
+
+
+def _no_sync_client():
+    """A sync client that fails the test if the async path ever touches it."""
+    client = MagicMock()
+    client.chat.completions.create.side_effect = AssertionError("sync OpenAI client used")
+    return client
+
+
+def _usage(prompt=11, completion=7, cached=3):
+    return SimpleNamespace(
+        prompt_tokens=prompt,
+        completion_tokens=completion,
+        prompt_tokens_details=SimpleNamespace(cached_tokens=cached),
+    )
+
+
 class TestAIRouterAsync:
-    """The async wrappers must reuse the sync logic and free the event loop."""
+    """achat / achat_json / aweb_search run natively on AsyncOpenAI."""
 
     @pytest.mark.asyncio
-    async def test_achat_returns_chat_result(self):
+    async def test_achat_uses_async_client_and_no_thread(self):
         from app.services.ai.router import AIRouter
 
         router = AIRouter(api_key="test-key")
-        router._client = MagicMock()
-        router._client.chat.completions.create.return_value = _chat_response("async hi")
+        router._client = _no_sync_client()
+        router._async_client, completions = _fake_async_client(_chat_response("async hi"))
 
-        result = await router.achat("Hello")
+        with patch(
+            "app.services.ai.router.asyncio.to_thread",
+            side_effect=AssertionError("achat must not use a worker thread"),
+        ):
+            result = await router.achat("Hello", temperature=0.9, max_tokens=10)
 
         assert result == "async hi"
-
-    @pytest.mark.asyncio
-    async def test_achat_delegates_to_sync_chat_with_options(self):
-        from app.services.ai.router import AIRouter
-
-        router = AIRouter(api_key="test-key")
-        with patch.object(router, "chat", return_value="delegated") as mock_chat:
-            result = await router.achat("Hi", temperature=0.9, max_tokens=10)
-
-        assert result == "delegated"
-        assert mock_chat.call_args.args[0] == "Hi"
-        assert mock_chat.call_args.kwargs["temperature"] == 0.9
-        assert mock_chat.call_args.kwargs["max_tokens"] == 10
-
-    @pytest.mark.asyncio
-    async def test_achat_json_parses_response(self):
-        from app.services.ai.router import AIRouter
-
-        router = AIRouter(api_key="test-key")
-        router._client = MagicMock()
-        router._client.chat.completions.create.return_value = _chat_response('{"ok": true}')
-
-        result = await router.achat_json("Return JSON")
-
-        assert result == {"ok": True}
+        assert completions.calls[0]["temperature"] == 0.9
+        assert completions.calls[0]["max_tokens"] == 10
+        assert completions.calls[0]["messages"] == [{"role": "user", "content": "Hello"}]
 
     @pytest.mark.asyncio
     async def test_achat_does_not_block_event_loop(self):
-        """The whole point: a slow sync chat must run in a thread so a
-        concurrent coroutine keeps making progress instead of freezing."""
+        """A slow request must leave the loop free: a concurrent coroutine keeps ticking."""
         import asyncio
-        import time
 
         from app.services.ai.router import AIRouter
 
         router = AIRouter(api_key="test-key")
-
-        def slow_chat(*_args, **_kwargs):
-            time.sleep(0.2)
-            return "slow"
-
+        router._async_client, _ = _fake_async_client(_chat_response("slow"), delay=0.2)
         ticks = 0
 
         async def ticker():
@@ -535,9 +551,175 @@ class TestAIRouterAsync:
                 await asyncio.sleep(0.02)
                 ticks += 1
 
-        with patch.object(router, "chat", side_effect=slow_chat):
-            result, _ = await asyncio.gather(router.achat("hi"), ticker())
+        async def chat_and_count():
+            result = await router.achat("hi")
+            return result, ticks  # ticks seen while the request was in flight
+
+        (result, ticks_during_call), _ = await asyncio.gather(chat_and_count(), ticker())
 
         assert result == "slow"
-        # If achat had blocked the loop, the ticker couldn't have advanced.
-        assert ticks >= 5
+        assert ticks_during_call >= 3  # a blocking call would have let none through
+
+    @pytest.mark.asyncio
+    async def test_achat_json_sends_json_mode_and_parses_fenced_json(self):
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter(api_key="test-key")
+        router._async_client, completions = _fake_async_client(
+            _chat_response('```json\n{"ok": true}\n```')
+        )
+
+        result = await router.achat_json("Return JSON", system_prompt="Be brief.")
+
+        assert result == {"ok": True}
+        payload = completions.calls[0]
+        assert payload["response_format"] == {"type": "json_object"}
+        assert payload["messages"][0] == {
+            "role": "system",
+            "content": "Be brief.\n\nRespond with valid JSON only.",
+        }
+
+    @pytest.mark.asyncio
+    async def test_achat_usage_reaches_cost_tracking_in_the_callers_context(self):
+        """The usage tap is a contextvar; awaited natively it lands where cost tracking reads it."""
+        from app.services.ai import usage_tap
+        from app.services.ai.router import AIRouter
+
+        usage_tap.clear()
+        response = _chat_response("priced")
+        response.usage = _usage()
+        router = AIRouter(api_key="test-key")
+        router._async_client, _ = _fake_async_client(response)
+
+        await router.achat("Hello", model="gpt-4o-mini")
+
+        usage = usage_tap.pop_last_usage()
+        assert usage is not None
+        assert (usage.model, usage.input_tokens, usage.output_tokens) == ("gpt-4o-mini", 11, 7)
+        assert usage.cached_input_tokens == 3
+
+    @pytest.mark.asyncio
+    async def test_achat_retries_with_backoff_and_falls_back_to_next_model(self):
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter(api_key="test-key", max_retries=3)
+        router._async_client, completions = _fake_async_client(
+            RuntimeError("boom"), _chat_response("second time")
+        )
+        sleeps = []
+
+        async def fake_sleep(seconds):
+            sleeps.append(seconds)
+
+        with patch("app.services.ai.router.asyncio.sleep", side_effect=fake_sleep):
+            result = await router.achat("Hi")
+
+        assert result == "second time"
+        assert [call["model"] for call in completions.calls] == ["gpt-4o-mini", "gpt-4.1-mini"]
+        assert sleeps == [1.0]
+
+    @pytest.mark.asyncio
+    async def test_achat_gives_up_with_the_same_error_as_chat(self):
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter(api_key="test-key", max_retries=2)
+        router._async_client, _ = _fake_async_client(RuntimeError("a"), RuntimeError("b"))
+
+        with patch("app.services.ai.router.asyncio.sleep", new=AsyncMock()):
+            with pytest.raises(RuntimeError, match="Chat request failed after 2 attempts: b"):
+                await router.achat("Hi")
+
+    @pytest.mark.asyncio
+    async def test_achat_without_a_key_raises_missing_key(self):
+        from app.services.ai.credentials import MissingOpenAIKeyError
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter()
+        router._async_client, completions = _fake_async_client(_chat_response("never"))
+        with patch("app.services.ai.router.current_openai_key", return_value=None):
+            with pytest.raises(MissingOpenAIKeyError):
+                await router.achat("Hi")
+        assert completions.calls == []
+
+    @pytest.mark.asyncio
+    async def test_achat_resolves_the_users_key_per_call(self):
+        """BYOK: each call uses (and caches) the async client for the key in effect."""
+        from app.services.ai.router import AIRouter
+
+        built = []
+
+        def fake_async_openai(api_key, timeout, max_retries):
+            built.append((api_key, timeout, max_retries))
+            client, completions = _fake_async_client(
+                _chat_response(f"for {api_key}"), _chat_response(f"again {api_key}")
+            )
+            return client
+
+        router = AIRouter(timeout=12.0)
+        keys = iter(["sk-user-a", "sk-user-a", "sk-user-b"])
+        with (
+            patch("app.services.ai.router.AsyncOpenAI", side_effect=fake_async_openai),
+            patch("app.services.ai.router.current_openai_key", side_effect=lambda: next(keys)),
+        ):
+            assert await router.achat("1") == "for sk-user-a"
+            assert await router.achat("2") == "again sk-user-a"
+            assert await router.achat("3") == "for sk-user-b"
+
+        assert built == [("sk-user-a", 12.0, 0), ("sk-user-b", 12.0, 0)]
+
+    def test_async_client_is_rebuilt_on_a_new_event_loop(self):
+        import asyncio
+
+        from app.services.ai.router import AIRouter
+
+        built = []
+
+        def fake_async_openai(**kwargs):
+            client, _ = _fake_async_client(_chat_response("ok"))
+            built.append(client)
+            return client
+
+        router = AIRouter(api_key="sk-test")
+        with patch("app.services.ai.router.AsyncOpenAI", side_effect=fake_async_openai):
+            for prompt in ("1", "2"):
+                # A private loop each time (asyncio.run would clear the thread's current loop).
+                loop = asyncio.new_event_loop()
+                try:
+                    loop.run_until_complete(router.achat(prompt))
+                finally:
+                    loop.close()
+
+        assert len(built) == 2  # the first loop's client is never reused on the second loop
+
+    @pytest.mark.asyncio
+    async def test_aweb_search_returns_content_and_citations(self):
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter(api_key="test-key")
+        router._client = _no_sync_client()
+        router._async_client, completions = _fake_async_client(
+            _chat_response("Found it", annotations=[_url_annotation("https://example.com/a")])
+        )
+
+        result = await router.aweb_search("market size")
+
+        assert result["content"] == "Found it"
+        assert result["citations"] == ["https://example.com/a"]
+        assert completions.calls[0]["web_search_options"] == {}
+
+    @pytest.mark.asyncio
+    async def test_close_closes_cached_async_clients(self):
+        import asyncio
+
+        from app.services.ai.router import AIRouter
+
+        router = AIRouter(api_key="sk-test")
+        client, _ = _fake_async_client(_chat_response("ok"))
+        client.close = AsyncMock()
+        with patch("app.services.ai.router.AsyncOpenAI", return_value=client):
+            await router.achat("hi")
+        router.close()
+        await asyncio.sleep(0)
+
+        client.close.assert_awaited_once()
+        assert router._async_clients == {}

@@ -7,6 +7,7 @@ mobile clients all consume the same capability boundary.
 """
 
 import asyncio
+import inspect
 import json
 import os
 import time
@@ -15,9 +16,27 @@ from typing import Any
 
 from app.services.ai.credentials import MissingOpenAIKeyError, current_openai_key
 from app.utils.logger import logger
-from openai import OpenAI
+from openai import AsyncOpenAI, OpenAI
 
 _MAX_CACHED_CLIENTS = 64  # one OpenAI client per active customer key
+_pending_closes: set[asyncio.Task] = set()  # keeps evicted async clients alive until closed
+
+
+def _discard_client(client: Any) -> None:
+    """Close an evicted client; an async client's close is scheduled on the running loop."""
+    try:
+        result = client.close()
+        if inspect.isawaitable(result):
+            try:
+                task = asyncio.get_running_loop().create_task(result)
+            except RuntimeError:  # no running loop: nothing left to await it
+                if inspect.iscoroutine(result):
+                    result.close()
+                return
+            _pending_closes.add(task)
+            task.add_done_callback(_pending_closes.discard)
+    except Exception as exc:
+        logger.debug("[AIRouter] Error while closing OpenAI client: %s", exc)
 
 
 class AIRouter:
@@ -94,6 +113,10 @@ class AIRouter:
 
         self._clients: dict[str, OpenAI] = {}
         self._client: OpenAI | None = None  # injected client (tests, scripts) wins
+        # Async clients are bound to the event loop they were made on, so each
+        # cached entry remembers its loop and is rebuilt when the loop changes.
+        self._async_clients: dict[str, tuple[asyncio.AbstractEventLoop, AsyncOpenAI]] = {}
+        self._async_client: AsyncOpenAI | None = None  # injected async client wins
 
     @property
     def api_key(self) -> str | None:
@@ -103,20 +126,59 @@ class AIRouter:
     def api_key(self, value: str | None) -> None:
         self._explicit_key = value
 
+    def _resolve_key(self) -> str:
+        """The key in effect for this call (BYOK via credentials), or MissingOpenAIKeyError."""
+        key = self.api_key
+        if not key:
+            raise MissingOpenAIKeyError()
+        return key
+
     @property
     def client(self) -> OpenAI:
         """OpenAI client for the key in effect (one cached client per key)."""
         if self._client is not None:
             return self._client
-        key = self.api_key
-        if not key:
-            raise MissingOpenAIKeyError()
+        key = self._resolve_key()
         client = self._clients.get(key)
         if client is None:
             if len(self._clients) >= _MAX_CACHED_CLIENTS:
-                self._clients.pop(next(iter(self._clients))).close()
+                _discard_client(self._clients.pop(next(iter(self._clients))))
             client = OpenAI(api_key=key, timeout=self.timeout, max_retries=0)
             self._clients[key] = client
+        return client
+
+    async def _aresolve_key(self) -> str:
+        """:meth:`_resolve_key` off the event loop.
+
+        The first lookup in a request may read the user's saved key from the
+        database (then it is cached on the request), so it runs in a thread.
+        """
+        if self._explicit_key:
+            return self._explicit_key
+        key = await asyncio.to_thread(lambda: self.api_key)
+        if not key:
+            raise MissingOpenAIKeyError()
+        return key
+
+    def _async_client_for(self, key: str) -> AsyncOpenAI:
+        """AsyncOpenAI client for ``key`` (one cached client per key and event loop).
+
+        Call it inside a running event loop. Same timeout and retry settings as
+        :attr:`client`; retries and model fallbacks stay in this class.
+        """
+        if self._async_client is not None:
+            return self._async_client
+        loop = asyncio.get_running_loop()
+        cached = self._async_clients.get(key)
+        if cached is not None and cached[0] is loop:
+            return cached[1]
+        if cached is not None:
+            # Made on another (now likely closed) loop: its connections are unusable here.
+            self._async_clients.pop(key)
+        elif len(self._async_clients) >= _MAX_CACHED_CLIENTS:
+            _discard_client(self._async_clients.pop(next(iter(self._async_clients)))[1])
+        client = AsyncOpenAI(api_key=key, timeout=self.timeout, max_retries=0)
+        self._async_clients[key] = (loop, client)
         return client
 
     def is_available(self) -> bool:
@@ -150,53 +212,26 @@ class AIRouter:
             raise MissingOpenAIKeyError()
 
         messages = self._prepare_messages(prompt, system_prompt)
-        candidate_models = self._candidate_models(model or self.model, self.FALLBACK_MODELS)
         last_error: Exception | None = None
 
-        for attempt in range(max(self.max_retries, 1)):
-            current_model = candidate_models[min(attempt, len(candidate_models) - 1)]
-
+        for attempt, current_model in self._attempts(model or self.model, self.FALLBACK_MODELS):
             try:
-                payload: dict[str, Any] = {
-                    "model": current_model,
-                    "messages": messages,
-                    "temperature": temperature,
-                    "max_tokens": max_tokens,
-                }
-
-                if response_format:
-                    payload["response_format"] = response_format
-
+                payload = self._chat_payload(
+                    current_model, messages, temperature, max_tokens, response_format
+                )
                 logger.info(
                     "[AIRouter] Chat request to %s (attempt %s)", current_model, attempt + 1
                 )
                 result = self.client.chat.completions.create(**payload)
-                message = result.choices[0].message
-                content = self._extract_message_text(message.content) or message.refusal
-
-                if not content:
-                    raise RuntimeError("OpenAI chat response did not contain text content.")
-
-                usage = getattr(result, "usage", None)
-                self._log_cache_usage(usage, current_model)
-                try:
-                    from app.services.ai.usage_tap import set_last_usage
-
-                    set_last_usage(current_model, usage)
-                except Exception:  # pragma: no cover — tap must never break a call
-                    pass
-                logger.info("[AIRouter] Response received (%s chars)", len(content))
-                return content
+                return self._chat_text(result, current_model)
 
             except Exception as exc:
                 last_error = exc
-                logger.error("[AIRouter] Chat error (attempt %s): %s", attempt + 1, exc)
-                if attempt < max(self.max_retries, 1) - 1:
-                    time.sleep(2**attempt)
+                delay = self._retry_delay("Chat", attempt, exc)
+                if delay is not None:
+                    time.sleep(delay)
 
-        raise RuntimeError(
-            f"Chat request failed after {max(self.max_retries, 1)} attempts: {last_error}"
-        )
+        raise self._exhausted("Chat request", last_error)
 
     def chat_json(
         self,
@@ -217,30 +252,14 @@ class AIRouter:
         Returns:
             Parsed JSON response
         """
-        json_system = (system_prompt or "").strip()
-        if json_system:
-            json_system += "\n\n"
-        json_system += "Respond with valid JSON only."
-
         response = self.chat(
             prompt=prompt,
             model=model,
-            system_prompt=json_system,
+            system_prompt=self._json_system_prompt(system_prompt),
             temperature=temperature,
             response_format={"type": "json_object"},
         )
-
-        try:
-            return json.loads(response)
-        except json.JSONDecodeError:
-            cleaned = response.strip()
-            if cleaned.startswith("```json"):
-                cleaned = cleaned[7:]
-            if cleaned.startswith("```"):
-                cleaned = cleaned[3:]
-            if cleaned.endswith("```"):
-                cleaned = cleaned[:-3]
-            return json.loads(cleaned.strip())
+        return self._parse_json_content(response)
 
     async def achat(
         self,
@@ -251,22 +270,35 @@ class AIRouter:
         max_tokens: int = 2000,
         response_format: dict[str, str] | None = None,
     ) -> str:
-        """Async wrapper around :meth:`chat`.
+        """Native async :meth:`chat` on :class:`AsyncOpenAI`.
 
-        Runs the blocking OpenAI request in a worker thread so a 10-30s LLM
-        call does not stall the event loop (one slow call would otherwise
-        freeze the whole async worker). Reuses the sync path verbatim, so all
-        retry, model-fallback, and usage-logging behaviour is identical.
+        Same key resolution, model fallback, retries with backoff, usage tap and
+        errors as :meth:`chat`, without a worker thread: the event loop keeps
+        serving while the request is in flight, and the usage tap is written in
+        the caller's own context, so cost tracking around the awaited call sees it.
         """
-        return await asyncio.to_thread(
-            self.chat,
-            prompt,
-            model=model,
-            system_prompt=system_prompt,
-            temperature=temperature,
-            max_tokens=max_tokens,
-            response_format=response_format,
-        )
+        key = await self._aresolve_key()
+        messages = self._prepare_messages(prompt, system_prompt)
+        last_error: Exception | None = None
+
+        for attempt, current_model in self._attempts(model or self.model, self.FALLBACK_MODELS):
+            try:
+                payload = self._chat_payload(
+                    current_model, messages, temperature, max_tokens, response_format
+                )
+                logger.info(
+                    "[AIRouter] Async chat request to %s (attempt %s)", current_model, attempt + 1
+                )
+                result = await self._async_client_for(key).chat.completions.create(**payload)
+                return self._chat_text(result, current_model)
+
+            except Exception as exc:
+                last_error = exc
+                delay = self._retry_delay("Chat", attempt, exc)
+                if delay is not None:
+                    await asyncio.sleep(delay)
+
+        raise self._exhausted("Chat request", last_error)
 
     async def achat_json(
         self,
@@ -275,14 +307,15 @@ class AIRouter:
         system_prompt: str | None = None,
         temperature: float = 0.3,
     ) -> dict[str, Any]:
-        """Async wrapper around :meth:`chat_json` (see :meth:`achat`)."""
-        return await asyncio.to_thread(
-            self.chat_json,
-            prompt,
+        """Native async :meth:`chat_json` (see :meth:`achat`)."""
+        response = await self.achat(
+            prompt=prompt,
             model=model,
-            system_prompt=system_prompt,
+            system_prompt=self._json_system_prompt(system_prompt),
             temperature=temperature,
+            response_format={"type": "json_object"},
         )
+        return self._parse_json_content(response)
 
     def chat_stream(
         self,
@@ -309,11 +342,9 @@ class AIRouter:
             raise MissingOpenAIKeyError()
 
         messages = self._prepare_messages(prompt, system_prompt)
-        candidate_models = self._candidate_models(model or self.model, self.FALLBACK_MODELS)
         last_error: Exception | None = None
 
-        for attempt in range(max(self.max_retries, 1)):
-            current_model = candidate_models[min(attempt, len(candidate_models) - 1)]
+        for attempt, current_model in self._attempts(model or self.model, self.FALLBACK_MODELS):
             logger.info(
                 "[AIRouter] Stream request to %s (attempt %s, temperature=%s, max_tokens=%s)",
                 current_model,
@@ -338,13 +369,7 @@ class AIRouter:
                     if not chunk.choices:
                         usage = getattr(chunk, "usage", None)
                         if usage is not None:
-                            self._log_cache_usage(usage, current_model)
-                            try:
-                                from app.services.ai.usage_tap import set_last_usage
-
-                                set_last_usage(current_model, usage)
-                            except Exception:  # pragma: no cover
-                                pass
+                            self._record_usage(usage, current_model)
                         continue
 
                     delta = chunk.choices[0].delta
@@ -354,13 +379,11 @@ class AIRouter:
                 return
             except Exception as exc:
                 last_error = exc
-                logger.error("[AIRouter] Stream error (attempt %s): %s", attempt + 1, exc)
-                if attempt < max(self.max_retries, 1) - 1:
-                    time.sleep(2**attempt)
+                delay = self._retry_delay("Stream", attempt, exc)
+                if delay is not None:
+                    time.sleep(delay)
 
-        raise RuntimeError(
-            f"Streaming chat request failed after {max(self.max_retries, 1)} attempts: {last_error}"
-        )
+        raise self._exhausted("Streaming chat request", last_error)
 
     def embed(
         self,
@@ -562,50 +585,53 @@ class AIRouter:
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
-        search_model = model or os.getenv("WEB_SEARCH_MODEL", self.DEFAULT_WEB_SEARCH_MODEL)
-        candidate_models = self._candidate_models(search_model, self.WEB_SEARCH_FALLBACK_MODELS)
         last_error: Exception | None = None
-
-        for attempt in range(max(self.max_retries, 1)):
-            current_model = candidate_models[min(attempt, len(candidate_models) - 1)]
-
+        for attempt, current_model in self._web_search_attempts(model):
             try:
                 logger.info(
                     "[AIRouter] Web search request to %s (attempt %s)", current_model, attempt + 1
                 )
                 result = self.client.chat.completions.create(
-                    model=current_model,
-                    messages=[{"role": "user", "content": query}],
-                    max_tokens=max_tokens,
-                    web_search_options={},
+                    **self._web_search_payload(current_model, query, max_tokens)
                 )
-
-                message = result.choices[0].message
-                content = self._extract_message_text(message.content) or message.refusal or ""
-                citation_details = self._extract_url_citations(message.annotations or [])
-                citations = [citation["url"] for citation in citation_details]
-
-                logger.info(
-                    "[AIRouter] Web search completed (%s chars, %s citations)",
-                    len(content),
-                    len(citations),
-                )
-
-                return {
-                    "content": content,
-                    "citations": citations,
-                    "citation_details": citation_details,
-                }
+                return self._web_search_result(result)
 
             except Exception as exc:
                 last_error = exc
-                logger.error("[AIRouter] Web search error (attempt %s): %s", attempt + 1, exc)
-                if attempt < max(self.max_retries, 1) - 1:
-                    time.sleep(2**attempt)
+                delay = self._retry_delay("Web search", attempt, exc)
+                if delay is not None:
+                    time.sleep(delay)
 
-        raise RuntimeError(
-            f"Web search failed after {max(self.max_retries, 1)} attempts: {last_error}"
-        )
+        raise self._exhausted("Web search", last_error)
+
+    async def aweb_search(
+        self,
+        query: str,
+        model: str | None = None,
+        max_tokens: int = 4000,
+    ) -> dict[str, Any]:
+        """Native async :meth:`web_search` on :class:`AsyncOpenAI` (see :meth:`achat`)."""
+        key = await self._aresolve_key()
+        last_error: Exception | None = None
+        for attempt, current_model in self._web_search_attempts(model):
+            try:
+                logger.info(
+                    "[AIRouter] Async web search request to %s (attempt %s)",
+                    current_model,
+                    attempt + 1,
+                )
+                result = await self._async_client_for(key).chat.completions.create(
+                    **self._web_search_payload(current_model, query, max_tokens)
+                )
+                return self._web_search_result(result)
+
+            except Exception as exc:
+                last_error = exc
+                delay = self._retry_delay("Web search", attempt, exc)
+                if delay is not None:
+                    await asyncio.sleep(delay)
+
+        raise self._exhausted("Web search", last_error)
 
     def web_search_json(
         self,
@@ -623,14 +649,10 @@ class AIRouter:
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
-        search_model = model or os.getenv("WEB_SEARCH_MODEL", self.DEFAULT_WEB_SEARCH_MODEL)
-        candidate_models = self._candidate_models(search_model, self.WEB_SEARCH_FALLBACK_MODELS)
         last_error: Exception | None = None
         messages = self._prepare_messages(query, system_prompt)
 
-        for attempt in range(max(self.max_retries, 1)):
-            current_model = candidate_models[min(attempt, len(candidate_models) - 1)]
-
+        for attempt, current_model in self._web_search_attempts(model):
             try:
                 logger.info(
                     "[AIRouter] Web search JSON request to %s (attempt %s)",
@@ -664,13 +686,11 @@ class AIRouter:
 
             except Exception as exc:
                 last_error = exc
-                logger.error("[AIRouter] Web search JSON error (attempt %s): %s", attempt + 1, exc)
-                if attempt < max(self.max_retries, 1) - 1:
-                    time.sleep(2**attempt)
+                delay = self._retry_delay("Web search JSON", attempt, exc)
+                if delay is not None:
+                    time.sleep(delay)
 
-        raise RuntimeError(
-            f"Web search JSON failed after {max(self.max_retries, 1)} attempts: {last_error}"
-        )
+        raise self._exhausted("Web search JSON", last_error)
 
     def health_check(self) -> bool:
         """Perform a health check to verify API connectivity."""
@@ -687,17 +707,114 @@ class AIRouter:
             self._clients.setdefault("__injected__", self._client)
             self._client = None
         for client in self._clients.values():
-            try:
-                client.close()
-            except Exception as exc:
-                logger.debug("[AIRouter] Error while closing OpenAI client: %s", exc)
+            _discard_client(client)
         self._clients.clear()
+        for _loop, async_client in self._async_clients.values():
+            _discard_client(async_client)
+        self._async_clients.clear()
+        self._async_client = None
 
     def __enter__(self):
         return self
 
     def __exit__(self, exc_type, exc_val, exc_tb):
         self.close()
+
+    # ---- shared by the sync and async paths ---------------------------------
+
+    def _attempts(self, primary: str, fallbacks: list[str]) -> list[tuple[int, str]]:
+        """(attempt index, model) for each try; later tries walk down the fallback models."""
+        models = self._candidate_models(primary, fallbacks)
+        return [
+            (attempt, models[min(attempt, len(models) - 1)])
+            for attempt in range(max(self.max_retries, 1))
+        ]
+
+    def _web_search_attempts(self, model: str | None) -> list[tuple[int, str]]:
+        search_model = model or os.getenv("WEB_SEARCH_MODEL", self.DEFAULT_WEB_SEARCH_MODEL)
+        return self._attempts(search_model, self.WEB_SEARCH_FALLBACK_MODELS)
+
+    def _retry_delay(self, kind: str, attempt: int, exc: Exception) -> float | None:
+        """Log a failed attempt; seconds to wait before the next one, None after the last."""
+        logger.error("[AIRouter] %s error (attempt %s): %s", kind, attempt + 1, exc)
+        if attempt < max(self.max_retries, 1) - 1:
+            return float(2**attempt)
+        return None
+
+    def _exhausted(self, kind: str, last_error: Exception | None) -> RuntimeError:
+        return RuntimeError(
+            f"{kind} failed after {max(self.max_retries, 1)} attempts: {last_error}"
+        )
+
+    @staticmethod
+    def _chat_payload(
+        model: str,
+        messages: list[dict[str, str]],
+        temperature: float,
+        max_tokens: int,
+        response_format: dict[str, str] | None,
+    ) -> dict[str, Any]:
+        payload: dict[str, Any] = {
+            "model": model,
+            "messages": messages,
+            "temperature": temperature,
+            "max_tokens": max_tokens,
+        }
+        if response_format:
+            payload["response_format"] = response_format
+        return payload
+
+    def _chat_text(self, result: Any, model: str) -> str:
+        """Text of a chat completion, recording its usage; raises when it has no text."""
+        message = result.choices[0].message
+        content = self._extract_message_text(message.content) or message.refusal
+        if not content:
+            raise RuntimeError("OpenAI chat response did not contain text content.")
+        self._record_usage(getattr(result, "usage", None), model)
+        logger.info("[AIRouter] Response received (%s chars)", len(content))
+        return content
+
+    @staticmethod
+    def _json_system_prompt(system_prompt: str | None) -> str:
+        json_system = (system_prompt or "").strip()
+        if json_system:
+            json_system += "\n\n"
+        return json_system + "Respond with valid JSON only."
+
+    @staticmethod
+    def _web_search_payload(model: str, query: str, max_tokens: int) -> dict[str, Any]:
+        return {
+            "model": model,
+            "messages": [{"role": "user", "content": query}],
+            "max_tokens": max_tokens,
+            "web_search_options": {},
+        }
+
+    def _web_search_result(self, result: Any) -> dict[str, Any]:
+        message = result.choices[0].message
+        content = self._extract_message_text(message.content) or message.refusal or ""
+        citation_details = self._extract_url_citations(message.annotations or [])
+        citations = [citation["url"] for citation in citation_details]
+        logger.info(
+            "[AIRouter] Web search completed (%s chars, %s citations)",
+            len(content),
+            len(citations),
+        )
+        return {
+            "content": content,
+            "citations": citations,
+            "citation_details": citation_details,
+        }
+
+    def _record_usage(self, usage: Any, model: str) -> None:
+        """Log prompt-cache use and hand the call's usage to cost tracking (the usage tap)."""
+        self._log_cache_usage(usage, model)
+        try:
+            from app.services.ai.usage_tap import set_last_usage
+
+            set_last_usage(model, usage)
+        except Exception:  # pragma: no cover — the tap must never break a call
+            pass
 
     @staticmethod
     def _log_cache_usage(usage: Any, model: str) -> None:

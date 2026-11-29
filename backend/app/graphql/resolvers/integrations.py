@@ -218,7 +218,7 @@ class IntegrationsMutation:
 
         user_id = str(get_current_user_id(info.context["request"]))
         try:
-            await asyncio.to_thread(save_user_key, user_id, api_key)
+            await save_user_key(user_id, api_key)
         except InvalidOpenAIKeyError as exc:
             raise Exception(str(exc)) from None
         info.context["request"].state.openai_key = None  # re-resolve on next AI call

@@ -53,7 +53,8 @@ def _build_mock_db():
 def _import_voice_agent_module():
     sys.modules.pop("app.services.ai.router", None)
     sys.modules.pop("app.services.voice.agent", None)
-    with patch.dict(sys.modules, {"openai": SimpleNamespace(OpenAI=MagicMock())}):
+    fake_openai = SimpleNamespace(OpenAI=MagicMock(), AsyncOpenAI=MagicMock())
+    with patch.dict(sys.modules, {"openai": fake_openai}):
         return importlib.import_module("app.services.voice.agent")
 
 
@@ -107,7 +108,9 @@ class TestVoiceAgentService:
             return service
 
     def test_start_conversation_uses_context(self, voice_agent_service, mock_db):
-        result = voice_agent_service.start_conversation(user_id="user-1", db=mock_db, idea_id="idea-1")
+        result = voice_agent_service.start_conversation(
+            user_id="user-1", db=mock_db, idea_id="idea-1"
+        )
 
         assert "conversation_id" in result
         assert result["response"]["message"] == ""
@@ -123,9 +126,14 @@ class TestVoiceAgentService:
         assert len(result["messages"]) == 3
         assert result["messages"][0]["role"] == "system"
         assert result["messages"][1]["role"] == "system"
-        assert "onboarding" in result["messages"][1]["content"].lower() or "guest" in result["messages"][1]["content"].lower()
+        assert (
+            "onboarding" in result["messages"][1]["content"].lower()
+            or "guest" in result["messages"][1]["content"].lower()
+        )
 
-    def test_start_conversation_landing_onboarding_script(self, voice_agent_service, mock_db, mock_router):
+    def test_start_conversation_landing_onboarding_script(
+        self, voice_agent_service, mock_db, mock_router
+    ):
         mock_router.chat_json.return_value = {
             "message": (
                 "Hi there—welcome to Manifest. I'm glad you stopped by. "
@@ -146,7 +154,9 @@ class TestVoiceAgentService:
         assert result["response"].get("landing_onboarding_step") == 1
         assert len(result["messages"]) == 4
 
-    def test_process_message_landing_onboarding_two_turns(self, voice_agent_service, mock_db, mock_router):
+    def test_process_message_landing_onboarding_two_turns(
+        self, voice_agent_service, mock_db, mock_router
+    ):
         mock_router.chat_json.side_effect = [
             {
                 "message": (
@@ -185,7 +195,10 @@ class TestVoiceAgentService:
         )
         assert turn1["response"]["landing_onboarding_step"] == 2
         assert turn1["response"]["landing_complete"] is False
-        assert "outcome" in turn1["response"]["message"].lower() or "weeks" in turn1["response"]["message"].lower()
+        assert (
+            "outcome" in turn1["response"]["message"].lower()
+            or "weeks" in turn1["response"]["message"].lower()
+        )
 
         turn2 = voice_agent_service.process_message(
             conversation_messages=turn1["messages"],
@@ -215,7 +228,12 @@ class TestVoiceAgentService:
 
     def test_process_message_returns_voice_note_payload(self, voice_agent_service, mock_db):
         messages = [
-            {"role": "assistant", "content": json.dumps({"message": "Tell me what changed in the idea.", "is_qualified": False})}
+            {
+                "role": "assistant",
+                "content": json.dumps(
+                    {"message": "Tell me what changed in the idea.", "is_qualified": False}
+                ),
+            }
         ]
 
         result = voice_agent_service.process_message(
@@ -228,7 +246,10 @@ class TestVoiceAgentService:
 
         response = result["response"]
         assert response["message"]
-        assert response["transcript"] == "It should become the workspace where founders drive all execution."
+        assert (
+            response["transcript"]
+            == "It should become the workspace where founders drive all execution."
+        )
         assert response["voice_note_html"] is not None
         assert "Transcript" in response["voice_note_html"]
         assert response["covered_topics"]
@@ -329,7 +350,10 @@ class TestVoiceAgentService:
         result = voice_agent_service.qualify_idea(
             conversation_messages=[
                 {"role": "user", "content": "I want a workspace for founder execution."},
-                {"role": "assistant", "content": json.dumps({"message": "What wedge gets the first users in?"})},
+                {
+                    "role": "assistant",
+                    "content": json.dumps({"message": "What wedge gets the first users in?"}),
+                },
             ],
             user_id="user-1",
             db=mock_db,
@@ -356,7 +380,7 @@ class TestVoiceAgentService:
             assert prompt.startswith(base), "strategist prompts must share BASE prefix bytes"
         # Sanity check: divergence happens only after the shared prefix.
         for prompt in prompts:
-            assert prompt[len(base):], "directive tail must be non-empty"
+            assert prompt[len(base) :], "directive tail must be non-empty"
 
     def test_build_prompt_messages_orders_grounding_by_stability(
         self, voice_agent_service, mock_db, monkeypatch
@@ -470,7 +494,9 @@ class TestVoiceAgentRoutes:
         from app.routes import voice_agent_routes
 
         fastapi_app.dependency_overrides[require_user_id] = lambda: "user-1"
-        with patch("app.routes.voice_agent_routes.create_database_client", return_value=_build_mock_db()):
+        with patch(
+            "app.routes.voice_agent_routes.create_database_client", return_value=_build_mock_db()
+        ):
             with patch.object(
                 voice_agent_routes.voice_agent_service,
                 "stream_spoken_turn",

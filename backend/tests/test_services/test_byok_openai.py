@@ -43,7 +43,9 @@ def test_no_key_anywhere_means_ai_unavailable():
 
 def test_signed_in_users_own_key_is_used(monkeypatch):
     monkeypatch.setattr("app.auth.current_user.get_current_user_id_optional", lambda req: "user-1")
-    monkeypatch.setattr(user_ai_key_service, "load_user_key", lambda uid: USER_KEY if uid == "user-1" else None)
+    monkeypatch.setattr(
+        user_ai_key_service, "load_user_key", lambda uid: USER_KEY if uid == "user-1" else None
+    )
     token = ai_credentials._request.set(_fake_request())
     try:
         assert current_openai_key() == USER_KEY
@@ -100,10 +102,71 @@ def test_missing_key_message_reaches_the_user_unmasked():
     assert str(err) == MISSING_KEY_MESSAGE
 
 
-@pytest.mark.parametrize("bad", ["", "abc", "sk-short", "sk-has space " + "x" * 20, "pk-" + "x" * 40])
-def test_malformed_keys_are_rejected_before_calling_openai(bad):
+@pytest.mark.parametrize(
+    "bad", ["", "abc", "sk-short", "sk-has space " + "x" * 20, "pk-" + "x" * 40]
+)
+@pytest.mark.asyncio
+async def test_malformed_keys_are_rejected_before_calling_openai(bad):
     with pytest.raises(user_ai_key_service.InvalidOpenAIKeyError):
-        user_ai_key_service.validate_key(bad)
+        await user_ai_key_service.validate_key(bad)
+
+
+def _fake_async_openai(list_models):
+    """An AsyncOpenAI stand-in whose ``models.list`` is the given coroutine function."""
+
+    class FakeAsyncOpenAI:
+        def __init__(self, **kwargs):
+            self.kwargs = kwargs
+            self.models = SimpleNamespace(list=list_models)
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *exc):
+            return False
+
+    return FakeAsyncOpenAI
+
+
+@pytest.mark.asyncio
+async def test_key_check_is_awaited_on_async_openai(monkeypatch):
+    import openai
+
+    calls = []
+
+    async def list_models():
+        calls.append("listed")
+
+    monkeypatch.setattr(openai, "AsyncOpenAI", _fake_async_openai(list_models))
+    monkeypatch.setattr(
+        openai, "OpenAI", lambda **k: (_ for _ in ()).throw(AssertionError("sync client"))
+    )
+
+    assert await user_ai_key_service.validate_key(f"  {USER_KEY} ") == USER_KEY
+    assert calls == ["listed"]
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_key_is_invalid_and_network_trouble_is_not(monkeypatch):
+    import httpx
+    import openai
+
+    request = httpx.Request("GET", "https://api.openai.com/v1/models")
+
+    async def reject():
+        raise openai.AuthenticationError(
+            "bad key", response=httpx.Response(401, request=request), body=None
+        )
+
+    monkeypatch.setattr(openai, "AsyncOpenAI", _fake_async_openai(reject))
+    with pytest.raises(user_ai_key_service.InvalidOpenAIKeyError):
+        await user_ai_key_service.validate_key(USER_KEY)
+
+    async def offline():
+        raise openai.APIConnectionError(request=request)
+
+    monkeypatch.setattr(openai, "AsyncOpenAI", _fake_async_openai(offline))
+    assert await user_ai_key_service.validate_key(USER_KEY) == USER_KEY
 
 
 class _FakeDB:
@@ -126,7 +189,10 @@ class _FakeDB:
                 self.result = None
                 if sql.lstrip().startswith("INSERT"):
                     user_id, service_id, _name, ct, _ver, meta = params
-                    db.rows[(user_id, service_id)] = {"access_token_ciphertext": ct, "metadata": meta}
+                    db.rows[(user_id, service_id)] = {
+                        "access_token_ciphertext": ct,
+                        "metadata": meta,
+                    }
                 elif sql.lstrip().startswith("DELETE"):
                     db.rows.pop(tuple(params), None)
                 else:
@@ -151,13 +217,20 @@ class _FakeDB:
         return Conn()
 
 
-def test_keys_are_stored_encrypted_and_round_trip(monkeypatch):
+@pytest.mark.asyncio
+async def test_keys_are_stored_encrypted_and_round_trip(monkeypatch):
     db = _FakeDB()
     monkeypatch.setattr(user_ai_key_service, "get_db_connection", db.connection)
-    monkeypatch.setattr(user_ai_key_service, "get_or_create_tenant_dek", lambda kind, tid: b"k" * 32)
-    monkeypatch.setattr(user_ai_key_service, "validate_key", lambda key: key.strip())
+    monkeypatch.setattr(
+        user_ai_key_service, "get_or_create_tenant_dek", lambda kind, tid: b"k" * 32
+    )
 
-    assert user_ai_key_service.save_user_key("user-1", f"  {USER_KEY}  ") == USER_KEY[-4:]
+    async def validate(key):
+        return key.strip()
+
+    monkeypatch.setattr(user_ai_key_service, "validate_key", validate)
+
+    assert await user_ai_key_service.save_user_key("user-1", f"  {USER_KEY}  ") == USER_KEY[-4:]
     stored = db.rows[("user-1", "openai")]
     assert USER_KEY.encode() not in bytes(stored["access_token_ciphertext"])
     assert json.loads(stored["metadata"]) == {"last4": USER_KEY[-4:]}

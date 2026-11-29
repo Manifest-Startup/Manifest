@@ -52,6 +52,19 @@ class AILayer:
             logger.error(f"[AILayer] Text generation failed: {e}")
             raise Exception(f"Failed to generate text: {e}") from e
 
+    async def agenerate_text(self, messages):
+        """Async :meth:`generate_text` on the router's native AsyncOpenAI path (same errors)."""
+        try:
+            content = await self.router.achat(prompt=messages, model=self.model)
+            logger.info(f"[AILayer] Response received (length: {len(content)})")
+            return content
+        except MissingOpenAIKeyError:
+            logger.warning("[AILayer] AIRouter not available.")
+            raise Exception("AI API key is not configured. AI features are disabled.") from None
+        except Exception as e:
+            logger.error(f"[AILayer] Text generation failed: {e}")
+            raise Exception(f"Failed to generate text: {e}") from e
+
     def generate_rich_text(self, messages, format_type="markdown"):
         """
         Generate formatted rich text with specific formatting instructions.
@@ -116,6 +129,19 @@ class AILayer:
 
             return {"similar_ideas": result["content"], "sources": result.get("citations", [])}
 
+        except Exception as e:
+            logger.error(f"[AILayer] Web search failed: {e}")
+            raise Exception(f"Web search failed: {e}") from e
+
+    async def aperform_web_search(self, query):
+        """Async :meth:`perform_web_search` on the router's native AsyncOpenAI path (same errors)."""
+        try:
+            result = await self.router.aweb_search(query)
+            logger.info(f"[AILayer] Web search completed (length: {len(result['content'])})")
+            return {"similar_ideas": result["content"], "sources": result.get("citations", [])}
+        except MissingOpenAIKeyError:
+            logger.error("[AILayer] AIRouter not available for web search")
+            raise
         except Exception as e:
             logger.error(f"[AILayer] Web search failed: {e}")
             raise Exception(f"Web search failed: {e}") from e
