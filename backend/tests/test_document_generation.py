@@ -428,7 +428,7 @@ class TestManifestManagerDocuments:
 
     def test_set_idea_and_update(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             manager.set_idea("A new social network for pets")
@@ -436,7 +436,7 @@ class TestManifestManagerDocuments:
 
     def test_get_similar_ideas_returns_results(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             manager.similar_ideas.results = "## Similar\n- Pet Connect"
@@ -444,7 +444,7 @@ class TestManifestManagerDocuments:
 
     def test_similar_ideas_property(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             assert manager.similar_ideas is not None

@@ -23,7 +23,7 @@ class _FakeAILayer:
 
 
 def test_managers_never_share_idea_state():
-    with patch.object(manager_module, "AILayer", _FakeAILayer):
+    with patch.object(manager_module, "shared_ai_layer", _FakeAILayer):
         first = ManifestManager.for_idea("Idea one", ["Stripe"])
         second = ManifestManager.for_idea("Idea two")
 
@@ -69,7 +69,7 @@ def test_concurrent_generations_overlap_and_keep_their_own_idea():
             return f"deck for {description} / {self.manager.idea.description}"
 
     with (
-        patch.object(manager_module, "AILayer", _FakeAILayer),
+        patch.object(manager_module, "shared_ai_layer", _FakeAILayer),
         patch.object(manager_module, "PitchDeck", SlowPitchDeck),
     ):
         with ThreadPoolExecutor(max_workers=2) as pool:
