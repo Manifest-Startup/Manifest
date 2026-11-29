@@ -241,7 +241,7 @@ async def _generate_universal_search_summary(
     published_ideas: list["UniversalSearchIdeaResult"],
     web_summary: str | None,
 ) -> str | None:
-    from app.managers.manifest_manager import manifest_manager
+    from app.services.ai.layer import shared_ai_layer
 
     prompt = [
         {
@@ -266,9 +266,7 @@ async def _generate_universal_search_summary(
 
     try:
         # Native async (AsyncOpenAI): no worker thread held for the LLM call.
-        return (
-            _normalize_search_text(await manifest_manager.ai_layer.agenerate_text(prompt)) or None
-        )
+        return _normalize_search_text(await shared_ai_layer().agenerate_text(prompt)) or None
     except Exception as exc:
         logger.warning(f"[universal_search] Failed to generate AI summary: {exc}")
         return None
@@ -379,14 +377,12 @@ class SearchQuery:
                 cached_web = _get_ai_cache("universal_search_web", search_query)
 
                 if cached_web is None:
-                    from app.managers.manifest_manager import manifest_manager
                     from app.services.ai.credentials import MissingOpenAIKeyError
+                    from app.services.ai.layer import shared_ai_layer
 
                     async def perform_web_search() -> dict[str, Any] | None:
                         try:
-                            web_result = await manifest_manager.ai_layer.aperform_web_search(
-                                search_query
-                            )
+                            web_result = await shared_ai_layer().aperform_web_search(search_query)
                         except MissingOpenAIKeyError:
                             return None
                         return {

@@ -9,7 +9,6 @@ sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "../.
 
 from app.main import app
 
-
 client = TestClient(app)
 
 UNIVERSAL_SEARCH_QUERY = """
@@ -202,7 +201,7 @@ def test_universal_search_returns_internal_and_published_matches():
 
 
 def test_universal_search_includes_web_results_and_ai_summary():
-    from app.managers.manifest_manager import manifest_manager
+    from app.services.ai.layer import shared_ai_layer
 
     my_ideas_table = _build_table([])
     public_ideas_table = _build_table([])
@@ -220,9 +219,9 @@ def test_universal_search_includes_web_results_and_ai_summary():
     with _override_request_db(search_db):
         with patch("app.graphql.schema.get_current_user_id", return_value="test_user_id"), \
              patch("app.graphql.resolvers.search.get_current_user_id", return_value="test_user_id"), \
-             patch.object(manifest_manager.ai_layer, "is_available", return_value=True), \
+             patch.object(shared_ai_layer(), "is_available", return_value=True), \
              patch.object(
-                 manifest_manager.ai_layer,
+                 shared_ai_layer(),
                  "aperform_web_search",
                  return_value={
                      "similar_ideas": "Enterprise workflow search is growing as teams centralize research and note-taking.",
@@ -233,7 +232,7 @@ def test_universal_search_includes_web_results_and_ai_summary():
                  },
              ), \
              patch.object(
-                 manifest_manager.ai_layer,
+                 shared_ai_layer(),
                  "agenerate_text",
                  return_value="Search interest is strongest around AI-assisted research and unified note retrieval.",
              ):
@@ -262,7 +261,7 @@ def test_universal_search_web_and_summary_are_cached_on_the_async_path():
     import time
     from unittest.mock import AsyncMock
 
-    from app.managers.manifest_manager import manifest_manager
+    from app.services.ai.layer import shared_ai_layer
 
     search_db = MagicMock()
     search_db.table.side_effect = lambda name: _build_table([])
@@ -273,8 +272,8 @@ def test_universal_search_web_and_summary_are_cached_on_the_async_path():
     with _override_request_db(search_db):
         with patch("app.graphql.schema.get_current_user_id", return_value="test_user_id"), \
              patch("app.graphql.resolvers.search.get_current_user_id", return_value="test_user_id"), \
-             patch.object(manifest_manager.ai_layer, "aperform_web_search", web), \
-             patch.object(manifest_manager.ai_layer, "agenerate_text", summary):
+             patch.object(shared_ai_layer(), "aperform_web_search", web), \
+             patch.object(shared_ai_layer(), "agenerate_text", summary):
             for _ in range(2):
                 response = client.post(
                     "/graphql",

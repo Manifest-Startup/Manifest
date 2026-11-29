@@ -3,7 +3,8 @@ saved on their own reach the whole canvas the app and the vault show."""
 
 from __future__ import annotations
 
-from unittest.mock import patch
+from contextlib import contextmanager
+from unittest.mock import MagicMock, patch
 
 import pytest
 from app.db.database import InMemoryDatabaseClient
@@ -18,6 +19,20 @@ COLUMNS = (
     "product_requirements_document",
     "provisional_patent",
 )
+
+
+@contextmanager
+def _patched_manager():
+    """Make every ``ManifestManager.for_idea(...)`` return one mock manager."""
+    manager = MagicMock()
+
+    def for_idea(description, connected_partners=None):
+        manager.set_idea(description)
+        manager.set_connected_partners(connected_partners)
+        return manager
+
+    with patch("app.managers.manifest_manager.ManifestManager.for_idea", side_effect=for_idea):
+        yield manager
 
 
 def test_every_template_is_recognised_and_written_documents_are_not():
@@ -52,7 +67,7 @@ def test_only_documents_someone_wrote_are_kept(db):
 def test_keyless_regeneration_keeps_written_documents_and_refreshes_templates(db):
     saved = {}
     with (
-        patch("app.managers.manifest_manager.manifest_manager") as manager,
+        _patched_manager() as manager,
         patch.object(document_generation, "_get_idea_owner_profile", return_value={"user_id": "u1"}),
         patch.object(
             document_generation, "_update_idea_documents", lambda i, data: saved.update(data)

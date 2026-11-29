@@ -3,6 +3,7 @@ AILayer Service - Unified AI text generation layer using AIRouter.
 Provides rich text generation, summaries, and structured responses.
 """
 
+import functools
 import os
 
 from app.services.ai.credentials import MissingOpenAIKeyError
@@ -192,3 +193,14 @@ class AILayer:
         except Exception as e:
             logger.error(f"[AILayer] Structured response failed: {e}")
             raise Exception(f"Failed to generate structured response: {e}") from e
+
+
+@functools.cache
+def shared_ai_layer() -> AILayer:
+    """The process-wide AILayer, for callers that need no idea state.
+
+    AILayer holds no per-request state (the router resolves the OpenAI key on
+    every call), so one instance serves concurrent requests safely. It is
+    built on first use, after settings have loaded.
+    """
+    return AILayer()

@@ -1,7 +1,6 @@
 """Helpers shared by several GraphQL resolver modules."""
 
 import os
-import threading
 from datetime import datetime
 from typing import Any
 
@@ -10,9 +9,6 @@ from app.auth.current_user import get_current_user_id
 from app.services.shared import cache as cache_service
 
 _AI_CACHE_TTL_SECONDS = int(os.getenv("AI_INTERACTIVE_CACHE_TTL_SECONDS", "300"))
-
-
-_ai_request_lock = threading.Lock()
 
 
 def _cache_key(namespace: str, value: str) -> str:

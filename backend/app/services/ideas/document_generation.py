@@ -5,7 +5,6 @@ import re
 import shutil
 from datetime import datetime
 from pathlib import Path
-from threading import Lock
 from urllib.parse import quote
 
 from dotenv import load_dotenv
@@ -31,10 +30,6 @@ PROJECT_ROOT = (
 )  # repository root (generated/ lives here locally)
 GENERATED_PDF_ROOT = PROJECT_ROOT / "generated" / "pdfs"
 USPTO_COVERSHEET_TEMPLATE = ASSETS_DIR / "uspto" / "sb0016.pdf"
-
-# Lock to serialize access to manifest_manager during document generation
-# This prevents race conditions when multiple ideas are being processed concurrently
-_manifest_manager_lock = Lock()
 
 
 def _get_idea_user_id(idea_id):
@@ -378,7 +373,7 @@ def _extract_markdown_section(section, text):
 def generate_background_tasks(  # noqa: C901
     idea_description, idea_id, sio=None, sid=None, loop=None
 ):
-    from app.managers.manifest_manager import manifest_manager
+    from app.managers.manifest_manager import ManifestManager
 
     if not idea_description:
         logger.info(
@@ -402,127 +397,100 @@ def generate_background_tasks(  # noqa: C901
         prd = None
         patent_draft = None
 
-        # Use lock to ensure thread-safe access to manifest_manager
-        # This prevents race conditions where multiple tasks overwrite each other's idea state
-        with _manifest_manager_lock:
-            logger.info(f"[Lock] Acquired lock for idea_id {idea_id}")
-            manifest_manager.set_idea(idea_description)
-            manifest_manager.set_connected_partners(
-                connected_partner_names((owner_profile or {}).get("user_id"))
-            )
+        # A manager of its own for this run: the idea description, partners and
+        # generated summaries live on it, so concurrent runs for different ideas
+        # cannot overwrite each other and no process-wide lock is needed.
+        manifest_manager = ManifestManager.for_idea(
+            idea_description,
+            connected_partner_names((owner_profile or {}).get("user_id")),
+        )
 
-            # Verify the idea description was set correctly before proceeding
-            current_description = manifest_manager.idea.description
-            if current_description != idea_description:
-                logger.warning(
-                    f"[Lock] Idea description mismatch for idea_id {idea_id}. Expected length: {len(idea_description)}, got length: {len(current_description) if current_description else 0}"
+        ai_available = manifest_manager.ai_layer.is_available()
+        if ai_available:
+            # Update the manifest; This will update the similar ideas and the BMC
+            try:
+                manifest_manager.update()
+                logger.info("Manifest manager update completed successfully")
+            except Exception as e:
+                logger.error(f"Error during manifest_manager.update(): {e}")
+
+            # Get the similar ideas and the BMC
+            try:
+                similar_ideas_markdown = manifest_manager.get_similar_ideas()
+                logger.info(
+                    f"Similar ideas retrieved, length: {len(similar_ideas_markdown) if similar_ideas_markdown else 0}"
                 )
-                # Reset with correct description
-                manifest_manager.set_idea(idea_description)
+            except Exception as e:
+                logger.error(f"Error getting similar ideas: {e}")
+                similar_ideas_markdown = None
 
-            ai_available = manifest_manager.ai_layer.is_available()
-            if ai_available:
-                # Update the manifest; This will update the similar ideas and the BMC
-                try:
-                    manifest_manager.update()
-                    logger.info("Manifest manager update completed successfully")
-                except Exception as e:
-                    logger.error(f"Error during manifest_manager.update(): {e}")
-
-                # Get the similar ideas and the BMC
-                try:
-                    similar_ideas_markdown = manifest_manager.get_similar_ideas()
-                    logger.info(
-                        f"Similar ideas retrieved, length: {len(similar_ideas_markdown) if similar_ideas_markdown else 0}"
+            try:
+                bmc_markdown = manifest_manager.bmc.summary
+                logger.info(
+                    f"BMC summary retrieved, length: {len(bmc_markdown) if bmc_markdown else 0}"
+                )
+                if not bmc_markdown:
+                    logger.warning(
+                        f"BMC summary is None or empty for idea_id {idea_id}. Attempting to regenerate..."
                     )
-                except Exception as e:
-                    logger.error(f"Error getting similar ideas: {e}")
-                    similar_ideas_markdown = None
-
-                try:
-                    # Double-check that we're still using the correct idea description
-                    current_description_check = manifest_manager.idea.description
-                    if current_description_check != idea_description:
-                        logger.error(
-                            f"[Lock] CRITICAL: Idea description changed during BMC generation for idea_id {idea_id}! Regenerating with correct description..."
-                        )
-                        manifest_manager.set_idea(idea_description)
-                        manifest_manager.bmc.update()
-
+                    # Try to regenerate BMC
+                    manifest_manager.bmc.update()
                     bmc_markdown = manifest_manager.bmc.summary
                     logger.info(
-                        f"BMC summary retrieved, length: {len(bmc_markdown) if bmc_markdown else 0}"
+                        f"After regeneration, BMC length: {len(bmc_markdown) if bmc_markdown else 0}"
                     )
                     if not bmc_markdown:
-                        logger.warning(
-                            f"BMC summary is None or empty for idea_id {idea_id}. Attempting to regenerate..."
+                        logger.error(
+                            f"BMC regeneration failed for idea_id {idea_id}. Summary is still None/empty. Check AI layer and API configuration."
                         )
-                        # Ensure idea is set correctly before regenerating
-                        manifest_manager.set_idea(idea_description)
-                        # Try to regenerate BMC
-                        manifest_manager.bmc.update()
-                        bmc_markdown = manifest_manager.bmc.summary
-                        logger.info(
-                            f"After regeneration, BMC length: {len(bmc_markdown) if bmc_markdown else 0}"
-                        )
-                        if not bmc_markdown:
-                            logger.error(
-                                f"BMC regeneration failed for idea_id {idea_id}. Summary is still None/empty. Check AI layer and API configuration."
-                            )
-                except Exception as e:
-                    import traceback
+            except Exception as e:
+                import traceback
 
-                    logger.error(f"Error getting BMC: {e}")
-                    logger.error(f"BMC error traceback: {traceback.format_exc()}")
-                    bmc_markdown = None
+                logger.error(f"Error getting BMC: {e}")
+                logger.error(f"BMC error traceback: {traceback.format_exc()}")
+                bmc_markdown = None
 
-                # Generate pitch deck explicitly to ensure it's created
-                try:
-                    pitch_deck = manifest_manager.generate_pitch_deck()
-                    logger.info(
-                        f"Pitch deck generated successfully, length: {len(pitch_deck) if pitch_deck else 0}"
-                    )
-                except Exception as e:
-                    logger.error(f"Error generating pitch deck: {e}")
-                    pitch_deck = None
-
-                # Generate product requirements document explicitly to ensure it's created
-                try:
-                    prd = manifest_manager.generate_product_requirements_document()
-                    logger.info(f"PRD generated successfully, length: {len(prd) if prd else 0}")
-                except Exception as e:
-                    logger.error(f"Error generating PRD: {e}")
-                    prd = None
-
-                # Generate provisional patent draft and PDFs (also uses manifest_manager)
-                try:
-                    logger.info(
-                        f"[Patent] Generating provisional patent draft for idea_id {idea_id}"
-                    )
-                    from app.services.documents.provisional_patent import ProvisionalPatent
-
-                    patent_service = ProvisionalPatent(manifest_manager)
-                    patent_draft = patent_service.generate()
-                    logger.info(
-                        f"[Patent] Generated provisional patent draft for idea_id {idea_id}"
-                    )
-
-                    user_id_for_pdfs = (
-                        str(owner_profile["user_id"])
-                        if owner_profile and owner_profile.get("user_id")
-                        else None
-                    )
-                    spec_pdf_url, coversheet_pdf_url = generate_patent_pdfs(
-                        idea_id, user_id_for_pdfs, patent_draft, owner_profile=owner_profile
-                    )
-                except Exception as e:
-                    logger.error(f"[Patent] Error in patent background generation: {e}")
-            else:
+            # Generate pitch deck explicitly to ensure it's created
+            try:
+                pitch_deck = manifest_manager.generate_pitch_deck()
                 logger.info(
-                    f"AI unavailable for idea_id {idea_id}. Using deterministic demo document generation."
+                    f"Pitch deck generated successfully, length: {len(pitch_deck) if pitch_deck else 0}"
                 )
+            except Exception as e:
+                logger.error(f"Error generating pitch deck: {e}")
+                pitch_deck = None
 
-            logger.info(f"[Lock] Releasing lock for idea_id {idea_id}")
+            # Generate product requirements document explicitly to ensure it's created
+            try:
+                prd = manifest_manager.generate_product_requirements_document()
+                logger.info(f"PRD generated successfully, length: {len(prd) if prd else 0}")
+            except Exception as e:
+                logger.error(f"Error generating PRD: {e}")
+                prd = None
+
+            # Generate provisional patent draft and PDFs (also uses manifest_manager)
+            try:
+                logger.info(f"[Patent] Generating provisional patent draft for idea_id {idea_id}")
+                from app.services.documents.provisional_patent import ProvisionalPatent
+
+                patent_service = ProvisionalPatent(manifest_manager)
+                patent_draft = patent_service.generate()
+                logger.info(f"[Patent] Generated provisional patent draft for idea_id {idea_id}")
+
+                user_id_for_pdfs = (
+                    str(owner_profile["user_id"])
+                    if owner_profile and owner_profile.get("user_id")
+                    else None
+                )
+                spec_pdf_url, coversheet_pdf_url = generate_patent_pdfs(
+                    idea_id, user_id_for_pdfs, patent_draft, owner_profile=owner_profile
+                )
+            except Exception as e:
+                logger.error(f"[Patent] Error in patent background generation: {e}")
+        else:
+            logger.info(
+                f"AI unavailable for idea_id {idea_id}. Using deterministic demo document generation."
+            )
 
         # A template only fills a gap: it never replaces a document the person's own agent
         # (or the person) wrote, so keyless edits stop reverting real writing to the template.
@@ -553,7 +521,7 @@ def generate_background_tasks(  # noqa: C901
                 f"Kept written documents for idea_id {idea_id} instead of templates: {sorted(keep)}"
             )
 
-        # Fetch user_id for the idea (outside lock - database operations don't need serialization)
+        # Fetch user_id for the idea
         user_id = (
             str(owner_profile["user_id"])
             if owner_profile and owner_profile.get("user_id")

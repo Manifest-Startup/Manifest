@@ -66,9 +66,9 @@ class QualificationMutation:
         self, info: strawberry.Info, session_id: str, user_message: str
     ) -> IdeaQualificationSession:
         """Answer the current questions in an idea-qualification interview."""
-        from app.managers.manifest_manager import manifest_manager
         from app.services.ai import cost_tracking as cost_tracking_service
         from app.services.ai import idea_qualification as qs
+        from app.services.ai.layer import shared_ai_layer
 
         user_id = get_current_user_id(info.context["request"])
         try:
@@ -82,7 +82,7 @@ class QualificationMutation:
         try:
             row = qs.continue_session(
                 db=info.context["db"],
-                ai_layer=manifest_manager.ai_layer,
+                ai_layer=shared_ai_layer(),
                 session_id=session_id,
                 user_id=user_id,
                 user_message=user_message,

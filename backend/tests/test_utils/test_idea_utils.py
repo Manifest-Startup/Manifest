@@ -1,16 +1,30 @@
 import json
+from contextlib import contextmanager
 from unittest.mock import MagicMock, Mock, patch
 
 from app.db.database import InMemoryDatabaseClient
 from app.services.documents.demo_documents import DemoDocumentBundle
 from app.services.ideas.document_generation import (
-    GENERATED_PDF_ROOT,
     USPTO_COVERSHEET_TEMPLATE,
     generate_background_tasks,
     generate_patent_pdfs,
     store_pdf_file,
     upload_pdf_to_supabase_storage,
 )
+
+
+@contextmanager
+def _patched_manager():
+    """Make every ``ManifestManager.for_idea(...)`` return one mock manager."""
+    manager = MagicMock()
+
+    def for_idea(description, connected_partners=None):
+        manager.set_idea(description)
+        manager.set_connected_partners(connected_partners)
+        return manager
+
+    with patch("app.managers.manifest_manager.ManifestManager.for_idea", side_effect=for_idea):
+        yield manager
 
 
 def _mock_db_connection():
@@ -53,7 +67,7 @@ def test_generate_background_tasks_no_description():
 def test_generate_background_tasks_error_handling():
     db_cm, conn, cursor = _mock_db_connection()
 
-    with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+    with _patched_manager() as mock_manager, \
          patch("app.services.ideas.document_generation.logger.error") as mock_error, \
          patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
          patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
@@ -80,7 +94,7 @@ def test_generate_background_tasks_error_handling():
 def test_generate_background_tasks_success():
     db_cm, conn, cursor = _mock_db_connection()
 
-    with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+    with _patched_manager() as mock_manager, \
          patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
          patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
          patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -113,7 +127,7 @@ def test_generate_background_tasks_uses_demo_documents_when_ai_unavailable():
         provisional_patent="# Title\nDemo invention\n# Abstract\nDemo abstract\n# Description\nDemo description\n# Claims\nDemo claims\n# Suggested Drawings\nDemo drawings",
     )
 
-    with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+    with _patched_manager() as mock_manager, \
          patch("app.services.ideas.document_generation.build_demo_documents", return_value=demo_documents), \
          patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm):
         mock_manager.ai_layer.is_available.return_value = False
@@ -146,7 +160,7 @@ def test_generate_background_tasks_persists_to_in_memory_database_when_sql_is_un
         }
     ).execute()
 
-    with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+    with _patched_manager() as mock_manager, \
          patch("app.services.ideas.document_generation.build_demo_documents", return_value=demo_documents), \
          patch("app.services.ideas.document_generation.create_database_client", return_value=db_client), \
          patch("app.services.ideas.document_generation.get_db_connection", side_effect=RuntimeError("DATABASE_URL environment variable is not set")):
@@ -221,7 +235,7 @@ def test_generate_background_tasks_persists_patent_pdf_urls_to_served_directory(
         with open(path, "wb") as handle:
             handle.write(b"%PDF-1.4 test")
 
-    with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+    with _patched_manager() as mock_manager, \
          patch("app.services.ideas.document_generation.create_database_client", return_value=db_client), \
          patch("app.services.ideas.document_generation.get_db_connection", side_effect=RuntimeError("DATABASE_URL environment variable is not set")), \
          patch("app.services.ideas.document_generation._supabase_configured", return_value=False), \
@@ -330,8 +344,8 @@ def test_generate_patent_pdfs_uploads_to_supabase_when_configured(tmp_path):
 # ---------------------------------------------------------------------------
 
 def test_upload_pdf_to_supabase_sends_file_and_returns_public_url(tmp_path):
-    from app.services.ideas.document_generation import _upload_pdf_to_supabase
     import app.services.ideas.document_generation as _idea_utils_mod
+    from app.services.ideas.document_generation import _upload_pdf_to_supabase
 
     pdf_file = tmp_path / "test.pdf"
     pdf_file.write_bytes(b"%PDF-1.4 test")

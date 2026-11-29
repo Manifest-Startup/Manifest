@@ -93,8 +93,8 @@ class CanvasMutation:
         self, info: strawberry.Info, idea_id: str, section_name: str
     ) -> BmcSection:
         """Regenerate one Business Model Canvas section of an idea."""
-        from app.managers.manifest_manager import manifest_manager
         from app.services.ai import cost_tracking as cost_tracking_service
+        from app.services.ai.layer import shared_ai_layer
         from app.services.canvas import orchestrator as bmc
 
         user_id = get_current_user_id(info.context["request"])
@@ -120,7 +120,7 @@ class CanvasMutation:
         try:
             row = bmc.regenerate_section(
                 db=info.context["db"],
-                ai_layer=manifest_manager.ai_layer,
+                ai_layer=shared_ai_layer(),
                 user_id=user_id,
                 idea_id=idea_id,
                 section_name=section_name,
@@ -134,8 +134,8 @@ class CanvasMutation:
         self, info: strawberry.Info, idea_id: str
     ) -> list[BmcSection]:
         """Regenerate every Business Model Canvas section of an idea."""
-        from app.managers.manifest_manager import manifest_manager
         from app.services.ai import cost_tracking as cost_tracking_service
+        from app.services.ai.layer import shared_ai_layer
         from app.services.canvas import orchestrator as bmc
 
         user_id = get_current_user_id(info.context["request"])
@@ -168,7 +168,7 @@ class CanvasMutation:
         try:
             rows = bmc.regenerate_all_sections(
                 db=info.context["db"],
-                ai_layer=manifest_manager.ai_layer,
+                ai_layer=shared_ai_layer(),
                 user_id=user_id,
                 idea_id=idea_id,
             )
@@ -187,8 +187,8 @@ class CanvasMutation:
 
         Returns the candidates persisted on this run (ranked).
         """
-        from app.managers.manifest_manager import manifest_manager
         from app.services.ai import cost_tracking as cost_tracking_service
+        from app.services.ai.layer import shared_ai_layer
         from app.services.ideas import partner_discovery as pd
 
         user_id = get_current_user_id(info.context["request"])
@@ -214,7 +214,7 @@ class CanvasMutation:
         try:
             rows = pd.run_discovery(
                 db=info.context["db"],
-                ai_layer=manifest_manager.ai_layer,
+                ai_layer=shared_ai_layer(),
                 user_id=user_id,
                 idea_id=idea_id,
                 max_candidates=max_candidates or pd.DEFAULT_MAX_CANDIDATES,

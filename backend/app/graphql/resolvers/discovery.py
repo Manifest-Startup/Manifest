@@ -85,9 +85,9 @@ async def _run(
 
 
 def _ai_layer() -> Any:
-    from app.managers.manifest_manager import manifest_manager
+    from app.services.ai.layer import shared_ai_layer
 
-    return manifest_manager.ai_layer
+    return shared_ai_layer()
 
 
 async def _apollo_status(user_id: str) -> ApolloKeyStatus:
