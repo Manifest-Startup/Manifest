@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from app.services.ai.layer import AILayer
+from app.services.ai.layer import shared_ai_layer
 from app.services.canvas.business_model_canvas import BusinessModelCanvas
 from app.services.documents.articles_of_incorporation import ArticlesOfIncorporation
 from app.services.documents.bank_account import BankAccount
@@ -83,7 +83,8 @@ class ManifestManager:
         manager.set_connected_partners(connected_partners)
         return manager
 
-    ai_layer = LazyService(lambda manager: AILayer())
+    # Stateless and shared: one router and one OpenAI client per key for the whole process.
+    ai_layer = LazyService(lambda manager: shared_ai_layer())
     idea = LazyService(lambda manager: Idea(manager))
     similar_ideas = LazyService(lambda manager: SimilarIdeas(manager))
     bmc = LazyService(lambda manager: BusinessModelCanvas(manager))
