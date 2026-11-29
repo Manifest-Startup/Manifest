@@ -5,7 +5,6 @@ import threading
 
 import strawberry
 from app.auth.current_user import get_current_user_id
-from app.graphql.resolvers.shared import _ai_request_lock
 from app.graphql.types.documents import (
     DocumentGuide,
     EnqueueJobResult,
@@ -74,9 +73,9 @@ def _start_background_generation(idea_id: str, description: str | None) -> bool:
 
 
 def _get_pitch_deck(description: str) -> str:
-    from app.managers.manifest_manager import manifest_manager
+    from app.managers.manifest_manager import ManifestManager
 
-    manifest_manager.set_idea(description)
+    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
     if manifest_manager.ai_layer.is_available():
         try:
             return manifest_manager.generate_pitch_deck()
@@ -87,9 +86,9 @@ def _get_pitch_deck(description: str) -> str:
 
 
 def _get_product_requirements_document(description: str) -> str:
-    from app.managers.manifest_manager import manifest_manager
+    from app.managers.manifest_manager import ManifestManager
 
-    manifest_manager.set_idea(description)
+    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
     if manifest_manager.ai_layer.is_available():
         try:
             return manifest_manager.generate_product_requirements_document()
@@ -100,9 +99,9 @@ def _get_product_requirements_document(description: str) -> str:
 
 
 def _get_provisional_patent(description: str) -> str:
-    from app.managers.manifest_manager import manifest_manager
+    from app.managers.manifest_manager import ManifestManager
 
-    manifest_manager.set_idea(description)
+    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
     if manifest_manager.ai_layer.is_available():
         try:
             from app.services.documents.provisional_patent import ProvisionalPatent
@@ -311,15 +310,11 @@ class DocumentsMutation:
         self, info: strawberry.Info, idea_id: str, description: str
     ) -> PitchDeckOutput:
         # Offload the blocking LLM generation to a worker thread so the 10-30s
-        # call doesn't stall the event loop; serialize singleton access with
-        # _ai_request_lock (same pattern as find_similar_ideas).
+        # call doesn't stall the event loop. Each call builds its own manager,
+        # so concurrent generations no longer queue behind one another.
         """Generate (or regenerate) the pitch deck for an idea. Uses your OpenAI key."""
 
-        def _generate() -> str:
-            with _ai_request_lock:
-                return _get_pitch_deck(description)
-
-        pitch_deck = await asyncio.to_thread(_generate)
+        pitch_deck = await asyncio.to_thread(_get_pitch_deck, description)
         idea_row = (
             info.context["db"]
             .table("ideas")
@@ -347,11 +342,7 @@ class DocumentsMutation:
     ) -> ProductRequirementsDocumentOutput:
         """Generate (or regenerate) the PRD for an idea. Uses your OpenAI key."""
 
-        def _generate() -> str:
-            with _ai_request_lock:
-                return _get_product_requirements_document(description)
-
-        prd = await asyncio.to_thread(_generate)
+        prd = await asyncio.to_thread(_get_product_requirements_document, description)
         idea_row = (
             info.context["db"]
             .table("ideas")
@@ -381,11 +372,7 @@ class DocumentsMutation:
     ) -> ProvisionalPatentOutput:
         """Draft a provisional patent for an idea. A draft, not legal advice. Uses your OpenAI key."""
 
-        def _generate() -> str:
-            with _ai_request_lock:
-                return _get_provisional_patent(description)
-
-        draft = await asyncio.to_thread(_generate)
+        draft = await asyncio.to_thread(_get_provisional_patent, description)
         idea_row = (
             info.context["db"]
             .table("ideas")

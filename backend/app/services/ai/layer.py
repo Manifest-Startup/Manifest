@@ -3,6 +3,7 @@ AILayer Service - Unified AI text generation layer using AIRouter.
 Provides rich text generation, summaries, and structured responses.
 """
 
+import functools
 import os
 
 from app.services.ai.credentials import MissingOpenAIKeyError
@@ -48,6 +49,19 @@ class AILayer:
             content = self.router.chat(prompt=messages, model=self.model)
             logger.info(f"[AILayer] Response received (length: {len(content)})")
             return content
+        except Exception as e:
+            logger.error(f"[AILayer] Text generation failed: {e}")
+            raise Exception(f"Failed to generate text: {e}") from e
+
+    async def agenerate_text(self, messages):
+        """Async :meth:`generate_text` on the router's native AsyncOpenAI path (same errors)."""
+        try:
+            content = await self.router.achat(prompt=messages, model=self.model)
+            logger.info(f"[AILayer] Response received (length: {len(content)})")
+            return content
+        except MissingOpenAIKeyError:
+            logger.warning("[AILayer] AIRouter not available.")
+            raise Exception("AI API key is not configured. AI features are disabled.") from None
         except Exception as e:
             logger.error(f"[AILayer] Text generation failed: {e}")
             raise Exception(f"Failed to generate text: {e}") from e
@@ -120,6 +134,19 @@ class AILayer:
             logger.error(f"[AILayer] Web search failed: {e}")
             raise Exception(f"Web search failed: {e}") from e
 
+    async def aperform_web_search(self, query):
+        """Async :meth:`perform_web_search` on the router's native AsyncOpenAI path (same errors)."""
+        try:
+            result = await self.router.aweb_search(query)
+            logger.info(f"[AILayer] Web search completed (length: {len(result['content'])})")
+            return {"similar_ideas": result["content"], "sources": result.get("citations", [])}
+        except MissingOpenAIKeyError:
+            logger.error("[AILayer] AIRouter not available for web search")
+            raise
+        except Exception as e:
+            logger.error(f"[AILayer] Web search failed: {e}")
+            raise Exception(f"Web search failed: {e}") from e
+
     def perform_web_search_json(self, query, system_prompt=None):
         """
         Perform a grounded web search and request structured JSON output.
@@ -166,3 +193,14 @@ class AILayer:
         except Exception as e:
             logger.error(f"[AILayer] Structured response failed: {e}")
             raise Exception(f"Failed to generate structured response: {e}") from e
+
+
+@functools.cache
+def shared_ai_layer() -> AILayer:
+    """The process-wide AILayer, for callers that need no idea state.
+
+    AILayer holds no per-request state (the router resolves the OpenAI key on
+    every call), so one instance serves concurrent requests safely. It is
+    built on first use, after settings have loaded.
+    """
+    return AILayer()

@@ -155,9 +155,11 @@ def test_confirming_lets_the_agent_session_pass_step_up(browser, monkeypatch, se
 
 def test_the_key_is_saved_on_the_page_and_never_echoed(browser, monkeypatch):
     saved = []
-    monkeypatch.setattr(
-        "app.services.ai.user_keys.save_user_key", lambda uid, key: saved.append((uid, key))
-    )
+
+    async def save(uid, key):
+        saved.append((uid, key))
+
+    monkeypatch.setattr("app.services.ai.user_keys.save_user_key", save)
     token = _token(_link(handoffs.OPENAI_KEY))
     page = browser.get(handoffs.HANDOFF_PATH, params={"t": token})
     done = browser.post(
@@ -172,7 +174,7 @@ def test_the_key_is_saved_on_the_page_and_never_echoed(browser, monkeypatch):
 def test_a_bad_key_is_shown_again_to_fix(browser, monkeypatch):
     from app.services.ai.user_keys import InvalidOpenAIKeyError
 
-    def reject(uid, key):
+    async def reject(uid, key):
         raise InvalidOpenAIKeyError("OpenAI rejected this key.")
 
     monkeypatch.setattr("app.services.ai.user_keys.save_user_key", reject)

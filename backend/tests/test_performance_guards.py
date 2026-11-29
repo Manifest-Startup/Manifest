@@ -1,13 +1,11 @@
-import sys
 import time
 from types import SimpleNamespace
 
 import pytest
-
 from app.db.database import InMemoryDatabaseClient, begin_query_metrics, end_query_metrics
 from app.graphql.schema import Query
-from app.services.social.investments import InvestmentService
 from app.services.social.graph import SocialGraphService
+from app.services.social.investments import InvestmentService
 
 
 def _seed_users(store, count=60):
@@ -66,7 +64,12 @@ async def test_social_followers_batch_profiles():
     store = {}
     _seed_users(store)
     store["user_follows"] = [
-        {"follow_id": f"follow-{idx}", "follower_id": f"user-{idx}", "followed_id": "user-0", "created_at": idx}
+        {
+            "follow_id": f"follow-{idx}",
+            "follower_id": f"user-{idx}",
+            "followed_id": "user-0",
+            "created_at": idx,
+        }
         for idx in range(1, 51)
     ]
     service = SocialGraphService(InMemoryDatabaseClient(store))
@@ -120,7 +123,9 @@ async def test_find_similar_ideas_latency_is_ai_delay_plus_small_overhead(monkey
         set_idea=lambda description: None,
         get_similar_ideas=lambda: "cached similar ideas",
     )
-    monkeypatch.setattr("app.managers.manifest_manager.manifest_manager", fake_manager)
+    monkeypatch.setattr(
+        "app.managers.manifest_manager.ManifestManager.for_idea", lambda *a, **k: fake_manager
+    )
 
     query = Query()
     description = f"latency test idea {time.time_ns()}"

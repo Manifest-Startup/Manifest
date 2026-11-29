@@ -1,8 +1,23 @@
 """Tests for document generation and retrieval via GraphQL resolvers and background tasks."""
 
-import pytest
-from unittest.mock import MagicMock, Mock, patch, AsyncMock
+from contextlib import contextmanager
+from unittest.mock import MagicMock, Mock, patch
+
 from app.services.ideas.document_generation import generate_background_tasks
+
+
+@contextmanager
+def _patched_manager():
+    """Make every ``ManifestManager.for_idea(...)`` return one mock manager."""
+    manager = MagicMock()
+
+    def for_idea(description, connected_partners=None):
+        manager.set_idea(description)
+        manager.set_connected_partners(connected_partners)
+        return manager
+
+    with patch("app.managers.manifest_manager.ManifestManager.for_idea", side_effect=for_idea):
+        yield manager
 
 
 def _mock_db_connection():
@@ -46,7 +61,7 @@ class TestBackgroundTaskGeneration:
     def test_handles_manifest_manager_error(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.logger.error") as mock_error, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
@@ -71,7 +86,7 @@ class TestBackgroundTaskGeneration:
     def test_generates_all_documents(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -99,7 +114,7 @@ class TestBackgroundTaskGeneration:
     def test_bmc_generation_stored_in_db(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -126,7 +141,7 @@ class TestBackgroundTaskGeneration:
     def test_pitch_deck_generation_stored_in_db(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -152,7 +167,7 @@ class TestBackgroundTaskGeneration:
     def test_prd_generation_stored_in_db(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -178,7 +193,7 @@ class TestBackgroundTaskGeneration:
     def test_patent_generation_stored_in_db(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -204,7 +219,7 @@ class TestBackgroundTaskGeneration:
     def test_patent_pdf_generation_receives_parsed_sections(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf") as mock_generate_specification_pdf, \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -242,7 +257,7 @@ class TestBackgroundTaskGeneration:
             "country": "USA",
         }]
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf") as mock_fill_coversheet, \
@@ -279,7 +294,7 @@ class TestBackgroundTaskGeneration:
     def test_similar_ideas_stored_in_db(self):
         db_cm, conn, cursor = _mock_db_connection()
 
-        with patch("app.managers.manifest_manager.manifest_manager") as mock_manager, \
+        with _patched_manager() as mock_manager, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
@@ -413,7 +428,7 @@ class TestManifestManagerDocuments:
 
     def test_set_idea_and_update(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             manager.set_idea("A new social network for pets")
@@ -421,7 +436,7 @@ class TestManifestManagerDocuments:
 
     def test_get_similar_ideas_returns_results(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             manager.similar_ideas.results = "## Similar\n- Pet Connect"
@@ -429,7 +444,7 @@ class TestManifestManagerDocuments:
 
     def test_similar_ideas_property(self):
         from app.managers.manifest_manager import ManifestManager
-        with patch("app.managers.manifest_manager.AILayer"), \
+        with patch("app.managers.manifest_manager.shared_ai_layer"), \
              patch("app.managers.manifest_manager.Idea"):
             manager = ManifestManager()
             assert manager.similar_ideas is not None

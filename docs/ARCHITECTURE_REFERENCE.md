@@ -26,7 +26,7 @@ Responsibilities:
 
 - Load environment from project root `.env`
 - Configure CORS and visitor tracking middleware
-- Instantiate singleton `manifest_manager`
+- No document singleton: each generation builds its own `ManifestManager.for_idea(...)`
 - Register REST routers
 - Mount Strawberry GraphQL router on `/graphql`
 - Setup Socket.IO handlers
@@ -80,8 +80,8 @@ Triggered by GraphQL `runBackgroundTasks` or Socket event.
 Flow:
 
 1. Spawn thread (`backend/app/services/ideas/document_generation.py`)
-2. Acquire `_manifest_manager_lock`
-3. Set idea on singleton manager
+2. Build a fresh `ManifestManager.for_idea(description, partners)` for this run (no shared state, no lock)
+3. Runs for different ideas proceed in parallel; edits to one idea still coalesce (`_start_background_generation`)
 4. Generate similar ideas, BMC, pitch deck, PRD, patent artifacts
 5. Persist results to DB tables
 6. Optionally emit Socket.IO events

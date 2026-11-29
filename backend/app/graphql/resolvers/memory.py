@@ -54,9 +54,9 @@ async def _call(fn: Any, *args: Any, **kwargs: Any) -> Any:
 
 
 def _ai_layer() -> Any:
-    from app.managers.manifest_manager import manifest_manager
+    from app.services.ai.layer import shared_ai_layer
 
-    return manifest_manager.ai_layer
+    return shared_ai_layer()
 
 
 @strawberry.type

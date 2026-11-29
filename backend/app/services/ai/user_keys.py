@@ -8,6 +8,7 @@ UI can show which key is connected.
 
 from __future__ import annotations
 
+import asyncio
 import json
 
 from app.db.database import get_db_connection
@@ -39,17 +40,18 @@ def mask(key: str) -> str:
     return key[-4:]
 
 
-def validate_key(api_key: str) -> str:
-    """Normalise and verify a key against OpenAI (a cheap models list call)."""
+async def validate_key(api_key: str) -> str:
+    """Normalise and verify a key against OpenAI (a cheap models list call, native async)."""
     key = (api_key or "").strip()
     if not key.startswith("sk-") or len(key) < 20 or any(c.isspace() for c in key):
         raise InvalidOpenAIKeyError(
             "That doesn't look like an OpenAI API key (it should start with 'sk-')."
         )
-    from openai import AuthenticationError, OpenAI, PermissionDeniedError
+    from openai import AsyncOpenAI, AuthenticationError, PermissionDeniedError
 
     try:
-        OpenAI(api_key=key, timeout=15.0, max_retries=0).models.list()
+        async with AsyncOpenAI(api_key=key, timeout=15.0, max_retries=0) as client:
+            await client.models.list()
     except (AuthenticationError, PermissionDeniedError):
         raise InvalidOpenAIKeyError("OpenAI rejected this key. Check it and try again.") from None
     except Exception as exc:  # network trouble: don't block saving on OpenAI downtime
@@ -57,9 +59,14 @@ def validate_key(api_key: str) -> str:
     return key
 
 
-def save_user_key(user_id: str, api_key: str) -> str:
-    """Validate, encrypt and store the OpenAI key. Returns its last four characters."""
-    return store_key(user_id, validate_key(api_key))
+async def save_user_key(user_id: str, api_key: str) -> str:
+    """Validate, encrypt and store the OpenAI key. Returns its last four characters.
+
+    Every caller is async: the OpenAI check is awaited on the loop and the
+    encrypt + database write runs in a worker thread.
+    """
+    key = await validate_key(api_key)
+    return await asyncio.to_thread(store_key, user_id, key)
 
 
 def store_key(

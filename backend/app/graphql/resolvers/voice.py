@@ -61,14 +61,14 @@ class VoiceMutation:
         own cost-tracked agent_run so the spend shows up on the
         operator's billing dashboard.
         """
-        from app.managers.manifest_manager import manifest_manager
+        from app.services.ai.layer import shared_ai_layer
         from app.services.voice import evaluation as vts
 
         user_id = get_current_user_id(info.context["request"])
         try:
             row = vts.run_test_case_end_to_end(
                 db=info.context["db"],
-                ai_layer=manifest_manager.ai_layer,
+                ai_layer=shared_ai_layer(),
                 triggered_by_user_id=user_id,
                 scenario=scenario,
                 emotion=emotion,

@@ -235,16 +235,13 @@ def _format_search_context_items(items: list["UniversalSearchIdeaResult"], label
     return "\n".join(context_lines)
 
 
-def _generate_universal_search_summary(
+async def _generate_universal_search_summary(
     query: str,
     my_ideas: list["UniversalSearchIdeaResult"],
     published_ideas: list["UniversalSearchIdeaResult"],
     web_summary: str | None,
 ) -> str | None:
-    from app.managers.manifest_manager import manifest_manager
-
-    if not manifest_manager.ai_layer.is_available():
-        return None
+    from app.services.ai.layer import shared_ai_layer
 
     prompt = [
         {
@@ -268,7 +265,8 @@ def _generate_universal_search_summary(
     ]
 
     try:
-        return _normalize_search_text(manifest_manager.ai_layer.generate_text(prompt)) or None
+        # Native async (AsyncOpenAI): no worker thread held for the LLM call.
+        return _normalize_search_text(await shared_ai_layer().agenerate_text(prompt)) or None
     except Exception as exc:
         logger.warning(f"[universal_search] Failed to generate AI summary: {exc}")
         return None
@@ -379,19 +377,21 @@ class SearchQuery:
                 cached_web = _get_ai_cache("universal_search_web", search_query)
 
                 if cached_web is None:
-                    from app.managers.manifest_manager import manifest_manager
+                    from app.services.ai.credentials import MissingOpenAIKeyError
+                    from app.services.ai.layer import shared_ai_layer
 
-                    def perform_web_search() -> dict[str, Any] | None:
-                        if not manifest_manager.ai_layer.is_available():
+                    async def perform_web_search() -> dict[str, Any] | None:
+                        try:
+                            web_result = await shared_ai_layer().aperform_web_search(search_query)
+                        except MissingOpenAIKeyError:
                             return None
-                        web_result = manifest_manager.ai_layer.perform_web_search(search_query)
                         return {
                             "web_summary": _normalize_search_text(web_result.get("similar_ideas"))
                             or None,
                             "sources": web_result.get("sources") or [],
                         }
 
-                    cached_web = await asyncio.to_thread(perform_web_search)
+                    cached_web = await perform_web_search()
                     if cached_web is not None:
                         _set_ai_cache("universal_search_web", search_query, cached_web)
 
@@ -421,8 +421,7 @@ class SearchQuery:
                         assistant_cache_context,
                     )
                     if cached_assistant_summary is None:
-                        cached_assistant_summary = await asyncio.to_thread(
-                            _generate_universal_search_summary,
+                        cached_assistant_summary = await _generate_universal_search_summary(
                             search_query,
                             my_ideas,
                             published_ideas,

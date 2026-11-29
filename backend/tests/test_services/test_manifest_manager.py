@@ -3,7 +3,7 @@ from unittest.mock import MagicMock, patch
 from app.managers.manifest_manager import ManifestManager
 
 ALL_PATCHES = {
-    'AILayer': MagicMock(),
+    'shared_ai_layer': MagicMock(),
     'Idea': MagicMock(),
     'BusinessModelCanvas': MagicMock(),
     'SimilarIdeas': MagicMock(),

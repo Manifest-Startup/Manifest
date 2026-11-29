@@ -3,7 +3,7 @@
 from collections.abc import Callable
 from typing import Any
 
-from app.services.ai.layer import AILayer
+from app.services.ai.layer import shared_ai_layer
 from app.services.canvas.business_model_canvas import BusinessModelCanvas
 from app.services.documents.articles_of_incorporation import ArticlesOfIncorporation
 from app.services.documents.bank_account import BankAccount
@@ -63,9 +63,28 @@ class ManifestManager:
     Every service below is created lazily the first time it is read and cached
     for this manager, so constructing a manager is cheap. Assigning a service
     (``manager.pitch_deck = fake``) replaces it, which tests rely on.
+
+    A manager holds one idea's state (description, partners, generated
+    summaries), so build one per request or job with :meth:`for_idea`; never
+    share one between concurrent generations.
     """
 
-    ai_layer = LazyService(lambda manager: AILayer())
+    def __init__(self) -> None:
+        # Names of the idea owner's connected partners, read by canvas generation.
+        self.connected_partners: list[str] = []
+
+    @classmethod
+    def for_idea(
+        cls, idea_description: str, connected_partners: list[str] | None = None
+    ) -> "ManifestManager":
+        """A fresh manager for one idea (and its owner's connected partners)."""
+        manager = cls()
+        manager.set_idea(idea_description)
+        manager.set_connected_partners(connected_partners)
+        return manager
+
+    # Stateless and shared: one router and one OpenAI client per key for the whole process.
+    ai_layer = LazyService(lambda manager: shared_ai_layer())
     idea = LazyService(lambda manager: Idea(manager))
     similar_ideas = LazyService(lambda manager: SimilarIdeas(manager))
     bmc = LazyService(lambda manager: BusinessModelCanvas(manager))
@@ -118,9 +137,6 @@ class ManifestManager:
         )
 
         # ------------------------- Idea Methods -------------------------
-
-    # Names of the idea owner's connected partners, read by canvas generation.
-    connected_partners: list[str] = []
 
     def set_connected_partners(self, names: list[str] | None) -> None:
         """Set the owner's connected partners for the next generation (never credentials)."""
@@ -343,8 +359,3 @@ class ManifestManager:
         """
         logger.info("Retrieving Product Requirements Document.")
         return self.product_requirements_document.summary
-
-
-# The process-wide manager. Creating it is cheap: services are built lazily
-# from the factories above on first use, after settings have loaded.
-manifest_manager = ManifestManager()

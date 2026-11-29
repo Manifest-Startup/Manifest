@@ -10,7 +10,6 @@ import strawberry
 from app.auth.current_user import get_current_user_id
 from app.graphql.resolvers.documents import _start_background_generation
 from app.graphql.resolvers.shared import (
-    _ai_request_lock,
     _coerce_datetime,
     _get_ai_cache,
     _require_full_account,
@@ -230,18 +229,19 @@ class IdeasQuery:
         self, info: strawberry.Info, idea_description: str
     ) -> SimilarIdeas:
         """Find existing ideas similar to a description, to check novelty and competition."""
-        from app.managers.manifest_manager import manifest_manager
+        from app.managers.manifest_manager import ManifestManager
 
         normalized_description = (idea_description or "").strip()
         cached_result = _get_ai_cache("find_similar_ideas", normalized_description)
         if cached_result is not None:
             return SimilarIdeas(similar_ideas=cached_result or "")
 
+        # One manager per call: its idea state is never shared with another request.
+        manifest_manager = ManifestManager.for_idea(normalized_description)
+
         def generate_similar_ideas() -> str:
-            with _ai_request_lock:
-                manifest_manager.set_idea(normalized_description)
-                manifest_manager.similar_ideas.update()
-                return manifest_manager.get_similar_ideas() or ""
+            manifest_manager.similar_ideas.update()
+            return manifest_manager.get_similar_ideas() or ""
 
         try:
             if manifest_manager.ai_layer.is_available():
