@@ -652,8 +652,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const isSavingTitleRef = useRef(false);
   // Distinguish "data not loaded yet" from "data loaded but title is empty".
   // While the query is still pending we leave the local title state empty so
-  // the input shows its placeholder ("Untitled Idea") instead of flashing the
-  // "Brand New Idea" fallback over an existing idea (regression #14).
+  // the input stays empty instead of flashing the fallback title over an existing
+  // idea (regression #14); the editor shows a skeleton until then.
   const ideaRowLoaded = Boolean(ideaData?.idea);
   const backendTitle: string | null = ideaRowLoaded
     ? (ideaData?.idea?.title?.trim() ? ideaData!.idea!.title! : IDEA_TITLE_FALLBACK)
@@ -1013,7 +1013,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               onChange={handleTitleInputChange}
               onFocus={handleTitleFocus}
               onKeyDown={handleTitleKeyDown}
-              placeholder="Untitled Idea"
+              placeholder={IDEA_TITLE_FALLBACK}
               ref={titleInputRef}
               type="text"
               value={title}
