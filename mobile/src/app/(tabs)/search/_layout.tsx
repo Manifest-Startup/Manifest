@@ -10,6 +10,8 @@ export default function TabStackLayout() {
         headerLargeTitle: true,
         headerTransparent: true,
         headerTintColor: colors.accent,
+        headerTitleStyle: { color: colors.text },
+        headerLargeTitleStyle: { color: colors.text },
         contentStyle: { backgroundColor: colors.background },
       }}
     />

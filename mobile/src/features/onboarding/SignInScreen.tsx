@@ -44,7 +44,7 @@ export function SignInScreen() {
   return (
     <View style={{ flex: 1, backgroundColor: '#050507' }}>
       <LinearGradient colors={['#0B1A33', '#050507']} start={{ x: 0.2, y: 0 }} end={{ x: 0.8, y: 0.7 }} style={{ position: 'absolute', inset: 0 }} />
-      <LinearGradient colors={['rgba(41,151,255,0.35)', 'transparent']} start={{ x: 1, y: 0 }} end={{ x: 0, y: 0.6 }} style={{ position: 'absolute', right: -80, top: -60, width: 420, height: 420, borderRadius: 210 }} />
+      <LinearGradient colors={['rgba(41,151,255,0.32)', 'rgba(41,151,255,0.08)', 'transparent']} locations={[0, 0.35, 0.7]} start={{ x: 1, y: 0 }} end={{ x: 0.1, y: 0.75 }} style={{ position: 'absolute', inset: 0 }} />
 
       <View style={{ flex: 1, paddingHorizontal: space.xxl, paddingTop: insets.top + 72, justifyContent: 'space-between', paddingBottom: insets.bottom + space.xl }}>
         <View style={{ gap: space.xxl }}>

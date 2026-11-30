@@ -113,7 +113,7 @@ export function IdeasScreen() {
     () => [...(ideas.data ?? [])].sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? '')),
     [ideas.data],
   );
-  const name = displayName(user).split(' ')[0];
+  const name = isGuest ? '' : displayName(user).split(' ')[0];
 
   return (
     <>

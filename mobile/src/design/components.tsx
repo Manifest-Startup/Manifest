@@ -68,7 +68,12 @@ export function PressableScale({ style, children, scaleTo = 0.97, haptic = true,
 
 export function Icon({ name, size = 20, color, weight = 'semibold' }: { name: SFSymbol; size?: number; color?: string; weight?: 'regular' | 'medium' | 'semibold' | 'bold' }) {
   const colors = useColors();
-  return <SymbolView name={name} size={size} tintColor={color ?? colors.text} weight={weight} resizeMode="scaleAspectFit" />;
+  // Decorative: the surrounding control carries the accessible label.
+  return (
+    <View accessible={false} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+      <SymbolView name={name} size={size} tintColor={color ?? colors.text} weight={weight} resizeMode="scaleAspectFit" />
+    </View>
+  );
 }
 
 // MARK: Surfaces

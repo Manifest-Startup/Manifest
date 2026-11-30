@@ -45,3 +45,4 @@ example
 # Generated native projects (Continuous Native Generation)
 /ios
 /android
+.env.eas-simulator
