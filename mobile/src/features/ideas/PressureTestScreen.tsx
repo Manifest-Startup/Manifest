@@ -169,6 +169,9 @@ export function PressureTestScreen() {
               Say it like you would to a friend: the problem, who has it, and your fix. A few sharp questions follow, then a score out of 100.
             </T>
           ) : null}
+          {session && !transcript.some((t) => t.role === 'user' && t.content.trim() === session.initialIdeaText.trim()) ? (
+            <Bubble mine text={session.initialIdeaText} />
+          ) : null}
           {transcript.map((turn, i) => (
             <Bubble key={i} mine={turn.role === 'user'} text={turn.content} />
           ))}
