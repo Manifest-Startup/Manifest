@@ -1,4 +1,4 @@
-import { askManifest, parseAskFrame } from '../askManifest';
+import { askManifest, AskNeedsKeyError, parseAskFrame } from '../askManifest';
 
 describe('parseAskFrame', () => {
   it('maps text, activity, navigation and the end of a turn', () => {
@@ -51,5 +51,18 @@ describe('asking the agent on this Mac', () => {
       { kind: 'navigate', path: '/ideas/a1/description' },
       { kind: 'text', text: 'Here it is.' },
     ]);
+  });
+});
+
+describe('no OpenAI key and no local agent', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  it('asks for a key (the card), without mentioning a bridge that is not running', async () => {
+    const localAgent = await import('../localAgent');
+    jest.spyOn(localAgent, 'probeBridge').mockResolvedValue(null as never);
+    global.fetch = jest.fn().mockResolvedValue({ status: 402, ok: false }) as never;
+    const asked = askManifest({ question: 'hi', messages: [], context: { path: '/ideas' }, onEvent: () => {} });
+    await expect(asked).rejects.toBeInstanceOf(AskNeedsKeyError);
+    await expect(asked).rejects.toThrow(/^Add your OpenAI key to ask Manifest\.$/);
   });
 });

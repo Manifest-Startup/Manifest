@@ -56,6 +56,8 @@ jest.mock('@apollo/client/react', () => {
       return varFn ? varFn() : null;
     },
     useMutation: (...args: any[]) => mockUseMutation(...args),
+    // The AI key status (document empty states); unknown here.
+    useQuery: () => ({ data: undefined }),
     client: {
       query: jest.fn().mockResolvedValue({ data: { findSimilarIdeas: { similarIdeas: [] } } }),
       refetchQueries: jest.fn().mockResolvedValue(undefined),

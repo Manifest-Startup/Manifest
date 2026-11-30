@@ -3,7 +3,6 @@ from contextlib import contextmanager
 from unittest.mock import MagicMock, Mock, patch
 
 from app.db.database import InMemoryDatabaseClient
-from app.services.documents.demo_documents import DemoDocumentBundle
 from app.services.ideas.document_generation import (
     USPTO_COVERSHEET_TEMPLATE,
     generate_background_tasks,
@@ -117,38 +116,25 @@ def test_generate_background_tasks_success():
     conn.commit.assert_called()
 
 
-def test_generate_background_tasks_uses_demo_documents_when_ai_unavailable():
+def test_generate_background_tasks_writes_nothing_without_an_ai_key():
+    """No key: no template documents (the app asks for a key instead)."""
     db_cm, conn, cursor = _mock_db_connection()
-    demo_documents = DemoDocumentBundle(
-        similar_ideas="# Similar Ideas\n- Workflow software",
-        business_model_canvas="# Key Partners\n- Design partners",
-        pitch_deck="# Slide 1: Opportunity\n- Demo pitch",
-        product_requirements_document="# Product Requirements Document\n- Demo PRD",
-        provisional_patent="# Title\nDemo invention\n# Abstract\nDemo abstract\n# Description\nDemo description\n# Claims\nDemo claims\n# Suggested Drawings\nDemo drawings",
-    )
 
     with _patched_manager() as mock_manager, \
-         patch("app.services.ideas.document_generation.build_demo_documents", return_value=demo_documents), \
+         patch("app.services.ideas.document_generation._get_idea_owner_profile", return_value={"user_id": "u1"}), \
+         patch("app.services.ideas.document_generation._update_idea_documents") as update_mock, \
          patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm):
         mock_manager.ai_layer.is_available.return_value = False
 
-        generate_background_tasks("test description", "idea-1")
+        generate_background_tasks("refurbished kids' bike subscription", "idea-1")
 
     mock_manager.update.assert_not_called()
     mock_manager.generate_pitch_deck.assert_not_called()
     mock_manager.generate_product_requirements_document.assert_not_called()
-    assert cursor.execute.called
-    conn.commit.assert_called()
+    update_mock.assert_not_called()
 
 
 def test_generate_background_tasks_persists_to_in_memory_database_when_sql_is_unavailable():
-    demo_documents = DemoDocumentBundle(
-        similar_ideas="# Similar Ideas\n- Workflow software",
-        business_model_canvas="# Key Partners\n- Design partners",
-        pitch_deck="# Slide 1: Opportunity\n- Demo pitch",
-        product_requirements_document="# Product Requirements Document\n- Demo PRD",
-        provisional_patent="# Title\nDemo invention\n# Abstract\nDemo abstract\n# Description\nDemo description\n# Claims\nDemo claims\n# Suggested Drawings\nDemo drawings",
-    )
     db_client = InMemoryDatabaseClient()
     db_client.table("ideas").insert(
         {
@@ -161,18 +147,24 @@ def test_generate_background_tasks_persists_to_in_memory_database_when_sql_is_un
     ).execute()
 
     with _patched_manager() as mock_manager, \
-         patch("app.services.ideas.document_generation.build_demo_documents", return_value=demo_documents), \
          patch("app.services.ideas.document_generation.create_database_client", return_value=db_client), \
-         patch("app.services.ideas.document_generation.get_db_connection", side_effect=RuntimeError("DATABASE_URL environment variable is not set")):
-        mock_manager.ai_layer.is_available.return_value = False
+         patch("app.services.ideas.document_generation.get_db_connection", side_effect=RuntimeError("DATABASE_URL environment variable is not set")), \
+         patch("app.services.documents.provisional_patent.ProvisionalPatent") as mock_patent_cls, \
+         patch("app.services.ideas.document_generation.generate_patent_pdfs", return_value=(None, None)):
+        mock_manager.ai_layer.is_available.return_value = True
+        mock_manager.get_similar_ideas.return_value = "# Similar Ideas\n- Workflow software"
+        mock_manager.bmc.summary = "# Key Partners\n- Design partners"
+        mock_manager.generate_pitch_deck.return_value = "# Slide 1: Opportunity\n- Pitch"
+        mock_manager.generate_product_requirements_document.return_value = "# PRD\n- Scope"
+        mock_patent_cls.return_value.generate.return_value = _patent_markdown()
 
         generate_background_tasks("test description", "idea-1")
 
     updated = db_client.table("ideas").select("*").eq("idea_id", "idea-1").single().execute().data
-    assert updated["business_model_canvas"] == demo_documents.business_model_canvas
-    assert updated["pitch_deck"] == demo_documents.pitch_deck
-    assert updated["product_requirements_document"] == demo_documents.product_requirements_document
-    assert updated["provisional_patent"] == demo_documents.provisional_patent
+    assert updated["business_model_canvas"] == "# Key Partners\n- Design partners"
+    assert updated["pitch_deck"] == "# Slide 1: Opportunity\n- Pitch"
+    assert updated["product_requirements_document"] == "# PRD\n- Scope"
+    assert updated["provisional_patent"] == _patent_markdown()
 
 
 def test_upload_pdf_to_supabase_storage_falls_back_to_local_when_unconfigured():

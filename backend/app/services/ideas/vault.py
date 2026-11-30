@@ -28,6 +28,7 @@ import re
 from datetime import UTC, datetime
 from typing import Any
 
+from app.services.documents.legacy_templates import without_template
 from app.services.ideas import knowledge_graph
 
 ROOT = "Manifest"
@@ -171,10 +172,18 @@ def _transcript(session: dict[str, Any]) -> str:
     return "\n\n".join(lines) or "_No answers yet._"
 
 
+def _document_text(idea: dict[str, Any], canvas: list[dict[str, Any]], column: str) -> str | None:
+    """One document as the app shows it: never an old template (see legacy_templates)."""
+    if column == "business_model_canvas":
+        return _canvas_text(idea, canvas)
+    return without_template(column, idea.get(column))
+
+
 def _canvas_text(idea: dict[str, Any], canvas: list[dict[str, Any]]) -> str | None:
     """The whole canvas (what the app shows); its per-section rows when only those exist."""
-    if idea.get("business_model_canvas"):
-        return idea["business_model_canvas"]
+    whole = without_template("business_model_canvas", idea.get("business_model_canvas"))
+    if whole:
+        return whole
     filled = [s for s in canvas if s.get("content")]
     if not filled:
         return None
@@ -195,7 +204,7 @@ def _document_files(
     title = idea.get("title") or "Untitled idea"
     files, links = [], []
     for column, label in DOCUMENTS:
-        text = _canvas_text(idea, canvas) if column == "business_model_canvas" else idea.get(column)
+        text = _document_text(idea, canvas, column)
         if not text:
             continue
         text = (cited or {}).get(column) or text
@@ -233,12 +242,7 @@ def idea_graphs(
     for idea in ideas:
         iid = idea["idea_id"]
         documents = {
-            column: (
-                _canvas_text(idea, sections.get(iid) or [])
-                if column == "business_model_canvas"
-                else idea.get(column)
-            )
-            or ""
+            column: _document_text(idea, sections.get(iid) or [], column) or ""
             for column, _ in DOCUMENTS
         }
         graphs[iid] = knowledge_graph.build_graph(
@@ -706,13 +710,7 @@ def idea_knowledge_graph(db: Any, user_id: str, idea_id: str) -> dict[str, Any] 
         everyone.append(idea)
     names = _note_names(everyone)
     targets = {iid: f"{ROOT}/Ideas/{name}" for iid, name in names.items()}
-    documents = {
-        column: (
-            _canvas_text(idea, sections) if column == "business_model_canvas" else idea.get(column)
-        )
-        or ""
-        for column, _ in DOCUMENTS
-    }
+    documents = {column: _document_text(idea, sections, column) or "" for column, _ in DOCUMENTS}
     graph = knowledge_graph.build_graph(
         idea,
         documents,

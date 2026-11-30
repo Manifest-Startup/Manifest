@@ -35,6 +35,14 @@ export class AskUnavailableError extends Error {
   }
 }
 
+/** No OpenAI key and no local agent running: the app shows the "add your key" card. */
+export class AskNeedsKeyError extends AskUnavailableError {
+  constructor() {
+    super('Add your OpenAI key to ask Manifest.');
+    this.name = 'AskNeedsKeyError';
+  }
+}
+
 export const ASK_ENDPOINT = '/api/voice-agent/ask';
 const BRIDGE_PROBE_MS = 2500;
 
@@ -118,11 +126,7 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
 
 async function askBridge(options: AskOptions): Promise<AskResult> {
   const bridge = await probeBridge(BRIDGE_PROBE_MS);
-  if (!bridge) {
-    throw new AskUnavailableError(
-      'Add your OpenAI key in Account → AI settings, or run `manifest bridge` to use Claude Code or Codex on this Mac.',
-    );
-  }
+  if (!bridge) throw new AskNeedsKeyError();
   options.onEvent({ kind: 'source', source: { via: 'bridge', agent: bridge.agent } });
   let said = false;
   let step = 0;
