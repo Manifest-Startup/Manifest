@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useRef, useEffect, useMemo, useState } from "react";
 import debounce from "lodash.debounce";
+import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
 import throttle from "lodash/throttle";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 // The rich-text editor (TipTap/ProseMirror, ~100 KB gzipped) is only needed on
@@ -757,6 +758,14 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       editorStatusVar('idle');
     }, 2000)
   ).current;
+
+  // "Leave site?" only while an edit is still waiting to be saved (a pending autosave or
+  // title save); a saved or untouched note leaves quietly.
+  useWarnBeforeUnload(
+    () =>
+      isSavingTitleRef.current ||
+      (contentRef.current !== lastSavedRef.current.content && hasMeaningfulHtml(contentRef.current))
+  );
 
   // ⌘S / Ctrl+S: save now instead of waiting for the autosave pause (and never open the
   // browser's "Save page" dialog).

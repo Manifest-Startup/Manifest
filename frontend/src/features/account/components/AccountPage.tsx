@@ -8,6 +8,7 @@ import { useFormState, useInputHandlers } from "features/common-ui/hooks/formHoo
 import Input from "features/common-ui/Input";
 import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { accountVar, userVar } from "features/core/apollo/localState";
+import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
 import { GET_ACCOUNT, GET_AI_KEY_STATUS, GET_GITHUB_ACCOUNT, GET_INTEGRATIONS, GET_MY_PORTFOLIO, UPDATE_ACCOUNT } from "features/core/apollo/queries";
 import { createLogger } from "features/core/logError";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
@@ -136,6 +137,9 @@ const AccountPage: React.FC = () => {
   const activeSection = sectionParam && SETTINGS_SECTION_IDS.includes(sectionParam) ? sectionParam : focusIntegrationId ? "integrations" : "profile";
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
+  // Set from `profileDirty` each render (it is computed after the loading returns).
+  const profileDirtyRef = useRef(false);
+  useWarnBeforeUnload(() => profileDirtyRef.current);
   const selectSection = useCallback(
     (id: string) => {
       const next = new URLSearchParams(searchParams);
@@ -348,6 +352,7 @@ const AccountPage: React.FC = () => {
     (gravatarInput || "") !== (userDetails.gravatarHash ?? "") ||
     skills.length !== savedSkills.length ||
     skills.some((skill, index) => skill !== savedSkills[index]);
+  profileDirtyRef.current = profileDirty;
 
   const aiKey = aiKeyData?.aiKeyStatus;
   const openMediaStatus = openMedia.status;
