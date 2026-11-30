@@ -6,9 +6,9 @@
 #
 # Signing uses the App Store Connect API key already configured for asc-mcp
 # (~/.config/asc-mcp/companies.json); nothing secret is printed or stored in
-# the repo. The first run creates the distribution certificate, the provisioning
-# profile and, through your cached Apple session, the App Store Connect record
-# "Manifest Startup". Later runs only build and submit.
+# the repo. Normal runs build and auto-submit non-interactively. If that fails
+# (for example, no credentials yet), it falls back to ship-testflight.exp, which
+# creates the certificate, profile and App Store Connect record interactively.
 set -euo pipefail
 
 here="$(cd "$(dirname "$0")/.." && pwd)"
@@ -36,4 +36,13 @@ npx expo lint
 npx jest --silent
 
 echo "▸ Build (EAS cloud) and submit to TestFlight"
+# Credentials and the App Store Connect app exist after the first run, so this
+# is non-interactive. Expo's API sometimes fails transiently; retry once.
+ship() { npx eas-cli@latest build --platform ios --profile production --non-interactive --auto-submit --wait; }
+if ship || { echo "▸ Retrying once"; sleep 20; ship; }; then
+  echo "Submitted. Apple processes the build in 5-15 minutes, then it appears in TestFlight."
+  exit 0
+fi
+# First run on a new machine or after credentials were revoked: set them up interactively.
+echo "▸ Non-interactive build failed; running interactive credential setup"
 exec expect "$here/scripts/ship-testflight.exp"
