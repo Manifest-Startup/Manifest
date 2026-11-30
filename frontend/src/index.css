@@ -2746,6 +2746,9 @@ summary:focus-visible,
 }
 .manifest-sidebar-skeleton i:nth-child(2) { width: 72%; animation-delay: 120ms; }
 .manifest-sidebar-skeleton i:nth-child(3) { width: 54%; animation-delay: 240ms; }
+/* Phone header tabs: scroll sideways when they don't fit, without a scrollbar. */
+.manifest-nav-tabs { scrollbar-width: none; -ms-overflow-style: none; }
+.manifest-nav-tabs::-webkit-scrollbar { display: none; }
 /* The note while its idea loads (no placeholder idea in the meantime). */
 .manifest-note-title[hidden] { display: none; }
 .manifest-idea-skeleton { display: grid; gap: 14px; width: 100%; max-width: 720px; margin-inline: auto; padding: 16px 0; }

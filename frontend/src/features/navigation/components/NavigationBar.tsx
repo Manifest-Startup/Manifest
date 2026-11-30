@@ -173,7 +173,7 @@ const NavigationBar: React.FC = () => {
   return (
     <header className="manifest-navigation sticky top-0 z-50">
       <nav
-        className="manifest-shell flex min-h-14 min-w-0 items-center justify-between gap-3 px-3 py-1.5 sm:px-4"
+        className="manifest-shell flex min-h-14 min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4"
         role="navigation"
         aria-label="Main Navigation"
       >
@@ -188,7 +188,7 @@ const NavigationBar: React.FC = () => {
           <span className="hidden text-sm font-semibold text-neutral900 dark:text-white sm:block">Manifest</span>
         </div>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1.5 sm:gap-3" role="menubar" aria-label="Navigation Area">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3" role="menubar" aria-label="Navigation Area">
           {isLoggedIn ? (
             <>
               <div className="hidden shrink-0 items-center gap-1 md:flex">
@@ -217,14 +217,15 @@ const NavigationBar: React.FC = () => {
                 ))}
               </div>
 
-              <div className="flex shrink-0 items-center gap-1 md:hidden" aria-label="Primary navigation">
+              {/* Phone tabs shrink and scroll sideways instead of sliding under the search button. */}
+              <div className="manifest-nav-tabs flex min-w-0 items-center gap-0.5 overflow-x-auto md:hidden" aria-label="Primary navigation">
                 {navLinks.map((item) => (
                   <button
                     key={item.label}
                     type="button"
                     onClick={createNavigateHandler(item.path)}
                     onTouchStart={() => prefetchRoute(item.path)}
-                    className={`inline-flex shrink-0 items-center rounded-md px-2.5 py-2 text-[0.7rem] font-semibold leading-tight transition-all sm:px-3 sm:text-xs ${
+                    className={`inline-flex shrink-0 items-center rounded-md px-2 py-2 text-[0.7rem] font-semibold leading-tight transition-all sm:px-3 sm:text-xs ${
                       isActive(item)
                         ? "bg-stone100 text-neutral900 dark:bg-neutral800 dark:text-white"
                         : "text-neutral700 hover:bg-stone50 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
@@ -241,7 +242,7 @@ const NavigationBar: React.FC = () => {
                 ))}
               </div>
 
-              <div className="min-w-0 flex-1 md:max-w-none">
+              <div className="flex min-w-[2.75rem] flex-1 justify-end md:min-w-0 md:max-w-none">
                 <UniversalSearch />
               </div>
 
@@ -254,7 +255,7 @@ const NavigationBar: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowDropdown((value) => !value)}
-                  className="flex h-11 items-center gap-2 rounded-md px-2 hover:bg-stone50 dark:hover:bg-neutral800"
+                  className="flex h-11 items-center gap-2 rounded-md px-1 hover:bg-stone50 sm:px-2 dark:hover:bg-neutral800"
                   aria-label="Toggle Profile Dropdown Menu"
                 >
                   <img
