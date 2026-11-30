@@ -14,14 +14,14 @@ The README follows manifeststartup.com's own design tokens:
 
 - **Type:** SF Pro (system stack) with tight tracking for headlines and UI; the accent word is the same face in Apple blue.
 - **Mark:** the rising M (`frontend/public/brand/manifest-mark.svg`), the same geometry as the app, favicons and app icons.
-- **Colors:** ink `#1d1d1f`, secondary `#6e6e73`, hairline `#ececf0`, accent `#0071e3`, accent soft `#eef5ff`, success `#1d8a3a`, and the amber "Demo · In development" pill (`#b54708`). The dark banner uses the site's dark tokens (`#161617`, accent `#2997ff`). Badges use ink, accent and amber for the demo status.
-- **Layout and motif:** left-aligned copy on the site's faint 40 px grid; a demo idea note (the same example as the public landing page) flows into a draft Business Model Canvas with market brief, business model and pitch outline. It is an illustration, not a screenshot.
+- **Colors:** ink `#1d1d1f`, secondary `#6e6e73`, hairline `#ececf0`, accent `#0071e3`, accent soft `#eef5ff`, success `#1d8a3a`, and the accent "Free · Open source" pill. The dark banner uses the site's dark tokens (`#161617`, accent `#2997ff`). Badges use ink and accent.
+- **Layout and motif:** left-aligned copy on the site's faint 40 px grid; an example idea note (the same example as the public landing page) flows into a draft Business Model Canvas with market brief, business model and pitch outline. It is an illustration, not a screenshot.
 - **Tone:** numbered promises (01, 02, 03, as on the landing page) instead of emoji.
 
 Re-render after editing the source; see [`source/README.md`](source/README.md).
 
 Rules for agents:
 
-- Screenshots show only public pages or demo data. Never capture real user ideas, messages, investor data, emails or keys.
+- Screenshots show only public pages or example data. Never capture real user ideas, messages, investor data, emails or keys.
 - Retake images when the UI changes, and keep README captions accurate.
 - Keep files small (JPEG for screenshots).

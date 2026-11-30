@@ -88,9 +88,10 @@ _COMPANY_LINKS = """\
 - [Privacy policy](/privacy)
 - [Terms of service](/legal/terms)"""
 
-_DEMO_NOTICE = (
-    "Manifest is in development. The public site is a demo preview: it is not yet "
-    "operational and should not be used for real business decisions."
+_STATUS_NOTICE = (
+    "Manifest is free to use and open source. AI drafts run on the user's own OpenAI key "
+    "(Account → AI settings), and every generated document is a draft to review, not "
+    "legal, financial or investment advice."
 )
 
 _HOME_MARKDOWN = f"""\
@@ -102,7 +103,7 @@ investor-ready artifacts: describe an idea in your own words and Manifest drafts
 documents a new company needs, keeps them linked to the idea, and lets you refine them as
 the idea changes. You stay in control of every generated draft.
 
-**Demo only.** {_DEMO_NOTICE}
+{_STATUS_NOTICE}
 
 ## What Manifest is built to do
 
@@ -111,7 +112,7 @@ the idea changes. You stay in control of every generated draft.
 - Keep versions of your idea and its documents, and collaborate with people you invite.
 - Publish an idea to Pitch Reels, a feed of short founder pitch clips, and message other
   founders about published ideas.
-- Let you explore the demo as a guest before you sign up. When you create an account, the
+- Let you try Manifest as a guest before you sign up. When you create an account, the
   guest workspace moves into it.
 
 ## Get started
@@ -153,7 +154,7 @@ robust, and inexpensive to run. AI drafts the bottom-up work; the founder keeps 
 control and decides what is published. Generated documents are drafts to review, not legal,
 financial or investment advice.
 
-{_DEMO_NOTICE}
+{_STATUS_NOTICE}
 
 ## Contact
 
@@ -404,10 +405,9 @@ def pricing_markdown() -> str:
     return f"""\
 # Manifest pricing
 
-{_DEMO_NOTICE} The web workspace demo can be explored without an account through a guest
-session. API access is organised in tiers; the tiers below are the API tiers and limits the
-platform is configured with (also returned by `GET /api/keys/tiers`). Contact us before
-relying on them.
+{_STATUS_NOTICE} The web workspace is free, and you can try it without an account
+through a guest session. API access is organised in tiers; the tiers below are the API
+tiers and limits the platform is configured with (also returned by `GET /api/keys/tiers`).
 
 ## API tiers
 
@@ -415,8 +415,8 @@ relying on them.
 | --- | --- | --- | --- |
 {table}
 
-- The table describes configured usage limits only. It does not represent a billing
-  commitment or guarantee that a tier can currently be purchased.
+- The Free tier is self-serve. Paid tiers are set up on request: email
+  [hello@manifeststartup.com](mailto:hello@manifeststartup.com).
 
 Requests over a tier's per-minute or monthly limit receive HTTP 429 with error code
 `rate_limit_exceeded` or `monthly_limit_exceeded`.
@@ -433,7 +433,7 @@ AGENTS_MARKDOWN = f"""\
 Manifest ({SITE_ORIGIN}) turns a founder's raw startup idea into structured, investor-ready
 documents. This file tells AI agents when Manifest is the right tool and how to call it.
 
-**Status:** {_DEMO_NOTICE} Tell users this before relying on Manifest's output.
+**Status:** {_STATUS_NOTICE} Tell users their documents are drafts to review.
 
 ## When to use Manifest
 

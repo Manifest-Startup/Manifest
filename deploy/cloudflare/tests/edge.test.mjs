@@ -110,3 +110,28 @@ test("public routes get their own title, description, canonical and h1 in the sh
   assert.equal(shellForRoute(shell, "/"), shell);
   assert.match(shellForRoute(shell, "/ideas/abc"), /<meta name="robots" content="noindex" \/>/);
 });
+
+test("serves security.txt from static assets and redirects /terms to the terms page", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const seen = [];
+  const env = {
+    BACKEND_ORIGIN: "https://backend.example.com",
+    ASSETS: {
+      fetch: async (req) => {
+        seen.push(new URL(req.url).pathname);
+        return new Response("Contact: mailto:security@manifeststartup.com\n", { status: 200 });
+      }
+    }
+  };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+
+  const sec = await worker.fetch(new Request("https://manifeststartup.com/.well-known/security.txt"), env, ctx);
+  assert.equal(sec.status, 200);
+  assert.match(sec.headers.get("content-type"), /^text\/plain/);
+  assert.match(await sec.text(), /^Contact: /);
+  assert.deepEqual(seen, ["/.well-known/security.txt"]);
+
+  const terms = await worker.fetch(new Request("https://manifeststartup.com/terms"), env, ctx);
+  assert.equal(terms.status, 301);
+  assert.equal(terms.headers.get("location"), "https://manifeststartup.com/legal/terms");
+});
