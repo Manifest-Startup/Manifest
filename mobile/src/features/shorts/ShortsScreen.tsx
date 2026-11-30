@@ -14,7 +14,7 @@ import { useSession } from '@/core/auth/session';
 import { Avatar, EmptyState, ErrorBanner, Icon, IdeaArt } from '@/design/components';
 import { compactNumber } from '@/design/format';
 import { haptics } from '@/design/haptics';
-import { gradientFor, hexOr, radius, space } from '@/design/tokens';
+import { gradientFor, hexOr, radius, space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
 
 import { useFollow, useLike, useReels, useReshare } from './queries';
@@ -183,6 +183,7 @@ export function ShortsScreen() {
   const { height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reels = useReels();
+  const colors = useColors();
   const focused = useIsFocused();
   const [index, setIndex] = useState(0);
   const [muted, setMuted] = useState(false);
@@ -203,7 +204,7 @@ export function ShortsScreen() {
 
   if (!reels.isPending && data.length === 0) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter, paddingTop: insets.top }}>
+      <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter, paddingTop: insets.top, backgroundColor: colors.background }}>
         {reels.error ? <ErrorBanner message={messageFor(reels.error)} onRetry={() => void reels.refetch()} /> : null}
         <EmptyState symbol="play.rectangle.fill" title="No shorts yet" message="Founders post 60-second pitches here. Publish an idea to make yours." />
       </View>

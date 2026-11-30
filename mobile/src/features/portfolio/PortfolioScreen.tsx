@@ -44,8 +44,12 @@ export function PortfolioScreen() {
             </T>
           </View>
           <View style={{ height: 8, borderRadius: 4, flexDirection: 'row', overflow: 'hidden', backgroundColor: 'rgba(255,255,255,0.12)' }}>
-            <View style={{ flex: cashShare || 0.0001, backgroundColor: '#2997FF' }} />
-            <View style={{ flex: 1 - cashShare || 0.0001, backgroundColor: '#BF5AF2' }} />
+            {totals.total > 0 ? (
+              <>
+                <View style={{ flex: cashShare, backgroundColor: '#2997FF' }} />
+                <View style={{ flex: 1 - cashShare, backgroundColor: '#BF5AF2' }} />
+              </>
+            ) : null}
           </View>
           <View style={{ flexDirection: 'row', gap: space.xl }}>
             {[
