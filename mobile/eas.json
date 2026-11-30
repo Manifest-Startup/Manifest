@@ -1,0 +1,42 @@
+{
+  "cli": {
+    "version": ">= 27.0.0",
+    "appVersionSource": "remote"
+  },
+  "build": {
+    "base": {
+      "node": "24.11.1",
+      "ios": {
+        "image": "latest"
+      }
+    },
+    "preview": {
+      "extends": "base",
+      "distribution": "internal",
+      "environment": "preview",
+      "ios": {
+        "simulator": true
+      },
+      "android": {
+        "buildType": "apk"
+      }
+    },
+    "production": {
+      "extends": "base",
+      "autoIncrement": true,
+      "environment": "production"
+    }
+  },
+  "submit": {
+    "production": {
+      "ios": {
+        "appleTeamId": "RWUG6FUV62",
+        "appName": "Manifest Startup",
+        "sku": "manifest-startup-ios",
+        "language": "en-US",
+        "companyName": "Manifest Startup",
+        "ascAppId": "6840799552"
+      }
+    }
+  }
+}

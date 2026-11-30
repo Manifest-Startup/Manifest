@@ -16,6 +16,7 @@ each other and cause flaky Jest timeouts):
   plugin   agent tools are regenerated and the agent plugin covers every tool (ADR 0004)
   tooling  pytest tests (developer CLI + code graph)
   ios      iOS GraphQL operations validate against the schema; Swift unit tests on macOS
+  mobile   Expo app GraphQL operations validate against the schema; tsc, eslint and jest in mobile/
 """
 
 from __future__ import annotations
@@ -204,6 +205,22 @@ def check_ios(files: list[str]) -> tuple[int, str]:
     return test_code, f"{out.strip().splitlines()[-1]}; {summary}"
 
 
+def check_mobile(files: list[str]) -> tuple[int, str]:
+    """The Expo app must speak the current schema, typecheck, lint and pass its tests."""
+    if files and not any(f.startswith(("mobile/", "backend/app/graphql/")) for f in files):
+        return 0, "mobile app and schema unchanged"
+    code, out = sh([PY, "scripts/check_mobile_graphql.py"])
+    summary = out.strip().splitlines()[-1] if out else ""
+    if code or (files and not any(f.startswith("mobile/") for f in files)):
+        return code, summary
+    mobile = ROOT / "mobile"
+    if not (mobile / "node_modules").exists():
+        return 0, f"{summary}; skipped tsc/eslint/jest (run `npm ci` in mobile/)"
+    test_code, test_out = sh(["npm", "run", "--silent", "check"], cwd=mobile)
+    tail = [ln for ln in test_out.splitlines() if ln.strip()][-6:]
+    return test_code, f"{summary}; " + ("tsc, eslint and jest passed" if test_code == 0 else "\n".join(tail))
+
+
 CHECKS = {
     "python": check_python,
     "backend": check_backend,
@@ -214,6 +231,7 @@ CHECKS = {
     "plugin": check_plugin,
     "tooling": check_tooling,
     "ios": check_ios,
+    "mobile": check_mobile,
 }
 
 

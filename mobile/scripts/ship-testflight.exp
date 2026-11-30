@@ -1,0 +1,32 @@
+# Answers EAS's interactive prompts with the safe defaults, so the release
+# runs unattended (for example through Claude Code's `!`). Called by
+# ship-testflight.sh, which sets the App Store Connect API key variables.
+set timeout 3600
+log_user 1
+
+proc answer_prompts {} {
+  expect {
+    -re {Do you want to log in to your Apple account\?} { send "y\r"; exp_continue }
+    -re {Apple ID:} { send "\r"; exp_continue }
+    -re {Password \(for [^)]*\):} { puts "\nApple asked for a password: run this script in Terminal once to sign in."; exit 2 }
+    -re {Generate a new Apple Distribution Certificate\?} { send "y\r"; exp_continue }
+    -re {Generate a new Apple Provisioning Profile\?} { send "y\r"; exp_continue }
+    -re {[Rr]euse} { send "y\r"; exp_continue }
+    -re {Push Notifications} { send "n\r"; exp_continue }
+    -re {\(Y/n\)} { send "\r"; exp_continue }
+    -re {\(y/N\)} { send "\r"; exp_continue }
+    -re {›} { send "\r"; exp_continue }
+    eof
+  }
+  catch wait result
+  return [lindex $result 3]
+}
+
+spawn npx eas-cli@latest build --platform ios --profile production --wait
+set code [answer_prompts]
+if {$code != 0} { puts "\nBuild failed ($code)."; exit $code }
+
+spawn npx eas-cli@latest submit --platform ios --profile production --latest --wait
+set code [answer_prompts]
+if {$code != 0} { puts "\nSubmit failed ($code)."; exit $code }
+puts "\nSubmitted. Apple processes the build in 5-15 minutes, then it appears in TestFlight."
