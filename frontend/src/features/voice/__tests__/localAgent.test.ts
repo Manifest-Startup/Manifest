@@ -1,4 +1,4 @@
-import { bridgeToolLabel, probeBridge, runBridgeTurn, startRecognition } from '../localAgent';
+import { bridgeKnown, bridgeToolLabel, probeBridge, probeKnownBridge, runBridgeTurn, startRecognition } from '../localAgent';
 
 function streamed(chunks: string[]) {
   const encoder = new TextEncoder();
@@ -66,6 +66,18 @@ describe('local agent bridge', () => {
     await expect(probeBridge()).resolves.toEqual({ agent: 'Claude Code', voice: null, interrupt: false, speech: null, ready: true, problem: null, warning: null, agents: [] });
     global.fetch = jest.fn().mockRejectedValue(new TypeError('Failed to fetch')) as never;
     await expect(probeBridge()).resolves.toBeNull();
+  });
+
+  it('remembers a bridge it found, and background callers never probe before that', async () => {
+    window.localStorage.clear();
+    const fetchMock = jest.fn().mockResolvedValue({ ok: true, json: async () => ({ ok: true, agent: 'Codex' }) });
+    global.fetch = fetchMock as never;
+    await expect(probeKnownBridge()).resolves.toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+    await probeBridge();
+    expect(bridgeKnown()).toBe(true);
+    await expect(probeKnownBridge()).resolves.toMatchObject({ agent: 'Codex' });
+    window.localStorage.clear();
   });
 
   it("keeps the browser's recognition going and reports interim then final text", () => {

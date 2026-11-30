@@ -1,4 +1,7 @@
+import { userVar } from 'features/core/apollo/localState';
+
 import { askManifest, parseAskFrame } from '../askManifest';
+import { BRIDGE_KNOWN_KEY } from '../localAgent';
 
 describe('parseAskFrame', () => {
   it('maps text, activity, navigation and the end of a turn', () => {
@@ -29,11 +32,15 @@ describe('parseAskFrame', () => {
 });
 
 describe('asking the agent on this Mac', () => {
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    jest.restoreAllMocks();
+    window.localStorage.clear();
+    userVar({ isLoggedIn: false, authChecked: false, isGuest: false, userData: null });
+  });
 
   it('opens what the agent shows, so "open it" works without an OpenAI key', async () => {
     const localAgent = await import('../localAgent');
-    jest.spyOn(localAgent, 'probeBridge').mockResolvedValue({ agent: 'Claude Code' } as never);
+    jest.spyOn(localAgent, 'probeKnownBridge').mockResolvedValue({ agent: 'Claude Code' } as never);
     jest.spyOn(localAgent, 'runBridgeTurn').mockImplementation(async (_text, _context, onEvent) => {
       onEvent({ kind: 'navigate', text: '/ideas/a1/description' });
       onEvent({ kind: 'say', text: 'Here it is.' });
@@ -51,5 +58,40 @@ describe('asking the agent on this Mac', () => {
       { kind: 'navigate', path: '/ideas/a1/description' },
       { kind: 'text', text: 'Here it is.' },
     ]);
+  });
+
+  const noKeyServer = () =>
+    jest.spyOn(global, 'fetch' as never).mockImplementation((async (url: string) => {
+      if (url === '/api/voice-agent/ask') return { status: 402, ok: false } as Response;
+      throw new Error(`unexpected request to ${url}`);
+    }) as never);
+
+  it('never reaches 127.0.0.1 when this browser has not set the bridge up', async () => {
+    const fetchSpy = noKeyServer();
+    await expect(
+      askManifest({ question: 'hi', messages: [], context: { path: '/ideas' }, onEvent: () => undefined }),
+    ).rejects.toThrow();
+    expect(fetchSpy.mock.calls.map(call => call[0])).toEqual(['/api/voice-agent/ask']);
+  });
+
+  it('never probes for guests, even with a remembered bridge', async () => {
+    window.localStorage.setItem(BRIDGE_KNOWN_KEY, '1');
+    userVar({ isLoggedIn: true, authChecked: true, isGuest: true, userData: { userId: 'g1', email: 'g@guest.manifest' } });
+    const fetchSpy = noKeyServer();
+    await expect(
+      askManifest({ question: 'hi', messages: [], context: { path: '/ideas' }, onEvent: () => undefined }),
+    ).rejects.toThrow();
+    expect(fetchSpy.mock.calls.map(call => call[0])).toEqual(['/api/voice-agent/ask']);
+  });
+
+  it('asks the bridge once voice setup has found it', async () => {
+    window.localStorage.setItem(BRIDGE_KNOWN_KEY, '1');
+    const fetchSpy = noKeyServer();
+    await expect(
+      askManifest({ question: 'hi', messages: [], context: { path: '/ideas' }, onEvent: () => undefined }),
+    ).rejects.toThrow();
+    expect(fetchSpy.mock.calls.map(call => call[0])).toEqual(
+      expect.arrayContaining(['https://127.0.0.1:47823/health', 'http://127.0.0.1:47821/health']),
+    );
   });
 });
