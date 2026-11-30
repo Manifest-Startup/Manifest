@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { TextInput } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { messageFor } from '@/core/api/errors';
 import { Button, ErrorBanner } from '@/design/components';
@@ -21,7 +22,7 @@ export function SectionEditorScreen() {
   const [text, setText] = useState(current);
 
   return (
-    <View style={{ flex: 1, padding: space.gutter, paddingTop: space.xxl, gap: space.m }}>
+    <KeyboardAvoidingView behavior="padding" keyboardVerticalOffset={16} style={{ flex: 1, padding: space.gutter, paddingTop: space.xxl, gap: space.m }}>
       <T variant="title2">{meta.title}</T>
       <T variant="subhead" tone="secondary">
         {meta.prompt}
@@ -54,6 +55,6 @@ export function SectionEditorScreen() {
           )
         }
       />
-    </View>
+    </KeyboardAvoidingView>
   );
 }

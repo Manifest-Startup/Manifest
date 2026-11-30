@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, Share, TextInput, View } from 'react-native';
+import { Alert, ScrollView, Share, TextInput, View } from 'react-native';
+import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
 
 import { isAPIError, messageFor } from '@/core/api/errors';
 import type { DocumentKind } from '@/core/api/types';

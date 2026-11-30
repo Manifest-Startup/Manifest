@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { ScrollView, TextInput, View } from 'react-native';
+import { TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { messageFor } from '@/core/api/errors';
 import { Button, ErrorBanner } from '@/design/components';
@@ -65,7 +66,7 @@ export function IdeaEditorScreen() {
   };
 
   return (
-    <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.gutter, paddingTop: space.xxl, gap: space.l }}>
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.gutter, paddingTop: space.xxl, gap: space.l }}>
       <View style={{ gap: 4 }}>
         <T variant="title2">{isEditing ? 'Edit pitch' : 'New idea'}</T>
         <T variant="subhead" tone="secondary">
@@ -104,6 +105,6 @@ export function IdeaEditorScreen() {
         />
       </View>
       <Button title={isEditing ? 'Save' : 'Create idea'} symbol={isEditing ? undefined : 'sparkles'} onPress={submit} disabled={!canSave} loading={mutation.isPending} />
-    </ScrollView>
+    </KeyboardAwareScrollView>
   );
 }
