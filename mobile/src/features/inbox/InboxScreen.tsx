@@ -11,7 +11,7 @@ import { space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
 import { useOpenMediaLink } from '@/features/account/queries';
 
-import { useInbox } from './queries';
+import { isNotLinkedError, useInbox } from './queries';
 
 function ConversationRow({ item }: { item: InboxConversation }) {
   const router = useRouter();
@@ -72,8 +72,10 @@ function ConnectOpenMedia() {
 
 export function InboxScreen() {
   const colors = useColors();
-  const inbox = useInbox();
   const { isGuest } = useSession();
+  const inbox = useInbox(!isGuest);
+  const errorMessage = inbox.error ? messageFor(inbox.error) : '';
+  const showError = !!errorMessage && !isNotLinkedError(errorMessage);
   const data = [...(inbox.data ?? [])].sort((a, b) => (b.lastMessageAt ?? '').localeCompare(a.lastMessageAt ?? ''));
 
   return (
@@ -89,16 +91,16 @@ export function InboxScreen() {
         ItemSeparatorComponent={() => <Divider inset={space.gutter + 10 + 50 + space.m * 2} />}
         ListHeaderComponent={
           <>
-            {inbox.error ? (
+            {showError ? (
               <View style={{ padding: space.gutter }}>
-                <ErrorBanner message={messageFor(inbox.error)} onRetry={() => void inbox.refetch()} />
+                <ErrorBanner message={errorMessage} onRetry={() => void inbox.refetch()} />
               </View>
             ) : null}
             {!isGuest ? <ConnectOpenMedia /> : null}
           </>
         }
         ListEmptyComponent={
-          inbox.isPending ? (
+          inbox.isPending && !isGuest ? (
             <View style={{ padding: space.gutter, gap: space.l }}>
               {[0, 1, 2, 3].map((i) => (
                 <View key={i} style={{ flexDirection: 'row', gap: space.m, alignItems: 'center' }}>

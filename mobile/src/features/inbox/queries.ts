@@ -6,7 +6,11 @@ import { randomToken } from '@/core/auth/pkce';
 import { keys } from '@/core/query/keys';
 
 /** Polls only while a screen that shows it is mounted and the app is active. */
-export const useInbox = () => useQuery({ queryKey: keys.inbox, queryFn: API.inbox, refetchInterval: 20_000 });
+export const useInbox = (enabled = true) =>
+  useQuery({ queryKey: keys.inbox, queryFn: API.inbox, refetchInterval: 20_000, enabled });
+
+/** The backend's "connect Open Media first" error, which the Connect card already explains. */
+export const isNotLinkedError = (message: string) => /open media isn.t linked|not linked/i.test(message);
 
 export const useUnreadCount = (enabled = true) =>
   useQuery({ queryKey: keys.unread, queryFn: API.unreadCount, refetchInterval: 30_000, enabled });
