@@ -6,6 +6,7 @@ const sections = [
   {
     href: "/docs/guide",
     kicker: "User Guide",
+    action: "View user guide",
     title: "Learn the workspace",
     description:
       "Start from account setup, then move through the ideas workspace, collaboration, pitch reels, messaging, search, voice, and account tools.",
@@ -18,6 +19,7 @@ const sections = [
   {
     href: "/docs/api",
     kicker: "API Reference",
+    action: "View API reference",
     title: "Build an integration",
     description:
       "See which endpoints use session JWTs, where API keys apply, and load the full reference straight from the canonical markdown docs.",
@@ -30,6 +32,7 @@ const sections = [
   {
     href: "/legal/terms",
     kicker: "Legal",
+    action: "View legal pages",
     title: "Terms and privacy",
     description:
       "See the user-facing legal documents that cover AI outputs, founder ownership, marketplace risks, optional tracking, retention, and regional privacy concepts.",
@@ -70,7 +73,7 @@ const DocsHubPage: React.FC = () => {
                   to={section.href}
                   className="manifest-control manifest-control-secondary"
                 >
-                  View {section.kicker.toLowerCase()}
+                  {section.action}
                 </Link>
               </div>
             </article>
