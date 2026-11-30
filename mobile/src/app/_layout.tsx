@@ -41,6 +41,7 @@ function RootNavigator() {
         headerBackButtonDisplayMode: 'minimal',
         headerTransparent: true,
         headerTintColor: colors.accent,
+        headerTitleStyle: { color: colors.text },
         contentStyle: { backgroundColor: colors.background },
       }}>
       <Stack.Protected guard={!signedIn}>
