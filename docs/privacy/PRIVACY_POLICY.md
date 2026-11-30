@@ -1,6 +1,6 @@
 # Manifest Privacy Policy
 
-Last updated: **November 17, 2026**
+Last updated: **November 30, 2026**
 
 This Privacy Policy explains how Manifest collects, uses, shares, and stores personal information when you use our website, applications, APIs, account tools, AI-assisted features, messaging, collaboration, and related services (collectively, the "Service").
 
@@ -81,6 +81,8 @@ This means:
 - your prompts and workspace inputs may be processed to generate outputs,
 - automated systems may classify or summarize product activity,
 - and generated outputs may be stored so they remain available in your workspace.
+
+**Your own OpenAI key.** Manifest's AI features run on the OpenAI API key you add in Account → AI settings. When you use an AI feature, Manifest sends the content that feature needs (for example your idea text and related workspace content) to OpenAI using your key. OpenAI processes that request under your own agreement with OpenAI and its API data usage policies; Manifest does not use your content to train models. Manifest stores your key encrypted, uses it only for requests you start (or automations you approve), and you can remove it at any time. If you have not added a key, AI features do not send your content to any AI provider.
 
 You are responsible for reviewing generated outputs before relying on them. Do not submit sensitive information unless you are comfortable with it being processed for the requested workflow and protected under your own legal/compliance requirements.
 

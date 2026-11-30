@@ -3,9 +3,26 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Manifest API access tiers and rate limits for API-key-backed public REST usage." />
+    <meta name="description" content="Manifest is free to use. AI drafts run on your own OpenAI key, so you pay OpenAI directly with no markup. API tiers and rate limits for the public REST API." />
     <link rel="canonical" href="https://manifeststartup.com/pricing" />
-    <title>Manifest API pricing and limits</title>
+    <title>Manifest pricing</title>
+    <style>
+      :root { color-scheme: light dark; --ink:#1d1d1f; --muted:#6e6e73; --line:#ececf0; --accent:#0071e3; --bg:#fff; }
+      @media (prefers-color-scheme: dark) { :root { --ink:#f5f5f7; --muted:#a1a1a6; --line:#2c2c2e; --accent:#2997ff; --bg:#161617; } }
+      body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.6 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif; }
+      main { max-width: 760px; margin: 0 auto; padding: 56px 20px 72px; }
+      h1 { font-size: clamp(2rem, 5vw, 2.75rem); letter-spacing: -0.03em; line-height: 1.1; margin: 0 0 12px; }
+      h2 { font-size: 1.35rem; letter-spacing: -0.02em; margin: 48px 0 8px; }
+      p, li { color: var(--muted); }
+      strong { color: var(--ink); }
+      a { color: var(--accent); }
+      .card { border: 1px solid var(--line); border-radius: 16px; padding: 20px 24px; margin-top: 24px; }
+      .price { font-size: 2.25rem; font-weight: 700; letter-spacing: -0.03em; color: var(--ink); margin: 0; }
+      table { width: 100%; border-collapse: collapse; margin-top: 16px; font-size: 0.95rem; }
+      th, td { text-align: left; padding: 10px 8px; border-bottom: 1px solid var(--line); }
+      th { color: var(--muted); font-weight: 600; }
+      .cta { display:inline-block; margin-top: 16px; padding: 10px 20px; border-radius: 999px; background: var(--accent); color: #fff; text-decoration: none; font-weight: 600; }
+    </style>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
@@ -31,8 +48,23 @@
   </head>
   <body>
     <main>
-      <h1>Manifest API pricing and rate limits</h1>
-      <p>These prices and configured request limits apply to API-key-backed public REST usage only. They are separate from the Manifest web workspace. Confirm current availability in your Manifest account before choosing a tier.</p>
+      <h1>Pricing</h1>
+      <p>Manifest is free to use. You bring your own OpenAI key, so you pay OpenAI directly for the AI drafting you use, with no markup from Manifest.</p>
+
+      <div class="card">
+        <p><strong>Workspace</strong></p>
+        <p class="price">Free</p>
+        <ul>
+          <li>Ideas, pressure-test questions, Business Model Canvas, pitch deck, product requirements and patent notes</li>
+          <li>Collaborators, versions, messages and Pitch Shorts</li>
+          <li>AI drafting on your own OpenAI key (Account → AI settings).</li>
+          <li>Try it as a guest with no sign-up; sign in with Open Media to keep your work</li>
+        </ul>
+        <a class="cta" href="/">Try it free</a>
+      </div>
+
+      <h2>API access</h2>
+      <p>For software and AI agents that call the public REST API with an API key. The Free tier is self-serve. Paid tiers are set up on request: email <a href="mailto:hello@manifeststartup.com">hello@manifeststartup.com</a>.</p>
       <table>
         <thead><tr><th>API tier</th><th>Price (USD/month)</th><th>Requests/month</th><th>Requests/minute</th></tr></thead>
         <tbody>
@@ -42,8 +74,8 @@
           <tr><td>Enterprise</td><td>Custom</td><td>Unlimited</td><td>1,000</td></tr>
         </tbody>
       </table>
-      <p>Limits are per API key. Requests over the per-minute or monthly limit may receive HTTP 429. See the <a href="/docs/api">API reference</a> and <a href="/pricing.md">Markdown pricing details</a>.</p>
-      <p><a href="/">Manifest home</a> · <a href="/auth">Open the workspace</a></p>
+      <p>Limits are per API key. Requests over the per-minute or monthly limit may receive HTTP 429. See the <a href="/docs/api">API reference</a> and <a href="/pricing.md">Markdown pricing details</a>. The MCP server and agent plugins use the same API.</p>
+      <p><a href="/">Manifest home</a> · <a href="/legal/terms">Terms</a> · <a href="/legal/privacy">Privacy</a></p>
     </main>
   </body>
 </html>

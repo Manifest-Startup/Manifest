@@ -58,6 +58,11 @@ const PitchPageContent = () => {
           </Link>
 
           <div className="flex items-center gap-3">
+            <nav aria-label="Primary" className="hidden items-center gap-5 text-sm font-medium text-neutral600 md:flex dark:text-gray300">
+              <Link className="hover:text-neutral900 dark:hover:text-white" to="/learn-more">How it works</Link>
+              <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
+              <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
+            </nav>
             <a
               href="https://github.com/Manifest-Startup/Manifest"
               target="_blank"
@@ -161,6 +166,8 @@ const PitchPageContent = () => {
           <p>Manifest · Open source under AGPL-3.0</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-4">
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/about">About</Link>
+            <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
+            <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/contact">Contact</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs/api">API docs</Link>
             <a className="hover:text-neutral900 dark:hover:text-white" href="https://github.com/Manifest-Startup/Manifest" target="_blank" rel="noreferrer">GitHub</a>

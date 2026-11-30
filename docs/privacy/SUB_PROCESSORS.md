@@ -1,17 +1,20 @@
 # Sub-processors
 
-Last updated: 2026-04-19. Customers will be notified at least 30 days
+Last updated: 2026-11-30. Customers will be notified at least 30 days
 before any addition takes effect (DPA §6).
 
 | Sub-processor | Purpose | Personal data processed | Region | Safeguards |
 |---|---|---|---|---|
-| Replit, Inc. (US) | Application hosting & secrets management | All categories at rest in container memory, transient | US | DPA + SCCs (Module 3); SOC 2 Type II |
-| Supabase (US/EU) | Managed Postgres, object storage | All persisted data | EU primary, US DR | DPA + SCCs; SOC 2 Type II; encryption at rest |
-| OpenAI (US) | LLM inference for product features | Prompt content (transient, no training opt-in) | US | DPA + SCCs; zero data retention via API tier |
-| Google (Gemini) | LLM inference for product features | Prompt content (transient, no training opt-in) | US/EU | DPA + SCCs; enterprise no-training tier |
-| Stripe (US) | Payment processing | Cardholder data (handled by Stripe), email, name | US | PCI DSS Level 1; DPA + SCCs |
-| SMTP provider (TBD) | Transactional email | Email, name, message body | EU/US | DPA + SCCs |
-| Sentry / SIEM (self-hosted) | Error & security telemetry | Stack traces, user_id, IP hash | EU | Self-hosted, no third party |
+| Cloudflare, Inc. (US) | Website delivery, edge proxy, DNS, DDoS protection | Request metadata (IP address, user agent, URLs), all traffic in transit | Global edge | DPA + SCCs; ISO 27001; SOC 2 Type II |
+| Render Services, Inc. (US) | Application hosting (API server) | All categories in memory while requests are processed; application logs | US (Oregon) | DPA + SCCs; SOC 2 Type II |
+| Supabase, Inc. (US) | Managed Postgres database and file storage | All persisted data | US (us-west-1) | DPA + SCCs; SOC 2 Type II; encryption at rest |
+| Open Media (operated by the Manifest founder) | Sign-in (passkey, email link, password) and founder messaging | Name, email, account identifiers, messages you send | US | Same operator and policies as Manifest |
+| GitHub, Inc. (US) | Optional: repositories and issues you connect, and feedback reports | Repository data you choose to connect; feedback text | US | DPA + SCCs |
 
-Customer notification list: subscribe at trust@manifest.example to be
+**AI providers.** Manifest does not run AI on its own account. AI features use the
+OpenAI API key that you add in Account → AI settings, so OpenAI processes those requests
+under your own agreement with OpenAI and its API data policies. Manifest stores your key
+encrypted and sends OpenAI only the content needed for the feature you asked for.
+
+Customer notification list: email hello@manifeststartup.com to be
 informed of changes at least 30 days in advance.
