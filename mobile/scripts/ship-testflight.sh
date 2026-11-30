@@ -36,4 +36,4 @@ npx expo lint
 npx jest --silent
 
 echo "▸ Build (EAS cloud) and submit to TestFlight"
-expect "$here/scripts/ship-testflight.exp"
+exec expect "$here/scripts/ship-testflight.exp"
