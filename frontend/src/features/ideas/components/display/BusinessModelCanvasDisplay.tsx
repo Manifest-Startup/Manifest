@@ -19,6 +19,8 @@ interface BusinessModelCanvasDisplayProps {
   content: any;
   fallbackMessage: string;
   generationState?: DocumentGenerationState | null;
+  /** Shown instead of `fallbackMessage` when there is no canvas and nothing is generating. */
+  emptyState?: React.ReactNode;
 }
 
 interface KeyPartnerConnectionsProps {
@@ -89,7 +91,7 @@ const KeyPartnerConnections: React.FC<KeyPartnerConnectionsProps> = ({ suggested
 
 export const BusinessModelCanvasDisplay: React.FC<
   BusinessModelCanvasDisplayProps
-> = ({ content: stored, fallbackMessage, generationState }) => {
+> = ({ content: stored, fallbackMessage, generationState, emptyState }) => {
   // Prefer the knowledge graph's cited copy (same text plus [[wiki-link]] citations).
   const { graph } = useWikiLinks();
   const content = citedFor(graph, "business_model_canvas", stored) ?? stored;
@@ -102,6 +104,10 @@ export const BusinessModelCanvasDisplay: React.FC<
           variant="business-model-canvas"
         />
       );
+    }
+
+    if (emptyState) {
+      return <>{emptyState}</>;
     }
 
     return (

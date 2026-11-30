@@ -27,7 +27,7 @@ const warmTextArea = () => {
 import { ShareButton, VersionButton } from "features/collaboration";
 
 // Services
-import { useMutation, useReactiveVar } from '@apollo/client/react';
+import { useMutation, useQuery, useReactiveVar } from '@apollo/client/react';
 import { useSafeQuery } from 'features/common-ui/api/useSafeQuery';
 import {
   GET_IDEA_CORE,
@@ -37,6 +37,8 @@ import {
   FIND_SIMILAR_IDEAS,
   GET_IDEA_KNOWLEDGE_GRAPH,
   GET_IDEA_COLLABORATORS,
+  GET_AI_KEY_STATUS,
+  RUN_BACKGROUND_TASKS,
 } from 'features/core/apollo/queries';
 import { useLiveNote } from 'features/collaboration/live/useLiveNote';
 import { LivePresence } from 'features/collaboration/live/LivePresence';
@@ -60,6 +62,7 @@ import { MarkdownDisplay } from './display/MarkdownDisplay';
 import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
 import type { DocumentGenerationState } from './display/DocumentGenerationNotice';
+import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
 import { subscribeToIdeaPublished } from '../events/ideaPublishEvents';
 
 // Utils
@@ -227,6 +230,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
   // -------------------- Save Idea Mutation Hook --------------------
   const [patchIdea] = useMutation(UPDATE_IDEA);
+  const [runBackgroundTasks] = useMutation(RUN_BACKGROUND_TASKS);
 
   // -------------------- Live notes (ADR 0008) --------------------
   // When the idea is shared, everyone in the Note edits one live document and sees
@@ -272,6 +276,19 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         ideaAspect === 'patent' ||
         currentDocumentSession)
   );
+
+  // Bring-your-own-key: without a key nothing is drafted, so the document tabs ask for one
+  // (and never show a "Generating…" notice that cannot finish).
+  const { data: aiKeyData } = useQuery(GET_AI_KEY_STATUS, {
+    skip: !shouldLoadDocumentPayload,
+    fetchPolicy: 'cache-and-network',
+    errorPolicy: 'ignore',
+  });
+  const aiKey: AiKeyState = aiKeyData?.aiKeyStatus
+    ? aiKeyData.aiKeyStatus.configured
+      ? 'ready'
+      : 'missing'
+    : 'unknown';
 
   // Add a flag to track when we're switching ideas
   const isSwitchingRef = useRef(false);
@@ -481,7 +498,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   );
 
   const getDocumentGenerationState = (documentKey: GeneratedDocumentKey): DocumentGenerationState | null => {
-    if (!currentDocumentSession || !pendingGeneratedDocuments.includes(documentKey)) {
+    if (aiKey === 'missing' || !currentDocumentSession || !pendingGeneratedDocuments.includes(documentKey)) {
       return null;
     }
 
@@ -491,6 +508,33 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       mode: currentDocumentSession.baselines[documentKey] ? 'refresh' : 'initial',
     };
   };
+
+  // "Generate" on an empty document (e.g. right after adding a key): draft every document
+  // from the saved note, the same run a note edit starts.
+  const noteForGeneration = ideaData?.idea?.description || contentRef.current;
+  const generateDocuments =
+    currentIdeaId && hasMeaningfulHtml(noteForGeneration || '')
+      ? async () => {
+          try {
+            await runBackgroundTasks({
+              variables: { ideaId: currentIdeaId, description: noteForGeneration as string },
+            });
+            startDocumentGenerationTracking(currentIdeaId);
+            scheduleDocumentRefetches();
+          } catch (error) {
+            logError('Failed to start document generation', error, { ideaId: currentIdeaId });
+            setMessage("Couldn't start drafting. Please try again.", 'error');
+          }
+        }
+      : undefined;
+  const emptyStateFor = (title: string, fallbackMessage: string) => (
+    <DocumentEmptyState
+      title={title}
+      fallbackMessage={fallbackMessage}
+      aiKey={aiKey}
+      onGenerate={generateDocuments}
+    />
+  );
 
   const startDocumentGenerationTrackingRef = useRef(startDocumentGenerationTracking);
   const scheduleDocumentRefetchesRef = useRef(scheduleDocumentRefetches);
@@ -1043,6 +1087,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
                 fallbackMessage="Start typing your idea to generate the Business Model Canvas automatically."
+                emptyState={emptyStateFor("Business Model Canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>
@@ -1061,6 +1106,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
               fallbackMessage="Start typing your idea to generate the Pitch Deck automatically."
+                emptyState={emptyStateFor("Pitch Deck", "Start typing your idea to generate the Pitch Deck automatically.")}
               generationState={getDocumentGenerationState('pitch-deck')}
               title="Pitch Deck"
               variant="pitch-deck"
@@ -1070,6 +1116,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
               fallbackMessage="Start typing your idea to generate the Product Requirements Document automatically."
+                emptyState={emptyStateFor("Product Requirements Document", "Start typing your idea to generate the Product Requirements Document automatically.")}
               generationState={getDocumentGenerationState('product-requirements-document')}
               title="Product Requirements Document"
               variant="prd"

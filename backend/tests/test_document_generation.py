@@ -450,3 +450,35 @@ class TestManifestManagerDocuments:
             assert manager.similar_ideas is not None
             assert hasattr(manager.similar_ideas, 'update')
             assert hasattr(manager.similar_ideas, 'find')
+
+
+def test_generating_a_document_without_a_key_asks_for_one_instead_of_a_template():
+    import pytest
+    from app.graphql.resolvers import documents
+    from app.services.ai.credentials import MissingOpenAIKeyError
+
+    with _patched_manager() as manager:
+        manager.ai_layer.is_available.return_value = False
+        for generate in (
+            documents._get_pitch_deck,
+            documents._get_product_requirements_document,
+            documents._get_provisional_patent,
+        ):
+            with pytest.raises(MissingOpenAIKeyError):
+                generate("refurbished kids' bike subscription")
+        manager.generate_pitch_deck.assert_not_called()
+
+
+def test_similar_ideas_without_a_key_are_empty_not_made_up():
+    import asyncio
+    from types import SimpleNamespace
+
+    from app.graphql.resolvers.ideas import IdeasQuery
+
+    with _patched_manager() as manager:
+        manager.ai_layer.is_available.return_value = False
+        result = asyncio.run(
+            IdeasQuery().find_similar_ideas(SimpleNamespace(context={}), "kids bike no key test")
+        )
+    assert result.similar_ideas == ""
+    manager.similar_ideas.update.assert_not_called()
