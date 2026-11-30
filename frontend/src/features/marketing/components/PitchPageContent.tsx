@@ -118,7 +118,7 @@ const PitchPageContent = () => {
                     <p className="mt-1 text-base font-bold">Neighborhood meal exchange</p>
                   </div>
                   <span className="rounded-full bg-stone100 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-neutral600 dark:bg-neutral700 dark:text-gray300">
-                    Example
+                    Draft
                   </span>
                 </div>
 
