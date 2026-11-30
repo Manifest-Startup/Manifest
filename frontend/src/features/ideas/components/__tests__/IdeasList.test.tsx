@@ -2,7 +2,7 @@ import React from 'react';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { BrowserRouter } from 'react-router-dom';
-import IdeasList from '../IdeasList';
+import IdeasList, { resetAutoCreateForTests } from '../IdeasList';
 import { sidebarVar, userVar } from 'features/core/apollo/localState';
 import * as useSafeQueryModule from 'features/common-ui/api/useSafeQuery';
 import type {
@@ -650,5 +650,41 @@ describe('IdeasList Component - Delete Functionality', () => {
     await user.selectOptions(screen.getByTestId('ideas-sort-select'), 'oldest');
 
     expect(localStorage.getItem('manifest.ideasSort')).toBe('oldest');
+  });
+});
+
+describe('IdeasList first idea for an empty workspace', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    resetAutoCreateForTests();
+    sidebarVar({ currentIdeaId: null, allIdeaIds: [] });
+    userVar({ isLoggedIn: true, isGuest: true, userData: { userId: 'guest-1', email: 'g@guest.manifest' } });
+    mockUseSafeQuery.mockReturnValue({ data: { ideas: [] }, error: undefined, loading: false, refetch: jest.fn() } as any);
+    mockCreateIdea.mockResolvedValue({ data: { createIdea: { ideaId: 'first-idea' } } });
+  });
+
+  afterEach(() => {
+    sidebarVar({ currentIdeaId: null, allIdeaIds: [] });
+    userVar({ isLoggedIn: false, userData: null });
+  });
+
+  it('creates exactly one idea even when /ideas and /ideas/:id each mount a list (and StrictMode re-runs effects)', async () => {
+    const first = render(
+      <React.StrictMode>
+        <BrowserRouter>
+          <IdeasList />
+        </BrowserRouter>
+      </React.StrictMode>
+    );
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith('/ideas/first-idea/description'));
+    first.unmount();
+    // The route switch mounts a new list while GET_IDEAS is still the empty cached list.
+    render(
+      <BrowserRouter>
+        <IdeasList />
+      </BrowserRouter>
+    );
+    await waitFor(() => expect(mockCreateIdea).toHaveBeenCalledTimes(1));
+    expect(mockCreateIdea).toHaveBeenCalledWith({ variables: { title: 'Brand New Idea' } });
   });
 });

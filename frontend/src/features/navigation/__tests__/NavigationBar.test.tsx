@@ -216,4 +216,31 @@ describe('NavigationBar', () => {
     expect(screen.getAllByText('Ideas').length).toBeGreaterThan(0);
     expect(screen.getByText('Pitch Reels')).toBeInTheDocument();
   });
+
+  it('calls a guest "Guest", hides the placeholder email and offers sign-in', () => {
+    mockUserState = {
+      isLoggedIn: true,
+      isGuest: true,
+      userData: { userId: 'g1', email: 'guest+0f9c@guest.manifest' },
+    } as any;
+    mockAccountState = { accountData: { email: 'guest+0f9c@guest.manifest' } as any, loading: false, error: null };
+    render(
+      <MockedProvider>
+        <NavigationBar />
+      </MockedProvider>
+    );
+    fireEvent.click(screen.getByLabelText('Toggle Profile Dropdown Menu'));
+    expect(screen.queryByText(/@guest\.manifest/)).not.toBeInTheDocument();
+    expect(screen.queryByText('Signed in')).not.toBeInTheDocument();
+    expect(screen.getAllByText('Guest').length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByRole('menuitem', { name: /^sign in$/i }));
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
+  });
+
+  it('still shows a real account email under "Signed in"', () => {
+    setup({ isLoggedIn: true });
+    fireEvent.click(screen.getByLabelText('Toggle Profile Dropdown Menu'));
+    expect(screen.getByText('Signed in')).toBeInTheDocument();
+    expect(screen.getAllByText('test@test.com').length).toBeGreaterThan(0);
+  });
 });

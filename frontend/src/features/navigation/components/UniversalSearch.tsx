@@ -662,9 +662,9 @@ const UniversalSearch: React.FC = () => {
           id: `recent-${idea.ideaId}`,
           section: "Recent",
           icon: "idea" as const,
-          title: idea.title || "Untitled Idea",
+          title: idea.title || "Brand New Idea",
           subtitle: distinctSubtitle(
-            idea.title || "Untitled Idea",
+            idea.title || "Brand New Idea",
             idea.description,
           ),
           onSelect: () => handleOpenIdea(idea.ideaId),

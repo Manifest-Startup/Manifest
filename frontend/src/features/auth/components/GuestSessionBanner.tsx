@@ -1,9 +1,8 @@
 import React, { useEffect, useRef, useState } from "react";
 import { useLocation } from "react-router-dom";
-import { useApolloClient, useReactiveVar } from "@apollo/client/react";
+import { useReactiveVar } from "@apollo/client/react";
 
 import { userVar } from "features/core/apollo/localState";
-import { GET_IDEAS } from "features/core/apollo/queries";
 import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import { useMessage } from "features/notifications/context/MessageContext";
 
@@ -14,38 +13,15 @@ const GUEST_NUDGE_MS = 8 * 60 * 1000;
  */
 const GuestSessionBanner: React.FC = () => {
   const { isLoggedIn, isGuest } = useReactiveVar(userVar);
-  const client = useApolloClient();
   const location = useLocation();
   const { setMessage } = useMessage();
   const [dismissed, setDismissed] = useState(false);
   const timeNudgeSent = useRef(false);
-  const signingIn = useRef(false);
 
   const show = Boolean(isLoggedIn && isGuest && !dismissed);
 
-  useEffect(() => {
-    if (!show) {
-      return undefined;
-    }
-    const onBeforeUnload = (e: BeforeUnloadEvent) => {
-      if (signingIn.current) {
-        return; // leaving for Open Media sign-in keeps the workspace (it is merged on return)
-      }
-      try {
-        const cached = client.readQuery<{ ideas?: { ideaId?: string }[] }>({ query: GET_IDEAS });
-        const hasIdeas = (cached?.ideas?.length ?? 0) > 0;
-        if (!hasIdeas) {
-          return;
-        }
-      } catch {
-        return;
-      }
-      e.preventDefault();
-      e.returnValue = "";
-    };
-    window.addEventListener("beforeunload", onBeforeUnload);
-    return () => window.removeEventListener("beforeunload", onBeforeUnload);
-  }, [client, show]);
+  // No "Leave site?" here: the guest workspace is saved on the server and the session
+  // survives reloads, so leaving loses nothing. Editors warn about their own unsaved edits.
 
   useEffect(() => {
     if (!show || timeNudgeSent.current) {
@@ -80,9 +56,6 @@ const GuestSessionBanner: React.FC = () => {
           {/* A full-page navigation: the sign-in callback merges this guest workspace into the account. */}
           <a
             href={openMediaSignInUrl(`${location.pathname}${location.search}`)}
-            onClick={() => {
-              signingIn.current = true;
-            }}
             data-testid="guest-continue-with-open-media"
             className="rounded-full bg-amber-600 px-4 py-2 text-center text-xs font-bold uppercase tracking-wide text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400"
           >

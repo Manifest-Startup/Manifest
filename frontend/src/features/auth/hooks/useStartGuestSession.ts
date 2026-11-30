@@ -1,3 +1,4 @@
+import { useRef } from "react";
 import { useMutation } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
 
@@ -11,8 +12,14 @@ export function useStartGuestSession(source: string): { start: () => Promise<voi
   const navigate = useNavigate();
   const { setMessage } = useMessage();
   const [startGuestSession, { loading }] = useMutation(START_GUEST_SESSION);
+  // A second click before `loading` re-renders the button must not start a second guest.
+  const inFlight = useRef(false);
 
   const start = async () => {
+    if (inFlight.current) {
+      return;
+    }
+    inFlight.current = true;
     try {
       const { data } = await startGuestSession();
       if (!applyGuestSessionPayload(data?.startGuestSession ?? undefined)) {
@@ -24,6 +31,8 @@ export function useStartGuestSession(source: string): { start: () => Promise<voi
     } catch (error) {
       console.error(error);
       setMessage("The demo could not be opened. Please try again later.", "error");
+    } finally {
+      inFlight.current = false;
     }
   };
 

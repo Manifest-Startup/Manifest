@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useRef, useEffect, useMemo, useState } from "react";
 import debounce from "lodash.debounce";
+import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
 import throttle from "lodash/throttle";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 // The rich-text editor (TipTap/ProseMirror, ~100 KB gzipped) is only needed on
@@ -226,7 +227,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const { currentIdeaId } = useReactiveVar(sidebarVar);
   const status = useReactiveVar(editorStatusVar);
   const { setMessage } = useMessage();
-  const { ideaAspect = "description" } = useParams();
+  const { ideaAspect = "description", idea_id: routeIdeaId } = useParams();
 
   // -------------------- Save Idea Mutation Hook --------------------
   const [patchIdea] = useMutation(UPDATE_IDEA);
@@ -327,7 +328,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     fetchPolicy: 'cache-first',
     nextFetchPolicy: 'cache-first',
   });
-  const { data: ideaDocumentsData } = useSafeQuery(GET_IDEA_DOCUMENTS, {
+  const { data: ideaDocumentsData, loading: documentsLoading } = useSafeQuery(GET_IDEA_DOCUMENTS, {
     variables: { ideaId: currentIdeaId },
     skip: !shouldLoadDocumentPayload,
     fetchPolicy: 'cache-first',
@@ -696,8 +697,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const isSavingTitleRef = useRef(false);
   // Distinguish "data not loaded yet" from "data loaded but title is empty".
   // While the query is still pending we leave the local title state empty so
-  // the input shows its placeholder ("Untitled Idea") instead of flashing the
-  // "Brand New Idea" fallback over an existing idea (regression #14).
+  // the input stays empty instead of flashing the fallback title over an existing
+  // idea (regression #14); the editor shows a skeleton until then.
   const ideaRowLoaded = Boolean(ideaData?.idea);
   const backendTitle: string | null = ideaRowLoaded
     ? (ideaData?.idea?.title?.trim() ? ideaData!.idea!.title! : IDEA_TITLE_FALLBACK)
@@ -801,6 +802,14 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       editorStatusVar('idle');
     }, 2000)
   ).current;
+
+  // "Leave site?" only while an edit is still waiting to be saved (a pending autosave or
+  // title save); a saved or untouched note leaves quietly.
+  useWarnBeforeUnload(
+    () =>
+      isSavingTitleRef.current ||
+      (contentRef.current !== lastSavedRef.current.content && hasMeaningfulHtml(contentRef.current))
+  );
 
   // ⌘S / Ctrl+S: save now instead of waiting for the autosave pause (and never open the
   // browser's "Save page" dialog).
@@ -1021,6 +1030,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   };
 
   // -------------------- Render UI --------------------
+  // Until this idea's own row is here (the sidebar id can trail the URL for a render, and a
+  // slow phone network takes seconds), show a skeleton rather than an empty title and
+  // "Start typing your idea…", which read as a different, blank idea.
+  const ideaReady = Boolean(
+    currentIdeaId &&
+      (!routeIdeaId || routeIdeaId === currentIdeaId) &&
+      ideaData?.idea?.ideaId === currentIdeaId
+  );
+  const awaitingIdea = !ideaReady && (isFetching || !currentIdeaId || Boolean(routeIdeaId && routeIdeaId !== currentIdeaId));
+  const awaitingDocuments =
+    ideaAspect !== 'description' && shouldLoadDocumentPayload && documentsLoading && !ideaDocumentsData?.idea;
   const currentAspectLabel = aspectLabelMap[ideaAspect] || "Note";
   const showHeaderLabel = currentAspectLabel !== "Note";
 
@@ -1047,8 +1067,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="group min-w-0 flex-1">
+            {awaitingIdea ? (
+              <div className="manifest-idea-skeleton manifest-idea-skeleton--title" aria-hidden="true"><i /></div>
+            ) : null}
             <label className="sr-only" htmlFor="idea-title-input">Idea title</label>
             <input
+              hidden={awaitingIdea}
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
               className={`manifest-note-title${ideaAspect === 'description' ? ' manifest-note-title--column' : ''}`}
@@ -1057,7 +1081,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               onChange={handleTitleInputChange}
               onFocus={handleTitleFocus}
               onKeyDown={handleTitleKeyDown}
-              placeholder="Untitled Idea"
+              placeholder={IDEA_TITLE_FALLBACK}
               ref={titleInputRef}
               type="text"
               value={title}
@@ -1082,7 +1106,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         ) : null}
         <WikiLinksProvider value={wikiLinks}>
         <div className="manifest-note-content flex-1 overflow-auto">
-          {ideaAspect === 'business-model-canvas' ? (
+          {awaitingIdea || awaitingDocuments ? (
+            <div className="manifest-idea-skeleton" role="status" aria-busy="true" data-testid="idea-loading">
+              <span className="sr-only">Opening idea…</span>
+              <i /><i /><i /><i />
+            </div>
+          ) : ideaAspect === 'business-model-canvas' ? (
             <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}

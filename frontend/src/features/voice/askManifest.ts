@@ -1,7 +1,8 @@
 import { buildSessionHeaders } from 'features/auth/session';
+import { userVar } from 'features/core/apollo/localState';
 
 import { interpretServerMessage, type LiveActivity, type LiveVoiceContext } from './liveVoice';
-import { probeBridge, runBridgeTurn } from './localAgent';
+import { probeKnownBridge, runBridgeTurn } from './localAgent';
 
 /**
  * Typed questions to the same agent that answers in voice (⌘K search, issue: one Manifest AI).
@@ -125,7 +126,8 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
 }
 
 async function askBridge(options: AskOptions): Promise<AskResult> {
-  const bridge = await probeBridge(BRIDGE_PROBE_MS);
+  // Guests never have a bridge, and nobody is probed until voice setup has found one.
+  const bridge = userVar().isGuest ? null : await probeKnownBridge(BRIDGE_PROBE_MS);
   if (!bridge) throw new AskNeedsKeyError();
   options.onEvent({ kind: 'source', source: { via: 'bridge', agent: bridge.agent } });
   let said = false;
