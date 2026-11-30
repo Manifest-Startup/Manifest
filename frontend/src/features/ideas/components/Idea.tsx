@@ -224,7 +224,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const { currentIdeaId } = useReactiveVar(sidebarVar);
   const status = useReactiveVar(editorStatusVar);
   const { setMessage } = useMessage();
-  const { ideaAspect = "description" } = useParams();
+  const { ideaAspect = "description", idea_id: routeIdeaId } = useParams();
 
   // -------------------- Save Idea Mutation Hook --------------------
   const [patchIdea] = useMutation(UPDATE_IDEA);
@@ -311,7 +311,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     fetchPolicy: 'cache-first',
     nextFetchPolicy: 'cache-first',
   });
-  const { data: ideaDocumentsData } = useSafeQuery(GET_IDEA_DOCUMENTS, {
+  const { data: ideaDocumentsData, loading: documentsLoading } = useSafeQuery(GET_IDEA_DOCUMENTS, {
     variables: { ideaId: currentIdeaId },
     skip: !shouldLoadDocumentPayload,
     fetchPolicy: 'cache-first',
@@ -986,6 +986,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   };
 
   // -------------------- Render UI --------------------
+  // Until this idea's own row is here (the sidebar id can trail the URL for a render, and a
+  // slow phone network takes seconds), show a skeleton rather than an empty title and
+  // "Start typing your idea…", which read as a different, blank idea.
+  const ideaReady = Boolean(
+    currentIdeaId &&
+      (!routeIdeaId || routeIdeaId === currentIdeaId) &&
+      ideaData?.idea?.ideaId === currentIdeaId
+  );
+  const awaitingIdea = !ideaReady && (isFetching || !currentIdeaId || Boolean(routeIdeaId && routeIdeaId !== currentIdeaId));
+  const awaitingDocuments =
+    ideaAspect !== 'description' && shouldLoadDocumentPayload && documentsLoading && !ideaDocumentsData?.idea;
   const currentAspectLabel = aspectLabelMap[ideaAspect] || "Note";
   const showHeaderLabel = currentAspectLabel !== "Note";
 
@@ -1012,8 +1023,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="group min-w-0 flex-1">
+            {awaitingIdea ? (
+              <div className="manifest-idea-skeleton manifest-idea-skeleton--title" aria-hidden="true"><i /></div>
+            ) : null}
             <label className="sr-only" htmlFor="idea-title-input">Idea title</label>
             <input
+              hidden={awaitingIdea}
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
               className={`manifest-note-title${ideaAspect === 'description' ? ' manifest-note-title--column' : ''}`}
@@ -1047,7 +1062,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         ) : null}
         <WikiLinksProvider value={wikiLinks}>
         <div className="manifest-note-content flex-1 overflow-auto">
-          {ideaAspect === 'business-model-canvas' ? (
+          {awaitingIdea || awaitingDocuments ? (
+            <div className="manifest-idea-skeleton" role="status" aria-busy="true" data-testid="idea-loading">
+              <span className="sr-only">Opening idea…</span>
+              <i /><i /><i /><i />
+            </div>
+          ) : ideaAspect === 'business-model-canvas' ? (
             <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}

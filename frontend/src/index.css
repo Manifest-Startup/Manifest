@@ -2746,6 +2746,20 @@ summary:focus-visible,
 }
 .manifest-sidebar-skeleton i:nth-child(2) { width: 72%; animation-delay: 120ms; }
 .manifest-sidebar-skeleton i:nth-child(3) { width: 54%; animation-delay: 240ms; }
+/* The note while its idea loads (no placeholder idea in the meantime). */
+.manifest-note-title[hidden] { display: none; }
+.manifest-idea-skeleton { display: grid; gap: 14px; width: 100%; max-width: 720px; margin-inline: auto; padding: 16px 0; }
+.manifest-idea-skeleton i {
+  display: block; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.065);
+  animation: manifest-sidebar-pulse 1.4s ease-in-out infinite;
+}
+.manifest-idea-skeleton i:nth-child(3) { width: 88%; animation-delay: 120ms; }
+.manifest-idea-skeleton i:nth-child(4) { width: 64%; animation-delay: 240ms; }
+.manifest-idea-skeleton i:nth-child(5) { width: 76%; animation-delay: 360ms; }
+.manifest-idea-skeleton--title { padding: 8px 0; }
+.manifest-idea-skeleton--title i { width: 55%; height: 28px; border-radius: 8px; }
+@media (prefers-reduced-motion: reduce) { .manifest-idea-skeleton i { animation: none; } }
+.dark .manifest-idea-skeleton i { background: rgba(255, 255, 255, 0.09); }
 
 @keyframes manifest-sidebar-panel-in { from { opacity: 0; transform: translateX(-12px); } }
 @keyframes manifest-sidebar-in { from { opacity: 0; transform: translateY(6px); } }

@@ -153,6 +153,26 @@ describe('Idea Component - Title Editing', () => {
     expect(mockPatchIdea).not.toHaveBeenCalled();
   });
 
+  it('shows a skeleton, not a blank placeholder idea, until the opened idea loads', async () => {
+    mockUseParams.mockReturnValue({ ideaAspect: 'business-model-canvas', idea_id: 'idea-2' } as any);
+    actualLocalState.sidebarVar({ ...mockSidebarVar, currentIdeaId: 'idea-2' });
+    let loaded = false;
+    mockUseSafeQuery.mockImplementation((_query: any, options?: any) =>
+      loaded && !options?.skip
+        ? { data: { idea: { ideaId: 'idea-2', title: 'Real Idea', businessModelCanvas: null } }, loading: false, refetch: mockRefetch }
+        : { data: undefined, loading: !options?.skip, refetch: mockRefetch }
+    );
+    const { rerender } = render(<Idea />);
+    expect(screen.getByTestId('idea-loading')).toBeInTheDocument();
+    expect(screen.queryByText(/Start typing your idea/)).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Idea title')).not.toBeVisible();
+
+    loaded = true;
+    rerender(<Idea />);
+    await waitFor(() => expect(screen.queryByTestId('idea-loading')).not.toBeInTheDocument());
+    await waitFor(() => expect(screen.getByLabelText('Idea title')).toHaveValue('Real Idea'));
+  });
+
   it('should not revert title when user edits and blurs before save completes', async () => {
     const user = userEvent.setup({ delay: null });
     
