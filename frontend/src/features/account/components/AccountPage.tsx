@@ -6,6 +6,7 @@ import { useTheme } from "context/ThemeContext";
 import Button from "features/common-ui/Button";
 import { useFormState, useInputHandlers } from "features/common-ui/hooks/formHooks";
 import Input from "features/common-ui/Input";
+import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { GET_ACCOUNT, GET_AI_KEY_STATUS, GET_GITHUB_ACCOUNT, GET_INTEGRATIONS, GET_MY_PORTFOLIO, UPDATE_ACCOUNT } from "features/core/apollo/queries";
 import { createLogger } from "features/core/logError";
@@ -103,7 +104,7 @@ const SectionCard: React.FC<{
 const AccountPage: React.FC = () => {
   logger.log("rendered");
 
-  const { isLoggedIn } = useReactiveVar(userVar);
+  const { isLoggedIn, isGuest } = useReactiveVar(userVar);
   const accountState = useReactiveVar(accountVar);
   const { data, loading, error, refetch } = useSafeQuery(GET_ACCOUNT, {
     fetchPolicy: "cache-first",
@@ -255,7 +256,8 @@ const AccountPage: React.FC = () => {
           input: {
             firstName: formData.firstName,
             lastName: formData.lastName,
-            email: formData.email,
+            // A guest's placeholder address is not theirs to edit (it marks the guest row).
+            email: isGuestIdentity(isGuest, data?.account?.email) ? undefined : formData.email,
             gravatarHash: normalizedGravatar,
             skills,
           },
@@ -321,10 +323,13 @@ const AccountPage: React.FC = () => {
   }
 
   const isRefreshingAccount = loading && hasAccountShellData;
+  // Guests carry an internal placeholder address: never show it, call them "Guest".
+  const guest = isGuestIdentity(isGuest, userDetails.email);
+  const shownEmail = visibleEmail(userDetails.email);
   const displayName =
     userDetails.firstName && userDetails.lastName
       ? `${userDetails.firstName} ${userDetails.lastName}`
-      : userDetails.email || "My Account";
+      : shownEmail || (guest ? GUEST_LABEL : "My Account");
   const totalInvested = investments.reduce((sum, investment) => sum + investment.cashAmount + investment.sweatEquityValue, 0);
   const totalEquity = investments.reduce((sum, investment) => sum + investment.equityPercentage, 0);
   const avatarSrc =
@@ -405,7 +410,9 @@ const AccountPage: React.FC = () => {
                 <Input id="firstName" label="First name" type="text" value={formData.firstName} name="firstName" onChange={handleInputChange} autoComplete="given-name" />
                 <Input id="lastName" label="Last name" type="text" value={formData.lastName} name="lastName" onChange={handleInputChange} autoComplete="family-name" />
               </div>
-              <Input id="email" label="Email" type="email" value={formData.email} name="email" onChange={handleInputChange} autoComplete="email" />
+              {guest ? null : (
+                <Input id="email" label="Email" type="email" value={formData.email} name="email" onChange={handleInputChange} autoComplete="email" />
+              )}
               <SkillsPicker
                 availableSkills={skillsData?.availableSkills ?? []}
                 label="Skills"
@@ -648,7 +655,7 @@ const AccountPage: React.FC = () => {
               <div className="min-w-0">
                 <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Account</p>
                 <h1 className="mt-2 manifest-page-title text-neutral900 dark:text-white">{displayName}</h1>
-                <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">{userDetails.email}</p>
+                {shownEmail ? <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">{shownEmail}</p> : null}
                 {isRefreshingAccount ? (
                   <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray400 dark:text-gray500">
                     Refreshing account data...

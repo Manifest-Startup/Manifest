@@ -3,6 +3,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useReactiveVar } from "@apollo/client/react";
 
+import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { performLogout } from "features/auth/logout";
 import { GET_UNREAD_MESSAGE_COUNT } from "features/core/apollo/queries";
 import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpdates";
@@ -40,7 +41,7 @@ const NavigationBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { setMessage, clearMessage } = useMessage();
-  const { isLoggedIn, userData } = useReactiveVar(userVar);
+  const { isLoggedIn, isGuest, userData } = useReactiveVar(userVar);
   const { accountData } = useReactiveVar(accountVar);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -143,16 +144,19 @@ const NavigationBar: React.FC = () => {
     .filter(Boolean)
     .join(" ")
     .trim();
+  // #43: prefer the logged-in user's email; fall back to the Apollo account doc.
+  const rawEmail = userData?.email || accountData?.account?.email || accountData?.email || null;
+  // Guests have an internal placeholder address: call them "Guest" and never show it.
+  const guest = isGuestIdentity(isGuest, rawEmail);
+  const shownEmail = visibleEmail(rawEmail);
   const profileName =
     accountFullName ||
     accountData?.account?.firstName ||
     accountData?.firstName ||
     accountData?.account?.username ||
     accountData?.username ||
-    accountData?.account?.email ||
-    accountData?.email ||
-    userData?.email ||
-    "Founder";
+    shownEmail ||
+    (guest ? GUEST_LABEL : "Founder");
 
   const dropdownItems: DropdownItem[] = useMemo(
     () => [
@@ -277,20 +281,31 @@ const NavigationBar: React.FC = () => {
                     role="menu"
                     aria-label="Dropdown Menu"
                   >
-                    <div className="rounded-lg border border-stone200 bg-stone50 px-4 py-3 dark:border-neutral700 dark:bg-neutral800">
-                      <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">
-                        Signed in
-                      </p>
-                      <p className="mt-1 truncate text-sm font-semibold text-neutral900 dark:text-white">
-                        {/* #43: prefer the logged-in user's email; fall back to
-                            the Apollo account doc; fall back to a generic
-                            label only if neither is loaded. */}
-                        {userData?.email ||
-                          accountData?.account?.email ||
-                          accountData?.email ||
-                          "Manifest account"}
-                      </p>
-                    </div>
+                    {guest ? (
+                      <div className="rounded-lg border border-stone200 bg-stone50 px-4 py-3 dark:border-neutral700 dark:bg-neutral800">
+                        <p className="text-sm font-semibold text-neutral900 dark:text-white">{GUEST_LABEL}</p>
+                        <p className="mt-1 text-xs leading-5 text-gray500 dark:text-gray400">
+                          Sign in to keep this workspace.
+                        </p>
+                        <Button
+                          variant="primary"
+                          className="mt-2 w-full"
+                          role="menuitem"
+                          onClick={createNavigateHandler("/login")}
+                        >
+                          Sign in
+                        </Button>
+                      </div>
+                    ) : (
+                      <div className="rounded-lg border border-stone200 bg-stone50 px-4 py-3 dark:border-neutral700 dark:bg-neutral800">
+                        <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">
+                          Signed in
+                        </p>
+                        <p className="mt-1 truncate text-sm font-semibold text-neutral900 dark:text-white">
+                          {shownEmail || "Manifest account"}
+                        </p>
+                      </div>
+                    )}
                     <div className="mt-2 space-y-1">
                       {dropdownItems.map((item) => (
                         <Button
