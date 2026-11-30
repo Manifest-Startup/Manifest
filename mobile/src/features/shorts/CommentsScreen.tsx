@@ -1,7 +1,7 @@
 import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { FlatList, Pressable, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView } from 'react-native-keyboard-controller';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { messageFor } from '@/core/api/errors';
@@ -24,13 +24,15 @@ export function CommentsScreen() {
   const [text, setText] = useState('');
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }}>
+    <View style={{ flex: 1 }}>
       <T variant="headline" align="center" style={{ paddingTop: space.xl, paddingBottom: space.m }}>
         {comments.data ? `${comments.data.length} comment${comments.data.length === 1 ? '' : 's'}` : 'Comments'}
       </T>
       <FlatList
         data={comments.data ?? []}
         keyExtractor={(c) => c.commentId}
+        automaticallyAdjustKeyboardInsets
+        keyboardDismissMode="interactive"
         contentContainerStyle={{ paddingHorizontal: space.gutter, gap: space.l, paddingBottom: space.l }}
         ListEmptyComponent={
           comments.isPending ? (
@@ -61,7 +63,8 @@ export function CommentsScreen() {
         </View>
       ) : null}
       {!isGuest ? (
-        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-end', paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: Math.max(insets.bottom, space.l), borderTopWidth: 0.5, borderTopColor: colors.hairline }}>
+        <KeyboardStickyView offset={{ closed: 0, opened: Math.max(insets.bottom, space.l) - space.s }}>
+        <View style={{ flexDirection: 'row', gap: space.s, alignItems: 'flex-end', paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: Math.max(insets.bottom, space.l), borderTopWidth: 0.5, borderTopColor: colors.hairline, backgroundColor: colors.background }}>
           <TextInput
             value={text}
             onChangeText={setText}
@@ -80,7 +83,8 @@ export function CommentsScreen() {
             <Icon name="arrow.up" size={17} color="#FFFFFF" weight="bold" />
           </Pressable>
         </View>
+        </KeyboardStickyView>
       ) : null}
-    </KeyboardAvoidingView>
+    </View>
   );
 }
