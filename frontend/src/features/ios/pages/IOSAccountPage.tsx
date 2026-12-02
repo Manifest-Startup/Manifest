@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { useApolloClient, useQuery, useMutation, useReactiveVar } from "@apollo/client/react";
+import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { GET_ACCOUNT, UPDATE_ACCOUNT, GET_MY_PORTFOLIO } from "features/core/apollo/queries";
 import { useSafeQuery } from 'features/common-ui/api/useSafeQuery';
@@ -154,7 +155,7 @@ const IOSAccountPage: React.FC = () => {
               <h2 className="manifest-page-title">
                 {userDetails.firstName && userDetails.lastName 
                   ? `${userDetails.firstName} ${userDetails.lastName}` 
-                  : userDetails.email || 'User'}
+                  : visibleEmail(userDetails.email) || (isGuestIdentity(null, userDetails.email) ? GUEST_LABEL : 'User')}
               </h2>
               <p className="text-sm text-gray-500 dark:text-gray-400">Account Settings</p>
             </div>

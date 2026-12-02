@@ -1,7 +1,8 @@
 import { buildSessionHeaders } from 'features/auth/session';
+import { userVar } from 'features/core/apollo/localState';
 
 import { interpretServerMessage, type LiveActivity, type LiveVoiceContext } from './liveVoice';
-import { probeBridge, runBridgeTurn } from './localAgent';
+import { probeKnownBridge, runBridgeTurn } from './localAgent';
 
 /**
  * Typed questions to the same agent that answers in voice (⌘K search, issue: one Manifest AI).
@@ -32,6 +33,14 @@ export class AskUnavailableError extends Error {
   constructor(message: string) {
     super(message);
     this.name = 'AskUnavailableError';
+  }
+}
+
+/** No OpenAI key and no local agent running: the app shows the "add your key" card. */
+export class AskNeedsKeyError extends AskUnavailableError {
+  constructor() {
+    super('Add your OpenAI key to ask Manifest.');
+    this.name = 'AskNeedsKeyError';
   }
 }
 
@@ -117,12 +126,9 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
 }
 
 async function askBridge(options: AskOptions): Promise<AskResult> {
-  const bridge = await probeBridge(BRIDGE_PROBE_MS);
-  if (!bridge) {
-    throw new AskUnavailableError(
-      'Add your OpenAI key in Account → AI settings, or run `manifest bridge` to use Claude Code or Codex on this Mac.',
-    );
-  }
+  // Guests never have a bridge, and nobody is probed until voice setup has found one.
+  const bridge = userVar().isGuest ? null : await probeKnownBridge(BRIDGE_PROBE_MS);
+  if (!bridge) throw new AskNeedsKeyError();
   options.onEvent({ kind: 'source', source: { via: 'bridge', agent: bridge.agent } });
   let said = false;
   let step = 0;

@@ -1,6 +1,6 @@
 # Manifest
 
-> Manifest (https://manifeststartup.com) is an AI-powered workspace that turns a founder's raw startup idea into structured, investor-ready documents: a business model canvas, a pitch deck, a product requirements document and a provisional patent draft. Manifest is in development; the public site is a demo preview and is not yet operational for real business decisions.
+> Manifest (https://manifeststartup.com) is an AI-powered workspace that turns a founder's raw startup idea into structured, investor-ready documents: a business model canvas, a pitch deck, a product requirements document and a provisional patent draft. Manifest is free and open source; AI drafts run on the user's own OpenAI key.
 
 ## When to use Manifest
 

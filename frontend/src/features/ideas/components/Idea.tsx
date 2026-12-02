@@ -1,5 +1,6 @@
 import React, { Suspense, lazy, useRef, useEffect, useMemo, useState } from "react";
 import debounce from "lodash.debounce";
+import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
 import throttle from "lodash/throttle";
 import { Navigate, useParams, useSearchParams } from "react-router-dom";
 // The rich-text editor (TipTap/ProseMirror, ~100 KB gzipped) is only needed on
@@ -27,7 +28,7 @@ const warmTextArea = () => {
 import { ShareButton, VersionButton } from "features/collaboration";
 
 // Services
-import { useMutation, useReactiveVar } from '@apollo/client/react';
+import { useMutation, useQuery, useReactiveVar } from '@apollo/client/react';
 import { useSafeQuery } from 'features/common-ui/api/useSafeQuery';
 import {
   GET_IDEA_CORE,
@@ -37,6 +38,8 @@ import {
   FIND_SIMILAR_IDEAS,
   GET_IDEA_KNOWLEDGE_GRAPH,
   GET_IDEA_COLLABORATORS,
+  GET_AI_KEY_STATUS,
+  RUN_BACKGROUND_TASKS,
 } from 'features/core/apollo/queries';
 import { useLiveNote } from 'features/collaboration/live/useLiveNote';
 import { LivePresence } from 'features/collaboration/live/LivePresence';
@@ -60,6 +63,7 @@ import { MarkdownDisplay } from './display/MarkdownDisplay';
 import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
 import type { DocumentGenerationState } from './display/DocumentGenerationNotice';
+import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
 import { subscribeToIdeaPublished } from '../events/ideaPublishEvents';
 
 // Utils
@@ -223,10 +227,11 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const { currentIdeaId } = useReactiveVar(sidebarVar);
   const status = useReactiveVar(editorStatusVar);
   const { setMessage } = useMessage();
-  const { ideaAspect = "description" } = useParams();
+  const { ideaAspect = "description", idea_id: routeIdeaId } = useParams();
 
   // -------------------- Save Idea Mutation Hook --------------------
   const [patchIdea] = useMutation(UPDATE_IDEA);
+  const [runBackgroundTasks] = useMutation(RUN_BACKGROUND_TASKS);
 
   // -------------------- Live notes (ADR 0008) --------------------
   // When the idea is shared, everyone in the Note edits one live document and sees
@@ -273,6 +278,19 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         currentDocumentSession)
   );
 
+  // Bring-your-own-key: without a key nothing is drafted, so the document tabs ask for one
+  // (and never show a "Generating…" notice that cannot finish).
+  const { data: aiKeyData } = useQuery(GET_AI_KEY_STATUS, {
+    skip: !shouldLoadDocumentPayload,
+    fetchPolicy: 'cache-and-network',
+    errorPolicy: 'ignore',
+  });
+  const aiKey: AiKeyState = aiKeyData?.aiKeyStatus
+    ? aiKeyData.aiKeyStatus.configured
+      ? 'ready'
+      : 'missing'
+    : 'unknown';
+
   // Add a flag to track when we're switching ideas
   const isSwitchingRef = useRef(false);
 
@@ -310,7 +328,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     fetchPolicy: 'cache-first',
     nextFetchPolicy: 'cache-first',
   });
-  const { data: ideaDocumentsData } = useSafeQuery(GET_IDEA_DOCUMENTS, {
+  const { data: ideaDocumentsData, loading: documentsLoading } = useSafeQuery(GET_IDEA_DOCUMENTS, {
     variables: { ideaId: currentIdeaId },
     skip: !shouldLoadDocumentPayload,
     fetchPolicy: 'cache-first',
@@ -481,7 +499,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   );
 
   const getDocumentGenerationState = (documentKey: GeneratedDocumentKey): DocumentGenerationState | null => {
-    if (!currentDocumentSession || !pendingGeneratedDocuments.includes(documentKey)) {
+    if (aiKey === 'missing' || !currentDocumentSession || !pendingGeneratedDocuments.includes(documentKey)) {
       return null;
     }
 
@@ -491,6 +509,33 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       mode: currentDocumentSession.baselines[documentKey] ? 'refresh' : 'initial',
     };
   };
+
+  // "Generate" on an empty document (e.g. right after adding a key): draft every document
+  // from the saved note, the same run a note edit starts.
+  const noteForGeneration = ideaData?.idea?.description || contentRef.current;
+  const generateDocuments =
+    currentIdeaId && hasMeaningfulHtml(noteForGeneration || '')
+      ? async () => {
+          try {
+            await runBackgroundTasks({
+              variables: { ideaId: currentIdeaId, description: noteForGeneration as string },
+            });
+            startDocumentGenerationTracking(currentIdeaId);
+            scheduleDocumentRefetches();
+          } catch (error) {
+            logError('Failed to start document generation', error, { ideaId: currentIdeaId });
+            setMessage("Couldn't start drafting. Please try again.", 'error');
+          }
+        }
+      : undefined;
+  const emptyStateFor = (title: string, fallbackMessage: string) => (
+    <DocumentEmptyState
+      title={title}
+      fallbackMessage={fallbackMessage}
+      aiKey={aiKey}
+      onGenerate={generateDocuments}
+    />
+  );
 
   const startDocumentGenerationTrackingRef = useRef(startDocumentGenerationTracking);
   const scheduleDocumentRefetchesRef = useRef(scheduleDocumentRefetches);
@@ -652,8 +697,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const isSavingTitleRef = useRef(false);
   // Distinguish "data not loaded yet" from "data loaded but title is empty".
   // While the query is still pending we leave the local title state empty so
-  // the input shows its placeholder ("Untitled Idea") instead of flashing the
-  // "Brand New Idea" fallback over an existing idea (regression #14).
+  // the input stays empty instead of flashing the fallback title over an existing
+  // idea (regression #14); the editor shows a skeleton until then.
   const ideaRowLoaded = Boolean(ideaData?.idea);
   const backendTitle: string | null = ideaRowLoaded
     ? (ideaData?.idea?.title?.trim() ? ideaData!.idea!.title! : IDEA_TITLE_FALLBACK)
@@ -757,6 +802,14 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       editorStatusVar('idle');
     }, 2000)
   ).current;
+
+  // "Leave site?" only while an edit is still waiting to be saved (a pending autosave or
+  // title save); a saved or untouched note leaves quietly.
+  useWarnBeforeUnload(
+    () =>
+      isSavingTitleRef.current ||
+      (contentRef.current !== lastSavedRef.current.content && hasMeaningfulHtml(contentRef.current))
+  );
 
   // ⌘S / Ctrl+S: save now instead of waiting for the autosave pause (and never open the
   // browser's "Save page" dialog).
@@ -977,6 +1030,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   };
 
   // -------------------- Render UI --------------------
+  // Until this idea's own row is here (the sidebar id can trail the URL for a render, and a
+  // slow phone network takes seconds), show a skeleton rather than an empty title and
+  // "Start typing your idea…", which read as a different, blank idea.
+  const ideaReady = Boolean(
+    currentIdeaId &&
+      (!routeIdeaId || routeIdeaId === currentIdeaId) &&
+      ideaData?.idea?.ideaId === currentIdeaId
+  );
+  const awaitingIdea = !ideaReady && (isFetching || !currentIdeaId || Boolean(routeIdeaId && routeIdeaId !== currentIdeaId));
+  const awaitingDocuments =
+    ideaAspect !== 'description' && shouldLoadDocumentPayload && documentsLoading && !ideaDocumentsData?.idea;
   const currentAspectLabel = aspectLabelMap[ideaAspect] || "Note";
   const showHeaderLabel = currentAspectLabel !== "Note";
 
@@ -1003,8 +1067,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
         <div className="flex flex-wrap items-end justify-between gap-2">
           <div className="group min-w-0 flex-1">
+            {awaitingIdea ? (
+              <div className="manifest-idea-skeleton manifest-idea-skeleton--title" aria-hidden="true"><i /></div>
+            ) : null}
             <label className="sr-only" htmlFor="idea-title-input">Idea title</label>
             <input
+              hidden={awaitingIdea}
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
               className={`manifest-note-title${ideaAspect === 'description' ? ' manifest-note-title--column' : ''}`}
@@ -1013,7 +1081,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               onChange={handleTitleInputChange}
               onFocus={handleTitleFocus}
               onKeyDown={handleTitleKeyDown}
-              placeholder="Untitled Idea"
+              placeholder={IDEA_TITLE_FALLBACK}
               ref={titleInputRef}
               type="text"
               value={title}
@@ -1038,11 +1106,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         ) : null}
         <WikiLinksProvider value={wikiLinks}>
         <div className="manifest-note-content flex-1 overflow-auto">
-          {ideaAspect === 'business-model-canvas' ? (
+          {awaitingIdea || awaitingDocuments ? (
+            <div className="manifest-idea-skeleton" role="status" aria-busy="true" data-testid="idea-loading">
+              <span className="sr-only">Opening idea…</span>
+              <i /><i /><i /><i />
+            </div>
+          ) : ideaAspect === 'business-model-canvas' ? (
             <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
                 fallbackMessage="Start typing your idea to generate the Business Model Canvas automatically."
+                emptyState={emptyStateFor("Business Model Canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>
@@ -1061,6 +1135,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
               fallbackMessage="Start typing your idea to generate the Pitch Deck automatically."
+                emptyState={emptyStateFor("Pitch Deck", "Start typing your idea to generate the Pitch Deck automatically.")}
               generationState={getDocumentGenerationState('pitch-deck')}
               title="Pitch Deck"
               variant="pitch-deck"
@@ -1070,6 +1145,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
               fallbackMessage="Start typing your idea to generate the Product Requirements Document automatically."
+                emptyState={emptyStateFor("Product Requirements Document", "Start typing your idea to generate the Product Requirements Document automatically.")}
               generationState={getDocumentGenerationState('product-requirements-document')}
               title="Product Requirements Document"
               variant="prd"

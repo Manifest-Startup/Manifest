@@ -24,7 +24,7 @@ from app.graphql.types.ideas import (
     SimilarIdeas,
     VoteResult,
 )
-from app.services.documents.demo_documents import build_demo_documents
+from app.services.documents.legacy_templates import without_template
 from app.utils.logger import logger
 
 
@@ -211,12 +211,18 @@ class IdeasQuery:
             "title": idea_data.get("title", ""),
             "description": idea_data.get("description"),
             "created_at": _coerce_datetime(idea_data.get("created_at")),
-            "pitch_deck": idea_data.get("pitch_deck"),
-            "product_requirements_document": idea_data.get("product_requirements_document"),
-            "provisional_patent": idea_data.get("provisional_patent"),
-            "business_model_canvas": idea_data.get("business_model_canvas"),
+            "pitch_deck": without_template("pitch_deck", idea_data.get("pitch_deck")),
+            "product_requirements_document": without_template(
+                "product_requirements_document", idea_data.get("product_requirements_document")
+            ),
+            "provisional_patent": without_template(
+                "provisional_patent", idea_data.get("provisional_patent")
+            ),
+            "business_model_canvas": without_template(
+                "business_model_canvas", idea_data.get("business_model_canvas")
+            ),
             "is_published": idea_data.get("is_published", False),
-            "similar_ideas": idea_data.get("similar_ideas"),
+            "similar_ideas": without_template("similar_ideas", idea_data.get("similar_ideas")),
             "required_skills": idea_data.get("required_skills") or [],
             "updated_at": (
                 _coerce_datetime(idea_data["updated_at"]) if idea_data.get("updated_at") else None
@@ -243,18 +249,16 @@ class IdeasQuery:
             manifest_manager.similar_ideas.update()
             return manifest_manager.get_similar_ideas() or ""
 
+        # No key: nothing rather than made-up competitors (the app asks for a key).
+        if not manifest_manager.ai_layer.is_available():
+            return SimilarIdeas(similar_ideas="")
         try:
-            if manifest_manager.ai_layer.is_available():
-                result = await asyncio.to_thread(generate_similar_ideas)
-            else:
-                result = build_demo_documents(normalized_description).similar_ideas
+            result = await asyncio.to_thread(generate_similar_ideas)
             _set_ai_cache("find_similar_ideas", normalized_description, result or "")
             return SimilarIdeas(similar_ideas=result or "")
         except Exception as e:
             logger.error(f"Error generating similar ideas: {e}")
-            return SimilarIdeas(
-                similar_ideas=build_demo_documents(normalized_description).similar_ideas
-            )
+            return SimilarIdeas(similar_ideas="")
 
 
 @strawberry.type

@@ -33,9 +33,9 @@ const PitchPageContent = () => {
   const { isLoggedIn } = useReactiveVar(userVar);
   const { start: startGuest, loading: guestSessionLoading } = useStartGuestSession("landing");
 
-  const handleExploreDemo = async () => {
+  const handleStart = async () => {
     trackEvent("landing_cta_clicked", {
-      cta: isLoggedIn ? "open_workspace" : "explore_demo",
+      cta: isLoggedIn ? "open_workspace" : "try_free",
       authenticated: isLoggedIn,
     });
 
@@ -58,10 +58,19 @@ const PitchPageContent = () => {
           </Link>
 
           <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-amber-800 sm:inline-flex dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Demo · In development
-            </span>
+            <nav aria-label="Primary" className="hidden items-center gap-5 text-sm font-medium text-neutral600 md:flex dark:text-gray300">
+              <Link className="hover:text-neutral900 dark:hover:text-white" to="/learn-more">How it works</Link>
+              <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
+              <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
+            </nav>
+            <a
+              href="https://github.com/Manifest-Startup/Manifest"
+              target="_blank"
+              rel="noreferrer"
+              className="hidden items-center gap-2 rounded-full border border-stone200 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-neutral600 hover:text-neutral900 sm:inline-flex dark:border-neutral700 dark:text-gray300 dark:hover:text-white"
+            >
+              Free · Open source
+            </a>
             <Button variant="ghost" onClick={() => navigate(isLoggedIn ? "/ideas" : "/login")}>
               {isLoggedIn ? "Workspace" : "Sign in"}
             </Button>
@@ -71,11 +80,6 @@ const PitchPageContent = () => {
         <main className="flex flex-1 flex-col justify-center py-9 sm:py-11 lg:py-12">
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.9fr] lg:gap-12">
             <section className="max-w-3xl">
-              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 sm:hidden dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Demo · In development
-              </div>
-
               <p className="text-xs font-medium text-accent-600 dark:text-accent-300">
                 Ideas, made actionable
               </p>
@@ -83,31 +87,21 @@ const PitchPageContent = () => {
                 Turn your idea into a plan.
               </h1>
               <p className="mt-5 max-w-xl text-lg font-medium leading-8 text-neutral600 dark:text-gray300 sm:text-xl">
-                One simple workspace for strategy, research, and startup documents.
+                Describe your idea in your own words. Manifest drafts the business model, pitch deck, product requirements and patent notes, and keeps them in step as the idea changes.
               </p>
 
-              <div role="note" className="mt-6 max-w-xl rounded-2xl border border-amber-200 bg-amber-50/90 p-4 dark:border-amber-700/50 dark:bg-amber-950/30">
-                <div className="flex gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200 text-xs font-black text-amber-900 dark:bg-amber-800 dark:text-amber-50">
-                    !
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-amber-950 dark:text-amber-100">Demo only</p>
-                    <p className="mt-1 text-sm leading-6 text-amber-900/80 dark:text-amber-100/75">
-                      Manifest is still being built. This preview is not operational and should not be used for real business decisions.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <p className="mt-5 max-w-xl text-sm leading-6 text-gray500 dark:text-gray400">
+                Free and open source. AI drafts run on your own OpenAI key, so you control the cost. Drafts are a starting point, not legal, financial or investment advice.
+              </p>
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
                   variant="primary"
                   className="min-h-12 px-6"
-                  onClick={() => void handleExploreDemo()}
+                  onClick={() => void handleStart()}
                   disabled={guestSessionLoading}
                 >
-                  {guestSessionLoading ? "Opening demo…" : isLoggedIn ? "Open workspace" : "Explore the demo"}
+                  {guestSessionLoading ? "Opening your workspace…" : isLoggedIn ? "Open workspace" : "Try it free, no sign-up"}
                   {!guestSessionLoading ? <ArrowIcon /> : null}
                 </Button>
                 <Button variant="secondary" className="min-h-12 px-6" onClick={() => navigate("/learn-more")}>
@@ -116,15 +110,15 @@ const PitchPageContent = () => {
               </div>
             </section>
 
-            <section aria-label="Manifest demo preview" className="relative mx-auto w-full max-w-xl">
+            <section aria-label="Example Manifest workspace" className="relative mx-auto w-full max-w-xl">
               <div className="relative overflow-hidden rounded-xl border border-theme-primary bg-theme-primary p-4 sm:p-5">
                 <div className="flex items-center justify-between border-b border-stone200 pb-5 dark:border-neutral700">
                   <div>
-                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-gray500 dark:text-gray400">Demo workspace</p>
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-gray500 dark:text-gray400">Example workspace</p>
                     <p className="mt-1 text-base font-bold">Neighborhood meal exchange</p>
                   </div>
                   <span className="rounded-full bg-stone100 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-neutral600 dark:bg-neutral700 dark:text-gray300">
-                    Preview
+                    Draft
                   </span>
                 </div>
 
@@ -153,7 +147,7 @@ const PitchPageContent = () => {
           </div>
 
           <section aria-labelledby="preview-heading" className="mt-12 border-t border-stone200/80 pt-7 dark:border-neutral700/70 lg:mt-14">
-            <h2 id="preview-heading" className="sr-only">How the Manifest demo works</h2>
+            <h2 id="preview-heading" className="sr-only">How Manifest works</h2>
             <div className="grid gap-6 sm:grid-cols-3">
               {previewSteps.map((step) => (
                 <div key={step.number} className="flex gap-4">
@@ -169,11 +163,14 @@ const PitchPageContent = () => {
         </main>
 
         <footer className="flex flex-col gap-3 border-t border-stone200/80 py-5 text-xs text-gray500 dark:border-neutral700/70 dark:text-gray400 sm:flex-row sm:items-center sm:justify-between">
-          <p>Manifest demo · Not operational</p>
+          <p>Manifest · Open source under AGPL-3.0</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-4">
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/about">About</Link>
+            <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
+            <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/contact">Contact</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs/api">API docs</Link>
+            <a className="hover:text-neutral900 dark:hover:text-white" href="https://github.com/Manifest-Startup/Manifest" target="_blank" rel="noreferrer">GitHub</a>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/privacy">Privacy</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/terms">Terms</Link>
           </nav>

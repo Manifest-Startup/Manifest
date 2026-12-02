@@ -362,6 +362,10 @@
   color: #ff6961;
 }
 
+.us-key-needed {
+  margin-top: 8px;
+}
+
 .us-thinking {
   display: inline-block;
   margin-top: 6px;

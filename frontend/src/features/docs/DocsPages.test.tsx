@@ -73,6 +73,9 @@ describe("Docs pages", () => {
     expect(screen.getByRole("link", { name: /Open user guide/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open API reference/i })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Open legal pages/i })).toBeInTheDocument();
+    // Card links keep acronyms intact ("API", not "api").
+    expect(screen.getByRole("link", { name: "View API reference" })).toBeInTheDocument();
+    expect(screen.queryByText(/View api reference/)).not.toBeInTheDocument();
   });
 
   it("renders the user guide route", () => {

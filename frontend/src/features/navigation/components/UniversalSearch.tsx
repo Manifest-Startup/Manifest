@@ -22,6 +22,7 @@ import { safeNavigate } from "utils/safeNavigate";
 import { subscribeToVoiceSearchCommand } from "features/voice/voiceCommandEvents";
 import {
   askManifest,
+  AskNeedsKeyError,
   AskUnavailableError,
   type AskEvent,
   type AskSource,
@@ -32,6 +33,7 @@ import {
   withIdeaTitle,
 } from "features/voice/usePipecatVoiceSession";
 
+import AiKeyNeeded from "features/ai/AiKeyNeeded";
 import AnswerText from "./AnswerText";
 import "./universalSearch.css";
 
@@ -110,6 +112,8 @@ export interface AskTurn {
   activities: LiveActivity[];
   status: "thinking" | "answering" | "done" | "error";
   error?: string;
+  /** No OpenAI key (and no local agent): show the "add your key" card, not an error. */
+  needsKey?: boolean;
 }
 
 const RESULT_LIMIT = 4;
@@ -488,7 +492,8 @@ const UniversalSearch: React.FC = () => {
         error instanceof AskUnavailableError || error instanceof Error
           ? error.message
           : "Manifest couldn't answer that. Try again.";
-      updateTurn(id, (turn) => ({ ...turn, status: "error", error: message }));
+      const needsKey = error instanceof AskNeedsKeyError;
+      updateTurn(id, (turn) => ({ ...turn, status: "error", error: message, needsKey }));
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
@@ -657,9 +662,9 @@ const UniversalSearch: React.FC = () => {
           id: `recent-${idea.ideaId}`,
           section: "Recent",
           icon: "idea" as const,
-          title: idea.title || "Untitled Idea",
+          title: idea.title || "Brand New Idea",
           subtitle: distinctSubtitle(
-            idea.title || "Untitled Idea",
+            idea.title || "Brand New Idea",
             idea.description,
           ),
           onSelect: () => handleOpenIdea(idea.ideaId),
@@ -881,7 +886,13 @@ const UniversalSearch: React.FC = () => {
               ))}
             </div>
           ) : null}
-          {turn.status === "error" ? (
+          {turn.status === "error" && turn.needsKey ? (
+            <AiKeyNeeded
+              className="us-key-needed"
+              heading="Add your OpenAI key to ask Manifest"
+              onNavigate={closePalette}
+            />
+          ) : turn.status === "error" ? (
             <div className="us-answer is-error">{turn.error}</div>
           ) : turn.answer ? (
             <div className="us-answer">
