@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "138178993ed03d6cc58dbfe8d470be7fee5394ac8f0f4932f871a7d0fa5a111c",
+ "catalog_sha256": "91b3f7dc6b2f2fedf85936dc4870048fdce44c39ecf75284b451d3a1fadfd1b3",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -3800,6 +3800,46 @@
     "document": "query IdeaKnowledgeGraph($ideaId: String!) { ideaKnowledgeGraph(ideaId: $ideaId) { ideaId ideaPath passages { id kind text } concepts { label path passageIds documentTypes role roleLabel aliases parent weight why } related { ideaId title path concepts reason } relations { source target label passageIds weight } documents { documentType markdown } } }",
     "variables": [
      "ideaId"
+    ]
+   }
+  },
+  {
+   "name": "idea_landscape",
+   "title": "Idea landscape",
+   "description": "Competitors, research papers, launches and similar published ideas for a note.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Idea landscape",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "ideaLandscape",
+    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable summary { lead } summaryBy } }",
+    "variables": [
+     "text",
+     "title",
+     "query"
     ]
    }
   },

@@ -106,6 +106,56 @@ export interface FindSimilarIdeasVariables {
   ideaDescription: string;
 }
 
+export type LandscapeKind = "product" | "research" | "discussion" | "concept" | "idea";
+
+export interface LandscapeItem {
+  kind: LandscapeKind | string;
+  title: string;
+  source: string;
+  url: string | null;
+  snippet: string | null;
+  year: number | null;
+  metric: string | null;
+  ideaId: string | null;
+}
+
+export interface LandscapeSource {
+  name: string;
+  ok: boolean;
+  count: number;
+}
+
+export interface LandscapeSentence {
+  text: string;
+  citations: number[];
+  quote: string | null;
+}
+
+export interface LandscapeParagraph {
+  lead: string;
+  sentences: LandscapeSentence[];
+}
+
+export interface IdeaLandscape {
+  summary: LandscapeParagraph[];
+  summaryBy: "ai" | "sources" | string;
+  query: string;
+  terms: string[];
+  items: LandscapeItem[];
+  sources: LandscapeSource[];
+  aiAvailable: boolean;
+}
+
+export interface IdeaLandscapeData {
+  ideaLandscape: IdeaLandscape;
+}
+
+export interface IdeaLandscapeVariables {
+  text: string;
+  title?: string | null;
+  query?: string | null;
+}
+
 export interface ExportIdeasData {
   exportIdeas: {
     content: string;

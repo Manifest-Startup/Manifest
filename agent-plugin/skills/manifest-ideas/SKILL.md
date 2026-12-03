@@ -9,6 +9,7 @@ description: "Create, find, edit, publish, import, export and qualify startup id
 - `ideas` lists the person's ideas (newest first; `first`/`after` paginate). `idea` reads one in full.
 - `universal_search` searches ideas, documents and people together; set `includeWeb` only when the person wants outside sources.
 - `find_similar_ideas` checks novelty against existing ideas: use it before the person invests effort.
+- `idea_landscape` searches public sources with no AI key (OpenAlex papers, Hacker News launches, GitHub, Wikipedia, published Manifest ideas) and returns cited results plus the search terms it used; pass `query` to search the person's own words. Show each result with its source.
 - `idea_owner` says who founded an idea; `check_idea_access` says whether the person can see or edit it and with what role.
 
 ## Create and change

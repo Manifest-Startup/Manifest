@@ -3245,3 +3245,130 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-memory-edit input { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.15); background: transparent; }
 .manifest-memory-empty { font-size: 14px; opacity: 0.7; }
 .manifest-memory-error { color: #dc2626; font-size: 13px; flex-basis: 100%; }
+
+/* Similar ideas: numbered sources, read like citations (title, site, one line of why). */
+.manifest-source-intro { padding: 2px 8px 10px; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; }
+.manifest-source-intro strong { color: var(--text-primary); font-weight: 600; }
+.manifest-source-list { display: grid; gap: 6px; }
+.manifest-source { animation: manifest-sidebar-in 380ms var(--sb-ease) both; animation-delay: calc(min(var(--i, 0), 12) * 24ms); }
+.manifest-source-link {
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px;
+  background: var(--bg-primary); color: var(--text-primary); text-decoration: none;
+  box-shadow: inset 0 0 0 1px var(--border-primary);
+  transition: box-shadow 160ms var(--sb-ease), background-color 160ms var(--sb-ease);
+}
+a.manifest-source-link:hover { box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.manifest-source-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.manifest-source-icon {
+  position: relative; flex-shrink: 0; width: 16px; height: 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; border-radius: 4px;
+  font-size: 0.5625rem; font-weight: 700; color: #fff; background: #8e8e93;
+}
+.manifest-source-icon[data-source="OpenAlex"] { background: #5856d6; }
+.manifest-source-icon[data-source="Hacker News"] { background: #ff6600; }
+.manifest-source-icon[data-source="GitHub"] { background: #1d1d1f; }
+.manifest-source-icon[data-source="Manifest"] { background: #0071e3; }
+.manifest-source-icon[data-source="AI brief"] { background: #34c759; }
+.manifest-source-icon img { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; object-fit: contain; }
+.manifest-source-meta {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-tertiary); font-size: 0.6875rem; font-variant-numeric: tabular-nums;
+}
+.manifest-source-number {
+  flex-shrink: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9999px;
+  background: var(--sb-active); color: var(--text-tertiary);
+  font-size: 0.625rem; font-weight: 600; line-height: 16px; text-align: center;
+}
+.manifest-source-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35;
+}
+.manifest-source-snippet {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  color: var(--text-secondary); font-size: 0.75rem; line-height: 1.45;
+}
+.manifest-source-footnote { padding: 12px 8px 0; color: var(--text-tertiary); font-size: 0.6875rem; line-height: 1.55; }
+.manifest-source-footnote a { color: var(--accent); font-weight: 600; }
+
+/* Similar ideas, frosted: soft light behind a translucent panel so it reads as part of the note. */
+.manifest-workspace-context:has(.manifest-similar-panel) {
+  position: relative; isolation: isolate; padding: 10px 10px 10px 0;
+  background: var(--bg-primary);
+}
+/* Soft colour light the glass sits over; it drifts slowly so the panel feels alive, not boxed. */
+.manifest-workspace-context:has(.manifest-similar-panel)::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 40% at 85% 8%, rgba(88, 86, 214, 0.45), transparent 70%),
+    radial-gradient(55% 35% at 10% 45%, rgba(255, 149, 0, 0.32), transparent 70%),
+    radial-gradient(60% 40% at 70% 92%, rgba(0, 113, 227, 0.36), transparent 70%);
+  filter: blur(8px);
+  animation: manifest-glass-drift 24s ease-in-out infinite alternate;
+}
+@keyframes manifest-glass-drift { to { transform: translate3d(-12px, 18px, 0) scale(1.04); } }
+.dark .manifest-workspace-context:has(.manifest-similar-panel)::before { opacity: 0.7; }
+.manifest-related.manifest-similar-panel {
+  height: 100%; border-radius: 20px; overflow: hidden;
+  background: color-mix(in srgb, var(--bg-primary) 52%, transparent);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  backdrop-filter: blur(30px) saturate(180%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.65),
+    inset 0 0 0 1px color-mix(in srgb, var(--border-primary) 60%, transparent),
+    0 10px 30px rgba(0, 0, 0, 0.06);
+}
+.dark .manifest-related.manifest-similar-panel { box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 10px 30px rgba(0, 0, 0, 0.4); }
+.manifest-similar-panel .manifest-related-header {
+  background: color-mix(in srgb, var(--bg-primary) 45%, transparent);
+  -webkit-backdrop-filter: blur(20px) saturate(160%);
+  backdrop-filter: blur(20px) saturate(160%);
+}
+.manifest-similar-panel .manifest-source-link {
+  background: color-mix(in srgb, var(--bg-primary) 55%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-primary) 80%, transparent), 0 1px 2px rgba(0, 0, 0, 0.03);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
+}
+.manifest-source[data-lit] .manifest-source-link {
+  background: color-mix(in srgb, var(--bg-primary) 85%, transparent);
+  box-shadow: inset 0 0 0 1.5px var(--accent), 0 6px 20px rgba(0, 113, 227, 0.12);
+}
+.manifest-source[data-lit] .manifest-source-number { background: var(--accent); color: #fff; }
+.manifest-source-mark {
+  padding: 0 2px; border-radius: 3px; color: inherit;
+  background: color-mix(in srgb, #ffd60a 34%, transparent);
+  box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  transition: background-color 160ms var(--sb-ease);
+}
+.manifest-source[data-lit] .manifest-source-mark { background: color-mix(in srgb, #ffd60a 62%, transparent); }
+.manifest-source[data-lit] .manifest-source-snippet { -webkit-line-clamp: 4; }
+
+.manifest-summary { display: grid; gap: 10px; padding: 2px 8px 14px; color: var(--text-primary); font-size: 0.8125rem; line-height: 1.6; }
+.manifest-summary-lead { font-weight: 650; letter-spacing: -0.01em; }
+.manifest-summary-sentence {
+  border-radius: 4px; box-decoration-break: clone; -webkit-box-decoration-break: clone;
+  transition: background-color 160ms var(--sb-ease);
+}
+.manifest-summary-sentence[data-lit] { background: color-mix(in srgb, #ffd60a 34%, transparent); }
+.manifest-cite {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 16px; height: 16px;
+  margin-left: 3px; padding: 0 4px; border-radius: 9999px; vertical-align: 1px;
+  background: color-mix(in srgb, var(--text-primary) 9%, transparent); color: var(--text-secondary);
+  font-size: 0.625rem; font-weight: 600; line-height: 1; text-decoration: none;
+  transition: background-color 140ms var(--sb-ease), color 140ms var(--sb-ease);
+}
+.manifest-cite:hover, .manifest-summary-sentence[data-lit] .manifest-cite { background: var(--accent); color: #fff; }
+.dark .manifest-source-mark, .dark .manifest-summary-sentence[data-lit] { background: rgba(255, 214, 10, 0.22); }
+.dark .manifest-source[data-lit] .manifest-source-mark { background: rgba(255, 214, 10, 0.38); }
+
+.manifest-summary p { position: relative; }
+.manifest-cite-peek {
+  position: absolute; left: -4px; right: -4px; top: calc(100% + 6px); z-index: 5;
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: 14px;
+  background: color-mix(in srgb, var(--bg-primary) 97%, transparent);
+  -webkit-backdrop-filter: blur(24px) saturate(180%); backdrop-filter: blur(24px) saturate(180%);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--border-primary) 80%, transparent), 0 14px 34px rgba(0, 0, 0, 0.14);
+  font-size: 0.75rem; line-height: 1.45; animation: manifest-sidebar-in 200ms var(--sb-ease) both; pointer-events: none;
+}
+.manifest-cite-peek .manifest-source-snippet { -webkit-line-clamp: 4; }

@@ -2,7 +2,11 @@ import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useReactiveVar } from '@apollo/client/react';
-import { similarIdeasVar, getSimilarIdeasEntry } from 'features/core/apollo/localState';
+import { similarIdeasVar, getSimilarIdeasEntry, landscapeVar } from 'features/core/apollo/localState';
+import { getLandscapeEntry, mixResults } from 'features/ideas/utils/landscape';
+import { Link } from 'react-router-dom';
+import type { LandscapeItem } from 'features/core/apollo/operationTypes';
+import { NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from 'features/ideas/components/SimilarSources';
 
 interface SimilarIdeasProps {
   similarIdeas?: string;
@@ -343,97 +347,6 @@ const parseSimilarIdeas = (markdown: string) => {
   return { companies, research };
 };
 
-const hostOf = (url?: string) => {
-  if (!url) {
-    return '';
-  }
-  try {
-    return new URL(url).hostname.replace(/^www\./, '');
-  } catch {
-    return '';
-  }
-};
-
-const LogoMark: React.FC<{ title: string; url?: string }> = ({ title, url }) => {
-  const [failed, setFailed] = useState(false);
-  const [loaded, setLoaded] = useState(false);
-  const initials = stripMarkdown(title)
-    .split(' ')
-    .map((part) => part[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-
-  let faviconUrl = '';
-  if (url) {
-    try {
-      faviconUrl = new URL('/favicon.ico', new URL(url).origin).toString();
-    } catch {
-      faviconUrl = '';
-    }
-  }
-
-  return (
-    <span className="manifest-related-logo" aria-hidden="true">
-      <span>{initials || '·'}</span>
-      {faviconUrl && !failed ? (
-        <img
-          alt=""
-          data-loaded={loaded}
-          loading="lazy"
-          onError={() => setFailed(true)}
-          onLoad={() => setLoaded(true)}
-          src={faviconUrl}
-        />
-      ) : null}
-    </span>
-  );
-};
-
-interface RelatedRowProps {
-  title: string;
-  href?: string;
-  line?: string;
-  detail?: string;
-  index: number;
-}
-
-/** One result, one line: logo, name, source and a single sentence. Details live in the tooltip. */
-const RelatedRow: React.FC<RelatedRowProps> = ({ title, href, line, detail, index }) => {
-  const domain = hostOf(href);
-  const body = (
-    <>
-      <LogoMark title={title} url={href} />
-      <span className="manifest-related-text">
-        <span className="manifest-related-name">
-          <span className="truncate">{title}</span>
-          {domain ? <span className="manifest-related-domain max-w-full truncate">{domain}</span> : null}
-        </span>
-        {line ? <span className="manifest-related-line">{line}</span> : null}
-      </span>
-      {href ? (
-        <svg className="manifest-related-arrow" aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
-          <path d="M4 8 8 4M5 4h3v3" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      ) : null}
-    </>
-  );
-
-  return (
-    <li className="manifest-related-item" style={{ '--i': index } as React.CSSProperties}>
-      {href ? (
-        <a className="manifest-related-row" href={href} rel="noopener noreferrer" target="_blank" title={detail || line}>
-          {body}
-        </a>
-      ) : (
-        <div className="manifest-related-row" title={detail || line}>
-          {body}
-        </div>
-      )}
-    </li>
-  );
-};
-
 const SimilarIdeasSkeleton: React.FC = () => (
   <div className="manifest-related-skeleton" role="status">
     <span className="sr-only">Finding similar ideas…</span>
@@ -449,27 +362,65 @@ const SimilarIdeasSkeleton: React.FC = () => (
   </div>
 );
 
-const joinDetail = (...parts: Array<string | undefined>) => parts.filter(Boolean).join('\n\n');
+/** The AI brief's companies and research, as sources in the same list as everything else. */
+const briefAsSources = (companies: LandscapeCard[], research: ResearchCard[]): LandscapeItem[] => [
+  ...companies.map((company) => ({
+    kind: 'product',
+    title: company.title,
+    source: 'AI brief',
+    url: company.url ?? null,
+    snippet: company.summary || company.whySimilar || company.signal || null,
+    year: null,
+    metric: null,
+    ideaId: null,
+  })),
+  ...research.map((item) => ({
+    kind: 'research',
+    title: item.title,
+    source: 'AI brief',
+    url: item.url || item.sourceLinks[0]?.url || null,
+    snippet: item.importance || item.validation || item.sourceSummary || null,
+    year: null,
+    metric: null,
+    ideaId: null,
+  })),
+];
+
+const listWords = (words: string[]) =>
+  words.length < 2 ? words.join('') : `${words.slice(0, -1).join(', ')} and ${words[words.length - 1]}`;
 
 const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }: SimilarIdeasProps) => {
   const similarIdeasState = useReactiveVar(similarIdeasVar);
   const entry = ideaId ? getSimilarIdeasEntry(similarIdeasState, ideaId) : null;
-  const isLoading =
+  const briefLoading =
     entry?.loading ??
     (ideaId ? similarIdeasState.ideaId === ideaId && similarIdeasState.loading : similarIdeasState.loading);
-  const error =
+  const briefError =
     entry?.error ??
     (ideaId ? (similarIdeasState.ideaId === ideaId ? similarIdeasState.error : null) : similarIdeasState.error);
   const resolvedMarkdown =
     typeof similarIdeas === 'string' && similarIdeas.trim()
       ? similarIdeas
       : entry?.data || (ideaId && similarIdeasState.ideaId !== ideaId ? '' : similarIdeasState.data);
-  const isEmpty = typeof resolvedMarkdown !== 'string' || resolvedMarkdown.trim() === '';
+  const hasBrief = typeof resolvedMarkdown === 'string' && resolvedMarkdown.trim() !== '';
   const { companies, research } = useMemo(
-    () => (isEmpty ? { companies: [], research: [] } : parseSimilarIdeas(resolvedMarkdown)),
-    [isEmpty, resolvedMarkdown],
+    () => (hasBrief ? parseSimilarIdeas(resolvedMarkdown) : { companies: [], research: [] }),
+    [hasBrief, resolvedMarkdown],
   );
-  const hasStructuredData = companies.length > 0 || research.length > 0;
+  const landscape = getLandscapeEntry(useReactiveVar(landscapeVar), ideaId);
+  const publicData = landscape.data;
+
+  const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  // With public results, the server's order is the numbering the summary cites.
+  const sources = useMemo(
+    () => publicData?.items ?? mixResults(briefAsSources(companies, research)),
+    [companies, research, publicData],
+  );
+  const summary = publicData?.summary ?? [];
+  const quotes = useMemo(() => quotesBySource(summary), [summary]);
+  const loading = (landscape.loading || briefLoading) && sources.length === 0;
+  const unstructuredBrief = !publicData && hasBrief && companies.length === 0 && research.length === 0;
+  const answered = publicData?.sources.filter((source) => source.ok).map((source) => source.name) ?? [];
 
   return (
     <div className="manifest-similar-panel manifest-related flex min-h-0 flex-col" data-testid="similar-ideas">
@@ -479,63 +430,52 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       </header>
 
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
-        {isLoading ? (
+        {publicData?.terms.length ? (
+          <p className="manifest-source-intro">
+            {publicData.summaryBy === 'ai' ? 'Written by AI from ' : 'In the sources’ own words, from '}
+            {sources.length} sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
+          </p>
+        ) : null}
+
+        {summary.length ? (
+          <SourceSummary paragraphs={summary} items={sources} focus={focus} onFocus={setFocus} />
+        ) : null}
+
+        {loading ? (
           <SimilarIdeasSkeleton />
-        ) : isEmpty ? (
+        ) : sources.length ? (
+          <SourceList items={sources} quotes={quotes} focus={focus} onFocus={setFocus} />
+        ) : unstructuredBrief ? null : (
           <div className="manifest-related-note">
             <h4>No similar ideas yet</h4>
-            <p>Add more detail to generate competitors and research.</p>
-          </div>
-        ) : hasStructuredData ? (
-          <>
-            {companies.length > 0 ? (
-              <section aria-labelledby="related-competitors">
-                <h4 className="manifest-related-label" id="related-competitors">
-                  Competitors <span>{companies.length}</span>
-                </h4>
-                <ul className="manifest-related-list">
-                  {companies.map((company, index) => (
-                    <RelatedRow
-                      detail={joinDetail(company.summary, company.whySimilar, company.signal, ...company.notes)}
-                      href={company.url}
-                      index={index}
-                      key={`${company.title}-${company.url || ''}`}
-                      line={company.summary || company.signal || company.whySimilar}
-                      title={company.title}
-                    />
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-
-            {research.length > 0 ? (
-              <section aria-labelledby="related-research">
-                <h4 className="manifest-related-label" id="related-research">
-                  Research <span>{research.length}</span>
-                </h4>
-                <ul className="manifest-related-list">
-                  {research.map((item, index) => (
-                    <RelatedRow
-                      detail={joinDetail(item.importance, item.validation && `Validate: ${item.validation}`, ...item.notes)}
-                      href={item.url || item.sourceLinks[0]?.url}
-                      index={companies.length + index}
-                      key={`${item.title}-${item.url || item.sourceSummary || ''}`}
-                      line={item.importance || item.validation || item.sourceSummary}
-                      title={item.title}
-                    />
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-          </>
-        ) : (
-          <div className="prose prose-sm max-w-none text-neutral700 dark:prose-invert dark:text-gray300">
-            <ReactMarkdown remarkPlugins={[remarkGfm]}>{resolvedMarkdown}</ReactMarkdown>
+            <p>
+              {landscape.error
+                ? 'Similar ideas could not be loaded. They will try again when you edit the note.'
+                : 'Write a sentence or two about the idea and similar products, papers and discussions appear here.'}
+            </p>
           </div>
         )}
 
-        {!isLoading && error ? (
-          <p className="manifest-related-warning">Landscape refresh hit an issue. Showing the last available output for this idea.</p>
+        {unstructuredBrief ? (
+          <div className="prose prose-sm max-w-none px-2 text-neutral700 dark:prose-invert dark:text-gray300">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{resolvedMarkdown}</ReactMarkdown>
+          </div>
+        ) : null}
+
+        {answered.length || (publicData && !publicData.aiAvailable) ? (
+          <p className="manifest-source-footnote">
+            {answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
+            {publicData && !publicData.aiAvailable ? (
+              <>
+                {' '}
+                <Link to="/account#ai-key">Add your OpenAI key</Link> for a written summary of what customers would want to know.
+              </>
+            ) : null}
+          </p>
+        ) : null}
+
+        {!briefLoading && briefError && hasBrief && !publicData ? (
+          <p className="manifest-related-warning">Showing the last results; the latest refresh hit an issue.</p>
         ) : null}
       </div>
     </div>

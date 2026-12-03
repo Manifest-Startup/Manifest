@@ -18,8 +18,13 @@ from app.graphql.resolvers.shared import (
 from app.graphql.types.ideas import (
     ExportResult,
     Idea,
+    IdeaLandscape,
     IdeaSummary,
     ImportResult,
+    LandscapeItem,
+    LandscapeParagraph,
+    LandscapeSentence,
+    LandscapeSource,
     PublishResult,
     SimilarIdeas,
     VoteResult,
@@ -57,7 +62,7 @@ def _ensure_idea_identifier(db, idea_data: dict[str, object]) -> str:
 
 
 IDEA_SUMMARY_DB_COLUMNS = (
-    "idea_id, user_id, title, created_at, is_published, " "generated_asset_count, has_description"
+    "idea_id, user_id, title, created_at, is_published, generated_asset_count, has_description"
 )
 
 
@@ -259,6 +264,121 @@ class IdeasQuery:
         except Exception as e:
             logger.error(f"Error generating similar ideas: {e}")
             return SimilarIdeas(similar_ideas="")
+
+    @strawberry.field
+    async def idea_landscape(
+        self,
+        info: strawberry.Info,
+        text: str,
+        title: str | None = None,
+        query: str | None = None,
+    ) -> IdeaLandscape:
+        """Competitors, research papers, launches and similar published ideas for a note.
+
+        Needs no AI key: searches OpenAlex, Hacker News, GitHub, Wikipedia and
+        published Manifest ideas. Pass `query` to search your own words instead
+        of the terms taken from the note.
+        """
+        from app.graphql.resolvers.search import _search_idea_records
+        from app.services.ai.credentials import current_openai_key
+        from app.services.ideas import landscape as landscape_service
+
+        user_id = get_current_user_id(info.context["request"])
+        text = (text or "")[:20000]
+        # Cache on the search terms, not the text: small edits reuse the same results.
+        terms = (
+            landscape_service.extract_terms(query, limit=8)
+            if query and query.strip()
+            else landscape_service.extract_terms(text, title or "")
+        )
+        cache_key = "\x1f".join(terms)
+        cached = _get_ai_cache("idea_landscape", cache_key) if terms else None
+        if cached is None:
+            result = await landscape_service.search_landscape(text, title or "", query)
+            cached = landscape_service.as_dict(result)
+            if terms:
+                _set_ai_cache("idea_landscape", cache_key, cached)
+
+        items = [LandscapeItem(**item) for item in cached["items"]]
+        sources = [LandscapeSource(**status) for status in cached["sources"]]
+
+        # Published Manifest ideas from other founders (never the caller's own, never private).
+        if cached["terms"]:
+            try:
+                db = info.context["db"]
+                rows = (
+                    db.table("ideas")
+                    .select("idea_id, user_id, title, description, created_at, is_published")
+                    .eq("is_published", True)
+                    .neq("user_id", user_id)
+                    .order("created_at", desc=True)
+                    .limit(200)
+                    .execute()
+                ).data or []
+                matches = _search_idea_records(rows, " ".join(cached["terms"][:3]), 4)
+                for row in matches:
+                    items.append(
+                        LandscapeItem(
+                            kind="idea",
+                            title=str(row.get("title") or "Untitled idea"),
+                            source="Manifest",
+                            url=f"/ideas/{row.get('idea_id')}",
+                            snippet=str(row.get("snippet") or "")[:220] or None,
+                            year=_coerce_datetime(row.get("created_at")).year,
+                            idea_id=str(row.get("idea_id") or ""),
+                        )
+                    )
+                sources.append(LandscapeSource(name="Manifest", ok=True, count=len(matches)))
+            except Exception as exc:
+                logger.warning(f"[idea_landscape] published idea search failed: {exc}")
+                sources.append(LandscapeSource(name="Manifest", ok=False, count=0))
+
+        # One mixed list (numbered as the panel shows it), then a summary that cites it.
+        ordered = landscape_service.mix_items(
+            [landscape_service.LandscapeItem(**item.__dict__) for item in items]
+        )
+        has_key = bool(current_openai_key())
+        summary_by = "sources"
+        paragraphs = landscape_service.summarize_from_sources(ordered)
+        if has_key and ordered:
+            summary_key = "\x1f".join([cache_key, *(i.url or i.title for i in ordered)])
+            written = _get_ai_cache("idea_landscape_summary", summary_key)
+            if written is None:
+                try:
+                    result = await landscape_service.summarize_with_ai(text or query or "", ordered)
+                    written = [
+                        {"lead": p.lead, "sentences": [s.__dict__ for s in p.sentences]}
+                        for p in result
+                    ]
+                    _set_ai_cache("idea_landscape_summary", summary_key, written)
+                except Exception as exc:
+                    logger.warning(f"[idea_landscape] AI summary failed: {exc}")
+                    written = []
+            if written:
+                summary_by = "ai"
+                paragraphs = [
+                    landscape_service.SummaryParagraph(
+                        lead=p["lead"],
+                        sentences=[landscape_service.SummarySentence(**s) for s in p["sentences"]],
+                    )
+                    for p in written
+                ]
+
+        return IdeaLandscape(
+            query=cached["query"],
+            terms=cached["terms"],
+            items=[LandscapeItem(**item.__dict__) for item in ordered],
+            sources=sources,
+            ai_available=has_key,
+            summary=[
+                LandscapeParagraph(
+                    lead=p.lead,
+                    sentences=[LandscapeSentence(**s.__dict__) for s in p.sentences],
+                )
+                for p in paragraphs
+            ],
+            summary_by=summary_by,
+        )
 
 
 @strawberry.type

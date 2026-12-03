@@ -28,7 +28,8 @@ interface WorkspaceLayoutState {
 
 const defaultWorkspaceLayout = (): WorkspaceLayoutState => ({
   libraryCollapsed: typeof window !== "undefined" && window.innerWidth < 1024,
-  contextCollapsed: true,
+  // Similar ideas sit beside the note wherever there is room for them.
+  contextCollapsed: typeof window === "undefined" || window.innerWidth < 1280,
   focusMode: false,
 });
 

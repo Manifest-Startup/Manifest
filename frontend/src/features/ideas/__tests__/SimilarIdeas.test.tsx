@@ -1,5 +1,6 @@
 import React from 'react';
 import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
 import SimilarIdeas from '../components/SimilarIdeas';
 
 const mockUseReactiveVar = jest.fn();
@@ -30,49 +31,50 @@ describe('SimilarIdeas', () => {
     });
   });
 
-  it('shows each competitor and research topic as one linked line', () => {
+  it('shows the AI brief as numbered sources in one list, with no sections', () => {
     render(
-      <SimilarIdeas
-        similarIdeas={`# Similar Landscape
+      <MemoryRouter>
+        <SimilarIdeas
+          similarIdeas={`# Similar Landscape
 ## Comparable Companies
 ### Figma
 - URL: https://www.figma.com/
 - Summary: Collaborative product design platform.
 - Why Similar: Teams use it as a shared workspace for structured product work.
-- Distinguishing Signal: Strong multiplayer collaboration and workflow depth.
 
 ## Research Watchlist
 ### Collaboration workflow lock-in
 - Suggested Sources: [Gartner](https://www.gartner.com/), https://www.cbinsights.com/
-- Why It Matters: Retention improves when the workflow becomes a team system.
-- What To Validate: Which artifact becomes the durable system of record.`}
-      />,
+- Why It Matters: Retention improves when the workflow becomes a team system.`}
+        />
+      </MemoryRouter>,
     );
 
     expect(screen.getByRole('heading', { name: 'Similar ideas' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: /Competitors/ })).toHaveTextContent('Competitors 1');
-    expect(screen.getByRole('heading', { name: /Research/ })).toHaveTextContent('Research 1');
+    expect(screen.queryByRole('heading', { name: /Competitors|Research/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
 
     const figma = screen.getByRole('link', { name: /Figma/ });
     expect(figma).toHaveAttribute('href', 'https://www.figma.com/');
+    expect(figma).toHaveTextContent('figma.com');
     expect(figma).toHaveTextContent('Collaborative product design platform.');
-    // Longer reasoning moves to the tooltip instead of the panel.
-    expect(screen.queryByText(/Strong multiplayer collaboration/)).not.toBeInTheDocument();
-    expect(figma.getAttribute('title')).toContain('Strong multiplayer collaboration');
 
     const research = screen.getByRole('link', { name: /Collaboration workflow lock-in/ });
     expect(research).toHaveAttribute('href', 'https://www.gartner.com/');
-    expect(research).toHaveTextContent('Retention improves when the workflow becomes a team system.');
+    expect(research).toHaveTextContent('2');
   });
 
   it('links research rows to exact citations, never to search pages', () => {
     render(
+      <MemoryRouter>
       <SimilarIdeas
         similarIdeas={`# Similar Landscape
 ## Research Watchlist
 ### [Regulatory Environment for Water Quality](https://www.epa.gov/waterdata)
 - Suggested Sources: [Environmental Protection Agency (EPA)](https://www.epa.gov/waterdata), [Google search](https://www.google.com/search?q=water+quality), International Water Association`}
-      />,
+      />
+      </MemoryRouter>,
     );
 
     const topicLink = screen.getByRole('link', { name: /Regulatory Environment for Water Quality/ });
@@ -96,23 +98,10 @@ describe('SimilarIdeas', () => {
     expect(screen.getAllByTestId('similar-ideas-skeleton-card')).toHaveLength(4);
   });
 
-  it('keeps long names and domains inside the scrollable rail', () => {
-    render(
-      <SimilarIdeas
-        similarIdeas={`# Similar Landscape
-## Comparable Companies
-### Very Long Competitor Name For Overflow Coverage
-- URL: https://avery-long-domain-name-for-competitor-research.example.com/path
-- Summary: Collaborative product design platform with an unusually long domain to stress the layout.
-- Why Similar: Covers nearby workflow needs.
-- Distinguishing Signal: Broad distribution.`}
-      />,
-    );
-
+  it('keeps the list inside the scrollable rail', () => {
+    render(<SimilarIdeas similarIdeas="" />);
     expect(screen.getByTestId('similar-ideas')).toHaveClass('manifest-similar-panel', 'flex', 'min-h-0', 'flex-col');
     expect(screen.getByTestId('similar-ideas-body')).toHaveClass('overflow-y-auto', 'overflow-x-hidden');
-    expect(screen.getByText('avery-long-domain-name-for-competitor-research.example.com')).toHaveClass('max-w-full', 'truncate');
-    expect(screen.getByText('Very Long Competitor Name For Overflow Coverage')).toHaveClass('truncate');
   });
 
   it('renders a supplied header action next to the similar ideas title', () => {

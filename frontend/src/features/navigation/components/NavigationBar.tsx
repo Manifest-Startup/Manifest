@@ -66,8 +66,6 @@ const NavigationBar: React.FC = () => {
   const navLinks: NavItem[] = useMemo(
     () => [
       { label: "Ideas", path: "/ideas", matchStartsWith: true },
-      // Saved notes (issue #159) live in the account; a local vault has them as files.
-      ...(!isVaultMode() ? [{ label: "Notes", path: "/notes", matchStartsWith: true }] : []),
       // #25: canonical URL aligned with the user-visible label ("Pitch Reels").
       // Legacy /shorts redirects to this path so old bookmarks keep working.
       // Hidden when this server runs without Open Media (pitch shorts live there).

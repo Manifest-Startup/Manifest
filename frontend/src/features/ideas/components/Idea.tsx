@@ -35,7 +35,6 @@ import {
   GET_IDEA_DOCUMENTS,
   GET_IDEA_VERSIONS,
   UPDATE_IDEA,
-  FIND_SIMILAR_IDEAS,
   GET_IDEA_KNOWLEDGE_GRAPH,
   GET_IDEA_COLLABORATORS,
   GET_AI_KEY_STATUS,
@@ -47,10 +46,12 @@ import {
   sidebarVar,
   editorStatusVar,
   similarIdeasVar,
+  landscapeVar,
   createSimilarIdeasEntry,
   getSimilarIdeasEntry,
 } from 'features/core/apollo/localState';
 import { client } from 'features/core/apollo/client';
+import { getLandscapeEntry, refreshLandscape } from 'features/ideas/utils/landscape';
 
 // Contexts
 import { useMessage } from "features/notifications/context/MessageContext";
@@ -433,6 +434,16 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
     const backendSimilarIdeas = ideaData?.idea?.similarIdeas || '';
 
+    // Opening an idea shows its landscape right away, not only after the next keystroke.
+    const loadedIdeaId = currentIdeaId;
+    const noteText = ideaData?.idea?.description || '';
+    if (!getLandscapeEntry(landscapeVar(), loadedIdeaId).data) {
+      void refreshLandscape(client, loadedIdeaId, {
+        text: noteText,
+        title: ideaData?.idea?.title || '',
+      });
+    }
+
     if (backendSimilarIdeas) {
       const currentEntry = getSimilarIdeasEntry(similarIdeasVar(), currentIdeaId);
       if (
@@ -623,34 +634,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       
       logIdea('Refreshing related idea insights', { ideaId: activeIdeaId, contentLength: plainText.length });
 
-      try {
-        // The backend already starts document generation from updateIdea.
-        // Keep the client-side related ideas fetch here for responsiveness.
-        try {
-          updateSimilarIdeasEntry(activeIdeaId, {
-            loading: true,
-            error: null,
-          });
-          const { data } = await client.query({ query: FIND_SIMILAR_IDEAS, variables: { ideaDescription: plainText } });
-          if (!data) {
-            throw new Error('Similar ideas query returned no data.');
-          }
-          updateSimilarIdeasEntry(activeIdeaId, {
-            loading: false,
-            error: null,
-            data: data.findSimilarIdeas.similarIdeas,
-            updatedAt: Date.now(),
-          });
-        } catch (error: any) {
-          logError('Failed to fetch similar ideas', error);
-          updateSimilarIdeasEntry(activeIdeaId, {
-            loading: false,
-            error: error.message,
-          });
-        }
-      } catch (error: any) {
-        logError('Failed to update related ideas', error);
-      }
+      // Similar ideas and their summary (written by AI when the founder has a key).
+      await refreshLandscape(client, activeIdeaId, { text: content });
     }, 2000) // Increased debounce to 2 seconds to avoid too many calls
   ).current;
 
