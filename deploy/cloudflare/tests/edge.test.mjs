@@ -10,7 +10,7 @@ import {
   shellForRoute,
   ROUTE_SHELLS
 } from "../src/edge.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 test("routes backend paths to origin and everything else to static assets", () => {
   for (const p of ["/graphql", "/graphql/", "/socket.io/?EIO=4", "/api/v1/ideas", "/auth/login",
@@ -134,4 +134,30 @@ test("serves security.txt from static assets and redirects /terms to the terms p
   const terms = await worker.fetch(new Request("https://manifeststartup.com/terms"), env, ctx);
   assert.equal(terms.status, 301);
   assert.equal(terms.headers.get("location"), "https://manifeststartup.com/legal/terms");
+});
+
+test("every page in the app opens directly, not only by clicking inside the app", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const appRoutes = readFileSync(new URL("../../../frontend/src/App.tsx", import.meta.url), "utf8");
+  const paths = [...appRoutes.matchAll(/<Route path="(\/[^"]*)"/g)].map((m) => m[1]).filter((p) => !p.includes(":"));
+  assert.ok(paths.includes("/download"));
+  const env = {
+    BACKEND_ORIGIN: "https://backend.example.com",
+    ASSETS: {
+      // Serve "/" (the app shell) and real files from frontend/public, like Workers Static Assets.
+      fetch: async (req) => {
+        const pathname = new URL(req.url).pathname;
+        const file = new URL(`../../../frontend/public${pathname}`, import.meta.url);
+        if (pathname === "/" || (existsSync(file) && statSync(file).isFile())) {
+          return new Response("<!doctype html><html><head><title>Manifest</title></head><body></body></html>", { headers: { "content-type": "text/html" } });
+        }
+        return new Response("not found", { status: 404 });
+      }
+    }
+  };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  for (const path of paths) {
+    const response = await worker.fetch(new Request(`https://manifeststartup.com${path}`), env, ctx);
+    assert.notEqual(response.status, 404, `${path} is a page in App.tsx but the Worker answers 404`);
+  }
 });
