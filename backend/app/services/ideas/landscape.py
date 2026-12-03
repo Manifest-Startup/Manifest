@@ -340,12 +340,18 @@ def _words(text: str) -> list[str]:
     return out
 
 
+# Titles the apps give a new idea before the founder names it; they say nothing about the idea.
+PLACEHOLDER_TITLES = frozenset({"brand new idea", "untitled idea", "untitled", "new idea"})
+
+
 def extract_terms(text: str, title: str = "", limit: int = MAX_TERMS) -> list[str]:
     """The note's most telling phrases and words, most important first.
 
     Two-word phrases ("voice notes", "meal planning") lead, because keyword
     search engines match them far more precisely than single words.
     """
+    if (title or "").strip().lower() in PLACEHOLDER_TITLES:
+        title = ""
     counts: Counter[str] = Counter()
     pairs: Counter[str] = Counter()
     order: dict[str, int] = {}

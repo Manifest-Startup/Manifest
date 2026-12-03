@@ -232,3 +232,9 @@ def test_ai_summary_drops_invented_citations_and_quotes():
 def test_mix_items_alternates_sources():
     mixed = landscape.mix_items(_items())
     assert [i.source for i in mixed] == ["Hacker News", "OpenAlex", "Hacker News"]
+
+
+def test_placeholder_titles_do_not_steer_the_search():
+    terms = landscape.extract_terms(NOTE, "Brand New Idea")
+    assert not any("brand" in term for term in terms)
+    assert terms == landscape.extract_terms(NOTE, "")
