@@ -457,7 +457,7 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
         )}
 
         {unstructuredBrief ? (
-          <div className="prose prose-sm max-w-none px-2 text-neutral700 dark:prose-invert dark:text-gray300">
+          <div className="manifest-similar-brief prose max-w-none dark:prose-invert">
             <ReactMarkdown remarkPlugins={[remarkGfm]}>{resolvedMarkdown}</ReactMarkdown>
           </div>
         ) : null}
