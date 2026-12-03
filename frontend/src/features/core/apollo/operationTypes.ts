@@ -125,7 +125,20 @@ export interface LandscapeSource {
   count: number;
 }
 
+export interface LandscapeSentence {
+  text: string;
+  citations: number[];
+  quote: string | null;
+}
+
+export interface LandscapeParagraph {
+  lead: string;
+  sentences: LandscapeSentence[];
+}
+
 export interface IdeaLandscape {
+  summary: LandscapeParagraph[];
+  summaryBy: "ai" | "sources" | string;
   query: string;
   terms: string[];
   items: LandscapeItem[];

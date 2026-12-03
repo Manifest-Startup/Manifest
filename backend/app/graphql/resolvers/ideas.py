@@ -22,6 +22,8 @@ from app.graphql.types.ideas import (
     IdeaSummary,
     ImportResult,
     LandscapeItem,
+    LandscapeParagraph,
+    LandscapeSentence,
     LandscapeSource,
     PublishResult,
     SimilarIdeas,
@@ -331,12 +333,51 @@ class IdeasQuery:
                 logger.warning(f"[idea_landscape] published idea search failed: {exc}")
                 sources.append(LandscapeSource(name="Manifest", ok=False, count=0))
 
+        # One mixed list (numbered as the panel shows it), then a summary that cites it.
+        ordered = landscape_service.mix_items(
+            [landscape_service.LandscapeItem(**item.__dict__) for item in items]
+        )
+        has_key = bool(current_openai_key())
+        summary_by = "sources"
+        paragraphs = landscape_service.summarize_from_sources(ordered)
+        if has_key and ordered:
+            summary_key = "\x1f".join([cache_key, *(i.url or i.title for i in ordered)])
+            written = _get_ai_cache("idea_landscape_summary", summary_key)
+            if written is None:
+                try:
+                    result = await landscape_service.summarize_with_ai(text or query or "", ordered)
+                    written = [
+                        {"lead": p.lead, "sentences": [s.__dict__ for s in p.sentences]}
+                        for p in result
+                    ]
+                    _set_ai_cache("idea_landscape_summary", summary_key, written)
+                except Exception as exc:
+                    logger.warning(f"[idea_landscape] AI summary failed: {exc}")
+                    written = []
+            if written:
+                summary_by = "ai"
+                paragraphs = [
+                    landscape_service.SummaryParagraph(
+                        lead=p["lead"],
+                        sentences=[landscape_service.SummarySentence(**s) for s in p["sentences"]],
+                    )
+                    for p in written
+                ]
+
         return IdeaLandscape(
             query=cached["query"],
             terms=cached["terms"],
-            items=items,
+            items=[LandscapeItem(**item.__dict__) for item in ordered],
             sources=sources,
-            ai_available=bool(current_openai_key()),
+            ai_available=has_key,
+            summary=[
+                LandscapeParagraph(
+                    lead=p.lead,
+                    sentences=[LandscapeSentence(**s.__dict__) for s in p.sentences],
+                )
+                for p in paragraphs
+            ],
+            summary_by=summary_by,
         )
 
 

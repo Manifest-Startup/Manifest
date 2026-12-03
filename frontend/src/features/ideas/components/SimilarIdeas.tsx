@@ -6,7 +6,7 @@ import { similarIdeasVar, getSimilarIdeasEntry, landscapeVar } from 'features/co
 import { getLandscapeEntry, mixResults } from 'features/ideas/utils/landscape';
 import { Link } from 'react-router-dom';
 import type { LandscapeItem } from 'features/core/apollo/operationTypes';
-import { SourceList } from 'features/ideas/components/SimilarSources';
+import { NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from 'features/ideas/components/SimilarSources';
 
 interface SimilarIdeasProps {
   similarIdeas?: string;
@@ -410,12 +410,16 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
   const landscape = getLandscapeEntry(useReactiveVar(landscapeVar), ideaId);
   const publicData = landscape.data;
 
+  const [focus, setFocus] = useState<Focus>(NO_FOCUS);
+  // With public results, the server's order is the numbering the summary cites.
   const sources = useMemo(
-    () => mixResults([...briefAsSources(companies, research), ...(publicData?.items ?? [])]),
+    () => publicData?.items ?? mixResults(briefAsSources(companies, research)),
     [companies, research, publicData],
   );
+  const summary = publicData?.summary ?? [];
+  const quotes = useMemo(() => quotesBySource(summary), [summary]);
   const loading = (landscape.loading || briefLoading) && sources.length === 0;
-  const unstructuredBrief = hasBrief && companies.length === 0 && research.length === 0;
+  const unstructuredBrief = !publicData && hasBrief && companies.length === 0 && research.length === 0;
   const answered = publicData?.sources.filter((source) => source.ok).map((source) => source.name) ?? [];
 
   return (
@@ -428,14 +432,19 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
         {publicData?.terms.length ? (
           <p className="manifest-source-intro">
-            Matched on <strong>{listWords(publicData.terms.slice(0, 4))}</strong> from your note.
+            {publicData.summaryBy === 'ai' ? 'Written by AI from ' : 'In the sources’ own words, from '}
+            {sources.length} sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
           </p>
+        ) : null}
+
+        {summary.length ? (
+          <SourceSummary paragraphs={summary} items={sources} focus={focus} onFocus={setFocus} />
         ) : null}
 
         {loading ? (
           <SimilarIdeasSkeleton />
         ) : sources.length ? (
-          <SourceList items={sources} />
+          <SourceList items={sources} quotes={quotes} focus={focus} onFocus={setFocus} />
         ) : unstructuredBrief ? null : (
           <div className="manifest-related-note">
             <h4>No similar ideas yet</h4>
@@ -459,13 +468,13 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
             {publicData && !publicData.aiAvailable ? (
               <>
                 {' '}
-                <Link to="/account#ai-key">Add your OpenAI key</Link> to have Manifest compare them with your idea.
+                <Link to="/account#ai-key">Add your OpenAI key</Link> for a written summary of what customers would want to know.
               </>
             ) : null}
           </p>
         ) : null}
 
-        {!briefLoading && briefError && hasBrief ? (
+        {!briefLoading && briefError && hasBrief && !publicData ? (
           <p className="manifest-related-warning">Showing the last results; the latest refresh hit an issue.</p>
         ) : null}
       </div>

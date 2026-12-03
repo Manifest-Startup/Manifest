@@ -21,7 +21,7 @@ from typing import Any
 import httpx
 from app.utils.logger import logger
 
-TIMEOUT_SECONDS = 6.0
+TIMEOUT_SECONDS = 9.0
 PER_SOURCE = 6
 MAX_TERMS = 6
 USER_AGENT = "ManifestLandscape/1.0 (+https://github.com/Manifest-Startup/Manifest)"
@@ -625,3 +625,193 @@ def as_dict(landscape: Landscape) -> dict[str, Any]:
         "items": [item.__dict__ for item in landscape.items],
         "sources": [status.__dict__ for status in landscape.sources],
     }
+
+
+# --------------------------- Summary ---------------------------------------
+# A short read of the landscape from a customer's point of view. Every sentence
+# cites numbered sources (1-based positions in the mixed list) and, where it
+# can, the exact words it rests on, so the panel can mark them in the source.
+
+SOURCE_ORDER = ("Manifest", "Hacker News", "GitHub", "OpenAlex", "Wikipedia")
+
+
+def mix_items(items: list[LandscapeItem]) -> list[LandscapeItem]:
+    """One list, mixed: each source's best remaining result in turn."""
+    queues: dict[str, list[LandscapeItem]] = {}
+    for item in items:
+        queues.setdefault(item.source, []).append(item)
+    order = sorted(
+        queues,
+        key=lambda s: SOURCE_ORDER.index(s) if s in SOURCE_ORDER else len(SOURCE_ORDER),
+    )
+    mixed: list[LandscapeItem] = []
+    while any(queues[source] for source in order):
+        for source in order:
+            if queues[source]:
+                mixed.append(queues[source].pop(0))
+    return mixed
+
+
+@dataclass
+class SummarySentence:
+    text: str
+    citations: list[int]
+    quote: str | None = None
+
+
+@dataclass
+class SummaryParagraph:
+    lead: str
+    sentences: list[SummarySentence]
+
+
+def _first_sentence(text: str | None, limit: int = 180) -> str | None:
+    if not text:
+        return None
+    sentence = re.split(r"(?<=[.!?])\s", text.strip(), maxsplit=1)[0].rstrip("…")
+    return _clip(sentence, limit)
+
+
+def _product_name(item: LandscapeItem) -> str:
+    if item.source == "GitHub":
+        name = item.title.split("/")[-1]
+        return re.sub(r"[-_]+", " ", name).strip()
+    return re.split(r"\s[–—-]\s", item.title, maxsplit=1)[0].strip()
+
+
+def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]:
+    """Built only from the sources' own words (no AI): who does it, what people say, what research shows."""
+    numbered = list(enumerate(items, start=1))
+    paragraphs: list[SummaryParagraph] = []
+
+    # Launches people voted on read as real products; repos follow.
+    products = sorted(
+        [(n, i) for n, i in numbered if i.kind == "product"],
+        key=lambda pair: (pair[1].source != "Hacker News", pair[0]),
+    )[:3]
+    if products:
+        sentences = []
+        for n, item in products:
+            detail = _first_sentence(item.snippet) if item.source == "GitHub" else None
+            if item.source == "Hacker News":
+                rest = item.title[len(_product_name(item)) :].strip(" –—-")
+                detail = rest or None
+            name = _product_name(item)
+            if detail and detail.lower().startswith(name.lower()):
+                detail = detail[len(name) :].lstrip(" :–—-") or None
+            quote = detail or item.title
+            text = f"{name}: {detail}" if detail else item.title
+            if item.metric:
+                text = f"{text} ({item.metric})"
+            sentences.append(SummarySentence(text=text, citations=[n], quote=quote))
+        paragraphs.append(SummaryParagraph(lead="Already out there", sentences=sentences))
+
+    threads = [(n, i) for n, i in numbered if i.kind == "discussion"][:2]
+    if threads:
+        paragraphs.append(
+            SummaryParagraph(
+                lead="What people discuss",
+                sentences=[
+                    SummarySentence(
+                        text=f"“{item.title}”" + (f" drew {item.metric}" if item.metric else ""),
+                        citations=[n],
+                        quote=item.title,
+                    )
+                    for n, item in threads
+                ],
+            )
+        )
+
+    papers = [(n, i) for n, i in numbered if i.kind == "research" and i.snippet][:2]
+    if papers:
+        sentences = []
+        for n, item in papers:
+            finding = _first_sentence(item.snippet, 130)
+            year = f"{item.year} " if item.year else ""
+            sentences.append(
+                SummarySentence(
+                    text=f"A {year}study: {finding}",
+                    citations=[n],
+                    quote=finding,
+                )
+            )
+        paragraphs.append(SummaryParagraph(lead="What research shows", sentences=sentences))
+
+    ideas = [(n, i) for n, i in numbered if i.kind == "idea"][:2]
+    if ideas:
+        names = " and ".join(f"“{item.title}”" for _, item in ideas)
+        paragraphs.append(
+            SummaryParagraph(
+                lead="On Manifest",
+                sentences=[
+                    SummarySentence(
+                        text=f"Other founders have published {names}",
+                        citations=[n for n, _ in ideas],
+                    )
+                ],
+            )
+        )
+    return paragraphs
+
+
+_SUMMARY_PROMPT = """You help a founder understand the market around their idea, the way a sharp analyst would brief them.
+
+Idea (the founder's note):
+{idea}
+
+Numbered sources (use only these; never invent facts, names, numbers or sources):
+{sources}
+
+Write 3 to 5 short paragraphs a customer and a founder would want answered, in this order where the sources support it:
+1. "Already out there": who already solves this and how (name products).
+2. "How they differ": price, approach, audience or traction, only where a source says so.
+3. "What customers care about": needs, complaints or risks people raise.
+4. "What research shows": findings from papers.
+5. "Where there's room": the gap the sources suggest for this idea (say plainly if it is your inference).
+
+Return JSON only:
+{{"paragraphs": [{{"lead": "Already out there", "sentences": [{{"text": "One plain sentence.", "citations": [1, 3], "quote": "exact words copied from the first cited source's title or snippet"}}]}}]}}
+
+Rules: every sentence cites at least one source number unless it is the "Where there's room" inference; quotes must be copied exactly from the source text; sentences are short and concrete; no hype."""
+
+
+def _source_block(items: list[LandscapeItem]) -> str:
+    lines = []
+    for n, item in enumerate(items, start=1):
+        meta = " · ".join(str(x) for x in (item.source, item.year, item.metric) if x)
+        lines.append(f"[{n}] {item.title} ({meta})\n    {item.snippet or ''}")
+    return "\n".join(lines)
+
+
+def _clean_ai_summary(data: Any, items: list[LandscapeItem]) -> list[SummaryParagraph]:
+    paragraphs: list[SummaryParagraph] = []
+    for raw in (data or {}).get("paragraphs", [])[:5]:
+        sentences = []
+        for s in raw.get("sentences", [])[:4]:
+            text = str(s.get("text") or "").strip()
+            cites = [int(c) for c in s.get("citations", []) if str(c).isdigit()]
+            cites = [c for c in cites if 1 <= c <= len(items)]
+            if not text:
+                continue
+            quote = str(s.get("quote") or "").strip() or None
+            if quote and cites:
+                source = items[cites[0] - 1]
+                haystack = f"{source.title} {source.snippet or ''}".lower()
+                quote = quote if quote.lower() in haystack else None
+            sentences.append(SummarySentence(text=text, citations=cites, quote=quote))
+        if sentences:
+            paragraphs.append(
+                SummaryParagraph(lead=str(raw.get("lead") or "").strip(), sentences=sentences)
+            )
+    return paragraphs
+
+
+async def summarize_with_ai(idea: str, items: list[LandscapeItem]) -> list[SummaryParagraph]:
+    """A written read of the sources with the founder's own OpenAI key."""
+    from app.services.ai.layer import shared_ai_layer
+
+    prompt = _SUMMARY_PROMPT.format(idea=_clip(idea, 1500), sources=_source_block(items[:16]))
+    data = await asyncio.to_thread(
+        shared_ai_layer().generate_structured_response, [{"role": "user", "content": prompt}]
+    )
+    return _clean_ai_summary(data, items[:16])

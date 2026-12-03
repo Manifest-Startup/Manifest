@@ -76,6 +76,21 @@ class LandscapeSource:
     count: int
 
 
+@strawberry.type(description="One summary sentence and the numbered sources it rests on.")
+class LandscapeSentence:
+    text: str
+    citations: list[int] = strawberry.field(description="1-based positions in `items`.")
+    quote: str | None = strawberry.field(
+        default=None, description="The exact words in the first cited source it comes from."
+    )
+
+
+@strawberry.type(description="A paragraph of the summary, led by a short bold phrase.")
+class LandscapeParagraph:
+    lead: str
+    sentences: list[LandscapeSentence]
+
+
 @strawberry.type(description="Competitors, research and discussion around an idea, with sources.")
 class IdeaLandscape:
     query: str = strawberry.field(description="The search that was run.")
@@ -83,7 +98,12 @@ class IdeaLandscape:
     items: list[LandscapeItem]
     sources: list[LandscapeSource]
     ai_available: bool = strawberry.field(
-        description="Whether an OpenAI key is set, so the AI brief (findSimilarIdeas) can run."
+        description="Whether an OpenAI key is set, so the summary is written by AI."
+    )
+    summary: list[LandscapeParagraph] = strawberry.field(default_factory=list)
+    summary_by: str = strawberry.field(
+        default="sources",
+        description="ai (written with the founder's key) or sources (their own words).",
     )
 
 

@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "1ada879e91af9f358b6311474998855668a321584533ad6abc5e11f0a9f252cd",
+ "catalog_sha256": "91b3f7dc6b2f2fedf85936dc4870048fdce44c39ecf75284b451d3a1fadfd1b3",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -3835,7 +3835,7 @@
    "_call": {
     "via": "graphql",
     "field": "ideaLandscape",
-    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable } }",
+    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable summary { lead } summaryBy } }",
     "variables": [
      "text",
      "title",

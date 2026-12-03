@@ -35,7 +35,6 @@ import {
   GET_IDEA_DOCUMENTS,
   GET_IDEA_VERSIONS,
   UPDATE_IDEA,
-  FIND_SIMILAR_IDEAS,
   GET_IDEA_KNOWLEDGE_GRAPH,
   GET_IDEA_COLLABORATORS,
   GET_AI_KEY_STATUS,
@@ -52,7 +51,7 @@ import {
   getSimilarIdeasEntry,
 } from 'features/core/apollo/localState';
 import { client } from 'features/core/apollo/client';
-import { getLandscapeEntry, plainNoteText, refreshLandscape } from 'features/ideas/utils/landscape';
+import { getLandscapeEntry, refreshLandscape } from 'features/ideas/utils/landscape';
 
 // Contexts
 import { useMessage } from "features/notifications/context/MessageContext";
@@ -216,26 +215,6 @@ const updateSimilarIdeasEntry = (
       [ideaId]: mergedEntry,
     },
   });
-};
-
-/** The AI-written competitor brief (needs the founder's own OpenAI key). */
-const fetchAiBrief = async (ideaId: string, plainText: string) => {
-  try {
-    updateSimilarIdeasEntry(ideaId, { loading: true, error: null });
-    const { data } = await client.query({ query: FIND_SIMILAR_IDEAS, variables: { ideaDescription: plainText } });
-    if (!data) {
-      throw new Error('Similar ideas query returned no data.');
-    }
-    updateSimilarIdeasEntry(ideaId, {
-      loading: false,
-      error: null,
-      data: data.findSimilarIdeas.similarIdeas,
-      updatedAt: Date.now(),
-    });
-  } catch (error: any) {
-    logError('Failed to fetch similar ideas', error);
-    updateSimilarIdeasEntry(ideaId, { loading: false, error: error.message });
-  }
 };
 
 // Idea component integrates TipTap editor for editing and auto-saving idea content with debounce.
@@ -462,12 +441,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       void refreshLandscape(client, loadedIdeaId, {
         text: noteText,
         title: ideaData?.idea?.title || '',
-      }).then(() => {
-        const landscape = getLandscapeEntry(landscapeVar(), loadedIdeaId).data;
-        const brief = getSimilarIdeasEntry(similarIdeasVar(), loadedIdeaId);
-        if (landscape?.aiAvailable && !backendSimilarIdeas && !brief?.data && !brief?.loading) {
-          void fetchAiBrief(loadedIdeaId, plainNoteText(noteText));
-        }
       });
     }
 
@@ -661,11 +634,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       
       logIdea('Refreshing related idea insights', { ideaId: activeIdeaId, contentLength: plainText.length });
 
-      // Public landscape first (free, no key), then the AI brief when the founder has a key.
+      // Similar ideas and their summary (written by AI when the founder has a key).
       await refreshLandscape(client, activeIdeaId, { text: content });
-      if (getLandscapeEntry(landscapeVar(), activeIdeaId).data?.aiAvailable) {
-        await fetchAiBrief(activeIdeaId, plainText);
-      }
     }, 2000) // Increased debounce to 2 seconds to avoid too many calls
   ).current;
 

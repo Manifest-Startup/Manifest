@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "1e60808fedce171cc916c5b3e8aedff18fdabc33c2f9209e689992d34c7ae7d9",
+ "schema_sha256": "482248669002a8d1c563dfe19e05ec3ba45f19ae2025f227e727af2848f263c3",
  "operations": [
   {
    "name": "me",
@@ -239,7 +239,7 @@
    "description": "Competitors, research papers, launches and similar published ideas for a note.",
    "destructive": false,
    "returns": "IdeaLandscape!",
-   "selection": "{ query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable }",
+   "selection": "{ query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable summary { lead } summaryBy }",
    "args": [
     {
      "name": "text",

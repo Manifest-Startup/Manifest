@@ -159,5 +159,76 @@ async def test_resolver_works_without_an_ai_key(monkeypatch):
     result = await IdeasQuery().idea_landscape(info, text=f"{NOTE} unique-{id(info)}")
 
     assert result.ai_available is False
-    assert [item.source for item in result.items] == ["GitHub", "Manifest"]
-    assert result.items[1].url == "/ideas/other"
+    assert result.summary_by == "sources"
+    assert [item.source for item in result.items] == ["Manifest", "GitHub"]
+    assert result.items[0].url == "/ideas/other"
+    assert result.summary and all(s.citations for p in result.summary for s in p.sentences)
+
+
+def _items():
+    L = landscape.LandscapeItem
+    return [
+        L(
+            kind="product",
+            title="Planner – meal plans from your pantry",
+            source="Hacker News",
+            url="https://a.example",
+            metric="747 points",
+        ),
+        L(
+            kind="research",
+            title="Food waste study",
+            source="OpenAlex",
+            snippet="Shopping frequency drives food waste. More text.",
+            year=2025,
+        ),
+        L(
+            kind="discussion",
+            title="AI recipe bot suggests chlorine gas",
+            source="Hacker News",
+            metric="340 points",
+        ),
+    ]
+
+
+def test_source_summary_cites_every_sentence_with_real_quotes():
+    paragraphs = landscape.summarize_from_sources(_items())
+    assert [p.lead for p in paragraphs] == [
+        "Already out there",
+        "What people discuss",
+        "What research shows",
+    ]
+    for paragraph in paragraphs:
+        for sentence in paragraph.sentences:
+            assert sentence.citations
+            source = _items()[sentence.citations[0] - 1]
+            if sentence.quote:
+                assert sentence.quote.lower() in f"{source.title} {source.snippet or ''}".lower()
+    assert paragraphs[2].sentences[0].text == "A 2025 study: Shopping frequency drives food waste."
+
+
+def test_ai_summary_drops_invented_citations_and_quotes():
+    data = {
+        "paragraphs": [
+            {
+                "lead": "Already out there",
+                "sentences": [
+                    {
+                        "text": "Planner exists.",
+                        "citations": [1, 99],
+                        "quote": "meal plans from your pantry",
+                    },
+                    {"text": "Made up.", "citations": [2], "quote": "not in the source"},
+                ],
+            }
+        ]
+    }
+    [paragraph] = landscape._clean_ai_summary(data, _items())
+    assert paragraph.sentences[0].citations == [1]
+    assert paragraph.sentences[0].quote == "meal plans from your pantry"
+    assert paragraph.sentences[1].quote is None
+
+
+def test_mix_items_alternates_sources():
+    mixed = landscape.mix_items(_items())
+    assert [i.source for i in mixed] == ["Hacker News", "OpenAlex", "Hacker News"]

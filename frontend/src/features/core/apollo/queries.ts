@@ -456,6 +456,15 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
       query
       terms
       aiAvailable
+      summaryBy
+      summary {
+        lead
+        sentences {
+          text
+          citations
+          quote
+        }
+      }
       items {
         kind
         title
