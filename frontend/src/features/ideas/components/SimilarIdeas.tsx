@@ -2,7 +2,9 @@ import React, { useMemo, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useReactiveVar } from '@apollo/client/react';
-import { similarIdeasVar, getSimilarIdeasEntry } from 'features/core/apollo/localState';
+import { similarIdeasVar, getSimilarIdeasEntry, landscapeVar } from 'features/core/apollo/localState';
+import { getLandscapeEntry } from 'features/ideas/utils/landscape';
+import { AiBriefPrompt, LandscapeExplorer } from 'features/ideas/components/Landscape';
 
 interface SimilarIdeasProps {
   similarIdeas?: string;
@@ -470,6 +472,8 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
     [isEmpty, resolvedMarkdown],
   );
   const hasStructuredData = companies.length > 0 || research.length > 0;
+  const landscape = getLandscapeEntry(useReactiveVar(landscapeVar), ideaId);
+  const hasLandscape = Boolean(landscape.data || landscape.loading);
 
   return (
     <div className="manifest-similar-panel manifest-related flex min-h-0 flex-col" data-testid="similar-ideas">
@@ -479,8 +483,21 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       </header>
 
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
+        {ideaId ? <LandscapeExplorer ideaId={ideaId} /> : null}
+
+        {hasLandscape && !isEmpty ? (
+          <h4 className="manifest-related-label manifest-landscape-ai-label">AI brief</h4>
+        ) : null}
+
         {isLoading ? (
           <SimilarIdeasSkeleton />
+        ) : isEmpty && hasLandscape ? (
+          landscape.data && !landscape.data.aiAvailable ? <AiBriefPrompt /> : null
+        ) : isEmpty && landscape.loading === false && ideaId && landscape.error ? (
+          <div className="manifest-related-note">
+            <h4>Couldn’t reach the landscape</h4>
+            <p>Check your connection, then edit the note to try again.</p>
+          </div>
         ) : isEmpty ? (
           <div className="manifest-related-note">
             <h4>No similar ideas yet</h4>

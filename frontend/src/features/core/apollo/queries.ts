@@ -29,6 +29,8 @@ import type {
   ExportIdeasVariables,
   FindSimilarIdeasData,
   FindSimilarIdeasVariables,
+  IdeaLandscapeData,
+  IdeaLandscapeVariables,
   CreatePitchReelCommentData,
   CreatePitchReelCommentVariables,
   GetIdeaCollaboratorsData,
@@ -445,6 +447,31 @@ export const SUBMIT_CONTACT_FORM = gql`
 export const SUBMIT_SURVEY = gql`
   mutation SubmitSurvey($input: SubmitSurveyInput!) {
     submitSurvey(input: $input)
+  }
+`;
+
+export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeVariables> = gql`
+  query IdeaLandscape($text: String!, $title: String, $query: String) {
+    ideaLandscape(text: $text, title: $title, query: $query) {
+      query
+      terms
+      aiAvailable
+      items {
+        kind
+        title
+        source
+        url
+        snippet
+        year
+        metric
+        ideaId
+      }
+      sources {
+        name
+        ok
+        count
+      }
+    }
   }
 `;
 

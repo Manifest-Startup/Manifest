@@ -5,7 +5,7 @@ import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useReactiveVar } from "@apollo/client/react";
 
-import { sidebarVar, similarIdeasVar, getSimilarIdeasEntry } from "features/core/apollo/localState";
+import { sidebarVar, similarIdeasVar, getSimilarIdeasEntry, landscapePanelRequestVar } from "features/core/apollo/localState";
 import { createLogger } from "features/core/logError";
 import { IdeaOwnerPanel } from "features/messaging/components";
 import { subscribeToVoiceWorkspaceLayoutCommand } from "features/voice/voiceCommandEvents";
@@ -126,6 +126,12 @@ const IdeasPage: React.FC = () => {
   const setLayoutValue = (updates: Partial<WorkspaceLayoutState>) => {
     setLayout((previous) => ({ ...previous, ...updates }));
   };
+
+  // "Explore" on the note's landscape strip opens the panel beside it.
+  const landscapeRequest = useReactiveVar(landscapePanelRequestVar);
+  useEffect(() => {
+    if (landscapeRequest) setLayout((previous) => ({ ...previous, contextCollapsed: false, focusMode: false }));
+  }, [landscapeRequest]);
 
   const { createAndOpen } = useCreateIdea();
   const newIdeaFromKeyboard = React.useCallback(async () => {

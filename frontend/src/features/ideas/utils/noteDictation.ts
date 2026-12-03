@@ -133,3 +133,19 @@ export function startDictation(): DictationWriter | null {
     },
   };
 }
+
+/** Add a cited source to the end of the open note. False when no note is open for editing. */
+export function appendCitationToNote(title: string, url: string, source: string): boolean {
+  const editor = target;
+  if (!editor || editor.isDestroyed || !editor.isEditable) return false;
+  const escape = (value: string) =>
+    value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+  const href = /^(https?:\/\/|\/)/.test(url) ? url : "";
+  const link = href ? `<a href="${escape(href)}">${escape(title)}</a>` : escape(title);
+  editor
+    .chain()
+    .focus("end")
+    .insertContent(`<p>Related: ${link} <em>(${escape(source)})</em></p>`)
+    .run();
+  return true;
+}

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "d7158c34c1d9a2bfa4f3726d9d573bc8fb924d8aef00f8ce24aa21e0525c2291",
+ "schema_sha256": "1e60808fedce171cc916c5b3e8aedff18fdabc33c2f9209e689992d34c7ae7d9",
  "operations": [
   {
    "name": "me",
@@ -227,6 +227,44 @@
      "type": "String!",
      "kind": "scalar",
      "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "ideaLandscape",
+   "command": "idea-landscape",
+   "kind": "query",
+   "description": "Competitors, research papers, launches and similar published ideas for a note.",
+   "destructive": false,
+   "returns": "IdeaLandscape!",
+   "selection": "{ query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable }",
+   "args": [
+    {
+     "name": "text",
+     "flag": "--text",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "title",
+     "flag": "--title",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "query",
+     "flag": "--query",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
      "default": null,
      "description": ""
     }

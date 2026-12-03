@@ -57,6 +57,36 @@ class SimilarIdeas:
     similar_ideas: str
 
 
+@strawberry.type(description="One cited result in an idea's landscape.")
+class LandscapeItem:
+    kind: str = strawberry.field(description="product, research, discussion, concept or idea.")
+    title: str
+    source: str = strawberry.field(description="Where it came from, e.g. OpenAlex or Hacker News.")
+    url: str | None = None
+    snippet: str | None = None
+    year: int | None = None
+    metric: str | None = strawberry.field(default=None, description="Citations, stars or points.")
+    idea_id: str | None = strawberry.field(default=None, description="Set for Manifest ideas.")
+
+
+@strawberry.type(description="Whether one source answered and how many results it gave.")
+class LandscapeSource:
+    name: str
+    ok: bool
+    count: int
+
+
+@strawberry.type(description="Competitors, research and discussion around an idea, with sources.")
+class IdeaLandscape:
+    query: str = strawberry.field(description="The search that was run.")
+    terms: list[str] = strawberry.field(description="Key terms taken from the note.")
+    items: list[LandscapeItem]
+    sources: list[LandscapeSource]
+    ai_available: bool = strawberry.field(
+        description="Whether an OpenAI key is set, so the AI brief (findSimilarIdeas) can run."
+    )
+
+
 @strawberry.type
 class ExportResult:
     content: str

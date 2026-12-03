@@ -1,4 +1,5 @@
 import { makeVar } from '@apollo/client';
+import type { IdeaLandscape } from './operationTypes';
 
 /* --------------------------------------------------------------------------
  * Apollo local (client-only) reactive variables
@@ -88,6 +89,21 @@ export const similarIdeasVar = makeVar<SimilarIdeasVar>({
   data: '',
   byIdeaId: {},
 });
+
+// ---------------------- Idea landscape -----------------------------------
+// Competitors, research and discussion around each idea, from public sources (no AI key needed).
+export interface LandscapeEntry {
+  loading: boolean;
+  error: string | null;
+  data: IdeaLandscape | null;
+  /** The founder's own search, when they changed it; empty means "terms from the note". */
+  customQuery: string;
+}
+
+export const landscapeVar = makeVar<Record<string, LandscapeEntry>>({});
+
+/** Increment to ask the workspace to open the right-hand landscape panel. */
+export const landscapePanelRequestVar = makeVar(0);
 
 // ---------------------- Voice launcher -----------------------------------
 /** Increment to ask the floating voice shell to open and start a session (e.g. from PitchPage). */
