@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="https://manifeststartup.com"><strong>Website</strong></a> ·
+  <a href="https://manifeststartup.com/download"><strong>Download the app</strong></a> ·
   <a href="docs/QUICKSTART.md"><strong>Quick start</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
   <a href="mcp_server/README.md"><strong>MCP server</strong></a> ·
@@ -204,6 +205,7 @@ Supabase / PostgreSQL  (or in-memory demo mode)
 | --- | --- | --- |
 | Landing | `/` | Marketing and demo entry |
 | About | `/learn-more` | How Manifest works |
+| Download | `/download` | Install the app (the site's web app manifest; same build as the website) and the iPhone beta |
 | Ideas | `/ideas`, `/ideas/:id/:aspect` | Signed-in workspace |
 | Pitch Reels | `/pitch-reels` | Immersive feed (`/shorts` and `/discover` redirect here) |
 | Messages | `/messages` | Inbox and threads |

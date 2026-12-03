@@ -2,7 +2,7 @@
   "id": "/",
   "short_name": "Manifest",
   "name": "Manifest",
-  "description": "Turn your idea into a plan.",
+  "description": "Turn your idea into a plan. The same Manifest as manifeststartup.com, in its own window.",
   "icons": [
     {
       "src": "favicon.svg",
@@ -26,8 +26,33 @@
       "purpose": "maskable"
     }
   ],
-  "start_url": ".",
+  "start_url": "/",
   "display": "standalone",
   "theme_color": "#ffffff",
-  "background_color": "#ffffff"
+  "background_color": "#ffffff",
+  "scope": "/",
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
+  "categories": [
+    "productivity",
+    "business"
+  ],
+  "shortcuts": [
+    {
+      "name": "Ideas",
+      "url": "/ideas"
+    },
+    {
+      "name": "Notes",
+      "url": "/notes"
+    },
+    {
+      "name": "Messages",
+      "url": "/messages"
+    }
+  ]
 }

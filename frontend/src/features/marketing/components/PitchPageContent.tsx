@@ -7,6 +7,7 @@ import { trackEvent } from "features/analytics/projectAnalytics";
 import Button from "features/common-ui/Button";
 import { userVar } from "features/core/apollo/localState";
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import { useInstallApp } from "features/install/installApp";
 
 const previewSteps = [
   { number: "01", title: "Add your idea", copy: "Start with a simple note." },
@@ -32,6 +33,13 @@ const PitchPageContent = () => {
   const navigate = useNavigate();
   const { isLoggedIn } = useReactiveVar(userVar);
   const { start: startGuest, loading: guestSessionLoading } = useStartGuestSession("landing");
+  const { canPrompt, installed, install } = useInstallApp();
+
+  const handleGetApp = async () => {
+    trackEvent("landing_cta_clicked", { cta: canPrompt ? "install_app" : "download", authenticated: isLoggedIn });
+    if (canPrompt && (await install()) !== "unavailable") return;
+    navigate("/download");
+  };
 
   const handleStart = async () => {
     trackEvent("landing_cta_clicked", {
@@ -61,6 +69,7 @@ const PitchPageContent = () => {
             <nav aria-label="Primary" className="hidden items-center gap-5 text-sm font-medium text-neutral600 md:flex dark:text-gray300">
               <Link className="hover:text-neutral900 dark:hover:text-white" to="/learn-more">How it works</Link>
               <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
+              <Link className="hover:text-neutral900 dark:hover:text-white" to="/download">Download</Link>
               <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
             </nav>
             <a
@@ -160,12 +169,30 @@ const PitchPageContent = () => {
               ))}
             </div>
           </section>
+
+          {installed ? null : (
+            <section
+              aria-labelledby="app-heading"
+              className="mt-10 flex flex-col gap-4 rounded-xl border border-theme-primary p-5 sm:flex-row sm:items-center sm:justify-between"
+            >
+              <div>
+                <h2 id="app-heading" className="font-bold">Get the Manifest app</h2>
+                <p className="mt-1 max-w-xl text-sm text-neutral600 dark:text-gray400">
+                  Its own window on your Mac or PC, your ideas in a folder on your computer, and every update the moment it ships. Free for Mac, Windows, Linux and iPhone.
+                </p>
+              </div>
+              <Button variant="secondary" className="min-h-12 shrink-0 px-6" onClick={() => void handleGetApp()}>
+                {canPrompt ? "Install app" : "Download"}
+              </Button>
+            </section>
+          )}
         </main>
 
         <footer className="flex flex-col gap-3 border-t border-stone200/80 py-5 text-xs text-gray500 dark:border-neutral700/70 dark:text-gray400 sm:flex-row sm:items-center sm:justify-between">
           <p>Manifest · Open source under AGPL-3.0</p>
           <nav aria-label="Footer" className="flex flex-wrap gap-4">
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/about">About</Link>
+            <Link className="hover:text-neutral900 dark:hover:text-white" to="/download">Download</Link>
             <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
             <Link className="hover:text-neutral900 dark:hover:text-white" to="/contact">Contact</Link>
