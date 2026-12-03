@@ -35,9 +35,12 @@ describe('Workspace panels', () => {
     expect(draft).toHaveValue('Unsaved words');
   });
 
-  it('opens related ideas on demand and restores panels after leaving focus mode', async () => {
+  it('shows similar ideas beside the note on wide screens and restores panels after focus mode', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1440 });
     render(<IdeasPage />);
     await screen.findByLabelText('Draft');
+    expect(screen.getByText('Related content')).toBeVisible();
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse similar ideas' }));
     expect(screen.queryByText('Related content')).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Show similar ideas' }));
     expect(screen.getByText('Related content')).toBeVisible();

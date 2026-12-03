@@ -3246,106 +3246,47 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-memory-empty { font-size: 14px; opacity: 0.7; }
 .manifest-memory-error { color: #dc2626; font-size: 13px; flex-basis: 100%; }
 
-/* Idea landscape (panel + note strip): public competitors, research and discussion, with sources. */
-.manifest-landscape { display: grid; gap: 8px; }
-.manifest-landscape-search {
-  display: flex; align-items: center; gap: 8px; margin: 0 8px; padding: 0 10px; height: 34px;
-  border-radius: 10px; background: var(--sb-active); color: var(--text-tertiary);
+/* Similar ideas: numbered sources, read like citations (title, site, one line of why). */
+.manifest-source-intro { padding: 2px 8px 10px; color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; }
+.manifest-source-intro strong { color: var(--text-primary); font-weight: 600; }
+.manifest-source-list { display: grid; gap: 6px; }
+.manifest-source { animation: manifest-sidebar-in 380ms var(--sb-ease) both; animation-delay: calc(min(var(--i, 0), 12) * 24ms); }
+.manifest-source-link {
+  display: grid; gap: 4px; padding: 10px 12px; border-radius: 12px;
+  background: var(--bg-primary); color: var(--text-primary); text-decoration: none;
   box-shadow: inset 0 0 0 1px var(--border-primary);
+  transition: box-shadow 160ms var(--sb-ease), background-color 160ms var(--sb-ease);
 }
-.manifest-landscape-search:focus-within { box-shadow: inset 0 0 0 2px var(--accent); }
-.manifest-landscape-search svg { width: 14px; height: 14px; flex-shrink: 0; }
-.manifest-landscape-search input {
-  flex: 1; min-width: 0; border: 0; background: transparent; outline: none;
-  color: var(--text-primary); font-size: 0.8125rem;
+a.manifest-source-link:hover { box-shadow: inset 0 0 0 1px var(--text-tertiary); }
+a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.manifest-source-head { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.manifest-source-icon {
+  position: relative; flex-shrink: 0; width: 16px; height: 16px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center; border-radius: 4px;
+  font-size: 0.5625rem; font-weight: 700; color: #fff; background: #8e8e93;
 }
-.manifest-landscape-spinner {
-  width: 12px; height: 12px; border-radius: 9999px; flex-shrink: 0;
-  border: 1.5px solid var(--border-primary); border-top-color: var(--text-secondary);
-  animation: manifest-landscape-spin 700ms linear infinite;
+.manifest-source-icon[data-source="OpenAlex"] { background: #5856d6; }
+.manifest-source-icon[data-source="Hacker News"] { background: #ff6600; }
+.manifest-source-icon[data-source="GitHub"] { background: #1d1d1f; }
+.manifest-source-icon[data-source="Manifest"] { background: #0071e3; }
+.manifest-source-icon[data-source="AI brief"] { background: #34c759; }
+.manifest-source-icon img { position: absolute; inset: 0; width: 100%; height: 100%; background: #fff; object-fit: contain; }
+.manifest-source-meta {
+  flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  color: var(--text-tertiary); font-size: 0.6875rem; font-variant-numeric: tabular-nums;
 }
-@keyframes manifest-landscape-spin { to { transform: rotate(360deg); } }
-.manifest-landscape-terms { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; padding: 0 8px; }
-.manifest-landscape-terms > span { margin-right: 2px; color: var(--text-tertiary); font-size: 0.6875rem; }
-.manifest-landscape-terms button {
-  padding: 2px 8px; border-radius: 9999px; background: var(--sb-active);
-  color: var(--text-secondary); font-size: 0.6875rem; font-weight: 500; line-height: 1.5;
-  transition: background-color 160ms var(--sb-ease), color 160ms var(--sb-ease);
+.manifest-source-number {
+  flex-shrink: 0; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 9999px;
+  background: var(--sb-active); color: var(--text-tertiary);
+  font-size: 0.625rem; font-weight: 600; line-height: 16px; text-align: center;
 }
-.manifest-landscape-terms button:hover { background: var(--sb-hover); color: var(--text-primary); }
-.manifest-landscape-terms button.is-reset { background: transparent; color: var(--accent); }
-.manifest-landscape-filters { display: flex; gap: 2px; padding: 2px 8px 0; overflow-x: auto; scrollbar-width: none; }
-.manifest-landscape-filters button {
-  flex-shrink: 0; padding: 4px 9px; border-radius: 8px; color: var(--text-secondary);
-  font-size: 0.75rem; font-weight: 500; white-space: nowrap;
-}
-.manifest-landscape-filters button span { color: var(--text-tertiary); font-variant-numeric: tabular-nums; }
-.manifest-landscape-filters button[aria-selected="true"] { background: var(--text-primary); color: var(--bg-primary); }
-.manifest-landscape-filters button[aria-selected="true"] span { color: inherit; opacity: 0.7; }
-.manifest-landscape-list { display: grid; gap: 1px; }
-.manifest-landscape-row {
-  position: relative; display: flex; align-items: flex-start; gap: 10px; padding: 8px; border-radius: 10px;
-  animation: manifest-sidebar-in 380ms var(--sb-ease) both; animation-delay: calc(min(var(--i, 0), 12) * 24ms);
-  transition: background-color 160ms var(--sb-ease);
-}
-.manifest-landscape-row:hover { background: var(--sb-hover); }
-.manifest-landscape-mark {
-  position: relative; flex-shrink: 0; width: 26px; height: 26px; margin-top: 1px; overflow: hidden;
-  display: flex; align-items: center; justify-content: center; border-radius: 7px;
-  font-size: 0.6875rem; font-weight: 700; color: #fff; background: #8e8e93;
-}
-.manifest-landscape-mark[data-source="OpenAlex"] { background: #5856d6; }
-.manifest-landscape-mark[data-source="Hacker News"] { background: #ff6600; }
-.manifest-landscape-mark[data-source="GitHub"] { background: #1d1d1f; }
-.dark .manifest-landscape-mark[data-source="GitHub"] { background: #48484a; }
-.manifest-landscape-mark[data-source="Wikipedia"] { background: #636366; }
-.manifest-landscape-mark[data-source="Manifest"] { background: #0071e3; }
-.manifest-landscape-mark img { position: absolute; inset: 0; width: 100%; height: 100%; padding: 4px; background: #fff; object-fit: contain; }
-.manifest-landscape-text { display: flex; min-width: 0; flex: 1; flex-direction: column; gap: 2px; }
-.manifest-landscape-text a { color: inherit; text-decoration: none; }
-.manifest-landscape-text a:hover .manifest-landscape-title { text-decoration: underline; text-underline-offset: 2px; }
-.manifest-landscape-title {
+.manifest-source-title {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
-  color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35;
+  font-size: 0.8125rem; font-weight: 600; letter-spacing: -0.01em; line-height: 1.35;
 }
-.manifest-landscape-meta { color: var(--text-tertiary); font-size: 0.6875rem; font-variant-numeric: tabular-nums; }
-.manifest-landscape-snippet {
+.manifest-source-snippet {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   color: var(--text-secondary); font-size: 0.75rem; line-height: 1.45;
 }
-.manifest-landscape-cite {
-  flex-shrink: 0; align-self: center; padding: 3px 8px; border-radius: 9999px;
-  background: var(--bg-primary); color: var(--text-secondary); font-size: 0.6875rem; font-weight: 600;
-  box-shadow: inset 0 0 0 1px var(--border-primary);
-  opacity: 0; transition: opacity 160ms var(--sb-ease);
-}
-.manifest-landscape-row:hover .manifest-landscape-cite,
-.manifest-landscape-cite:focus-visible { opacity: 1; }
-@media (hover: none) { .manifest-landscape-cite { opacity: 1; } }
-.manifest-landscape-empty { padding: 8px; color: var(--text-secondary); font-size: 0.8125rem; }
-.manifest-landscape-sources { display: grid; gap: 4px; margin: 4px 8px 0; padding-top: 10px; border-top: 1px solid var(--border-primary); color: var(--text-tertiary); font-size: 0.6875rem; line-height: 1.5; }
-.manifest-landscape-sources [data-ok="false"] { color: #b7791f; }
-.manifest-landscape-ai, .manifest-landscape-ai-label { margin: 14px 8px 0; }
-.manifest-landscape-ai { padding: 10px 12px; border-radius: 10px; background: var(--sb-active); color: var(--text-secondary); font-size: 0.75rem; line-height: 1.5; }
-.manifest-landscape-ai a { color: var(--accent); font-weight: 600; }
-.manifest-landscape-ai-label { padding-left: 8px; }
-
-.manifest-landscape-strip {
-  margin-top: 8px; padding: 12px 14px; border-radius: 14px;
-  background: var(--sb-active); box-shadow: inset 0 0 0 1px var(--border-primary);
-  animation: manifest-sidebar-in 420ms var(--sb-ease) both;
-}
-.manifest-landscape-strip-head { display: flex; align-items: baseline; gap: 10px; }
-.manifest-landscape-strip-label { flex-shrink: 0; color: var(--text-tertiary); font-size: 0.6875rem; font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase; }
-.manifest-landscape-strip-head p { flex: 1; min-width: 0; color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.45; }
-.manifest-landscape-strip-head button { flex-shrink: 0; color: var(--accent); font-size: 0.8125rem; font-weight: 600; }
-.manifest-landscape-strip ul { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-.manifest-landscape-strip li a {
-  display: flex; align-items: center; gap: 7px; max-width: 260px; padding: 4px 10px 4px 4px; border-radius: 9999px;
-  background: var(--bg-primary); color: var(--text-primary); font-size: 0.75rem; font-weight: 500; text-decoration: none;
-  box-shadow: inset 0 0 0 1px var(--border-primary); transition: box-shadow 160ms var(--sb-ease);
-}
-.manifest-landscape-strip li a:hover { box-shadow: inset 0 0 0 1px var(--text-tertiary); }
-.manifest-landscape-strip li .manifest-landscape-mark { width: 20px; height: 20px; margin: 0; border-radius: 9999px; font-size: 0.5625rem; }
-.manifest-landscape-strip li span:not(.manifest-landscape-mark span) { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.manifest-landscape-strip li em { flex-shrink: 0; color: var(--text-tertiary); font-style: normal; font-size: 0.6875rem; }
+.manifest-source-footnote { padding: 12px 8px 0; color: var(--text-tertiary); font-size: 0.6875rem; line-height: 1.55; }
+.manifest-source-footnote a { color: var(--accent); font-weight: 600; }

@@ -53,7 +53,6 @@ import {
 } from 'features/core/apollo/localState';
 import { client } from 'features/core/apollo/client';
 import { getLandscapeEntry, plainNoteText, refreshLandscape } from 'features/ideas/utils/landscape';
-import { LandscapeStrip } from 'features/ideas/components/Landscape';
 
 // Contexts
 import { useMessage } from "features/notifications/context/MessageContext";
@@ -1201,7 +1200,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
                 dictationTarget
               />
               </Suspense>
-              {currentIdeaId ? <LandscapeStrip ideaId={currentIdeaId} /> : null}
             </div>
           )}
         </div>
