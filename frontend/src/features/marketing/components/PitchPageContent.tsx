@@ -6,7 +6,10 @@ import { useStartGuestSession } from "features/auth/hooks/useStartGuestSession";
 import { trackEvent } from "features/analytics/projectAnalytics";
 import Button from "features/common-ui/Button";
 import { userVar } from "features/core/apollo/localState";
+import { FiDownload } from "react-icons/fi";
+
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import { MarketingFooter, MarketingHeader } from "./MarketingChrome";
 import { useInstallApp } from "features/install/installApp";
 
 const previewSteps = [
@@ -59,32 +62,7 @@ const PitchPageContent = () => {
     <div className="relative min-h-screen min-h-[100dvh] overflow-hidden bg-theme-primary text-theme-primary">
 
       <div className="relative mx-auto flex min-h-screen min-h-[100dvh] w-full max-w-[1200px] flex-col px-4 sm:px-5">
-        <header className="flex items-center justify-between border-b border-stone200/80 py-5 dark:border-neutral700/70">
-          <Link to="/" className="flex items-center gap-3" aria-label="Manifest home">
-            <ManifestLogo size={40} />
-            <span className="text-base font-bold tracking-[-0.02em]">Manifest</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <nav aria-label="Primary" className="hidden items-center gap-5 text-sm font-medium text-neutral600 md:flex dark:text-gray300">
-              <Link className="hover:text-neutral900 dark:hover:text-white" to="/learn-more">How it works</Link>
-              <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
-              <Link className="hover:text-neutral900 dark:hover:text-white" to="/download">Download</Link>
-              <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
-            </nav>
-            <a
-              href="https://github.com/Manifest-Startup/Manifest"
-              target="_blank"
-              rel="noreferrer"
-              className="hidden items-center gap-2 rounded-full border border-stone200 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-neutral600 hover:text-neutral900 sm:inline-flex dark:border-neutral700 dark:text-gray300 dark:hover:text-white"
-            >
-              Free · Open source
-            </a>
-            <Button variant="ghost" onClick={() => navigate(isLoggedIn ? "/ideas" : "/login")}>
-              {isLoggedIn ? "Workspace" : "Sign in"}
-            </Button>
-          </div>
-        </header>
+        <MarketingHeader />
 
         <main className="flex flex-1 flex-col justify-center py-9 sm:py-11 lg:py-12">
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.9fr] lg:gap-12">
@@ -173,35 +151,28 @@ const PitchPageContent = () => {
           {installed ? null : (
             <section
               aria-labelledby="app-heading"
-              className="mt-10 flex flex-col gap-4 rounded-xl border border-theme-primary p-5 sm:flex-row sm:items-center sm:justify-between"
+              className="mt-12 flex flex-col items-start gap-5 rounded-2xl bg-stone50 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7 dark:bg-neutral900/70"
             >
-              <div>
-                <h2 id="app-heading" className="font-bold">Get the Manifest app</h2>
-                <p className="mt-1 max-w-xl text-sm text-neutral600 dark:text-gray400">
-                  Its own window on your Mac or PC, your ideas in a folder on your computer, and every update the moment it ships. Free for Mac, Windows, Linux and iPhone.
-                </p>
+              <div className="flex items-center gap-4">
+                <div className="shrink-0 rounded-[14px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]">
+                  <ManifestLogo size={52} />
+                </div>
+                <div>
+                  <h2 id="app-heading" className="text-lg font-bold tracking-[-0.01em]">Manifest, in its own window.</h2>
+                  <p className="mt-1 max-w-lg text-sm leading-6 text-neutral600 dark:text-gray400">
+                    Put it in your Dock or taskbar. The same Manifest, always up to date, and free on Mac, Windows, Linux and iPhone.
+                  </p>
+                </div>
               </div>
-              <Button variant="secondary" className="min-h-12 shrink-0 px-6" onClick={() => void handleGetApp()}>
-                {canPrompt ? "Install app" : "Download"}
+              <Button variant="primary" className="min-h-11 shrink-0 px-5" onClick={() => void handleGetApp()}>
+                <FiDownload aria-hidden="true" />
+                {canPrompt ? "Install Manifest" : "Get the app"}
               </Button>
             </section>
           )}
         </main>
 
-        <footer className="flex flex-col gap-3 border-t border-stone200/80 py-5 text-xs text-gray500 dark:border-neutral700/70 dark:text-gray400 sm:flex-row sm:items-center sm:justify-between">
-          <p>Manifest · Open source under AGPL-3.0</p>
-          <nav aria-label="Footer" className="flex flex-wrap gap-4">
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/about">About</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/download">Download</Link>
-            <a className="hover:text-neutral900 dark:hover:text-white" href="/pricing">Pricing</a>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs">Docs</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/contact">Contact</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs/api">API docs</Link>
-            <a className="hover:text-neutral900 dark:hover:text-white" href="https://github.com/Manifest-Startup/Manifest" target="_blank" rel="noreferrer">GitHub</a>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/privacy">Privacy</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/terms">Terms</Link>
-          </nav>
-        </footer>
+        <MarketingFooter />
       </div>
     </div>
   );
