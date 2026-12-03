@@ -1,6 +1,7 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { TextInput, View } from 'react-native';
+import { TextInput } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 
 import { messageFor } from '@/core/api/errors';
 import { Button, ErrorBanner } from '@/design/components';
@@ -21,7 +22,7 @@ export function SectionEditorScreen() {
   const [text, setText] = useState(current);
 
   return (
-    <View style={{ flex: 1, padding: space.gutter, paddingTop: space.xxl, gap: space.m }}>
+    <KeyboardAwareScrollView bottomOffset={24} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.gutter, paddingTop: space.xxl, gap: space.m }}>
       <T variant="title2">{meta.title}</T>
       <T variant="subhead" tone="secondary">
         {meta.prompt}
@@ -36,7 +37,7 @@ export function SectionEditorScreen() {
         placeholderTextColor={colors.tertiaryText}
         textAlignVertical="top"
         accessibilityLabel={meta.title}
-        style={[type.body, { flex: 1, minHeight: 180, color: colors.text, backgroundColor: colors.surface, borderRadius: radius.small, borderCurve: 'continuous', padding: space.l }]}
+        style={[type.body, { minHeight: 220, color: colors.text, backgroundColor: colors.surface, borderRadius: radius.small, borderCurve: 'continuous', padding: space.l }]}
       />
       <Button
         title="Save"
@@ -54,6 +55,6 @@ export function SectionEditorScreen() {
           )
         }
       />
-    </View>
+    </KeyboardAwareScrollView>
   );
 }

@@ -249,7 +249,7 @@ export function Avatar({ uri, name, size = 40, color }: { uri?: string | null; n
   }
   return (
     <View style={{ width: size, height: size, borderRadius: size / 2, backgroundColor: hexOr(color, a), alignItems: 'center', justifyContent: 'center' }} accessibilityLabel={name}>
-      <T style={{ color: '#FFFFFF', fontSize: size * 0.38, fontWeight: '600' }}>{initials}</T>
+      <T style={{ color: '#FFFFFF', fontSize: size * 0.38, lineHeight: size * 0.46, fontWeight: '600' }}>{initials}</T>
     </View>
   );
 }
