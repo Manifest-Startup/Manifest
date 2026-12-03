@@ -74,4 +74,14 @@ describe("PitchPage", () => {
     await user.click(screen.getByRole("button", { name: /Sign in/i }));
     expect(mockNavigate).toHaveBeenCalledWith("/login");
   });
+
+  it("markets the app and opens the download page", async () => {
+    const user = userEvent.setup();
+    renderPitchPage();
+
+    expect(screen.getByRole("heading", { name: /Get the Manifest app/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Download" })[0]).toHaveAttribute("href", "/download");
+    await user.click(screen.getByRole("button", { name: "Download" }));
+    expect(mockNavigate).toHaveBeenCalledWith("/download");
+  });
 });
