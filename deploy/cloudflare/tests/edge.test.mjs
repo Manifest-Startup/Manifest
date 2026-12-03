@@ -156,7 +156,15 @@ test("every page in the app opens directly, not only by clicking inside the app"
     }
   };
   const ctx = { waitUntil() {}, passThroughOnException() {} };
+  // Cloudflare runs the Worker only for paths in run_worker_first; others get the static 404 page.
+  const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  const runWorkerFirst = JSON.parse(wrangler).assets.run_worker_first;
+  const reachesWorker = (path) =>
+    runWorkerFirst.some((rule) => rule === path || (rule.endsWith("/*") && path.startsWith(rule.slice(0, -1))));
   for (const path of paths) {
+    const file = new URL(`../../../frontend/public${path}`, import.meta.url);
+    const isStaticFile = existsSync(file) && statSync(file).isFile();
+    assert.ok(isStaticFile || reachesWorker(path), `${path} is a page in App.tsx but missing from run_worker_first in wrangler.jsonc`);
     const response = await worker.fetch(new Request(`https://manifeststartup.com${path}`), env, ctx);
     assert.notEqual(response.status, 404, `${path} is a page in App.tsx but the Worker answers 404`);
   }
