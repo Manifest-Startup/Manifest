@@ -111,7 +111,7 @@ const App = () => {
   // Messages is an app surface like Mail: it fills the window and scrolls its own panes.
   const isMessages = location.pathname === "/messages" || location.pathname.startsWith("/messages/");
   const isSurveyFlow = location.pathname === "/research" || location.pathname === "/feedback/survey";
-  const isLandingPage = location.pathname === "/" || location.pathname === "/home";
+  const isLandingPage = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/download";
   const hideTopChrome = isSurveyFlow || isLandingPage;
   const showPrivacyBanner = !hideTopChrome && !privacyLoading && !privacyConsent.hasStoredPreference;
   const [viewMode, setViewMode] = useState<"desktop" | "ios">(() => {
