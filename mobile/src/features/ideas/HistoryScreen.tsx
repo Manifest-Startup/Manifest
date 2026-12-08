@@ -1,7 +1,7 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { Alert, RefreshControl, ScrollView, View } from 'react-native';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { Button, Card, EmptyState, ErrorBanner, Skeleton } from '@/design/components';
 import { longDate, relativeTime } from '@/design/format';
@@ -76,7 +76,7 @@ export function HistoryScreen() {
                       onPress={() =>
                         Alert.alert(`Restore version ${v.versionNumber}?`, 'The title and pitch go back to this snapshot. Save a snapshot first to keep the current one.', [
                           { text: 'Cancel', style: 'cancel' },
-                          { text: 'Restore', onPress: () => restore.mutate(v.versionId, { onSuccess: haptics.success }) },
+                          { text: 'Restore', onPress: () => restore.mutate(v.versionId, { onSuccess: haptics.success, onError: alertOnError('Could not restore') }) },
                         ])
                       }
                     />

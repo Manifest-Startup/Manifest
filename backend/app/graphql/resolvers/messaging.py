@@ -54,8 +54,12 @@ class MessagingQuery:
 
         # Open Media fetches mail only while its own app is open: fetch it now (throttled).
         await asyncio.to_thread(om_mail.fetch_new_mail, user_id)
+        from app.services.social import moderation
+
         rows = await call_open_media(om_inbox.list_inbox, user_id, limit=limit)
-        return [map_inbox_conversation(r) for r in rows]
+        blocked = await asyncio.to_thread(moderation.blocked_ids, user_id)
+        conversations = [map_inbox_conversation(r) for r in rows]
+        return [c for c in conversations if c.conversation_id not in blocked]
 
     @strawberry.field
     async def inbox_conversation(self, info: strawberry.Info, conversation_id: str) -> InboxThread:

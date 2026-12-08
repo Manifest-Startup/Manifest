@@ -1,3 +1,5 @@
+import { Alert } from 'react-native';
+
 /** Every failure the app shows a person, already phrased for them. */
 export type APIErrorKind = 'unauthorized' | 'offline' | 'cancelled' | 'needsAIKey' | 'timeout' | 'rateLimited' | 'server';
 
@@ -56,3 +58,6 @@ export function messageFor(error: unknown): string {
   if (error instanceof Error) return error.message;
   return 'Something went wrong.';
 }
+
+/** For `mutate(…, { onError })`: tell the person an action failed instead of failing silently. */
+export const alertOnError = (title: string) => (error: unknown) => Alert.alert(title, messageFor(error));

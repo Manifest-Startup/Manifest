@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { Avatar, Button, Card, Divider, ErrorBanner, Group, Pill, SectionHeader, Skeleton } from '@/design/components';
 import { currency, percent, relativeTime } from '@/design/format';
@@ -64,7 +64,7 @@ function CapTable({ id }: { id: string }) {
 export function TeamScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
-  const { user } = useSession();
+  const { user, isGuest } = useSession();
   const idea = useIdea(id);
   const team = useCollaborators(id);
   const investments = useInvestments(id);
@@ -100,14 +100,17 @@ export function TeamScreen() {
           <SectionHeader title="Team" />
           {team.error ? <ErrorBanner message={messageFor(team.error)} /> : null}
           <Group>
-            {(team.data ?? []).map((member, index) => (
+            {(team.data ?? []).map((member, index) => {
+              const isMe = member.userId === user?.userId;
+              const name = isMe ? 'You' : (member.userName ?? member.userEmail ?? 'Member');
+              return (
               <View key={member.userId}>
                 {index > 0 ? <Divider inset={68} /> : null}
                 <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.m, padding: space.l }}>
-                  <Avatar uri={member.userAvatar} name={member.userName ?? member.userEmail ?? 'Member'} size={40} />
+                  <Avatar uri={member.userAvatar} name={isMe && isGuest ? 'You' : name} size={40} />
                   <View style={{ flex: 1 }}>
                     <T variant="body" numberOfLines={1}>
-                      {member.userName ?? member.userEmail ?? 'Member'}
+                      {name}
                     </T>
                     <T variant="footnote" tone="secondary" style={{ textTransform: 'capitalize' }}>
                       {member.role}
@@ -122,19 +125,20 @@ export function TeamScreen() {
                       onPress={() =>
                         Alert.alert(`Remove ${member.userName ?? 'this person'}?`, 'They lose access to this idea.', [
                           { text: 'Cancel', style: 'cancel' },
-                          { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(member.userId) },
+                          { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(member.userId, { onError: alertOnError('Could not remove') }) },
                         ])
                       }
                     />
                   ) : null}
                 </View>
               </View>
-            ))}
+              );
+            })}
             {team.isPending ? <Skeleton height={60} /> : null}
           </Group>
         </View>
 
-        {isOwner ? (
+        {isOwner && !isGuest ? (
           <Card style={{ gap: space.m }}>
             <T variant="headline">Invite a collaborator</T>
             {invite.error ? <ErrorBanner message={messageFor(invite.error)} /> : null}

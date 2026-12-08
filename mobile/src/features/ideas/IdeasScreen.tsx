@@ -1,9 +1,9 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View, Alert } from 'react-native';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { Button, Card, EmptyState, ErrorBanner, Icon, PressableScale, SectionHeader, Skeleton } from '@/design/components';
 import { displayName, greeting } from '@/design/format';
@@ -57,10 +57,16 @@ function GuestBanner() {
           Guest workspace
         </T>
         <T variant="footnote" tone="secondary">
-          Sign in to keep your ideas and message founders.
+          Sign in to message founders and use Manifest on every device.
         </T>
       </View>
-      <Button title="Sign in" kind="secondary" onPress={() => void signOut()} style={{ minHeight: 36, paddingHorizontal: space.l }} />
+      <Button title="Sign in" kind="secondary" onPress={() =>
+          Alert.alert('Sign in?', 'Ideas made as a guest are not moved into your account.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign in', onPress: () => void signOut() },
+          ])
+        }
+        style={{ minHeight: 36, paddingHorizontal: space.l }} />
     </Card>
   );
 }
@@ -88,11 +94,11 @@ function Invitations() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: space.s }}>
-              <Button title="Decline" kind="secondary" style={{ flex: 1, minHeight: 40 }} onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: false })} />
+              <Button title="Decline" kind="secondary" style={{ flex: 1, minHeight: 40 }} onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: false }, { onError: alertOnError('Could not decline') })} />
               <Button
                 title="Join"
                 style={{ flex: 1, minHeight: 40 }}
-                onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: true }, { onSuccess: haptics.success })}
+                onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: true }, { onSuccess: haptics.success, onError: alertOnError('Could not accept') })}
               />
             </View>
           </Card>

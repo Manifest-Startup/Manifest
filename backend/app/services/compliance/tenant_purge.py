@@ -24,6 +24,9 @@ from app.utils.logger import logger
 OPTIONAL_PURGE_TABLES: frozenset = frozenset(
     {
         "scim_group_members",
+        # Report and block arrived 2026-12-07; skip cleanly until its migration is applied.
+        "content_reports",
+        "user_blocks",
         "step_up_verifications",
         # Legacy TOTP store: sign-in moved to Open Media (ADR 0002) and no table exists now.
         "user_totp_mfa",
@@ -60,6 +63,16 @@ USER_DATA_PURGE_PLAN: list[dict[str, str]] = [
     {"table": "approval_requests", "where": "user_id = %s", "mode": "delete"},
     {"table": "goal_tasks", "where": "user_id = %s", "mode": "delete"},
     {"table": "goals", "where": "user_id = %s", "mode": "delete"},
+    # Report and block (Guideline 1.2): the person's own reports and block list.
+    {"table": "content_reports", "where": "reporter_user_id = %s", "mode": "delete"},
+    {"table": "user_blocks", "where": "blocker_user_id = %s", "mode": "delete"},
+    # The person's public content goes too (Guideline 5.1.1(v)): reels, follows, votes, then
+    # ideas, whose child tables all cascade (enforced at startup in app/main.py).
+    {"table": "pitch_reels", "where": "creator_user_id = %s", "mode": "delete"},
+    {"table": "user_follows", "where": "follower_id = %s", "mode": "delete"},
+    {"table": "user_follows", "where": "followed_id = %s", "mode": "delete"},
+    {"table": "idea_votes", "where": "user_id = %s", "mode": "delete"},
+    {"table": "ideas", "where": "user_id = %s", "mode": "delete"},
 ]
 
 
@@ -115,7 +128,7 @@ def purge_user_data(
                             f"DELETE FROM {step['table']} WHERE {step['where']}",
                             (user_id,),
                         )
-                        counts[step["table"]] = cur.rowcount or 0
+                        counts[step["table"]] = counts.get(step["table"], 0) + (cur.rowcount or 0)
                         if sp:
                             cur.execute(f"RELEASE SAVEPOINT {sp}")
                     except Exception as exc:

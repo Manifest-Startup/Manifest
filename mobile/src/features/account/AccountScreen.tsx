@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useState } from 'react';
-import { Alert, KeyboardAvoidingView, ScrollView, TextInput, View } from 'react-native';
+import { Alert, TextInput, View } from 'react-native';
+import { KeyboardAwareScrollView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { config } from '@/core/config';
 import { useSession } from '@/core/auth/session';
 import { Avatar, Button, CircleButton, Divider, ErrorBanner, Group, Row } from '@/design/components';
@@ -115,7 +116,7 @@ function AIKeySection() {
             onPress={() =>
               Alert.alert('Remove your OpenAI key?', 'Document generation stops until you add one again.', [
                 { text: 'Cancel', style: 'cancel' },
-                { text: 'Remove', style: 'destructive', onPress: () => remove.mutate() },
+                { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(undefined, { onError: alertOnError('Could not remove the key') }) },
               ])
             }
           />
@@ -188,7 +189,7 @@ function DevicesSection() {
                 : () =>
                     Alert.alert('Sign out this device?', undefined, [
                       { text: 'Cancel', style: 'cancel' },
-                      { text: 'Sign out', style: 'destructive', onPress: () => revoke.mutate(s.sessionId) },
+                      { text: 'Sign out', style: 'destructive', onPress: () => revoke.mutate(s.sessionId, { onError: alertOnError('Could not sign out that device') }) },
                     ])
             }
           />
@@ -197,7 +198,7 @@ function DevicesSection() {
       {list.length > 1 ? (
         <>
           <Divider />
-          <Row title="Sign out all other devices" destructive chevron={false} onPress={() => revokeOthers.mutate(undefined, { onSuccess: haptics.success })} />
+          <Row title="Sign out all other devices" destructive chevron={false} onPress={() => revokeOthers.mutate(undefined, { onSuccess: haptics.success, onError: alertOnError('Could not sign out other devices') })} />
         </>
       ) : null}
     </Group>
@@ -291,7 +292,7 @@ export function AccountScreen() {
             }
             deletion.mutate(user.email, {
               onSuccess: async () => {
-                Alert.alert('Deletion requested', 'Your account and data will be removed. You have been signed out.');
+                Alert.alert('Account deleted', 'Your account and its data were deleted. You have been signed out.');
                 router.dismissAll();
                 await signOut();
               },
@@ -307,8 +308,8 @@ export function AccountScreen() {
   };
 
   return (
-    <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.gutter, paddingBottom: insets.bottom + 40, gap: space.xl }}>
+    <View style={{ flex: 1, backgroundColor: colors.background }}>
+      <KeyboardAwareScrollView bottomOffset={32} keyboardShouldPersistTaps="handled" contentContainerStyle={{ padding: space.gutter, paddingBottom: insets.bottom + 40, gap: space.xl }}>
         <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' }}>
           <T variant="title2">Account</T>
           <CircleButton symbol="xmark" label="Close" size={36} onPress={() => router.back()} />
@@ -342,9 +343,12 @@ export function AccountScreen() {
         </View>
 
         {isGuest ? (
-          <Group footer="Sign in to keep your ideas, message founders and invite a team.">
-            <Row title="Sign in or create an account" symbol="person.crop.circle.badge.plus" symbolColor="#0A84FF" onPress={confirmSignOut} />
-          </Group>
+          <>
+            <Group footer="Sign in to message founders, invite a team and keep your work on every device. Ideas made as a guest are not moved into your account.">
+              <Row title="Sign in or create an account" symbol="person.crop.circle.badge.plus" symbolColor="#0A84FF" onPress={confirmSignOut} />
+            </Group>
+            <AIKeySection />
+          </>
         ) : (
           <>
             <ProfileSection />
@@ -368,7 +372,7 @@ export function AccountScreen() {
         <T variant="caption" tone="tertiary" align="center">
           Manifest {config.appVersion}
         </T>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      </KeyboardAwareScrollView>
+    </View>
   );
 }

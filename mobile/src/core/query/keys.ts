@@ -22,5 +22,5 @@ export const keys = {
   aiKey: ['aiKey'] as const,
   sessions: ['sessions'] as const,
   openMedia: ['openMedia'] as const,
-  social: (userId: string) => ['social', userId] as const,
+  social: (userId: string) => ['social', userId] as const,  blocked: ['blocked'] as const,
 };

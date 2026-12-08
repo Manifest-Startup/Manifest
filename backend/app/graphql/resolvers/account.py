@@ -399,25 +399,35 @@ class AccountMutation:
         info: strawberry.Info,
         confirm_email: str,
     ) -> bool:
-        """Request permanent deletion of your account; confirmEmail must be your account email."""
+        """Permanently delete your account now; confirmEmail must be your account email.
+
+        Erases through the same ``purge_tenant`` path as the DSAR erase endpoint
+        (crypto-shred, row deletion, tombstone and audit event in one transaction),
+        so in-app deletion (App Store Guideline 5.1.1(v)) really deletes.
+        """
         user_id = _require_full_account(info.context["db"], info.context["request"])
         user_row = _load_user_auth_record(user_id)
         if not user_row:
             raise Exception("User not found.")
         expected_email = str(user_row.get("email") or "").strip().lower()
-        if (confirm_email or "").strip().lower() != expected_email:
+        if not expected_email or (confirm_email or "").strip().lower() != expected_email:
             raise Exception("Enter your account email to confirm deletion.")
 
-        from app.db.database import get_db_connection
+        from app.services.compliance.tenant_purge import purge_tenant
 
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE users SET deletion_requested_at = NOW() WHERE user_id = %s",
-                    (user_id,),
-                )
-            conn.commit()
         revoke_all_other_sessions(user_id, None)
+        try:
+            await asyncio.to_thread(
+                purge_tenant,
+                user_id,
+                actor_user_id=user_id,
+                audit_metadata={"source": "graphql.requestAccountDeletion"},
+            )
+        except Exception as exc:
+            logger.exception("[account] deletion failed", extra={"enduser.id": user_id})
+            raise Exception(
+                "We couldn't delete your account. Try again or contact support."
+            ) from exc
         clear_auth_cookies(info.context["response"], info.context.get("request"))
         record_security_event(
             "account_deletion_requested",

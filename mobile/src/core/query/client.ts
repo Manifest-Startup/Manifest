@@ -44,6 +44,8 @@ export const persistOptions = {
 };
 
 export async function clearQueryCache(): Promise<void> {
+  // Stop in-flight requests first, so a late response can't refill the cache for the next account.
+  await queryClient.cancelQueries();
   queryClient.clear();
   await persister.removeClient();
 }

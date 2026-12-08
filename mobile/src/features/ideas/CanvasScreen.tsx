@@ -37,7 +37,16 @@ export function CanvasScreen() {
     }
   };
 
-  const draftAll = () => regenerateAll.mutate(undefined, { onSuccess: haptics.success, onError });
+  const draftAll = () => {
+    if (!idea.data?.description?.trim()) {
+      Alert.alert('Add your pitch first', 'The canvas is written from the pitch. Add a few sentences about the idea, then try again.', [
+        { text: 'Not now', style: 'cancel' },
+        { text: 'Add pitch', onPress: () => router.push({ pathname: '/new-idea', params: { id } }) },
+      ]);
+      return;
+    }
+    regenerateAll.mutate(undefined, { onSuccess: haptics.success, onError });
+  };
 
   return (
     <>

@@ -49,7 +49,7 @@ const conversationFields =
 const qualificationFields = `id ideaId initialIdeaText status transcript { role content } nextQuestion turnCount qualificationScore
   qualificationExplanation ideaMarketNeed ideaFeasibility ideaDefensibility ideaRevenuePotential ideaTargetCustomer ideaRisks createdAt`;
 const bmcFields = 'sectionName content contentFormat needsUserReview lastGeneratedAt lastUserEditAt';
-const commentFields = 'commentId authorName authorHandle authorAvatar body createdAt isMine';
+const commentFields = 'commentId authorId authorName authorHandle authorAvatar body createdAt isMine';
 
 // Account
 
@@ -418,3 +418,17 @@ export const search = (query: string) =>
     }`,
     { q: query },
   );
+
+// Report and block (App Store Guideline 1.2). Blocked authors are hidden by the server.
+export type ReportKind = 'reel' | 'comment' | 'conversation' | 'idea' | 'user';
+
+export const reportContent = (input: { kind: ReportKind; targetId: string; authorId?: string | null; reason: string }) =>
+  field<boolean>(
+    'mutation Report($k: String!, $t: String!, $a: String, $r: String!) { reportContent(kind: $k, targetId: $t, authorId: $a, reason: $r) }',
+    { k: input.kind, t: input.targetId, a: input.authorId ?? null, r: input.reason },
+  );
+
+export const blockAuthor = (authorId: string, label: string) =>
+  field<boolean>('mutation Block($a: String!, $l: String!) { blockAuthor(authorId: $a, label: $l) }', { a: authorId, l: label });
+
+export const blockedAuthorIds = () => field<string[]>('query Blocked { blockedAuthorIds }');

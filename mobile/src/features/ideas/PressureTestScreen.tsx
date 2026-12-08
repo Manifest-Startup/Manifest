@@ -2,7 +2,8 @@ import { useMutation } from '@tanstack/react-query';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useRouter } from 'expo-router';
 import { useRef, useState, type ComponentRef } from 'react';
-import { KeyboardAvoidingView, Pressable, ScrollView, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, TextInput, View } from 'react-native';
+import { KeyboardStickyView } from 'react-native-keyboard-controller';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import * as API from '@/core/api/operations';
@@ -156,12 +157,20 @@ export function PressureTestScreen() {
         <CircleButton symbol="xmark" label="Close" onPress={() => router.back()} size={36} />
       </View>
 
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1 }} keyboardVerticalOffset={0}>
-        <ScrollView ref={scroll} contentContainerStyle={{ padding: space.gutter, gap: space.m, paddingBottom: space.xxl }} keyboardShouldPersistTaps="handled">
+      <View style={{ flex: 1 }}>
+        <ScrollView
+          ref={scroll}
+          automaticallyAdjustKeyboardInsets
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ padding: space.gutter, gap: space.m, paddingBottom: space.xxl }}
+          keyboardShouldPersistTaps="handled">
           {!session ? (
             <T variant="body" tone="secondary">
               Say it like you would to a friend: the problem, who has it, and your fix. A few sharp questions follow, then a score out of 100.
             </T>
+          ) : null}
+          {session && !transcript.some((t) => t.role === 'user' && t.content.trim() === session.initialIdeaText.trim()) ? (
+            <Bubble mine text={session.initialIdeaText} />
           ) : null}
           {transcript.map((turn, i) => (
             <Bubble key={i} mine={turn.role === 'user'} text={turn.content} />
@@ -192,7 +201,9 @@ export function PressureTestScreen() {
         </ScrollView>
 
         {!complete ? (
-          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: Math.max(insets.bottom, space.l) }}>
+          // Pinned to the keyboard: it moves by the exact keyboard height, whatever the sheet's position.
+          <KeyboardStickyView offset={{ closed: 0, opened: Math.max(insets.bottom, space.l) - space.s }}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s, paddingHorizontal: space.l, paddingTop: space.s, paddingBottom: Math.max(insets.bottom, space.l), backgroundColor: colors.background }}>
             <TextInput
               value={draft}
               onChangeText={setDraft}
@@ -212,8 +223,9 @@ export function PressureTestScreen() {
               <Icon name="arrow.up" size={18} color="#FFFFFF" weight="bold" />
             </Pressable>
           </View>
+          </KeyboardStickyView>
         ) : null}
-      </KeyboardAvoidingView>
+      </View>
     </View>
   );
 }

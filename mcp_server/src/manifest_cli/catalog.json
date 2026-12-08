@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "482248669002a8d1c563dfe19e05ec3ba45f19ae2025f227e727af2848f263c3",
+ "schema_sha256": "07cbde5c43417ff013e4fc39b92b97e2f574cf686e33e54fe9c131d4f37f49b7",
  "operations": [
   {
    "name": "me",
@@ -914,6 +914,16 @@
      "description": ""
     }
    ]
+  },
+  {
+   "name": "blockedAuthorIds",
+   "command": "blocked-author-ids",
+   "kind": "query",
+   "description": "Ids of the authors and conversations you have blocked (their content is hidden from you).",
+   "destructive": false,
+   "returns": "[String!]!",
+   "selection": "",
+   "args": []
   },
   {
    "name": "ideaInvestments",
@@ -3252,7 +3262,7 @@
    "name": "requestAccountDeletion",
    "command": "request-account-deletion",
    "kind": "mutation",
-   "description": "Request permanent deletion of your account; confirmEmail must be your account email.",
+   "description": "Permanently delete your account now; confirmEmail must be your account email.",
    "destructive": true,
    "returns": "Boolean!",
    "selection": "",
@@ -3449,6 +3459,102 @@
     {
      "name": "followedId",
      "flag": "--followed-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "reportContent",
+   "command": "report-content",
+   "kind": "mutation",
+   "description": "Report a reel, comment, conversation, idea or user (kind) for review by the Manifest team.",
+   "destructive": false,
+   "returns": "Boolean!",
+   "selection": "",
+   "args": [
+    {
+     "name": "kind",
+     "flag": "--kind",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "targetId",
+     "flag": "--target-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "authorId",
+     "flag": "--author-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "reason",
+     "flag": "--reason",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "blockAuthor",
+   "command": "block-author",
+   "kind": "mutation",
+   "description": "Block an author or conversation: their reels, comments and messages are hidden from you.",
+   "destructive": false,
+   "returns": "Boolean!",
+   "selection": "",
+   "args": [
+    {
+     "name": "authorId",
+     "flag": "--author-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "label",
+     "flag": "--label",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "unblockAuthor",
+   "command": "unblock-author",
+   "kind": "mutation",
+   "description": "Unblock an author or conversation you blocked.",
+   "destructive": false,
+   "returns": "Boolean!",
+   "selection": "",
+   "args": [
+    {
+     "name": "authorId",
+     "flag": "--author-id",
      "type": "String!",
      "kind": "scalar",
      "required": true,
