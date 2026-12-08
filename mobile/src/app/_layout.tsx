@@ -1,17 +1,30 @@
 import '@/core/auth/oauth';
 
 import { PersistQueryClientProvider } from '@tanstack/react-query-persist-client';
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider } from 'expo-router';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, type ErrorBoundaryProps } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
-import { useColorScheme } from 'react-native';
+import { useColorScheme, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 
 import { SessionProvider, useSession } from '@/core/auth/session';
 import { persistOptions, queryClient } from '@/core/query/client';
+import { EmptyState } from '@/design/components';
 import { palettes } from '@/design/tokens';
+
+/** A render error shows a way back instead of a blank screen. */
+export function ErrorBoundary({ retry }: ErrorBoundaryProps) {
+  const scheme = useColorScheme();
+  const colors = scheme === 'dark' ? palettes.dark : palettes.light;
+  useEffect(() => void SplashScreen.hideAsync(), []);
+  return (
+    <View style={{ flex: 1, justifyContent: 'center', backgroundColor: colors.background }}>
+      <EmptyState symbol="exclamationmark.triangle" title="Something went wrong" message="Manifest hit a problem showing this screen." action="Try again" onAction={() => void retry()} />
+    </View>
+  );
+}
 
 void SplashScreen.preventAutoHideAsync();
 SplashScreen.setOptions({ duration: 250, fade: true });

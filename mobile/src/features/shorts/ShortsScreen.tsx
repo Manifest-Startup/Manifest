@@ -8,7 +8,7 @@ import { GestureDetector, useExclusiveGestures, useTapGesture } from 'react-nati
 import Animated, { useAnimatedStyle, useSharedValue, withSequence, withSpring, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import type { PitchReel } from '@/core/api/types';
 import { useSession } from '@/core/auth/session';
 import { Avatar, EmptyState, ErrorBanner, Icon, IdeaArt } from '@/design/components';
@@ -17,6 +17,7 @@ import { haptics } from '@/design/haptics';
 import { gradientFor, hexOr, radius, space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
 
+import { useReportAndBlock } from '../moderation/queries';
 import { useFollow, useLike, useReels, useReshare } from './queries';
 
 function RailButton({ symbol, label, count, onPress, active, activeColor = '#FF375F' }: { symbol: Parameters<typeof Icon>[0]['name']; label: string; count?: number; onPress: () => void; active?: boolean; activeColor?: string }) {
@@ -58,6 +59,7 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
   const like = useLike();
   const reshare = useReshare();
   const follow = useFollow();
+  const { open: reportOrBlock } = useReportAndBlock();
   const heart = useSharedValue(0);
   const heartStyle = useAnimatedStyle(() => ({ opacity: heart.value, transform: [{ scale: 0.6 + heart.value * 0.6 }] }));
   const [from, to] = gradientFor(reel.reelId);
@@ -67,7 +69,7 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
   const toggleLike = useCallback(
     (value: boolean) => {
       haptics.light();
-      like.mutate({ reelId: reel.reelId, liked: value });
+      like.mutate({ reelId: reel.reelId, liked: value }, { onError: alertOnError('Could not like this short') });
     },
     [like, reel.reelId],
   );
@@ -121,10 +123,17 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
             activeColor="#30D158"
             onPress={() => {
               haptics.light();
-              reshare.mutate({ reelId: reel.reelId, reshared: !reel.viewerState.reshared });
+              reshare.mutate({ reelId: reel.reelId, reshared: !reel.viewerState.reshared }, { onError: alertOnError('Could not reshare') });
             }}
           />
           <RailButton symbol="square.and.arrow.up" label="Share" onPress={() => void Share.share({ message: `${reel.title} on Manifest https://manifeststartup.com/shorts/${reel.slug}` })} />
+          {isMine ? null : (
+            <RailButton
+              symbol="ellipsis"
+              label="Report or block"
+              onPress={() => reportOrBlock({ kind: 'reel', targetId: reel.reelId, authorId: reel.creator.userId, authorName: reel.creator.name })}
+            />
+          )}
         </View>
 
         <View style={{ position: 'absolute', left: space.gutter, right: 90, bottom: insets.bottom + 100, gap: space.s }}>
@@ -144,7 +153,7 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
               <Pressable
                 onPress={() => {
                   haptics.light();
-                  follow.mutate(reel.creator.userId);
+                  follow.mutate(reel.creator.userId, { onError: alertOnError('Could not follow') });
                 }}
                 accessibilityRole="button"
                 style={{ marginLeft: 4, paddingHorizontal: 12, paddingVertical: 5, borderRadius: radius.pill, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)', backgroundColor: reel.creator.isFollowing ? 'transparent' : 'rgba(255,255,255,0.15)' }}>

@@ -1,4 +1,4 @@
-import { Stack, useLocalSearchParams } from 'expo-router';
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { useEffect, useMemo, useState } from 'react';
 import { FlatList, Pressable, Text, TextInput, View } from 'react-native';
@@ -13,6 +13,7 @@ import { haptics } from '@/design/haptics';
 import { radius, space, useColors } from '@/design/tokens';
 import { T, type } from '@/design/typography';
 
+import { useReportAndBlock } from '../moderation/queries';
 import { newClientId, useMarkRead, useReply, useThread } from './queries';
 
 function Bubble({ item }: { item: InboxItem }) {
@@ -82,6 +83,9 @@ export function ConversationScreen() {
   const markRead = useMarkRead();
   const [text, setText] = useState('');
   const conversation = thread.data?.conversation;
+  const router = useRouter();
+  const moderation = useReportAndBlock();
+  const target = { kind: 'conversation' as const, targetId: id, authorId: id, authorName: conversation?.title || null };
 
   useEffect(() => {
     if (conversation && conversation.unreadCount > 0) markRead.mutate(id);
@@ -117,6 +121,16 @@ export function ConversationScreen() {
   return (
     <>
       <Stack.Screen options={{ title: conversation?.title ?? '', headerLargeTitle: false }} />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
+          <Stack.Toolbar.MenuAction icon="exclamationmark.bubble" onPress={() => moderation.report(target)}>
+            Report
+          </Stack.Toolbar.MenuAction>
+          <Stack.Toolbar.MenuAction icon="hand.raised" destructive onPress={() => moderation.block({ ...target, onBlocked: () => router.back() })}>
+            Block
+          </Stack.Toolbar.MenuAction>
+        </Stack.Toolbar.Menu>
+      </Stack.Toolbar>
       <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
         <FlatList
           inverted

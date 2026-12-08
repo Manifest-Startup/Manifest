@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
+import { alertOnError } from '@/core/api/errors';
 import * as API from '@/core/api/operations';
 import type { BmcSection, DocumentKind, Idea, IdeaSummary } from '@/core/api/types';
 import { keys } from '@/core/query/keys';
@@ -110,7 +111,10 @@ export function useDeleteIdea() {
       client.setQueryData<IdeaSummary[]>(keys.ideas, (list) => list?.filter((i) => i.ideaId !== id));
       return { previous };
     },
-    onError: (_e, _id, context) => client.setQueryData(keys.ideas, context?.previous),
+    onError: (e, _id, context) => {
+      client.setQueryData(keys.ideas, context?.previous);
+      alertOnError('Could not delete the idea')(e);
+    },
     onSuccess: (_r, id) => client.removeQueries({ queryKey: keys.idea(id) }),
   });
 }

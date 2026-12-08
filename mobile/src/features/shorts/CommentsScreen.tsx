@@ -12,6 +12,7 @@ import { haptics } from '@/design/haptics';
 import { radius, space, useColors } from '@/design/tokens';
 import { T, type } from '@/design/typography';
 
+import { useReportAndBlock } from '../moderation/queries';
 import { useAddComment, useComments } from './queries';
 
 export function CommentsScreen() {
@@ -22,6 +23,7 @@ export function CommentsScreen() {
   const comments = useComments(reelId);
   const add = useAddComment(reelId);
   const [text, setText] = useState('');
+  const { open: reportOrBlock } = useReportAndBlock();
 
   return (
     <View style={{ flex: 1 }}>
@@ -54,6 +56,16 @@ export function CommentsScreen() {
               </T>
               <T variant="body">{item.body}</T>
             </View>
+            {item.isMine ? null : (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={`Report or block ${item.authorName}`}
+                hitSlop={10}
+                onPress={() => reportOrBlock({ kind: 'comment', targetId: item.commentId, authorId: item.authorId || null, authorName: item.authorName })}
+                style={{ paddingTop: 2 }}>
+                <Icon name="ellipsis" size={15} color={colors.tertiaryText} />
+              </Pressable>
+            )}
           </View>
         )}
       />

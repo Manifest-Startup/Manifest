@@ -14,6 +14,7 @@ Pitch shorts, likes, comments, reshares and messages run on the person's linked 
 ## Ideas and people
 - `upvote_idea`, `toggle_upvote`, `remove_vote` for ideas in discovery.
 - `follow_user`, `unfollow_user`, `toggle_follow`; `user_followers`, `user_following`, `user_social_stats`.
+- `report_content` (kind reel, comment, conversation, idea or user), `block_author`, `unblock_author`, `blocked_author_ids`: report something for review, or hide an author's reels, comments and messages from the person. Only report or block when the person asks.
 
 ## Messages
 - `my_conversations` lists conversations (pass `allApps` for every Open Media chat, not only Manifest ones); `unread_message_count` for a quick check; `conversation_messages` reads one.

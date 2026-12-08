@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "91b3f7dc6b2f2fedf85936dc4870048fdce44c39ecf75284b451d3a1fadfd1b3",
+ "catalog_sha256": "b043ef0fc705566746b0ec0e93decce1df7d8b222586a408a684c798ec0791c5",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -514,6 +514,66 @@
     "via": "graphql",
     "field": "availableSkills",
     "document": "query AvailableSkills { availableSkills }",
+    "variables": []
+   }
+  },
+  {
+   "name": "block_author",
+   "title": "Block author",
+   "description": "Block an author or conversation: their reels, comments and messages are hidden from you. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorId": {
+      "type": "string"
+     },
+     "label": {
+      "type": "string",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorId"
+    ]
+   },
+   "annotations": {
+    "title": "Block author",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "blockAuthor",
+    "document": "mutation BlockAuthor($authorId: String!, $label: String) { blockAuthor(authorId: $authorId, label: $label) }",
+    "variables": [
+     "authorId",
+     "label"
+    ]
+   }
+  },
+  {
+   "name": "blocked_author_ids",
+   "title": "Blocked author ids",
+   "description": "Ids of the authors and conversations you have blocked (their content is hidden from you).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Blocked author ids",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "blockedAuthorIds",
+    "document": "query BlockedAuthorIds { blockedAuthorIds }",
     "variables": []
    }
   },
@@ -5787,6 +5847,52 @@
    }
   },
   {
+   "name": "report_content",
+   "title": "Report content",
+   "description": "Report a reel, comment, conversation, idea or user (kind) for review by the Manifest team. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "targetId": {
+      "type": "string"
+     },
+     "authorId": {
+      "type": "string"
+     },
+     "reason": {
+      "type": "string",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "targetId"
+    ]
+   },
+   "annotations": {
+    "title": "Report content",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "reportContent",
+    "document": "mutation ReportContent($kind: String!, $targetId: String!, $authorId: String, $reason: String) { reportContent(kind: $kind, targetId: $targetId, authorId: $authorId, reason: $reason) }",
+    "variables": [
+     "kind",
+     "targetId",
+     "authorId",
+     "reason"
+    ]
+   }
+  },
+  {
    "name": "report_feedback",
    "title": "Report feedback",
    "description": "File a bug, enhancement, improvement or feedback about Manifest as a GitHub issue in Manifest's public repository. Never duplicates: a matching open issue gets this person added (counted once) with their words as a comment; partial matches come back as possible_duplicates for you to choose from. Tell the person it's posted publicly. Changes the person's Manifest account; say what you will do before calling.",
@@ -5852,7 +5958,7 @@
   {
    "name": "request_account_deletion",
    "title": "Request account deletion",
-   "description": "Request permanent deletion of your account; confirmEmail must be your account email. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "description": "Permanently delete your account now; confirmEmail must be your account email. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7134,6 +7240,38 @@
     "path": "/api/trust-center",
     "body": [],
     "extras": {}
+   }
+  },
+  {
+   "name": "unblock_author",
+   "title": "Unblock author",
+   "description": "Unblock an author or conversation you blocked. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorId": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorId"
+    ]
+   },
+   "annotations": {
+    "title": "Unblock author",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "unblockAuthor",
+    "document": "mutation UnblockAuthor($authorId: String!) { unblockAuthor(authorId: $authorId) }",
+    "variables": [
+     "authorId"
+    ]
    }
   },
   {

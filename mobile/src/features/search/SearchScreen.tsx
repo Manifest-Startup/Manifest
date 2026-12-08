@@ -11,6 +11,7 @@ import { keys } from '@/core/query/keys';
 import { Card, Divider, EmptyState, ErrorBanner, Group, Icon, IdeaArt, SectionHeader, Skeleton } from '@/design/components';
 import { space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
+import { useBlockedIds } from '../moderation/queries';
 
 const RECENTS_KEY = 'manifest.recent-searches.v1';
 
@@ -65,7 +66,9 @@ export function SearchScreen() {
     void AsyncStorage.setItem(RECENTS_KEY, JSON.stringify(next));
   };
 
-  const data = term.length >= 2 ? results.data : undefined;
+  const blocked = useBlockedIds().data;
+  const raw = term.length >= 2 ? results.data : undefined;
+  const data = raw && blocked?.size ? { ...raw, publishedIdeas: raw.publishedIdeas.filter((hit) => !blocked.has(hit.userId)) } : raw;
   const nothing = data && !data.myIdeas.length && !data.publishedIdeas.length;
 
   return (

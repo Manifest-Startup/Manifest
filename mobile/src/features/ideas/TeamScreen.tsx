@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 import { Alert, RefreshControl, ScrollView, TextInput, View } from 'react-native';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { Avatar, Button, Card, Divider, ErrorBanner, Group, Pill, SectionHeader, Skeleton } from '@/design/components';
 import { currency, percent, relativeTime } from '@/design/format';
@@ -125,7 +125,7 @@ export function TeamScreen() {
                       onPress={() =>
                         Alert.alert(`Remove ${member.userName ?? 'this person'}?`, 'They lose access to this idea.', [
                           { text: 'Cancel', style: 'cancel' },
-                          { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(member.userId) },
+                          { text: 'Remove', style: 'destructive', onPress: () => remove.mutate(member.userId, { onError: alertOnError('Could not remove') }) },
                         ])
                       }
                     />

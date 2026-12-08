@@ -1,6 +1,6 @@
 # Manifest Terms of Service
 
-Last updated: **April 18, 2026**
+Last updated: **December 7, 2026**
 
 These Terms of Service govern your access to and use of Manifest, including the website, applications, APIs, AI-assisted workflows, investor/founder marketplace features, messaging, collaboration tools, and related services (collectively, the "Service").
 
@@ -121,6 +121,8 @@ You may not use Manifest to:
 - or misuse the Service to impersonate others or misrepresent affiliation.
 
 We may remove content, restrict features, or suspend accounts to protect users, the platform, or compliance obligations.
+
+There is no tolerance for objectionable content or abusive users. You can report any reel, comment, message, idea or user, and block any user, from inside the app. We review reports within 24 hours, remove content that breaks these Terms, and suspend the accounts of people who post it.
 
 ## 11. Privacy
 

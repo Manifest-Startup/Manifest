@@ -196,6 +196,7 @@ export interface PitchReel {
 
 export interface PitchReelComment {
   commentId: string;
+  authorId: string;
   authorName: string;
   authorHandle: string | null;
   authorAvatar: string | null;

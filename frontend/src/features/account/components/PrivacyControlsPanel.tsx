@@ -49,9 +49,9 @@ const PrivacyControlsPanel: React.FC<{
         variables: { confirmEmail },
       });
       await refetch();
-      setMessage("Deletion request recorded. Your browser session was cleared and support can complete the removal flow.", "success");
+      setMessage("Your account and its data were deleted, and you were signed out.", "success");
     } catch (error: any) {
-      setMessage(error?.message || "Could not submit the deletion request.", "error");
+      setMessage(error?.message || "Could not delete your account.", "error");
     }
   };
 

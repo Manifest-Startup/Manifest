@@ -27,6 +27,7 @@ import {
   useIdeaSummary,
   useTogglePublish,
 } from './queries';
+import { useReportAndBlock } from '../moderation/queries';
 
 function Hero({ id, title, subtitle, published }: { id: string; title: string; subtitle: string; published: boolean }) {
   const [a, b] = gradientFor(id);
@@ -164,6 +165,8 @@ export function IdeaDetailScreen() {
   const data = idea.data;
   const title = data?.title ?? summary?.title ?? '';
   const isOwner = !!data && data.userId === user?.userId;
+  const moderation = useReportAndBlock();
+  const reportTarget = { kind: 'idea' as const, targetId: id, authorId: data?.userId ?? null, authorName: 'the founder' };
   const progress = planProgress(data, canvas.data);
   const drafted = Math.round(progress * 5);
 
@@ -205,6 +208,15 @@ export function IdeaDetailScreen() {
             </Stack.Toolbar.MenuAction>
             <Stack.Toolbar.MenuAction icon="trash" destructive onPress={confirmDelete}>
               Delete
+            </Stack.Toolbar.MenuAction>
+          </Stack.Toolbar.Menu>
+        ) : data ? (
+          <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
+            <Stack.Toolbar.MenuAction icon="exclamationmark.bubble" onPress={() => moderation.report(reportTarget)}>
+              Report
+            </Stack.Toolbar.MenuAction>
+            <Stack.Toolbar.MenuAction icon="hand.raised" destructive onPress={() => moderation.block({ ...reportTarget, onBlocked: () => router.back() })}>
+              Block founder
             </Stack.Toolbar.MenuAction>
           </Stack.Toolbar.Menu>
         ) : null}

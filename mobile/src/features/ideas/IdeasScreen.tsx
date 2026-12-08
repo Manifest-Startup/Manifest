@@ -3,7 +3,7 @@ import { Stack, useRouter } from 'expo-router';
 import { useMemo } from 'react';
 import { RefreshControl, ScrollView, View } from 'react-native';
 
-import { messageFor } from '@/core/api/errors';
+import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
 import { Button, Card, EmptyState, ErrorBanner, Icon, PressableScale, SectionHeader, Skeleton } from '@/design/components';
 import { displayName, greeting } from '@/design/format';
@@ -88,11 +88,11 @@ function Invitations() {
               </View>
             </View>
             <View style={{ flexDirection: 'row', gap: space.s }}>
-              <Button title="Decline" kind="secondary" style={{ flex: 1, minHeight: 40 }} onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: false })} />
+              <Button title="Decline" kind="secondary" style={{ flex: 1, minHeight: 40 }} onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: false }, { onError: alertOnError('Could not decline') })} />
               <Button
                 title="Join"
                 style={{ flex: 1, minHeight: 40 }}
-                onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: true }, { onSuccess: haptics.success })}
+                onPress={() => respond.mutate({ ideaId: inv.ideaId, accept: true }, { onSuccess: haptics.success, onError: alertOnError('Could not accept') })}
               />
             </View>
           </Card>
