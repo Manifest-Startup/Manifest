@@ -20,6 +20,12 @@ jest.mock("@apollo/client/react", () => ({
   useMutation: () => [mockStartGuestSession, { loading: false }],
 }));
 
+jest.mock("features/vault/mode", () => ({
+  ...jest.requireActual("features/vault/mode"),
+  vaultSupported: jest.fn(() => false),
+  chooseVaultFolder: jest.fn(),
+}));
+
 jest.mock("features/notifications/context/MessageContext", () => ({
   useMessage: () => ({
     setMessage: mockSetMessage,
@@ -55,13 +61,11 @@ describe("LoginPage", () => {
 
   it("offers one Continue with Open Media button, the guest path and legal links", () => {
     renderLogin();
-    expect(screen.getByText("Manifest")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Sign in to Manifest" })).toBeInTheDocument();
     const cta = screen.getByTestId("continue-with-open-media");
     expect(cta).toHaveTextContent("Continue with Open Media");
     expect(cta).toHaveAttribute("href", "/api/auth/open-media/start");
-    expect(
-      screen.getByText("One account for Manifest and Open Media. Sign in with a passkey, email link or password."),
-    ).toBeInTheDocument();
+    expect(screen.getByText("Use your passkey. One account for Manifest and Open Media.")).toBeInTheDocument();
     expect(screen.getByTestId("try-without-account")).toHaveTextContent("Try without an account");
     expect(screen.getByRole("link", { name: "Terms of Service" })).toHaveAttribute("href", "/legal/terms");
     expect(screen.getByRole("link", { name: "Privacy Policy" })).toHaveAttribute("href", "/legal/privacy");
@@ -117,5 +121,26 @@ describe("LoginPage", () => {
     finish({ data: { startGuestSession: { token: "t", userId: "g1", mergeSecret: "s", email: "guest+g1@guest.manifest" } } });
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/ideas"));
     expect(mockStartGuestSession).toHaveBeenCalledTimes(1);
+  });
+
+  describe("in a browser that can open folders", () => {
+    const vaultMode = jest.requireMock("features/vault/mode") as { vaultSupported: jest.Mock };
+    beforeEach(() => vaultMode.vaultSupported.mockReturnValue(true));
+    afterEach(() => vaultMode.vaultSupported.mockReturnValue(false));
+
+    it("shows a new visitor the folder first and sign-in second", () => {
+      renderLogin();
+      expect(screen.getByRole("heading", { name: "Start with Manifest" })).toBeInTheDocument();
+      expect(screen.getByTestId("vault-entry")).toHaveClass("manifest-auth-button-primary");
+      expect(screen.getByTestId("continue-with-open-media")).toHaveClass("manifest-auth-button-secondary");
+    });
+
+    it("puts sign-in first for someone who has signed in here before", () => {
+      localStorage.setItem("manifest.signed-in-before", "1");
+      renderLogin();
+      expect(screen.getByRole("heading", { name: "Sign in to Manifest" })).toBeInTheDocument();
+      expect(screen.getByTestId("continue-with-open-media")).toHaveClass("manifest-auth-button-primary");
+      expect(screen.getByTestId("vault-entry")).toHaveTextContent("Use a folder instead");
+    });
   });
 });

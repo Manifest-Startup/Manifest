@@ -7,6 +7,7 @@ import { GET_PROFILE } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { createLogger } from "features/core/logError";
 import { userVar } from "features/core/apollo/localState";
+import { rememberSignedIn } from "features/auth/openMediaSignIn";
 
 const logger = createLogger('useAuthSync');
 
@@ -52,6 +53,7 @@ export const useAuthSync = () => {
     onError: handleGetProfileError,
     onCompleted: (data) => {
       if (data?.profile) {
+        if (!data.profile.isGuest) rememberSignedIn();
         userVar({
           isLoggedIn: true,
           authChecked: true,

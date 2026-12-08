@@ -27,7 +27,11 @@ One screen in the Expo web app. It reuses the app's design system, theme (light 
    - validates the token with Supabase `/auth/v1/user`
    - requires `open_media_session_meets_mfa()` to be true for that token
    - completes the authorization (props: the session) and 302s to the client's `redirect_uri`
-7. **Own mode** (no `request`): the Open Media web app's sign-in. It is the same page with the persisted client, then goes to the app.
+7. **Returning people (2026-12-07).** A returning person is back in with one tap and Touch ID or Face ID:
+   - The gateway remembers, in this browser only, how the person last signed in (`openmedia.signin.last-method`, a hint with no account data). If it was a passkey, the passkey sheet opens as soon as the page loads. Browsers that only allow it after a tap (Safari) refuse at once, and the page simply waits for the tap. It never opens over an error or an email link.
+   - App mode skips the consent screen when the account already has a grant for the same `client_id` (`GET /v1/me/apps`; the Worker's `/authorize/account/request` now returns `client_id`). It matches the client id, never the name, so a look-alike app is always asked about. Revoking the app brings the consent screen back.
+   - Manifest's `/login` puts "Continue with Open Media" first for anyone who has signed in to an account in that browser (`manifest.signed-in-before`), and the nav's Sign In button is hidden on the sign-in page.
+8. **Own mode** (no `request`): the Open Media web app's sign-in. It is the same page with the persisted client, then goes to the app.
 
 **Existing Worker HTML.** The current Worker HTML pages (`/authorize` email form, code form, link page) become a fallback. `/authorize` for account scope now 302s to the gateway with the challenge. The one-tap email link (`/authorize/account/link`) redirects to the gateway with `token_hash`, which the gateway verifies with its in-memory client (`verifyOtp({ token_hash, type })`).
 
