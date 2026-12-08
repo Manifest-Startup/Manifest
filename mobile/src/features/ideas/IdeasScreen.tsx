@@ -1,7 +1,7 @@
 import { LinearGradient } from 'expo-linear-gradient';
 import { Stack, useRouter } from 'expo-router';
 import { useMemo } from 'react';
-import { RefreshControl, ScrollView, View } from 'react-native';
+import { RefreshControl, ScrollView, View, Alert } from 'react-native';
 
 import { alertOnError, messageFor } from '@/core/api/errors';
 import { useSession } from '@/core/auth/session';
@@ -57,10 +57,16 @@ function GuestBanner() {
           Guest workspace
         </T>
         <T variant="footnote" tone="secondary">
-          Sign in to keep your ideas and message founders.
+          Sign in to message founders and use Manifest on every device.
         </T>
       </View>
-      <Button title="Sign in" kind="secondary" onPress={() => void signOut()} style={{ minHeight: 36, paddingHorizontal: space.l }} />
+      <Button title="Sign in" kind="secondary" onPress={() =>
+          Alert.alert('Sign in?', 'Ideas made as a guest are not moved into your account.', [
+            { text: 'Cancel', style: 'cancel' },
+            { text: 'Sign in', onPress: () => void signOut() },
+          ])
+        }
+        style={{ minHeight: 36, paddingHorizontal: space.l }} />
     </Card>
   );
 }
