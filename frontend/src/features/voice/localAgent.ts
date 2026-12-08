@@ -135,6 +135,34 @@ async function probeAt(base: string, signal: AbortSignal): Promise<BridgeInfo | 
   }
 }
 
+/** Set once the bridge has answered in this browser (voice setup found it). */
+export const BRIDGE_KNOWN_KEY = 'manifest.bridge.known';
+
+/**
+ * Whether this browser has reached the bridge before. Pages that ask in the background
+ * (⌘K without a key) check this first, so people who never set the bridge up get no
+ * loopback requests, console errors or Chrome's local-network prompt.
+ */
+export function bridgeKnown(): boolean {
+  try {
+    return window.localStorage.getItem(BRIDGE_KNOWN_KEY) === '1';
+  } catch {
+    return false;
+  }
+}
+
+function rememberBridge(): void {
+  try {
+    window.localStorage.setItem(BRIDGE_KNOWN_KEY, '1');
+  } catch {
+    // Storage blocked: the next background ask just won't try the bridge.
+  }
+}
+
+/**
+ * Look for the bridge now. Only call this after the person asked for it (opened voice,
+ * the voice setup card); background callers use `probeKnownBridge`.
+ */
 export async function probeBridge(timeoutMs = 20000): Promise<BridgeInfo | null> {
   if (typeof fetch === 'undefined') return null;
   const controller = new AbortController();
@@ -145,10 +173,17 @@ export async function probeBridge(timeoutMs = 20000): Promise<BridgeInfo | null>
       probeAt(BRIDGE_URL, controller.signal),
     ]);
     bridgeBase = secure ? BRIDGE_HTTPS_URL : BRIDGE_URL;
-    return secure ?? plain;
+    const found = secure ?? plain;
+    if (found) rememberBridge();
+    return found;
   } finally {
     clearTimeout(timer);
   }
+}
+
+/** The bridge, but only if this browser has reached it before; never probes otherwise. */
+export async function probeKnownBridge(timeoutMs?: number): Promise<BridgeInfo | null> {
+  return bridgeKnown() ? probeBridge(timeoutMs) : null;
 }
 
 /** Send one turn; `onEvent` gets each spoken sentence and action as the agent works. */

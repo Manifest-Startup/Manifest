@@ -58,6 +58,16 @@ async function handleRequest(request, env, ctx) {
     if (pathname === "/.well-known/mcp/docs-server-card.json") {
       return env.ASSETS.fetch(request);
     }
+    if (pathname === "/terms") {
+      return Response.redirect(new URL("/legal/terms", request.url).toString(), 301);
+    }
+    if (pathname === "/.well-known/security.txt") {
+      const asset = await env.ASSETS.fetch(new Request(new URL("/.well-known/security.txt", request.url), request));
+      if (!asset.ok) return asset;
+      const headers = new Headers(asset.headers);
+      headers.set("Content-Type", "text/plain; charset=utf-8");
+      return new Response(asset.body, { status: asset.status, headers });
+    }
     if (pathname === "/auth.md") {
       return env.ASSETS.fetch(request);
     }
@@ -102,7 +112,7 @@ async function handleRequest(request, env, ctx) {
       const knownSpaRoutes = new Set([
         "/", "/home", "/research", "/feedback/survey", "/ideas", "/ideas/qualify",
         "/account", "/account/billing", "/admin/cost", "/login", "/signup", "/auth",
-        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/messages", "/notes",
+        "/auth/forgot-password", "/auth/reset-password", "/learn-more", "/download", "/messages", "/notes",
         "/pitch-reels", "/shorts", "/discover", "/pitch-shorts", "/portfolio", "/docs",
         "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
         "/privacy", "/developers"

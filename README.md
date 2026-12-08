@@ -2,7 +2,7 @@
   <a href="https://manifeststartup.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-      <img alt="Manifest, demo in development: turn your idea into a plan. A demo idea note, help neighbors share extra home-cooked meals nearby, becomes a draft Business Model Canvas with a market brief, business model and pitch outline." src=".github/assets/banner-light.png" width="100%">
+      <img alt="Manifest, free and open source: turn your idea into a plan. An example idea note, help neighbors share extra home-cooked meals nearby, becomes a draft Business Model Canvas with a market brief, business model and pitch outline." src=".github/assets/banner-light.png" width="100%">
     </picture>
   </a>
 </p>
@@ -14,6 +14,7 @@
 
 <p align="center">
   <a href="https://manifeststartup.com"><strong>Website</strong></a> ·
+  <a href="https://manifeststartup.com/download"><strong>Download the app</strong></a> ·
   <a href="docs/QUICKSTART.md"><strong>Quick start</strong></a> ·
   <a href="docs/README.md"><strong>Docs</strong></a> ·
   <a href="mcp_server/README.md"><strong>MCP server</strong></a> ·
@@ -23,13 +24,13 @@
 <p align="center">
   <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-16212c?style=flat-square"></a>
   <img alt="Stack: React, FastAPI, GraphQL, Supabase" src="https://img.shields.io/badge/React%20%C2%B7%20FastAPI%20%C2%B7%20GraphQL%20%C2%B7%20Supabase-2f62e8?style=flat-square">
-  <img alt="Status: demo, in development" src="https://img.shields.io/badge/status-demo%20%C2%B7%20in%20development-b54708?style=flat-square">
+  <img alt="Status: live, free to use" src="https://img.shields.io/badge/status-live%20%C2%B7%20free%20to%20use-1d8a3a?style=flat-square">
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.jpg">
-    <img alt="The manifeststartup.com landing page on desktop and phone: Turn your idea into a plan, with a demo workspace for a neighborhood meal exchange showing a market brief, business model and pitch outline" src=".github/assets/hero-light.jpg" width="100%">
+    <img alt="The manifeststartup.com landing page on desktop and phone: Turn your idea into a plan, with an example workspace for a neighborhood meal exchange showing a market brief, business model and pitch outline" src=".github/assets/hero-light.jpg" width="100%">
   </picture>
 </p>
 
@@ -204,6 +205,7 @@ Supabase / PostgreSQL  (or in-memory demo mode)
 | --- | --- | --- |
 | Landing | `/` | Marketing and demo entry |
 | About | `/learn-more` | How Manifest works |
+| Download | `/download` | Install the app (the site's web app manifest; same build as the website) and the iPhone beta |
 | Ideas | `/ideas`, `/ideas/:id/:aspect` | Signed-in workspace |
 | Pitch Reels | `/pitch-reels` | Immersive feed (`/shorts` and `/discover` redirect here) |
 | Messages | `/messages` | Inbox and threads |
@@ -231,7 +233,7 @@ Operations automation, not end-user features:
 
 ## Honest status
 
-Manifest is **in development**. The public site at [manifeststartup.com](https://manifeststartup.com) is labelled a demo and says plainly that it is not operational and should not be used for real business decisions.
+Manifest is **live** at [manifeststartup.com](https://manifeststartup.com) and free to use. You can try it as a guest without an account, and sign in with Open Media to keep your work. It is a young product: expect rough edges, and please [open an issue](https://github.com/Manifest-Startup/Manifest/issues) when you hit one.
 
 - AI-generated canvases, research and documents are drafts. Legal, patent and HR outputs are not legal advice and need professional review.
 - Pitch Reel video generation only runs when a Google GenAI key is configured.

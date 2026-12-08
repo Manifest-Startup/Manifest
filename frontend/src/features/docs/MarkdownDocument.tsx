@@ -2,6 +2,12 @@ import React, { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+// The backend's /*.md twins start with YAML front matter (title, canonical) for
+// agents; it is metadata, not page copy.
+export function stripFrontMatter(markdown: string): string {
+  return markdown.replace(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---[ \t]*(?:\r?\n|$)/, "").trimStart();
+}
+
 interface MarkdownDocumentProps {
   path: string;
   title: string;
@@ -26,7 +32,7 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
         }
 
         const text = await response.text();
-        setContent(text);
+        setContent(stripFrontMatter(text));
       } catch (loadError) {
         if (controller.signal.aborted) {
           return;

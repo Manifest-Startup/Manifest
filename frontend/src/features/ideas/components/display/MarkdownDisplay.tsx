@@ -27,6 +27,8 @@ interface MarkdownDisplayProps {
   className?: string;
   variant?: MarkdownDisplayVariant;
   generationState?: DocumentGenerationState | null;
+  /** Shown instead of `fallbackMessage` when there is no content and nothing is generating. */
+  emptyState?: React.ReactNode;
   /** Backend document type; when the idea's knowledge graph has a cited copy, show that. */
   documentType?: string;
 }
@@ -147,6 +149,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
   variant = "default",
   generationState,
   documentType,
+  emptyState,
 }) => {
   const prefix = useId();
   const { graph } = useWikiLinks();
@@ -162,7 +165,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
         variant={variant === "default" ? "prd" : variant}
       />
     ) : (
-      <p className="manifest-document-empty">{fallbackMessage}</p>
+      emptyState ?? <p className="manifest-document-empty">{fallbackMessage}</p>
     );
   }
   const headings = documentHeadings(markdown);

@@ -11,6 +11,7 @@ This folder contains the maintained documentation for the Manifest platform.
 - [Short task prompt template (AI work)](./PROMPT_TEMPLATE.md)
 - [API Reference](./API.md)
 - [Manifest CLI](./CLI.md)
+- [The Manifest app (install from the browser)](./DESKTOP_APP.md)
 - [Architecture Reference](./ARCHITECTURE_REFERENCE.md)
 - [Architecture decision records](./adr/README.md) (`adr/`)
 - [Documentation license](./LICENSE.md) (CC BY 4.0) and the repository [NOTICE](../NOTICE)

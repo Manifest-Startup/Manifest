@@ -1,5 +1,5 @@
-"""Documents follow the idea: templates never replace written documents, and canvas sections
-saved on their own reach the whole canvas the app and the vault show."""
+"""Documents follow the idea: no key never means a template, old stored templates are hidden,
+and canvas sections saved on their own reach the whole canvas the app and the vault show."""
 
 from __future__ import annotations
 
@@ -9,8 +9,12 @@ from unittest.mock import MagicMock, patch
 import pytest
 from app.db.database import InMemoryDatabaseClient
 from app.services.canvas import orchestrator as bmc
-from app.services.documents.demo_documents import build_demo_documents, is_template
-from app.services.ideas import document_generation
+from app.services.documents.legacy_templates import (
+    TEMPLATE_SIGNATURES,
+    is_template,
+    without_template,
+)
+from app.services.ideas import document_generation, vault
 
 COLUMNS = (
     "business_model_canvas",
@@ -35,12 +39,19 @@ def _patched_manager():
         yield manager
 
 
-def test_every_template_is_recognised_and_written_documents_are_not():
-    demo = build_demo_documents("Street-level flood sensors that warn neighbours by text.")
+def _old_template(column: str) -> str:
+    """A stored document as older keyless versions wrote it (signature line included)."""
+    return f"# Something generic\n- cohort operators\n{TEMPLATE_SIGNATURES[column]}\n"
+
+
+def test_old_templates_are_hidden_and_written_documents_are_not():
     for column in COLUMNS:
-        assert is_template(column, getattr(demo, column)), column
-        assert not is_template(column, "# Key Partners\n- City water departments"), column
-    assert is_template("pitch_deck", None) and is_template("pitch_deck", "  ")
+        assert is_template(column, _old_template(column)), column
+        assert without_template(column, _old_template(column)) is None, column
+        written = "# Key Partners\n- City water departments"
+        assert not is_template(column, written) and without_template(column, written) == written
+    assert without_template("pitch_deck", None) is None
+    assert without_template("pitch_deck", "  ") is None
 
 
 @pytest.fixture
@@ -52,19 +63,14 @@ def db():
             "user_id": "u1",
             "description": "Flood sensors",
             "business_model_canvas": "# Key Partners\n- City water departments",
-            "pitch_deck": build_demo_documents("old text").pitch_deck,
+            "pitch_deck": _old_template("pitch_deck"),
         }
     ).execute()
     with patch.object(document_generation, "create_database_client", return_value=client):
         yield client
 
 
-def test_only_documents_someone_wrote_are_kept(db):
-    kept = document_generation._authored_documents("idea-1", set(COLUMNS))
-    assert kept == {"business_model_canvas"}  # the pitch deck is a template; empty ones too
-
-
-def test_keyless_regeneration_keeps_written_documents_and_refreshes_templates(db):
+def test_keyless_regeneration_writes_no_templates(db):
     saved = {}
     with (
         _patched_manager() as manager,
@@ -72,13 +78,19 @@ def test_keyless_regeneration_keeps_written_documents_and_refreshes_templates(db
         patch.object(
             document_generation, "_update_idea_documents", lambda i, data: saved.update(data)
         ),
-        patch.object(document_generation, "_upsert_generated_document"),
+        patch.object(document_generation, "_upsert_generated_document") as upsert,
     ):
         manager.ai_layer.is_available.return_value = False
         document_generation.generate_background_tasks("Flood sensors for insurers", "idea-1")
 
-    assert "business_model_canvas" not in saved  # written by the person's agent: kept
-    assert "Flood sensors for insurers" in saved["pitch_deck"]  # template: refreshed
+    assert saved == {}
+    upsert.assert_not_called()
+
+
+def test_vault_and_knowledge_graph_never_show_an_old_template():
+    idea = {"pitch_deck": _old_template("pitch_deck"), "similar_ideas": "# Rivals\n- Acme"}
+    assert vault._document_text(idea, [], "pitch_deck") is None
+    assert vault._document_text(idea, [], "similar_ideas") == "# Rivals\n- Acme"
 
 
 def test_merge_replaces_one_section_in_place():
@@ -104,10 +116,10 @@ def test_a_saved_section_reaches_the_whole_canvas(db):
     assert "# Key Partners\n- City water departments" in text and "# Channels\n- Local news" in text
 
 
-def test_a_template_canvas_keeps_sections_saved_on_their_own(db):
-    bmc.save_user_section(db=db, idea_id="idea-1", section_name="channels", content="- Local news")
-    canvas = document_generation._with_saved_sections(
-        "idea-1", build_demo_documents("Flood sensors").business_model_canvas
+def test_an_old_template_canvas_shows_only_sections_saved_on_their_own():
+    idea = {"business_model_canvas": _old_template("business_model_canvas")}
+    canvas = vault._document_text(
+        idea, [{"section_name": "channels", "content": "- Local news"}], "business_model_canvas"
     )
-    assert "# Channels\n- Local news" in canvas
-    assert is_template("business_model_canvas", canvas)  # the rest is still template
+    assert canvas == "## Channels\n- Local news"
+    assert vault._document_text(idea, [], "business_model_canvas") is None

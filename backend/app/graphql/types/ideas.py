@@ -57,6 +57,56 @@ class SimilarIdeas:
     similar_ideas: str
 
 
+@strawberry.type(description="One cited result in an idea's landscape.")
+class LandscapeItem:
+    kind: str = strawberry.field(description="product, research, discussion, concept or idea.")
+    title: str
+    source: str = strawberry.field(description="Where it came from, e.g. OpenAlex or Hacker News.")
+    url: str | None = None
+    snippet: str | None = None
+    year: int | None = None
+    metric: str | None = strawberry.field(default=None, description="Citations, stars or points.")
+    idea_id: str | None = strawberry.field(default=None, description="Set for Manifest ideas.")
+
+
+@strawberry.type(description="Whether one source answered and how many results it gave.")
+class LandscapeSource:
+    name: str
+    ok: bool
+    count: int
+
+
+@strawberry.type(description="One summary sentence and the numbered sources it rests on.")
+class LandscapeSentence:
+    text: str
+    citations: list[int] = strawberry.field(description="1-based positions in `items`.")
+    quote: str | None = strawberry.field(
+        default=None, description="The exact words in the first cited source it comes from."
+    )
+
+
+@strawberry.type(description="A paragraph of the summary, led by a short bold phrase.")
+class LandscapeParagraph:
+    lead: str
+    sentences: list[LandscapeSentence]
+
+
+@strawberry.type(description="Competitors, research and discussion around an idea, with sources.")
+class IdeaLandscape:
+    query: str = strawberry.field(description="The search that was run.")
+    terms: list[str] = strawberry.field(description="Key terms taken from the note.")
+    items: list[LandscapeItem]
+    sources: list[LandscapeSource]
+    ai_available: bool = strawberry.field(
+        description="Whether an OpenAI key is set, so the summary is written by AI."
+    )
+    summary: list[LandscapeParagraph] = strawberry.field(default_factory=list)
+    summary_by: str = strawberry.field(
+        default="sources",
+        description="ai (written with the founder's key) or sources (their own words).",
+    )
+
+
 @strawberry.type
 class ExportResult:
     content: str

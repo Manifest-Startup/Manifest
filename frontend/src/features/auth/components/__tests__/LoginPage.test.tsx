@@ -1,5 +1,5 @@
 import React from "react";
-import { render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
@@ -105,5 +105,17 @@ describe("LoginPage", () => {
     await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/ideas"));
     expect(userVar().isGuest).toBe(true);
     expect(localStorage.getItem("access_token")).toBe("t");
+  });
+
+  it("starts only one guest workspace when the button is double-clicked", async () => {
+    let finish: (value: unknown) => void = () => undefined;
+    mockStartGuestSession.mockReturnValue(new Promise((resolve) => (finish = resolve)));
+    renderLogin();
+    const button = screen.getByTestId("try-without-account");
+    fireEvent.click(button);
+    fireEvent.click(button);
+    finish({ data: { startGuestSession: { token: "t", userId: "g1", mergeSecret: "s", email: "guest+g1@guest.manifest" } } });
+    await waitFor(() => expect(mockNavigate).toHaveBeenCalledWith("/ideas"));
+    expect(mockStartGuestSession).toHaveBeenCalledTimes(1);
   });
 });

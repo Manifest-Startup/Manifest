@@ -162,8 +162,8 @@ def _build() -> dict[str, Any]:
             "`Authorization: Bearer manifest_sk_...`. Keys carry scopes: `ideas.read` "
             "for reads and `ideas.write` for writes and generation (the coarse `read` and "
             "`write` scopes cover every `*.read` / `*.write` permission). Limits depend "
-            f"on the API tier; see {SITE_ORIGIN}/pricing.md. Manifest is in development "
-            "and the public site is a demo preview."
+            f"on the API tier; see {SITE_ORIGIN}/pricing.md. Generated documents are AI "
+            "drafts to review, not legal, financial or investment advice."
         ),
         routes=api_v1_router.routes,
         servers=[{"url": SITE_ORIGIN, "description": "Production"}],

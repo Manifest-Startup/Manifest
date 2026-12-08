@@ -1,6 +1,6 @@
 # Manifest
 
-> Manifest (https://manifeststartup.com) is an AI-powered workspace that turns a founder's raw startup idea into structured, investor-ready documents: a business model canvas, a pitch deck, a product requirements document and a provisional patent draft. Manifest is in development; the public site is a demo preview and is not yet operational for real business decisions.
+> Manifest (https://manifeststartup.com) is an AI-powered workspace that turns a founder's raw startup idea into structured, investor-ready documents: a business model canvas, a pitch deck, a product requirements document and a provisional patent draft. Manifest is free and open source; AI drafts run on the user's own OpenAI key.
 
 ## When to use Manifest
 
@@ -20,6 +20,7 @@ Full guidance for agents: [Agent guide](https://manifeststartup.com/agents.md)
 - [Manifest documentation MCP server](https://manifeststartup.com/docs/mcp): read-only tools for API, pricing, and product documentation
 - [Documentation MCP server card](https://manifeststartup.com/.well-known/mcp/docs-server-card.json)
 - [API catalog](https://manifeststartup.com/.well-known/api-catalog): RFC 9727 linkset
+- [Download the app](https://manifeststartup.com/download): install Manifest on Mac, Windows, Linux, Android (from the browser) or iPhone (TestFlight beta); the installed app is the website in its own window and updates with every release
 - [API pricing](https://manifeststartup.com/pricing)
 - [Pricing and API limits](https://manifeststartup.com/pricing.md)
 - [AR discovery catalog](https://manifeststartup.com/.well-known/ard.json)

@@ -16,9 +16,9 @@ from app.graphql.types.documents import (
     SavedDocument,
     _to_generation_job,
 )
-from app.services.ai.credentials import start_thread_with_current_key
+from app.services.ai.credentials import MissingOpenAIKeyError, start_thread_with_current_key
 from app.services.documents import authored
-from app.services.documents.demo_documents import build_demo_documents
+from app.services.documents.legacy_templates import without_template
 from app.services.ideas import generation_jobs as job_service
 from app.utils.logger import logger
 
@@ -72,46 +72,29 @@ def _start_background_generation(idea_id: str, description: str | None) -> bool:
     return True
 
 
-def _get_pitch_deck(description: str) -> str:
+def _ai_manager(description: str):
+    """A per-call manager (no shared idea state); raises when there is no OpenAI key, so the
+    app asks for one instead of saving a template that was never drafted for this idea."""
     from app.managers.manifest_manager import ManifestManager
 
-    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
-    if manifest_manager.ai_layer.is_available():
-        try:
-            return manifest_manager.generate_pitch_deck()
-        except Exception as exc:
-            logger.error(f"[GraphQL] Falling back to demo pitch deck generation: {exc}")
+    manifest_manager = ManifestManager.for_idea(description)
+    if not manifest_manager.ai_layer.is_available():
+        raise MissingOpenAIKeyError()
+    return manifest_manager
 
-    return build_demo_documents(description).pitch_deck
+
+def _get_pitch_deck(description: str) -> str:
+    return _ai_manager(description).generate_pitch_deck()
 
 
 def _get_product_requirements_document(description: str) -> str:
-    from app.managers.manifest_manager import ManifestManager
-
-    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
-    if manifest_manager.ai_layer.is_available():
-        try:
-            return manifest_manager.generate_product_requirements_document()
-        except Exception as exc:
-            logger.error(f"[GraphQL] Falling back to demo PRD generation: {exc}")
-
-    return build_demo_documents(description).product_requirements_document
+    return _ai_manager(description).generate_product_requirements_document()
 
 
 def _get_provisional_patent(description: str) -> str:
-    from app.managers.manifest_manager import ManifestManager
+    from app.services.documents.provisional_patent import ProvisionalPatent
 
-    manifest_manager = ManifestManager.for_idea(description)  # per call: no shared idea state
-    if manifest_manager.ai_layer.is_available():
-        try:
-            from app.services.documents.provisional_patent import ProvisionalPatent
-
-            patent_service = ProvisionalPatent(manifest_manager)
-            return patent_service.generate()
-        except Exception as exc:
-            logger.error(f"[GraphQL] Falling back to demo provisional patent generation: {exc}")
-
-    return build_demo_documents(description).provisional_patent
+    return ProvisionalPatent(_ai_manager(description)).generate()
 
 
 def _update_idea_generated_field(
@@ -180,9 +163,10 @@ class DocumentsQuery:
             .single()
             .execute()
         )
-        if not result.data or not result.data.get("pitch_deck"):
+        pitch_deck = without_template("pitch_deck", (result.data or {}).get("pitch_deck"))
+        if not pitch_deck:
             raise Exception("Pitch deck not found")
-        return PitchDeckOutput(pitch_deck=result.data["pitch_deck"])
+        return PitchDeckOutput(pitch_deck=pitch_deck)
 
     @strawberry.field
     async def product_requirements_document(
@@ -199,11 +183,13 @@ class DocumentsQuery:
             .single()
             .execute()
         )
-        if not result.data or not result.data.get("product_requirements_document"):
-            raise Exception("Product requirements document not found")
-        return ProductRequirementsDocumentOutput(
-            product_requirements_document=result.data["product_requirements_document"]
+        prd = without_template(
+            "product_requirements_document",
+            (result.data or {}).get("product_requirements_document"),
         )
+        if not prd:
+            raise Exception("Product requirements document not found")
+        return ProductRequirementsDocumentOutput(product_requirements_document=prd)
 
     @strawberry.field
     async def provisional_patent(
@@ -257,8 +243,9 @@ class DocumentsQuery:
             .single()
             .execute()
         )
-        if idea_response.data and idea_response.data.get("provisional_patent"):
-            provisional_patent_text = idea_response.data["provisional_patent"]
+        provisional_patent_text = without_template(
+            "provisional_patent", (idea_response.data or {}).get("provisional_patent")
+        )
 
         if not provisional_patent_text and not coversheet_pdf and not specification_pdf:
             raise Exception("Provisional patent draft not found")

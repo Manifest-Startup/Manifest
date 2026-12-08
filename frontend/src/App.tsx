@@ -7,6 +7,7 @@ import { ThemeProvider } from "context/ThemeContext";
 import { useAccountSync } from "features/account/hooks/useAccountSync";
 import { useAuthSync } from "features/auth/hooks/useAuthSync";
 import ErrorBoundary from "features/core/ErrorBoundary";
+import { applyNewBuildOnNavigation } from "features/core/appUpdates";
 import { userVar } from "features/core/apollo/localState";
 import { createLogger } from "features/core/logError";
 import AppFooter from "features/navigation/components/AppFooter";
@@ -42,6 +43,7 @@ const PitchReelsPage = lazy(loadPitchReelsPage);
 const MessagesPage = lazy(() => import("features/messaging/components/MessagesPage"));
 const NotesPage = lazy(() => import("features/notes/NotesPage"));
 const LearnMorePage = lazy(() => import("features/marketing/components/LearnMorePage"));
+const DownloadPage = lazy(() => import("features/install/DownloadPage"));
 const AccountPage = lazy(() => import("features/account/components/AccountPage"));
 const BillingDashboardPage = lazy(() => import("features/account/components/BillingDashboardPage"));
 const AdminCostDashboardPage = lazy(() => import("features/admin/components/AdminCostDashboardPage"));
@@ -92,6 +94,13 @@ const App = () => {
   useAuthSync();
   useAccountSync();
   const location = useLocation();
+  // A new release came out while this window was open: load it as the person changes pages.
+  const firstPath = React.useRef(location.pathname);
+  useEffect(() => {
+    if (location.pathname === firstPath.current) return;
+    firstPath.current = location.pathname;
+    applyNewBuildOnNavigation();
+  }, [location.pathname]);
   const { consent: privacyConsent, loading: privacyLoading } = usePrivacyConsent();
 
   const { isLoggedIn, isGuest } = useReactiveVar(userVar);
@@ -102,7 +111,7 @@ const App = () => {
   // Messages is an app surface like Mail: it fills the window and scrolls its own panes.
   const isMessages = location.pathname === "/messages" || location.pathname.startsWith("/messages/");
   const isSurveyFlow = location.pathname === "/research" || location.pathname === "/feedback/survey";
-  const isLandingPage = location.pathname === "/" || location.pathname === "/home";
+  const isLandingPage = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/download";
   const hideTopChrome = isSurveyFlow || isLandingPage;
   const showPrivacyBanner = !hideTopChrome && !privacyLoading && !privacyConsent.hasStoredPreference;
   const [viewMode, setViewMode] = useState<"desktop" | "ios">(() => {
@@ -200,6 +209,7 @@ const App = () => {
                     <Route path="/auth/forgot-password" element={<Navigate to="/login" replace />} />
                     <Route path="/auth/reset-password" element={<Navigate to="/login" replace />} />
                     <Route path="/learn-more" element={<LearnMorePage />} />
+                    <Route path="/download" element={<DownloadPage />} />
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     {/* Pitch Reels: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}

@@ -90,6 +90,26 @@ const sortIdeaIds = (
   });
 };
 
+/**
+ * Accounts whose empty workspace already got its first idea in this tab. Module-level,
+ * not component state: /ideas and /ideas/:id each mount their own IdeasList, and
+ * StrictMode re-runs effects, so per-instance state let a fresh guest get two ideas
+ * while the first create's GET_IDEAS refetch was still in flight.
+ */
+const autoCreatedFor = new Set<string>();
+
+/** Claims the one automatic first idea for this account; false if already claimed. */
+export const claimAutoCreate = (accountKey: string): boolean => {
+  if (autoCreatedFor.has(accountKey)) {
+    return false;
+  }
+  autoCreatedFor.add(accountKey);
+  return true;
+};
+
+/** Tests only. */
+export const resetAutoCreateForTests = () => autoCreatedFor.clear();
+
 interface IdeasListProps {
   collapsed?: boolean;
   onToggleCollapse?: () => void;
@@ -99,12 +119,12 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
   logger.log("rendered");
 
   const { currentIdeaId, allIdeaIds } = useReactiveVar(sidebarVar);
-  const { isLoggedIn } = useReactiveVar(userVar);
+  const { isLoggedIn, userData } = useReactiveVar(userVar);
+  const accountKey = userData?.userId ?? "signed-in";
   const { setMessage } = useMessage();
   const navigate = useNavigate();
   const location = useLocation();
   const [expandedIdeaId, setExpandedIdeaId] = useState<string | null>(null);
-  const [hasAutoCreated, setHasAutoCreated] = useState(false);
   const [autoCreateError, setAutoCreateError] = useState(false);
   const [visibleCount, setVisibleCount] = useState(INITIAL_IDEAS_TO_RENDER);
   const [ideasSort, setIdeasSort] = useState<IdeasSort>(() => readStoredIdeasSort());
@@ -158,12 +178,11 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
   }, [ideas]);
 
   useEffect(() => {
-    if (!ideas || hasAutoCreated || !isLoggedIn) {
+    if (!ideas || !isLoggedIn) {
       return;
     }
 
-    if (ideas.length === 0) {
-      setHasAutoCreated(true);
+    if (ideas.length === 0 && claimAutoCreate(accountKey)) {
       setAutoCreateError(false);
 
       createIdea({ variables: { title: "Brand New Idea" } })
@@ -180,7 +199,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
           logError("[IdeasList] Error auto-creating idea", err);
         });
     }
-  }, [ideas, createIdea, hasAutoCreated, isLoggedIn, navigate, setMessage]);
+  }, [ideas, createIdea, accountKey, isLoggedIn, navigate, setMessage]);
 
   useEffect(() => {
     if (!error) {

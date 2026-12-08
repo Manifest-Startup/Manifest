@@ -55,7 +55,7 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 
 ## What's inside
 
-- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **208 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). Nothing is out of an agent's reach: the few steps only the person can do (a provider's sign-in, pasting a secret key, choosing a file, a standing approval, confirming it's really them) come back as a link the agent hands over, and `connectors` shows what's missing and how to connect it.
+- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **209 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). Nothing is out of an agent's reach: the few steps only the person can do (a provider's sign-in, pasting a secret key, choosing a file, a standing approval, confirming it's really them) come back as a link the agent hands over, and `connectors` shows what's missing and how to connect it.
 - **13 skills**: `manifest` (start here), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team`, `manifest-account` and `manifest-admin`.
 - **14 slash commands**: `new-idea`, `note`, `ideas`, `plan`, `customers`, `write-docs`, `vault`, `github`, `feedback`, `pitch`, `messages`, `portfolio`, `account` and `connect`.
 

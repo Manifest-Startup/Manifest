@@ -40,13 +40,15 @@ describe("PitchPage", () => {
     jest.clearAllMocks();
   });
 
-  it("renders a concise demo landing page", () => {
+  it("renders a concise launch landing page with no demo labels", () => {
     renderPitchPage();
 
     expect(screen.getByRole("heading", { name: /Turn your idea into a plan/i })).toBeInTheDocument();
-    expect(screen.getByText(/Manifest is still being built/i)).toBeInTheDocument();
-    expect(screen.getAllByText(/not operational/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByRole("button", { name: /Explore the demo/i })).toBeInTheDocument();
+    expect(screen.getByText(/your own OpenAI key/i)).toBeInTheDocument();
+    expect(screen.getByText(/not legal, financial or investment advice/i)).toBeInTheDocument();
+    expect(screen.queryByText(/not operational/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Try it free/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /How it works/i })).toBeInTheDocument();
   });
 
@@ -71,5 +73,15 @@ describe("PitchPage", () => {
 
     await user.click(screen.getByRole("button", { name: /Sign in/i }));
     expect(mockNavigate).toHaveBeenCalledWith("/login");
+  });
+
+  it("markets the app and opens the download page", async () => {
+    const user = userEvent.setup();
+    renderPitchPage();
+
+    expect(screen.getByRole("heading", { name: /Manifest, in its own window/i })).toBeInTheDocument();
+    expect(screen.getAllByRole("link", { name: "Download" })[0]).toHaveAttribute("href", "/download");
+    await user.click(screen.getByRole("button", { name: /Get the app/i }));
+    expect(mockNavigate).toHaveBeenCalledWith("/download");
   });
 });

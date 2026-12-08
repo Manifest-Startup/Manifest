@@ -6,7 +6,11 @@ import { useStartGuestSession } from "features/auth/hooks/useStartGuestSession";
 import { trackEvent } from "features/analytics/projectAnalytics";
 import Button from "features/common-ui/Button";
 import { userVar } from "features/core/apollo/localState";
+import { FiDownload } from "react-icons/fi";
+
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import { MarketingFooter, MarketingHeader } from "./MarketingChrome";
+import { useInstallApp } from "features/install/installApp";
 
 const previewSteps = [
   { number: "01", title: "Add your idea", copy: "Start with a simple note." },
@@ -32,10 +36,17 @@ const PitchPageContent = () => {
   const navigate = useNavigate();
   const { isLoggedIn } = useReactiveVar(userVar);
   const { start: startGuest, loading: guestSessionLoading } = useStartGuestSession("landing");
+  const { canPrompt, installed, install } = useInstallApp();
 
-  const handleExploreDemo = async () => {
+  const handleGetApp = async () => {
+    trackEvent("landing_cta_clicked", { cta: canPrompt ? "install_app" : "download", authenticated: isLoggedIn });
+    if (canPrompt && (await install()) !== "unavailable") return;
+    navigate("/download");
+  };
+
+  const handleStart = async () => {
     trackEvent("landing_cta_clicked", {
-      cta: isLoggedIn ? "open_workspace" : "explore_demo",
+      cta: isLoggedIn ? "open_workspace" : "try_free",
       authenticated: isLoggedIn,
     });
 
@@ -51,31 +62,11 @@ const PitchPageContent = () => {
     <div className="relative min-h-screen min-h-[100dvh] overflow-hidden bg-theme-primary text-theme-primary">
 
       <div className="relative mx-auto flex min-h-screen min-h-[100dvh] w-full max-w-[1200px] flex-col px-4 sm:px-5">
-        <header className="flex items-center justify-between border-b border-stone200/80 py-5 dark:border-neutral700/70">
-          <Link to="/" className="flex items-center gap-3" aria-label="Manifest home">
-            <ManifestLogo size={40} />
-            <span className="text-base font-bold tracking-[-0.02em]">Manifest</span>
-          </Link>
-
-          <div className="flex items-center gap-3">
-            <span className="hidden items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-amber-800 sm:inline-flex dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-200">
-              <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-              Demo · In development
-            </span>
-            <Button variant="ghost" onClick={() => navigate(isLoggedIn ? "/ideas" : "/login")}>
-              {isLoggedIn ? "Workspace" : "Sign in"}
-            </Button>
-          </div>
-        </header>
+        <MarketingHeader />
 
         <main className="flex flex-1 flex-col justify-center py-9 sm:py-11 lg:py-12">
           <div className="grid items-center gap-8 lg:grid-cols-[1fr_0.9fr] lg:gap-12">
             <section className="max-w-3xl">
-              <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-amber-200 bg-amber-50 px-3.5 py-2 text-xs font-bold text-amber-900 sm:hidden dark:border-amber-700/50 dark:bg-amber-950/30 dark:text-amber-100">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-500" />
-                Demo · In development
-              </div>
-
               <p className="text-xs font-medium text-accent-600 dark:text-accent-300">
                 Ideas, made actionable
               </p>
@@ -83,31 +74,21 @@ const PitchPageContent = () => {
                 Turn your idea into a plan.
               </h1>
               <p className="mt-5 max-w-xl text-lg font-medium leading-8 text-neutral600 dark:text-gray300 sm:text-xl">
-                One simple workspace for strategy, research, and startup documents.
+                Describe your idea in your own words. Manifest drafts the business model, pitch deck, product requirements and patent notes, and keeps them in step as the idea changes.
               </p>
 
-              <div role="note" className="mt-6 max-w-xl rounded-2xl border border-amber-200 bg-amber-50/90 p-4 dark:border-amber-700/50 dark:bg-amber-950/30">
-                <div className="flex gap-3">
-                  <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-200 text-xs font-black text-amber-900 dark:bg-amber-800 dark:text-amber-50">
-                    !
-                  </span>
-                  <div>
-                    <p className="text-sm font-bold text-amber-950 dark:text-amber-100">Demo only</p>
-                    <p className="mt-1 text-sm leading-6 text-amber-900/80 dark:text-amber-100/75">
-                      Manifest is still being built. This preview is not operational and should not be used for real business decisions.
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <p className="mt-5 max-w-xl text-sm leading-6 text-gray500 dark:text-gray400">
+                Free and open source. AI drafts run on your own OpenAI key, so you control the cost. Drafts are a starting point, not legal, financial or investment advice.
+              </p>
 
               <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
                 <Button
                   variant="primary"
                   className="min-h-12 px-6"
-                  onClick={() => void handleExploreDemo()}
+                  onClick={() => void handleStart()}
                   disabled={guestSessionLoading}
                 >
-                  {guestSessionLoading ? "Opening demo…" : isLoggedIn ? "Open workspace" : "Explore the demo"}
+                  {guestSessionLoading ? "Opening your workspace…" : isLoggedIn ? "Open workspace" : "Try it free, no sign-up"}
                   {!guestSessionLoading ? <ArrowIcon /> : null}
                 </Button>
                 <Button variant="secondary" className="min-h-12 px-6" onClick={() => navigate("/learn-more")}>
@@ -116,15 +97,15 @@ const PitchPageContent = () => {
               </div>
             </section>
 
-            <section aria-label="Manifest demo preview" className="relative mx-auto w-full max-w-xl">
+            <section aria-label="Example Manifest workspace" className="relative mx-auto w-full max-w-xl">
               <div className="relative overflow-hidden rounded-xl border border-theme-primary bg-theme-primary p-4 sm:p-5">
                 <div className="flex items-center justify-between border-b border-stone200 pb-5 dark:border-neutral700">
                   <div>
-                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-gray500 dark:text-gray400">Demo workspace</p>
+                    <p className="text-[0.68rem] font-bold uppercase tracking-[0.15em] text-gray500 dark:text-gray400">Example workspace</p>
                     <p className="mt-1 text-base font-bold">Neighborhood meal exchange</p>
                   </div>
                   <span className="rounded-full bg-stone100 px-3 py-1.5 text-[0.68rem] font-bold uppercase tracking-[0.12em] text-neutral600 dark:bg-neutral700 dark:text-gray300">
-                    Preview
+                    Draft
                   </span>
                 </div>
 
@@ -153,7 +134,7 @@ const PitchPageContent = () => {
           </div>
 
           <section aria-labelledby="preview-heading" className="mt-12 border-t border-stone200/80 pt-7 dark:border-neutral700/70 lg:mt-14">
-            <h2 id="preview-heading" className="sr-only">How the Manifest demo works</h2>
+            <h2 id="preview-heading" className="sr-only">How Manifest works</h2>
             <div className="grid gap-6 sm:grid-cols-3">
               {previewSteps.map((step) => (
                 <div key={step.number} className="flex gap-4">
@@ -166,18 +147,32 @@ const PitchPageContent = () => {
               ))}
             </div>
           </section>
+
+          {installed ? null : (
+            <section
+              aria-labelledby="app-heading"
+              className="mt-12 flex flex-col items-start gap-5 rounded-2xl bg-stone50 p-6 sm:flex-row sm:items-center sm:justify-between sm:p-7 dark:bg-neutral900/70"
+            >
+              <div className="flex items-center gap-4">
+                <div className="shrink-0 rounded-[14px] shadow-[0_8px_20px_-8px_rgba(0,0,0,0.4)]">
+                  <ManifestLogo size={52} />
+                </div>
+                <div>
+                  <h2 id="app-heading" className="text-lg font-bold tracking-[-0.01em]">Manifest, in its own window.</h2>
+                  <p className="mt-1 max-w-lg text-sm leading-6 text-neutral600 dark:text-gray400">
+                    Put it in your Dock or taskbar. The same Manifest, always up to date, and free on Mac, Windows, Linux and iPhone.
+                  </p>
+                </div>
+              </div>
+              <Button variant="primary" className="min-h-11 shrink-0 px-5" onClick={() => void handleGetApp()}>
+                <FiDownload aria-hidden="true" />
+                {canPrompt ? "Install Manifest" : "Get the app"}
+              </Button>
+            </section>
+          )}
         </main>
 
-        <footer className="flex flex-col gap-3 border-t border-stone200/80 py-5 text-xs text-gray500 dark:border-neutral700/70 dark:text-gray400 sm:flex-row sm:items-center sm:justify-between">
-          <p>Manifest demo · Not operational</p>
-          <nav aria-label="Footer" className="flex flex-wrap gap-4">
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/about">About</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/contact">Contact</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/docs/api">API docs</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/privacy">Privacy</Link>
-            <Link className="hover:text-neutral900 dark:hover:text-white" to="/legal/terms">Terms</Link>
-          </nav>
-        </footer>
+        <MarketingFooter />
       </div>
     </div>
   );

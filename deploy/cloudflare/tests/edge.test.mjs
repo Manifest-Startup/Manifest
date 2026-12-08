@@ -10,7 +10,7 @@ import {
   shellForRoute,
   ROUTE_SHELLS
 } from "../src/edge.mjs";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync, statSync } from "node:fs";
 
 test("routes backend paths to origin and everything else to static assets", () => {
   for (const p of ["/graphql", "/graphql/", "/socket.io/?EIO=4", "/api/v1/ideas", "/auth/login",
@@ -109,4 +109,63 @@ test("public routes get their own title, description, canonical and h1 in the sh
   assert.ok(pages.every((page) => page !== shell));
   assert.equal(shellForRoute(shell, "/"), shell);
   assert.match(shellForRoute(shell, "/ideas/abc"), /<meta name="robots" content="noindex" \/>/);
+});
+
+test("serves security.txt from static assets and redirects /terms to the terms page", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const seen = [];
+  const env = {
+    BACKEND_ORIGIN: "https://backend.example.com",
+    ASSETS: {
+      fetch: async (req) => {
+        seen.push(new URL(req.url).pathname);
+        return new Response("Contact: mailto:security@manifeststartup.com\n", { status: 200 });
+      }
+    }
+  };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+
+  const sec = await worker.fetch(new Request("https://manifeststartup.com/.well-known/security.txt"), env, ctx);
+  assert.equal(sec.status, 200);
+  assert.match(sec.headers.get("content-type"), /^text\/plain/);
+  assert.match(await sec.text(), /^Contact: /);
+  assert.deepEqual(seen, ["/.well-known/security.txt"]);
+
+  const terms = await worker.fetch(new Request("https://manifeststartup.com/terms"), env, ctx);
+  assert.equal(terms.status, 301);
+  assert.equal(terms.headers.get("location"), "https://manifeststartup.com/legal/terms");
+});
+
+test("every page in the app opens directly, not only by clicking inside the app", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const appRoutes = readFileSync(new URL("../../../frontend/src/App.tsx", import.meta.url), "utf8");
+  const paths = [...appRoutes.matchAll(/<Route path="(\/[^"]*)"/g)].map((m) => m[1]).filter((p) => !p.includes(":"));
+  assert.ok(paths.includes("/download"));
+  const env = {
+    BACKEND_ORIGIN: "https://backend.example.com",
+    ASSETS: {
+      // Serve "/" (the app shell) and real files from frontend/public, like Workers Static Assets.
+      fetch: async (req) => {
+        const pathname = new URL(req.url).pathname;
+        const file = new URL(`../../../frontend/public${pathname}`, import.meta.url);
+        if (pathname === "/" || (existsSync(file) && statSync(file).isFile())) {
+          return new Response("<!doctype html><html><head><title>Manifest</title></head><body></body></html>", { headers: { "content-type": "text/html" } });
+        }
+        return new Response("not found", { status: 404 });
+      }
+    }
+  };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  // Cloudflare runs the Worker only for paths in run_worker_first; others get the static 404 page.
+  const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  const runWorkerFirst = JSON.parse(wrangler).assets.run_worker_first;
+  const reachesWorker = (path) =>
+    runWorkerFirst.some((rule) => rule === path || (rule.endsWith("/*") && path.startsWith(rule.slice(0, -1))));
+  for (const path of paths) {
+    const file = new URL(`../../../frontend/public${path}`, import.meta.url);
+    const isStaticFile = existsSync(file) && statSync(file).isFile();
+    assert.ok(isStaticFile || reachesWorker(path), `${path} is a page in App.tsx but missing from run_worker_first in wrangler.jsonc`);
+    const response = await worker.fetch(new Request(`https://manifeststartup.com${path}`), env, ctx);
+    assert.notEqual(response.status, 404, `${path} is a page in App.tsx but the Worker answers 404`);
+  }
 });

@@ -313,6 +313,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         # --- Idea sub-features (votes, publish, versions, search, similarity) ---
         "find_similar_ideas": "ideas.read",
         "findSimilarIdeas": "ideas.read",
+        "idea_landscape": "ideas.read",
+        "ideaLandscape": "ideas.read",
         "check_idea_access": "ideas.read",
         "checkIdeaAccess": "ideas.read",
         "idea_owner": "ideas.read",

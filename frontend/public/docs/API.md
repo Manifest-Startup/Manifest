@@ -114,6 +114,7 @@ Documents:
 - `productRequirementsDocument(ideaId)`
 - `provisionalPatent(ideaId)`
 - `findSimilarIdeas(ideaDescription)`
+- `ideaLandscape(text, title, query)`: competitors, papers, launches and similar published ideas from public sources (OpenAlex, Hacker News, GitHub, Wikipedia, Manifest), with the search terms used. Needs no AI key.
 
 Idea qualification (pre-build conversational agent):
 

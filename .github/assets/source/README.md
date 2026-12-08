@@ -11,4 +11,4 @@ await page.evaluate(() => document.fonts.ready);
 await page.screenshot({ path: '.github/assets/banner-light.png' });
 ```
 
-Notes for agents: keep the "Demo · In development" pill while the site carries that label, use only demo ideas (never a real user's idea), and view both PNGs before committing.
+Notes for agents: keep the pill in step with the site's header pill ("Free · Open source"), use only example ideas (never a real user's idea), and view both PNGs before committing.

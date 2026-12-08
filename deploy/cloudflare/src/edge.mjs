@@ -122,6 +122,7 @@ export const ROUTE_SHELLS = {
   "/research": ["Founder research survey", "Tell us how you take a startup idea forward; it shapes what Manifest builds next."],
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],
   "/learn-more": ["How Manifest works", "From a rough idea to an investable plan: qualification, business model canvas, pitch deck, product requirements and patent drafts in one workspace."],
+  "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux, Android or iPhone. The app is the same Manifest as the website, in its own window, and updates with every release."],
   "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],
   "/pitch-shorts": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],
   "/shorts": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],

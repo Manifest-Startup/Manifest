@@ -14,14 +14,18 @@ import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import {
   CREATE_IDEA,
   GET_IDEAS,
+  IDEA_LANDSCAPE,
   UNIVERSAL_SEARCH,
 } from "features/core/apollo/queries";
+import { mixResults } from "features/ideas/utils/landscape";
 import { sidebarVar } from "features/core/apollo/localState";
+import type { LandscapeItem } from "features/core/apollo/operationTypes";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { safeNavigate } from "utils/safeNavigate";
 import { subscribeToVoiceSearchCommand } from "features/voice/voiceCommandEvents";
 import {
   askManifest,
+  AskNeedsKeyError,
   AskUnavailableError,
   type AskEvent,
   type AskSource,
@@ -32,6 +36,7 @@ import {
   withIdeaTitle,
 } from "features/voice/usePipecatVoiceSession";
 
+import AiKeyNeeded from "features/ai/AiKeyNeeded";
 import AnswerText from "./AnswerText";
 import "./universalSearch.css";
 
@@ -110,8 +115,11 @@ export interface AskTurn {
   activities: LiveActivity[];
   status: "thinking" | "answering" | "done" | "error";
   error?: string;
+  /** No OpenAI key (and no local agent): show the "add your key" card, not an error. */
+  needsKey?: boolean;
 }
 
+const WEB_RESULT_LIMIT = 6;
 const RESULT_LIMIT = 4;
 const EMPTY_SEARCH: SearchState = {
   results: null,
@@ -313,6 +321,9 @@ const UniversalSearch: React.FC = () => {
   const deferredQuery = useDeferredValue(query);
   const [activeIndex, setActiveIndex] = useState(0);
   const [searchState, setSearchState] = useState<SearchState>(EMPTY_SEARCH);
+  // Products, papers and discussions from public sources (no AI key), after typing settles.
+  const [webResults, setWebResults] = useState<LandscapeItem[]>([]);
+  const webRequestIdRef = useRef(0);
 
   // The conversation with Manifest (kept in the client; the server stores nothing).
   const [turns, setTurns] = useState<AskTurn[]>([]);
@@ -488,7 +499,8 @@ const UniversalSearch: React.FC = () => {
         error instanceof AskUnavailableError || error instanceof Error
           ? error.message
           : "Manifest couldn't answer that. Try again.";
-      updateTurn(id, (turn) => ({ ...turn, status: "error", error: message }));
+      const needsKey = error instanceof AskNeedsKeyError;
+      updateTurn(id, (turn) => ({ ...turn, status: "error", error: message, needsKey }));
     } finally {
       if (abortRef.current === controller) abortRef.current = null;
     }
@@ -617,6 +629,33 @@ const UniversalSearch: React.FC = () => {
   }, [asking, client, deferredQuery, isOpen]);
 
   useEffect(() => {
+    const trimmed = deferredQuery.trim();
+    const requestId = webRequestIdRef.current + 1;
+    webRequestIdRef.current = requestId;
+    setWebResults([]);
+    if (!isOpen || asking || trimmed.length < 3) {
+      return;
+    }
+    const timer = window.setTimeout(async () => {
+      try {
+        const { data } = await client.query({
+          query: IDEA_LANDSCAPE,
+          variables: { text: trimmed, query: trimmed },
+          fetchPolicy: "cache-first",
+        });
+        if (webRequestIdRef.current === requestId) {
+          setWebResults(
+            mixResults((data?.ideaLandscape.items ?? []).filter((item) => item.source !== "Manifest")).slice(0, WEB_RESULT_LIMIT),
+          );
+        }
+      } catch (error) {
+        console.error("Public search failed:", error);
+      }
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [asking, client, deferredQuery, isOpen]);
+
+  useEffect(() => {
     threadEndRef.current?.scrollIntoView?.({ block: "end" });
   }, [turns]);
 
@@ -657,9 +696,9 @@ const UniversalSearch: React.FC = () => {
           id: `recent-${idea.ideaId}`,
           section: "Recent",
           icon: "idea" as const,
-          title: idea.title || "Untitled Idea",
+          title: idea.title || "Brand New Idea",
           subtitle: distinctSubtitle(
-            idea.title || "Untitled Idea",
+            idea.title || "Brand New Idea",
             idea.description,
           ),
           onSelect: () => handleOpenIdea(idea.ideaId),
@@ -733,6 +772,27 @@ const UniversalSearch: React.FC = () => {
       });
     });
 
+    webResults.forEach((item, index) => {
+      const host = item.url && !item.url.startsWith("/") ? item.url.replace(/^https?:\/\/(www\.)?/, "").split("/")[0] : "";
+      items.push({
+        id: `web-${index}-${item.url || item.title}`,
+        section: "From the web",
+        icon: "arrow",
+        title: item.title,
+        highlight: trimmedQuery,
+        subtitle: [host || item.source, host ? item.source : null, item.year, item.metric].filter(Boolean).join(" · "),
+        onSelect: () => {
+          if (!item.url) return;
+          if (item.url.startsWith("/")) {
+            closePalette();
+            safeNavigate(navigate, setMessage, item.url);
+          } else {
+            window.open(item.url, "_blank", "noopener,noreferrer");
+          }
+        },
+      });
+    });
+
     items.push({
       id: "start-from-query",
       section: "New",
@@ -747,7 +807,7 @@ const UniversalSearch: React.FC = () => {
 
     return items;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [asking, context.ideaId, recentIdeas, searchResults, trimmedQuery]);
+  }, [asking, context.ideaId, recentIdeas, searchResults, trimmedQuery, webResults]);
 
   useEffect(() => {
     if (activeIndex < paletteItems.length) {
@@ -881,7 +941,13 @@ const UniversalSearch: React.FC = () => {
               ))}
             </div>
           ) : null}
-          {turn.status === "error" ? (
+          {turn.status === "error" && turn.needsKey ? (
+            <AiKeyNeeded
+              className="us-key-needed"
+              heading="Add your OpenAI key to ask Manifest"
+              onNavigate={closePalette}
+            />
+          ) : turn.status === "error" ? (
             <div className="us-answer is-error">{turn.error}</div>
           ) : turn.answer ? (
             <div className="us-answer">
