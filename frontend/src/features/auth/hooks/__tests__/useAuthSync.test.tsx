@@ -46,6 +46,7 @@ describe("useAuthSync", () => {
     userVar({ isLoggedIn: false, authChecked: false, isGuest: false, userData: null });
     mockSetMessage.mockReset();
     sessionStorage.clear();
+    localStorage.clear();
   });
 
   it("marks authChecked: true on a successful profile response", () => {
@@ -59,6 +60,14 @@ describe("useAuthSync", () => {
     expect(userVar().authChecked).toBe(true);
     expect(userVar().isLoggedIn).toBe(true);
     expect(userVar().userData?.userId).toBe("u1");
+  });
+
+  it("remembers that an account signed in here, but not a guest", () => {
+    mountHook();
+    capturedOptions!.onCompleted({ profile: { userId: "g1", email: "g@guest.manifest", isGuest: true } });
+    expect(localStorage.getItem("manifest.signed-in-before")).toBeNull();
+    capturedOptions!.onCompleted({ profile: { userId: "u1", email: "u@example.com", isGuest: false } });
+    expect(localStorage.getItem("manifest.signed-in-before")).toBe("1");
   });
 
   it("marks authChecked: true and clears user when profile is null", () => {

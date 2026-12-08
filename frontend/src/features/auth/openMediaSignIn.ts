@@ -35,3 +35,25 @@ export function signInErrorMessage(code: string | null | undefined): string | nu
   }
   return SIGN_IN_ERRORS[code] ?? SIGN_IN_ERRORS.failed;
 }
+
+/**
+ * A non-secret hint that someone has signed in to an account in this browser before. It holds no
+ * account data; it only makes "Continue with Open Media" the first choice on the sign-in page.
+ */
+export const SIGNED_IN_BEFORE_KEY = "manifest.signed-in-before";
+
+export function rememberSignedIn(): void {
+  try {
+    localStorage.setItem(SIGNED_IN_BEFORE_KEY, "1");
+  } catch {
+    /* private mode: the page just keeps its default order */
+  }
+}
+
+export function signedInBefore(): boolean {
+  try {
+    return localStorage.getItem(SIGNED_IN_BEFORE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}

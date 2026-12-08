@@ -5,7 +5,7 @@ import { Link, useLocation } from "react-router-dom";
 import { trackEvent } from "features/analytics/projectAnalytics";
 import { clearLogoutRedirectInProgress } from "features/auth/logout";
 import { useStartGuestSession } from "features/auth/hooks/useStartGuestSession";
-import { openMediaSignInUrl, signInErrorMessage } from "features/auth/openMediaSignIn";
+import { openMediaSignInUrl, signedInBefore, signInErrorMessage } from "features/auth/openMediaSignIn";
 import { chooseVaultFolder, vaultSupported } from "features/vault/mode";
 import { userVar } from "features/core/apollo/localState";
 import ManifestLogo from "features/common-ui/ManifestLogo";
@@ -24,7 +24,10 @@ export const OpenMediaMark: React.FC<{ className?: string }> = ({ className = "h
 
 /**
  * Sign in to Manifest. Open Media is the only identity provider: one account for
- * Manifest and Open Media, with passkeys, email links or a password.
+ * Manifest and Open Media. One tap here; Open Media then opens the passkey sheet by
+ * itself for people who used a passkey before, and skips its consent screen for
+ * people who already connected Manifest, so a returning person is back in with one
+ * tap and Touch ID or Face ID.
  */
 const LoginPage: React.FC = () => {
   const location = useLocation();
@@ -47,8 +50,7 @@ const LoginPage: React.FC = () => {
   const nextParam = new URLSearchParams(location.search).get("next") ?? undefined;
   const next = from?.pathname ? `${from.pathname}${from.search ?? ""}` : nextParam;
 
-  // Browsers that can open folders offer a local vault first (ADR 0011); Safari and
-  // Firefox keep the account, since they can't.
+  // Only browsers that can open folders offer a local vault (ADR 0011).
   const canUseFolder = vaultSupported();
   const openVault = async () => {
     if (await chooseVaultFolder()) {
@@ -62,93 +64,94 @@ const LoginPage: React.FC = () => {
     trackEvent("auth_started", { method: "open_media" });
   };
 
+  // People with an account here see sign-in first; new visitors on browsers that can open folders
+  // see the folder first (ADR 0011) and sign-in second.
+  const folderFirst = canUseFolder && !isGuest && !signedInBefore();
+  const signInButton = (
+    <a
+      href={openMediaSignInUrl(next)}
+      onClick={onContinue}
+      aria-busy={redirecting}
+      data-testid="continue-with-open-media"
+      className={`manifest-auth-button ${folderFirst ? "manifest-auth-button-secondary" : "manifest-auth-button-primary"}`}
+    >
+      <span className="manifest-auth-button-mark" aria-hidden="true">
+        <OpenMediaMark className="h-4 w-4" />
+      </span>
+      {redirecting ? "Opening Open Media…" : "Continue with Open Media"}
+    </a>
+  );
+
   return (
     <div className="manifest-page manifest-page-auth">
       <div className="manifest-auth-shell px-4">
-        <section className="flex flex-col items-center py-10 text-center" aria-labelledby="login-title">
-          <Link to="/" className="flex items-center gap-3" aria-label="Manifest home">
-            <ManifestLogo size={40} />
-            <span className="text-lg font-bold tracking-[-0.02em] text-theme-primary">Manifest</span>
-          </Link>
+        <section className="manifest-auth-card" aria-labelledby="login-title">
+          <ManifestLogo size={48} />
 
-          <h1 id="login-title" className="manifest-page-title mt-10">
-            {canUseFolder ? "Start with Manifest" : "Sign in to Manifest"}
+          <h1 id="login-title" className="manifest-auth-title">
+            {folderFirst ? "Start with Manifest" : "Sign in to Manifest"}
           </h1>
-          <p className="mt-3 max-w-sm text-sm leading-6 text-theme-secondary">
-            {canUseFolder
-              ? "Keep your ideas in a folder on this computer, or sign in to keep them in your account."
-              : "One account for Manifest and Open Media. Sign in with a passkey, email link or password."}
+          <p className="manifest-auth-lead">
+            {folderFirst
+              ? "Keep your ideas in a folder on this computer, or in your account."
+              : "Use your passkey. One account for Manifest and Open Media."}
           </p>
 
           {error ? (
-            <p
-              role="alert"
-              className="mt-6 w-full rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-left text-sm text-red-700 dark:border-red-900/60 dark:bg-red-950/40 dark:text-red-300"
-            >
+            <p role="alert" className="manifest-auth-error">
               {error}
             </p>
           ) : null}
 
-          {canUseFolder ? (
-            <div className="manifest-vault-entry mt-8 w-full" data-testid="vault-entry">
-              <button type="button" className="manifest-vault-primary w-full" onClick={openVault}>
-                Open a vault folder
+          <div className="manifest-auth-actions">
+            {folderFirst ? (
+              <>
+                <button
+                  type="button"
+                  className="manifest-auth-button manifest-auth-button-primary"
+                  onClick={openVault}
+                  data-testid="vault-entry"
+                >
+                  Open a vault folder
+                </button>
+                <p className="manifest-auth-hint">Markdown files in any folder, like iCloud Drive. No account needed.</p>
+                {signInButton}
+                <p className="manifest-auth-hint">Sign in with a passkey for sync, sharing and collaboration.</p>
+              </>
+            ) : (
+              signInButton
+            )}
+          </div>
+
+          <div className="manifest-auth-links">
+            {isGuest ? (
+              <Link to="/ideas" data-testid="back-to-guest-workspace" className="manifest-auth-link">
+                Keep trying without an account
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={startGuest}
+                disabled={guestLoading}
+                data-testid="try-without-account"
+                className="manifest-auth-link"
+              >
+                {guestLoading ? "Opening a guest workspace…" : "Try without an account"}
               </button>
-              <p className="mt-3 text-sm leading-6 text-theme-secondary">
-                Keep your ideas as Markdown files in any folder, like iCloud Drive. Works offline,
-                no account needed.
-              </p>
-              <p className="manifest-vault-or" aria-hidden="true">
-                or sign in for Cloud sync, sharing and collaboration
-              </p>
-            </div>
-          ) : null}
-
-          <a
-            href={openMediaSignInUrl(next)}
-            onClick={onContinue}
-            aria-busy={redirecting}
-            data-testid="continue-with-open-media"
-            className={`${canUseFolder ? "mt-2" : "mt-8"} inline-flex w-full items-center justify-center gap-3 rounded-full bg-neutral900 px-6 py-3.5 text-[0.95rem] font-semibold text-white transition hover:bg-neutral800 focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral900 focus-visible:ring-offset-2 dark:bg-white dark:text-neutral900 dark:hover:bg-stone100 dark:focus-visible:ring-white dark:focus-visible:ring-offset-neutral900`}
-          >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-white dark:bg-neutral900">
-              <OpenMediaMark className="h-4 w-4" />
-            </span>
-            {redirecting ? "Opening Open Media…" : "Continue with Open Media"}
-          </a>
-
-          {isGuest ? (
-            <Link
-              to="/ideas"
-              data-testid="back-to-guest-workspace"
-              className="mt-4 text-sm font-semibold text-theme-secondary underline-offset-4 hover:text-theme-primary hover:underline"
-            >
-              Keep trying without an account
-            </Link>
-          ) : (
-            <button
-              type="button"
-              onClick={startGuest}
-              disabled={guestLoading}
-              data-testid="try-without-account"
-              className="mt-4 text-sm font-semibold text-theme-secondary underline-offset-4 hover:text-theme-primary hover:underline disabled:opacity-60"
-            >
-              {guestLoading ? "Opening a guest workspace…" : "Try without an account"}
-            </button>
-          )}
-
-          <p className="mt-10 text-xs leading-6 text-gray500 dark:text-gray400">
-            By continuing, you agree to our{" "}
-            <Link to="/legal/terms" className="font-semibold underline-offset-2 hover:underline">
-              Terms of Service
-            </Link>{" "}
-            and acknowledge our{" "}
-            <Link to="/legal/privacy" className="font-semibold underline-offset-2 hover:underline">
-              Privacy Policy
-            </Link>
-            .
-          </p>
+            )}
+            {canUseFolder && !folderFirst && !isGuest ? (
+              <button type="button" onClick={openVault} data-testid="vault-entry" className="manifest-auth-link">
+                Use a folder instead
+              </button>
+            ) : null}
+          </div>
         </section>
+
+        <p className="manifest-auth-legal">
+          By continuing, you agree to the{" "}
+          <Link to="/legal/terms">Terms of Service</Link> and{" "}
+          <Link to="/legal/privacy">Privacy Policy</Link>.
+        </p>
       </div>
     </div>
   );

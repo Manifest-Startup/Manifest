@@ -2465,6 +2465,112 @@ summary:focus-visible,
 .manifest-reading-surface > .manifest-prose { max-width: 78ch; }
 .manifest-page-auth { display: grid; min-height: calc(100dvh - 10rem); place-items: center; }
 .manifest-auth-shell { width: 100%; max-width: 440px; margin: auto; }
+/* Sign-in: one card, one clear action, nothing repeated from the nav. */
+.manifest-auth-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 40px 32px 28px;
+  border: 1px solid var(--border-primary);
+  border-radius: 24px;
+  background: var(--bg-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.05);
+  text-align: center;
+}
+.manifest-auth-title {
+  margin-top: 22px;
+  color: var(--text-primary);
+  font-size: 1.75rem;
+  line-height: 1.15;
+  font-weight: 700;
+  letter-spacing: -0.025em;
+}
+.manifest-auth-lead {
+  max-width: 21rem;
+  margin-top: 10px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.5;
+}
+.manifest-auth-error {
+  width: 100%;
+  margin-top: 20px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: color-mix(in srgb, var(--danger) 9%, transparent);
+  color: var(--danger);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: left;
+}
+.manifest-auth-actions { display: flex; width: 100%; flex-direction: column; margin-top: 28px; }
+.manifest-auth-button {
+  display: inline-flex;
+  width: 100%;
+  min-height: 52px;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  transition: opacity 0.15s ease, background-color 0.15s ease;
+}
+.manifest-auth-button:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 3px; }
+.manifest-auth-button[aria-busy="true"] { cursor: progress; opacity: 0.7; }
+.manifest-auth-button-primary { background: var(--text-primary); color: var(--bg-primary); }
+.manifest-auth-button-primary:hover { opacity: 0.88; }
+.manifest-auth-button-secondary {
+  background: transparent;
+  color: var(--text-primary);
+  box-shadow: inset 0 0 0 1px var(--border-secondary, #d2d2d7);
+}
+.manifest-auth-button-secondary:hover { background: var(--bg-tertiary); }
+.manifest-auth-button-mark {
+  display: flex;
+  width: 24px;
+  height: 24px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+/* The mark sits on a disc of the page colour, so it reads on the inverted primary button in light and dark. */
+.manifest-auth-button-primary .manifest-auth-button-mark { background: var(--bg-primary); }
+.manifest-auth-hint {
+  margin: 8px 0 18px;
+  color: var(--text-tertiary, #86868b);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+.manifest-auth-hint:last-child { margin-bottom: 0; }
+.manifest-auth-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 22px;
+  margin-top: 20px;
+}
+.manifest-auth-link {
+  min-height: 32px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+.manifest-auth-link:hover { color: var(--text-primary); text-decoration: underline; text-underline-offset: 0.2em; }
+.manifest-auth-link:disabled { opacity: 0.6; cursor: progress; }
+.manifest-auth-legal {
+  margin-top: 18px;
+  color: var(--text-tertiary, #86868b);
+  font-size: 0.75rem;
+  line-height: 1.5;
+  text-align: center;
+}
+.manifest-auth-legal a { color: var(--text-secondary); font-weight: 500; }
+.manifest-auth-legal a:hover { text-decoration: underline; text-underline-offset: 0.2em; }
+@media (max-width: 480px) {
+  .manifest-auth-card { padding: 32px 20px 24px; border: 0; box-shadow: none; background: transparent; }
+}
 .manifest-page-messages { padding: 0; }
 .manifest-message-frame { display: flex; min-width: 0; min-height: calc(100dvh - 9rem); flex-direction: column; }
 .manifest-message-columns { display: flex; min-width: 0; flex: 1; }

@@ -333,7 +333,7 @@ const NavigationBar: React.FC = () => {
               <div className="hidden flex-1 text-sm text-theme-secondary sm:block">
                 Research. Model. Launch.
               </div>
-              <Button
+              {location.pathname === "/login" ? null : <Button
                 onClick={createNavigateHandler("/login")}
                 variant="primary"
                 role="menuitem"
@@ -341,7 +341,7 @@ const NavigationBar: React.FC = () => {
                 className="ml-auto px-5 py-2.5"
               >
                 Sign In
-              </Button>
+              </Button>}
             </>
           )}
         </div>
