@@ -13,11 +13,11 @@ const light = {
   success: '#1D8A3A',
   warning: '#C25E00',
   danger: '#E30000',
-  background: '#F5F5F7',
-  surface: '#FFFFFF',
+  background: '#FFFFFF',
+  surface: '#F5F5F7',
   surfaceRaised: '#FFFFFF',
-  fill: 'rgba(118,118,128,0.12)',
-  hairline: 'rgba(0,0,0,0.08)',
+  fill: 'rgba(0,0,0,0.065)',
+  hairline: 'rgba(0,0,0,0.07)',
   text: '#1D1D1F',
   secondaryText: '#6E6E73',
   tertiaryText: '#86868B',
@@ -34,11 +34,11 @@ const dark: typeof light = {
   success: '#30D158',
   warning: '#FF9F0A',
   danger: '#FF453A',
-  background: '#000000',
-  surface: '#1C1C1E',
+  background: '#161617',
+  surface: '#1D1D1F',
   surfaceRaised: '#2C2C2E',
-  fill: 'rgba(118,118,128,0.24)',
-  hairline: 'rgba(255,255,255,0.10)',
+  fill: 'rgba(255,255,255,0.08)',
+  hairline: 'rgba(255,255,255,0.08)',
   text: '#F5F5F7',
   secondaryText: '#A1A1A6',
   tertiaryText: '#86868B',
@@ -54,7 +54,7 @@ export function useColors(): Palette {
   return useColorScheme() === 'dark' ? dark : light;
 }
 
-export const radius = { card: 22, small: 14, pill: 999 } as const;
+export const radius = { card: 14, small: 10, pill: 999 } as const;
 export const space = { xs: 4, s: 8, m: 12, l: 16, xl: 20, xxl: 28, gutter: 20 } as const;
 
 /** Deterministic two-stop gradients, so each idea keeps its own colour. */

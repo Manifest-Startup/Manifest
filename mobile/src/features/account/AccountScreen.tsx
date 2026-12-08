@@ -104,7 +104,7 @@ function AIKeySection() {
   const [key, setKey] = useState('');
   const configured = status.data?.configured;
   return (
-    <Group header="AI" footer="Manifest writes documents with your own OpenAI key, so you only pay for what you use. It's stored encrypted and never shown again.">
+    <Group header="AI" footer="Talking to Manifest uses your own OpenAI key, so you only pay for what you use. It's stored encrypted and never shown again.">
       {configured ? (
         <>
           <Row title="OpenAI key" symbol="key.fill" symbolColor="#30B0C7" value={status.data?.last4 ? `•••• ${status.data.last4}` : 'Connected'} />
@@ -344,7 +344,7 @@ export function AccountScreen() {
 
         {isGuest ? (
           <>
-            <Group footer="Sign in to message founders, invite a team and keep your work on every device. Ideas made as a guest are not moved into your account.">
+            <Group footer="Sign in to message founders and keep your ideas on every device. Ideas made as a guest are not moved into your account.">
               <Row title="Sign in or create an account" symbol="person.crop.circle.badge.plus" symbolColor="#0A84FF" onPress={confirmSignOut} />
             </Group>
             <AIKeySection />

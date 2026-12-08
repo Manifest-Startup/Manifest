@@ -21,7 +21,7 @@ import Animated, {
   withSpring,
   withTiming,
 } from 'react-native-reanimated';
-import Svg, { Circle, Path } from 'react-native-svg';
+import Svg, { Path } from 'react-native-svg';
 
 import { haptics } from './haptics';
 import { ManifestMark, RISING_M } from './mark';
@@ -190,37 +190,6 @@ export function CircleButton({ symbol, onPress, label, size = 44, tint }: { symb
 
 // MARK: Labels
 
-export function Pill({ label, symbol, tone = 'neutral' }: { label: string; symbol?: SFSymbol; tone?: 'neutral' | 'accent' | 'success' | 'warning' }) {
-  const colors = useColors();
-  const fg = { neutral: colors.secondaryText, accent: colors.accent, success: colors.success, warning: colors.warning }[tone];
-  const bg = { neutral: colors.fill, accent: colors.accentSoft, success: 'rgba(52,199,89,0.14)', warning: 'rgba(255,159,10,0.16)' }[tone];
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5, backgroundColor: bg, paddingHorizontal: 10, paddingVertical: 5, borderRadius: radius.pill, alignSelf: 'flex-start' }}>
-      {symbol ? <Icon name={symbol} size={11} color={fg} /> : null}
-      <T variant="caption" weight="600" style={{ color: fg }}>
-        {label}
-      </T>
-    </View>
-  );
-}
-
-export function SectionHeader({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', marginBottom: space.m, marginTop: space.s }}>
-      <T variant="title3" accessibilityRole="header">
-        {title}
-      </T>
-      {action && onAction ? (
-        <Pressable onPress={onAction} hitSlop={10} accessibilityRole="button">
-          <T variant="subhead" tone="accent" weight="600">
-            {action}
-          </T>
-        </Pressable>
-      ) : null}
-    </View>
-  );
-}
-
 // MARK: Art
 
 /** An idea's own artwork: its gradient with the rising M as a watermark. */
@@ -262,33 +231,6 @@ export function initialsOf(name: string): string {
 }
 
 // MARK: Progress
-
-export function ProgressRing({ progress, size = 44, stroke = 5, color, children }: { progress: number; size?: number; stroke?: number; color?: string; children?: ReactNode }) {
-  const colors = useColors();
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const clamped = Math.max(0, Math.min(1, progress));
-  return (
-    <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }} accessibilityRole="progressbar" accessibilityValue={{ min: 0, max: 100, now: Math.round(clamped * 100) }}>
-      <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-        <Circle cx={size / 2} cy={size / 2} r={r} stroke={colors.fill} strokeWidth={stroke} fill="none" />
-        <Circle
-          cx={size / 2}
-          cy={size / 2}
-          r={r}
-          stroke={color ?? colors.accent}
-          strokeWidth={stroke}
-          fill="none"
-          strokeLinecap="round"
-          strokeDasharray={`${c} ${c}`}
-          strokeDashoffset={c * (1 - clamped)}
-          transform={`rotate(-90 ${size / 2} ${size / 2})`}
-        />
-      </Svg>
-      {children}
-    </View>
-  );
-}
 
 // MARK: States
 

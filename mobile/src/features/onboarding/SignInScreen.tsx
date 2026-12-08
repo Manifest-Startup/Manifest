@@ -31,10 +31,10 @@ function DrawnMark({ size }: { size: number }) {
   );
 }
 
-const FEATURES: { symbol: 'square.grid.3x3.fill' | 'doc.richtext.fill' | 'person.2.fill'; text: string }[] = [
-  { symbol: 'square.grid.3x3.fill', text: 'A Business Model Canvas drafted from your words' },
-  { symbol: 'doc.richtext.fill', text: 'Pitch deck, product spec and patent draft' },
-  { symbol: 'person.2.fill', text: 'Co-founders, cap table and investors in one place' },
+const FEATURES: { symbol: 'square.and.pencil' | 'play.rectangle.fill' | 'bubble.left.and.bubble.right.fill'; text: string }[] = [
+  { symbol: 'square.and.pencil', text: 'Write or say an idea the moment you have it' },
+  { symbol: 'play.rectangle.fill', text: 'Watch founders pitch their ideas in short videos' },
+  { symbol: 'bubble.left.and.bubble.right.fill', text: 'Message them, with everything in sync on the web' },
 ];
 
 export function SignInScreen() {

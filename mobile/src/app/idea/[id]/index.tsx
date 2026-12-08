@@ -1,1 +1,1 @@
-export { IdeaDetailScreen as default } from '@/features/ideas/IdeaDetailScreen';
+export { NoteScreen as default } from '@/features/notes/NoteScreen';
