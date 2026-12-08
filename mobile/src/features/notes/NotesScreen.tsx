@@ -36,25 +36,23 @@ function NoteRow({ note, first, last, shared }: { note: IdeaSummary; first: bool
       <Link.Trigger>
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel={`${note.title || 'New idea'}, ${date}${preview ? `, ${preview}` : ''}`}
-          style={({ pressed }) => [
-            styles.row,
-            { backgroundColor: pressed ? colors.fill : colors.surface },
-            first && styles.first,
-            last && styles.last,
-          ]}>
-          <T variant="headline" numberOfLines={1}>
-            {note.title || 'New idea'}
-          </T>
-          <View style={styles.meta}>
-            <T variant="subhead" tone="secondary" style={styles.date}>
-              {date}
-            </T>
-            <T variant="subhead" tone="tertiary" numberOfLines={1} style={styles.preview}>
-              {preview || 'No additional text'}
-            </T>
-          </View>
-          {last ? null : <View style={[styles.separator, { backgroundColor: colors.hairline }]} />}
+          accessibilityLabel={`${note.title || 'New idea'}, ${date}${preview ? `, ${preview}` : ''}`}>
+          {({ pressed }) => (
+            <View style={[styles.row, { backgroundColor: pressed ? colors.fill : colors.surface }, first && styles.first, last && styles.last]}>
+              <T variant="headline" numberOfLines={1}>
+                {note.title || 'New idea'}
+              </T>
+              <View style={styles.meta}>
+                <T variant="subhead" tone="secondary" style={styles.date}>
+                  {date}
+                </T>
+                <T variant="subhead" tone="tertiary" numberOfLines={1} style={styles.preview}>
+                  {preview || 'No additional text'}
+                </T>
+              </View>
+              {last ? null : <View style={[styles.separator, { backgroundColor: colors.hairline }]} />}
+            </View>
+          )}
         </Pressable>
       </Link.Trigger>
       {shared ? null : (

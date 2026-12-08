@@ -27,6 +27,9 @@ const TITLE = { fontSize: 28, lineHeight: 34, fontWeight: '700', letterSpacing: 
 const shareNote = (id: string | null, title: string, body: string) =>
   void Share.share({ message: `${title}\n\n${previewOf(body, 280)}${id ? `\n\nhttps://manifeststartup.com/ideas/${id}` : ''}` });
 
+const dictationUnavailable = () =>
+  Alert.alert('Dictation isn’t available', 'Speech recognition isn’t available on this iPhone right now. Check that Siri & Dictation is on in Settings, or type your idea.');
+
 const dictationOff = () =>
   Alert.alert('Dictation is off', 'Allow the microphone and speech recognition for Manifest in Settings to dictate.');
 
@@ -51,7 +54,7 @@ function NoteEditor({ initialId, initialTitle, initialBody, autoDictate, canDele
     autosave.change(nextTitle, nextBody);
   };
 
-  const dictation = useDictation((text) => edit(latest.current.title, appendDictated(latest.current.body, text)));
+  const dictation = useDictation((text) => edit(latest.current.title, appendDictated(latest.current.body, text)), dictationUnavailable);
   const startDictation = () => void dictation.start().then((ok) => ok || dictationOff());
 
   // Opened from the list's mic: start listening straight away.

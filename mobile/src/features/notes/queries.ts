@@ -4,6 +4,7 @@ import { alertOnError } from '@/core/api/errors';
 import * as API from '@/core/api/operations';
 import type { Idea, IdeaSummary } from '@/core/api/types';
 import { keys } from '@/core/query/keys';
+import { parseDate } from '@/design/format';
 
 /**
  * Ideas are notes. They live in the same `ideas` table the web app and the vault folder
@@ -24,7 +25,8 @@ export function useCachedNote(id: string | null): IdeaSummary | undefined {
 
 /** Most recently edited first, like Apple Notes. */
 export function byRecent(a: IdeaSummary, b: IdeaSummary): number {
-  return (b.updatedAt ?? b.createdAt ?? '').localeCompare(a.updatedAt ?? a.createdAt ?? '');
+  const time = (n: IdeaSummary) => parseDate(n.updatedAt ?? n.createdAt)?.getTime() ?? 0;
+  return time(b) - time(a);
 }
 
 /** Keeps the list in step with a saved note without a refetch. */
@@ -83,8 +85,8 @@ export function useDeleteNote() {
 
 /** Group headings Apple Notes uses: Today, Yesterday, Previous 7 Days, Previous 30 Days, then months. */
 export function sectionFor(raw: string | null | undefined, now = new Date()): string {
-  const date = raw ? new Date(raw) : null;
-  if (!date || Number.isNaN(date.getTime())) return 'Earlier';
+  const date = parseDate(raw);
+  if (!date) return 'Earlier';
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const day = 86_400_000;
   const t = date.getTime();
@@ -99,8 +101,8 @@ export function sectionFor(raw: string | null | undefined, now = new Date()): st
 
 /** The short date on a row: a time today, a weekday this week, otherwise a date. */
 export function rowDate(raw: string | null | undefined, now = new Date()): string {
-  const date = raw ? new Date(raw) : null;
-  if (!date || Number.isNaN(date.getTime())) return '';
+  const date = parseDate(raw);
+  if (!date) return '';
   const diff = now.getTime() - date.getTime();
   if (date.toDateString() === now.toDateString()) return date.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' });
   if (diff < 7 * 86_400_000) return date.toLocaleDateString(undefined, { weekday: 'long' });

@@ -61,7 +61,7 @@ function RootNavigator() {
         <Stack.Screen name="sign-in" options={{ headerShown: false, animation: 'fade' }} />
       </Stack.Protected>
       <Stack.Protected guard={signedIn}>
-        <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+        <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="idea/[id]/index" options={{ title: '', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
         <Stack.Screen name="account" options={{ presentation: 'modal', headerShown: false }} />
