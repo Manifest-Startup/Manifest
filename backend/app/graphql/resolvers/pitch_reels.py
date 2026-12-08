@@ -1,5 +1,7 @@
 """GraphQL resolvers for the pitch reel feed, likes, reshares and comments."""
 
+import asyncio
+
 import strawberry
 from app.auth.current_user import get_current_user_id
 from app.graphql.pitch_reel_types import (
@@ -11,6 +13,7 @@ from app.graphql.pitch_reel_types import (
     map_pitch_reel,
     map_pitch_reel_comment,
 )
+from app.services.social import moderation
 
 
 @strawberry.type
@@ -26,7 +29,9 @@ class PitchReelsQuery:
             return []
         service = create_pitch_reel_service(info.context["db"])
         reels_data = await service.list_feed(viewer_id=user_id, limit=max(1, min(limit, 50)))
-        return [map_pitch_reel(reel) for reel in reels_data]
+        blocked = await asyncio.to_thread(moderation.blocked_ids, user_id)
+        reels = [map_pitch_reel(reel) for reel in reels_data]
+        return [r for r in reels if r.creator.user_id not in blocked]
 
     @strawberry.field
     async def pitch_reel_comments(
@@ -43,7 +48,9 @@ class PitchReelsQuery:
             )
         except Exception as exc:
             raise Exception(str(exc)) from exc
-        return [map_pitch_reel_comment(comment) for comment in comments_data]
+        blocked = await asyncio.to_thread(moderation.blocked_ids, user_id)
+        comments = [map_pitch_reel_comment(comment) for comment in comments_data]
+        return [c for c in comments if c.author_id not in blocked]
 
 
 @strawberry.type

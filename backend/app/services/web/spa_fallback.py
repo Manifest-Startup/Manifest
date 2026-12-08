@@ -37,6 +37,7 @@ SPA_EXACT_ROUTES: frozenset[str] = frozenset(
         "/ideas/qualify",
         "/account",
         "/account/billing",
+        "/download",
         "/admin/cost",
         "/login",
         "/signup",

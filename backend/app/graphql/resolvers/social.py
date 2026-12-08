@@ -144,6 +144,14 @@ class SocialQuery:
             is_following=is_following,
         )
 
+    @strawberry.field
+    async def blocked_author_ids(self, info: strawberry.Info) -> list[str]:
+        """Ids of the authors and conversations you have blocked (their content is hidden from you)."""
+        from app.services.social import moderation
+
+        user_id = get_current_user_id(info.context["request"])
+        return sorted(await asyncio.to_thread(moderation.blocked_ids, user_id))
+
 
 @strawberry.type
 class SocialMutation:
@@ -179,3 +187,48 @@ class SocialMutation:
 
         result = await service.toggle_follow(user_id, followed_id)
         return FollowResult(following=result["following"], followed_id=result["followed_id"])
+
+    @strawberry.mutation
+    async def report_content(
+        self,
+        info: strawberry.Info,
+        kind: str,
+        target_id: str,
+        author_id: str | None = None,
+        reason: str = "",
+    ) -> bool:
+        """Report a reel, comment, conversation, idea or user (kind) for review by the Manifest team."""
+        from app.services.social import moderation
+
+        user_id = get_current_user_id(info.context["request"])
+        try:
+            await asyncio.to_thread(
+                moderation.report_content, user_id, kind, target_id, author_id, reason
+            )
+        except ValueError as exc:
+            raise Exception(str(exc)) from exc
+        return True
+
+    @strawberry.mutation
+    async def block_author(self, info: strawberry.Info, author_id: str, label: str = "") -> bool:
+        """Block an author or conversation: their reels, comments and messages are hidden from you."""
+        from app.services.social import moderation
+
+        user_id = get_current_user_id(info.context["request"])
+        try:
+            await asyncio.to_thread(moderation.block, user_id, author_id, label)
+        except ValueError as exc:
+            raise Exception(str(exc)) from exc
+        return True
+
+    @strawberry.mutation
+    async def unblock_author(self, info: strawberry.Info, author_id: str) -> bool:
+        """Unblock an author or conversation you blocked."""
+        from app.services.social import moderation
+
+        user_id = get_current_user_id(info.context["request"])
+        try:
+            await asyncio.to_thread(moderation.unblock, user_id, author_id)
+        except ValueError as exc:
+            raise Exception(str(exc)) from exc
+        return True

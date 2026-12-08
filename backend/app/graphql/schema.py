@@ -283,6 +283,7 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "userFollowing": "account.read",
         "user_social_stats": "account.read",
         "userSocialStats": "account.read",
+        "blockedAuthorIds": "account.read",
         "my_sessions": "sessions.manage",
         "mySessions": "sessions.manage",
         # Feedback about Manifest: any signed-in person, viewers included (rate-limited per user).
@@ -310,6 +311,9 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "unfollowUser": "account.write",
         "toggle_follow": "account.write",
         "toggleFollow": "account.write",
+        "reportContent": "account.write",
+        "blockAuthor": "account.write",
+        "unblockAuthor": "account.write",
         # --- Idea sub-features (votes, publish, versions, search, similarity) ---
         "find_similar_ideas": "ideas.read",
         "findSimilarIdeas": "ideas.read",
