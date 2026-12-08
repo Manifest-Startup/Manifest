@@ -24,7 +24,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDisplayName": "Manifest",
-        "UIBackgroundModes": []
+        "UIBackgroundModes": [],
+        "NSPhotoLibraryUsageDescription": "Manifest doesn't read your photo library. iOS would ask only if you chose to save or open a video or image from Manifest."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
