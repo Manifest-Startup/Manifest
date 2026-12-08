@@ -25,11 +25,6 @@ export function relativeTime(raw: string | null | undefined, now = new Date()): 
   return date.toLocaleDateString('en-US', sameYear ? { month: 'short', day: 'numeric' } : { month: 'short', day: 'numeric', year: 'numeric' });
 }
 
-export function longDate(raw: string | null | undefined): string {
-  const date = parseDate(raw);
-  return date ? date.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) : '';
-}
-
 export function currency(value: number, compact = false): string {
   const useCompact = compact && Math.abs(value) >= 10_000;
   return new Intl.NumberFormat('en-US', {
@@ -40,21 +35,8 @@ export function currency(value: number, compact = false): string {
   }).format(value);
 }
 
-export function percent(value: number): string {
-  return `${value.toLocaleString('en-US', { maximumFractionDigits: value < 10 ? 2 : 1 })}%`;
-}
-
 export function compactNumber(value: number): string {
   return new Intl.NumberFormat('en-US', { notation: 'compact', maximumFractionDigits: 1 }).format(value);
-}
-
-/** Time-of-day greeting for the Ideas hero. */
-export function greeting(now = new Date()): string {
-  const hour = now.getHours();
-  if (hour < 5) return 'Working late';
-  if (hour < 12) return 'Good morning';
-  if (hour < 18) return 'Good afternoon';
-  return 'Good evening';
 }
 
 export function displayName(user: { firstName?: string | null; lastName?: string | null; username?: string | null; email: string } | null): string {

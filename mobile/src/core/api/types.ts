@@ -19,82 +19,14 @@ export interface IdeaSummary {
   ideaId: string;
   userId: string;
   title: string;
-  description: string | null;
-  hasDescription: boolean;
-  createdAt: string;
-  isPublished: boolean;
-  generatedAssetCount: number;
-}
-
-export interface Idea {
-  ideaId: string;
-  userId: string;
-  title: string;
+  /** HTML from the web editor (TipTap); the phone edits it as Markdown. */
   description: string | null;
   createdAt: string;
-  pitchDeck: string | null;
-  productRequirementsDocument: string | null;
-  provisionalPatent: string | null;
-  businessModelCanvas: string | null;
-  similarIdeas: string | null;
+  updatedAt: string | null;
+}
+
+export interface Idea extends IdeaSummary {
   isPublished: boolean;
-  requiredSkills: string[];
-}
-
-export type DocumentKind = 'pitch_deck' | 'product_requirements_document' | 'provisional_patent' | 'similar_ideas';
-
-export type CanvasSectionName =
-  | 'key_partners'
-  | 'key_activities'
-  | 'key_resources'
-  | 'value_propositions'
-  | 'customer_relationships'
-  | 'channels'
-  | 'customer_segments'
-  | 'cost_structure'
-  | 'revenue_streams';
-
-export interface BmcSection {
-  sectionName: string;
-  content: string | null;
-  contentFormat: string | null;
-  needsUserReview: boolean;
-  lastGeneratedAt: string | null;
-  lastUserEditAt: string | null;
-}
-
-export interface QualificationTurn {
-  role: string;
-  content: string;
-}
-
-export interface QualificationSession {
-  id: string;
-  ideaId: string | null;
-  initialIdeaText: string;
-  status: string;
-  transcript: QualificationTurn[];
-  nextQuestion: string | null;
-  turnCount: number;
-  qualificationScore: number | null;
-  qualificationExplanation: string | null;
-  ideaMarketNeed: number | null;
-  ideaFeasibility: number | null;
-  ideaDefensibility: number | null;
-  ideaRevenuePotential: number | null;
-  ideaTargetCustomer: string | null;
-  ideaRisks: string | null;
-  createdAt: string | null;
-}
-
-export interface Collaborator {
-  collaboratorId: string | null;
-  userId: string;
-  role: string;
-  status: string;
-  userEmail: string | null;
-  userName: string | null;
-  userAvatar: string | null;
 }
 
 export interface SharedIdea {
@@ -103,64 +35,6 @@ export interface SharedIdea {
   description: string | null;
   userRole: string;
   createdAt: string;
-}
-
-export interface CollaborationInvitation {
-  collaboratorId: string;
-  ideaId: string;
-  role: string;
-  ideaTitle: string | null;
-  ideaDescription: string | null;
-  inviterName: string | null;
-}
-
-export interface IdeaVersion {
-  versionId: string;
-  versionNumber: number;
-  title: string | null;
-  description: string | null;
-  createdAt: string;
-  changeSummary: string | null;
-  creatorName: string | null;
-  versionKind: string | null;
-}
-
-export interface PortfolioItem {
-  investmentId: string;
-  ideaId: string;
-  ideaTitle: string;
-  ideaDescription: string | null;
-  cashAmount: number;
-  sweatEquityValue: number;
-  equityPercentage: number;
-  status: string;
-  createdAt: string;
-}
-
-export interface Investment {
-  investmentId: string;
-  investorId: string;
-  cashAmount: number;
-  sweatEquityHours: number;
-  sweatEquityValue: number;
-  equityPercentage: number;
-  investmentType: string;
-  role: string | null;
-  status: string;
-  notes: string | null;
-  createdAt: string;
-  investorName: string | null;
-  investorAvatar: string | null;
-}
-
-export interface CapTableEntry {
-  entryId: string;
-  stakeholderType: string;
-  equityPercentage: number;
-  shareClass: string;
-  vestingStatus: string;
-  vestedPercentage: number;
-  stakeholderName: string | null;
 }
 
 export interface ReelCreator {
@@ -258,23 +132,6 @@ export interface IdeaOwner {
   profilePictureUrl: string | null;
   canMessage: boolean;
   openMediaHandle: string | null;
-}
-
-export interface SearchHit {
-  ideaId: string;
-  title: string;
-  snippet: string | null;
-  createdAt: string | null;
-  userId: string;
-  isPublished: boolean;
-  creatorName: string | null;
-}
-
-export interface SearchResults {
-  query: string;
-  assistantSummary: string | null;
-  myIdeas: SearchHit[];
-  publishedIdeas: SearchHit[];
 }
 
 export interface AIKeyStatus {

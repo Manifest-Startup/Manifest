@@ -26,7 +26,5 @@ export const config = {
   appVersion: `${Application.nativeApplicationVersion ?? '1.0'} (${Application.nativeBuildVersion ?? '1'})`,
   /** Shown on the consent page and under Account → Signed-in devices. */
   deviceName: Platform.OS === 'ios' ? (Platform.isPad ? 'iPad' : 'iPhone') : 'Android',
-  /** AI generation can take a couple of minutes on a cold model. */
-  generationTimeoutMs: 210_000,
   requestTimeoutMs: 30_000,
 } as const;
