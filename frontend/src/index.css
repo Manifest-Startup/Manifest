@@ -2463,7 +2463,8 @@ summary:focus-visible,
 }
 .manifest-reading-surface { min-width: 0; padding: 20px 0; }
 .manifest-reading-surface > .manifest-prose { max-width: 78ch; }
-.manifest-page-auth { display: grid; min-height: calc(100dvh - 10rem); place-items: center; }
+/* Centred in the room the privacy banner leaves, so the banner never sits over the sign-in card. */
+.manifest-page-auth { display: grid; min-height: calc(100dvh - 10rem - var(--privacy-banner-space, 0px)); place-items: center; }
 .manifest-auth-shell { width: 100%; max-width: 440px; margin: auto; }
 /* Sign-in: one card, one clear action, nothing repeated from the nav. */
 .manifest-auth-card {
