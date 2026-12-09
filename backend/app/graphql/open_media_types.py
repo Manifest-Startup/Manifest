@@ -65,6 +65,27 @@ class Conversation:
 
 
 @strawberry.type
+class MessagePerson:
+    """Someone on Open Media you can start a conversation with."""
+
+    id: str
+    handle: str
+    display_name: str | None = None
+    avatar_url: str | None = None
+    verified: bool = False
+
+
+def map_message_person(raw: dict) -> MessagePerson:
+    return MessagePerson(
+        id=str(raw.get("id") or raw.get("handle")),
+        handle=str(raw.get("handle")),
+        display_name=raw.get("displayName") or None,
+        avatar_url=raw.get("avatarUrl") or None,
+        verified=bool(raw.get("verified")),
+    )
+
+
+@strawberry.type
 class Message:
     message_id: str
     conversation_id: str
@@ -87,6 +108,10 @@ class InboxConversation:
     avatar_url: str | None = None
     group: bool = False
     company: str | None = None
+    verified: bool = strawberry.field(
+        default=False,
+        description="The blue tick: a person verified with ID, or a mail sender verified by DMARC + BIMI.",
+    )
     preview: str | None = None
     last_message_at: datetime
     unread_count: int = 0
@@ -199,6 +224,7 @@ def map_inbox_conversation(raw: dict[str, Any]) -> InboxConversation:
         avatar_url=urls[0] if urls else None,
         group=bool(raw.get("group")),
         company=raw.get("company"),
+        verified=raw.get("verified") is True,
         preview=str(raw.get("preview") or "")[:280] or None,
         last_message_at=_when(raw.get("last_message_at")),
         unread_count=int(raw.get("unread_count") or 0),

@@ -15,6 +15,7 @@ from app.services.integrations.open_media.client import (
     OpenMediaDisabled,
     OpenMediaNotLinked,
     OpenMediaUnavailable,
+    idempotency_key,
 )
 from app.services.integrations.open_media.store import OpenMediaLink
 from app.services.shared import cache
@@ -333,8 +334,9 @@ def test_send_message_carries_an_idempotency_key_and_is_retried_safely(om):
     msg = messaging.send_message("u1", "c1", body="  hello  ", client_id="k-1")
     assert msg["id"] == "m9"
     first, second = om["router"].calls
-    assert first.headers["idempotency-key"] == second.headers["idempotency-key"] == "k-1"
-    assert json.loads(second.content) == {"body": "hello", "client_id": "k-1"}
+    key = idempotency_key("k-1")
+    assert first.headers["idempotency-key"] == second.headers["idempotency-key"] == key
+    assert json.loads(second.content) == {"body": "hello", "client_id": key}
 
 
 def test_empty_message_is_rejected_locally(om):
@@ -546,10 +548,10 @@ def test_create_post_sends_video_context_and_idempotency_key(om):
     assert json.loads(sent.content) == {
         "body": "Tidy",
         "context": {"app": "manifest", "idea_id": "i1"},
-        "client_id": "k",
+        "client_id": idempotency_key("k"),
         "video": {"path": "v"},
     }
-    assert sent.headers["idempotency-key"] == "k"
+    assert sent.headers["idempotency-key"] == idempotency_key("k")
 
 
 def test_delete_post_treats_404_as_done(om):
@@ -688,10 +690,10 @@ def test_inbox_ids_are_encoded_and_replies_carry_an_idempotency_key(om):
     assert "address%3Aana%40x.com" in str(sent.url)
     assert json.loads(sent.content) == {
         "body": "Sounds good",
-        "client_id": "c1",
+        "client_id": idempotency_key("c1"),
         "reply_to_message_id": "m1",
     }
-    assert sent.headers["idempotency-key"] == "c1"
+    assert sent.headers["idempotency-key"] == idempotency_key("c1")
     assert inbox.mark_read("u1", "address:ana@x.com") is True
 
 
@@ -700,3 +702,61 @@ def test_inbox_reply_needs_text(om):
 
     with pytest.raises(ValueError):
         inbox.reply("u1", "c", body="   ")
+
+
+def test_find_people_searches_open_media_and_skips_short_queries(om):
+    om["store"].add()
+    om["router"].on(
+        "GET",
+        "/v1/connected/me/people",
+        (200, {"people": [{"id": "p1", "handle": "ada", "displayName": "Ada"}, {"id": "p2"}]}),
+    )
+    assert messaging.find_people("u1", "a") == []
+    assert om["router"].calls == []
+    people = messaging.find_people("u1", "@ada")
+    assert [p["handle"] for p in people] == ["ada"]
+    assert om["router"].calls[0].url.params["q"] == "ada"
+
+
+def test_blue_tick_comes_through_for_inbox_and_clips():
+    from app.graphql.open_media_types import map_inbox_conversation
+    from app.services.integrations.open_media import clips
+
+    row = {"id": "c1", "title": "Ada", "last_message_at": "2026-12-08T10:00:00Z"}
+    assert map_inbox_conversation({**row, "verified": True}).verified is True
+    assert map_inbox_conversation(row).verified is False
+    raw = {
+        "id": "open-media:p1",
+        "network": "open-media",
+        "author": {"name": "Ada", "handle": "ada", "verified": True},
+        "media": [{"type": "video", "url": "https://v.test/a.mp4"}],
+    }
+    clip = clips.normalize_network_clip(raw)
+    assert clip is not None and clip["author"]["verified"] is True
+
+
+def test_open_media_always_gets_a_uuid_idempotency_key():
+    """Open Media refuses any Idempotency-Key that is not a UUID (it once refused every send
+    from the phone app, whose retry ids are short tokens)."""
+    import uuid
+
+    given = "1b4e28ba-2fa1-11d2-883f-0016d3cca427"
+    assert idempotency_key(given) == given
+    token = "Zq3-_x9AbCdE"
+    assert uuid.UUID(idempotency_key(token))
+    assert idempotency_key(token) == idempotency_key(token), "a retry keeps its key"
+    assert idempotency_key(token) != idempotency_key("other")
+    assert uuid.UUID(idempotency_key(None)) != uuid.UUID(idempotency_key(None))
+
+
+def test_phone_retry_ids_reach_open_media_as_uuids(om):
+    import uuid
+
+    from app.services.integrations.open_media import inbox
+
+    om["store"].add(om_id="om-1")
+    om["router"].on("POST", "/v1/connected/me/inbox/c1/messages", (201, {"kind": "chat"}))
+    inbox.reply("u1", "c1", body="hi", client_id="Zq3-_x9AbCdE")
+    sent = om["router"].calls[0]
+    assert uuid.UUID(sent.headers["idempotency-key"])
+    assert json.loads(sent.content)["client_id"] == sent.headers["idempotency-key"]

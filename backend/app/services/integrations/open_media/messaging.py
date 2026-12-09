@@ -8,12 +8,11 @@ dropped by ``message.created`` / ``conversation.read`` webhooks.
 from __future__ import annotations
 
 import threading
-import uuid
 from typing import Any
 from urllib.parse import quote
 
 from app.services.integrations.open_media import identity, settings
-from app.services.integrations.open_media.client import get_client, person, pick
+from app.services.integrations.open_media.client import get_client, idempotency_key, person, pick
 from app.services.shared.cache import cache_delete, cache_get, cache_set
 
 UNREAD_TTL_SECONDS = 300
@@ -90,6 +89,15 @@ def start_conversation(
     return _conversation(body.get("conversation") or {}, identity.om_user_id_for(user_id))
 
 
+def find_people(user_id: str, query: str) -> list[dict[str, Any]]:
+    """Open Media's new-message search: handles and shown names, without anyone the person blocked."""
+    clean = query.strip().lstrip("@")[:40]
+    if len(clean) < 2:
+        return []
+    body = get_client().connected(user_id, "GET", "/people", params={"q": clean})
+    return [p for p in body.get("people") or [] if isinstance(p, dict) and p.get("handle")]
+
+
 def list_messages(
     user_id: str, conversation_id: str, *, limit: int = 100, before: str | None = None
 ) -> list[dict[str, Any]]:
@@ -110,7 +118,7 @@ def send_message(
         raise ValueError("Write a message first.")
     if len(text) > MAX_BODY_CHARS:
         raise ValueError(f"Messages can be up to {MAX_BODY_CHARS:,} characters.")
-    key = client_id or str(uuid.uuid4())
+    key = idempotency_key(client_id)
     response = get_client().connected(
         user_id,
         "POST",

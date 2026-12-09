@@ -2,7 +2,7 @@ import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import React, { memo, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, FlatList, Pressable, Text, TextInput, View } from 'react-native';
-import { KeyboardAvoidingView, useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
+import { useReanimatedKeyboardAnimation } from 'react-native-keyboard-controller';
 import Animated, { interpolate, useAnimatedStyle } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -242,13 +242,15 @@ export function ConversationScreen() {
     });
   };
 
-  // The composer sits on the home indicator's inset when the keyboard is down and right on top of
-  // the keyboard when it's up, following the keyboard frame by frame.
+  // No measuring: below the composer sits a spacer exactly as tall as the keyboard (this screen
+  // reaches the bottom of the window), so the box always rides right on top of the keyboard and
+  // follows it frame by frame. With the keyboard down, it rests above the home indicator.
   const keyboard = useReanimatedKeyboardAnimation();
   const restingBottom = Math.max(insets.bottom, space.m);
-  const composerInset = useAnimatedStyle(() => ({
-    paddingBottom: interpolate(keyboard.progress.get(), [0, 1], [restingBottom, space.s]),
-  }));
+  const keyboardSpace = useAnimatedStyle(() => {
+    const open = keyboard.progress.get();
+    return { height: Math.max(0, -keyboard.height.get()) + interpolate(open, [0, 1], [restingBottom, space.s]) };
+  });
 
   return (
     <>
@@ -263,7 +265,7 @@ export function ConversationScreen() {
           </Stack.Toolbar.MenuAction>
         </Stack.Toolbar.Menu>
       </Stack.Toolbar>
-      <KeyboardAvoidingView behavior="padding" style={{ flex: 1, backgroundColor: colors.background }}>
+      <View style={{ flex: 1, backgroundColor: colors.background }}>
         <FlatList
           ref={list}
           inverted
@@ -302,7 +304,7 @@ export function ConversationScreen() {
             Replies to this conversation happen on {conversation.source || 'its network'}.
           </T>
         ) : (
-          <Animated.View style={[{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s, paddingHorizontal: space.m, paddingTop: space.s }, composerInset]}>
+          <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: space.s, paddingHorizontal: space.m, paddingTop: space.s }}>
             <View
               style={{
                 flex: 1,
@@ -358,9 +360,10 @@ export function ConversationScreen() {
                 </Pressable>
               ) : null}
             </View>
-          </Animated.View>
+          </View>
         )}
-      </KeyboardAvoidingView>
+        {conversation && !conversation.canReply ? null : <Animated.View style={keyboardSpace} />}
+      </View>
     </>
   );
 }

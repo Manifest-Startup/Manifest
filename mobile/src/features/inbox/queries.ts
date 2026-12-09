@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import * as API from '@/core/api/operations';
 import type { InboxConversation } from '@/core/api/types';
-import { randomToken } from '@/core/auth/pkce';
+import * as Crypto from 'expo-crypto';
 import { keys } from '@/core/query/keys';
 
 /** Polls only while a screen that shows it is mounted and the app is active. */
@@ -89,12 +89,33 @@ export function useOutbox(conversationId: string) {
   return { items, send, retry };
 }
 
-export const newClientId = () => randomToken(12);
+/** A send's retry id: Open Media takes it as the Idempotency-Key, which must be a UUID. */
+export const newClientId = () => Crypto.randomUUID();
 
 export function useStartConversation() {
   const client = useQueryClient();
   return useMutation({
     mutationFn: ({ userId, ideaId }: { userId: string; ideaId: string | null }) => API.startConversation(userId, ideaId),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.inbox }),
+  });
+}
+
+/** New message: people on Open Media matching what you typed (two characters or more). */
+export const usePeopleSearch = (query: string) => {
+  const q = query.trim().replace(/^@/, '');
+  return useQuery({
+    queryKey: keys.people(q.toLowerCase()),
+    queryFn: () => API.findPeopleToMessage(q),
+    enabled: q.length >= 2,
+    staleTime: 60_000,
+    placeholderData: (previous) => previous,
+  });
+};
+
+export function useMessagePerson() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (handle: string) => API.messagePerson(handle),
     onSuccess: () => client.invalidateQueries({ queryKey: keys.inbox }),
   });
 }

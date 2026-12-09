@@ -19,6 +19,7 @@ from app.services.integrations.open_media.client import (
     OpenMediaError,
     OpenMediaNotLinked,
     get_client,
+    idempotency_key,
     person,
     pick,
 )
@@ -151,6 +152,7 @@ def normalize_network_clip(raw: dict[str, Any]) -> dict[str, Any] | None:
             "name": str(pick(author, "name", "displayName", "display_name", default="") or ""),
             "handle": str(author.get("handle") or ""),
             "avatar_url": _https(pick(author, "avatarUrl", "avatar_url")) or None,
+            "verified": author.get("verified") is True,
         },
         "like_count": int(pick(engagement, "likes", default=0) or 0),
         "comment_count": int(pick(engagement, "replies", "comments", default=0) or 0),
@@ -215,7 +217,8 @@ def create_post(
     context: dict[str, Any],
     client_id: str,
 ) -> dict[str, Any]:
-    payload: dict[str, Any] = {"body": body[:2000], "context": context, "client_id": client_id}
+    key = idempotency_key(client_id)
+    payload: dict[str, Any] = {"body": body[:2000], "context": context, "client_id": key}
     if video is not None:
         payload["video"] = video
     response = get_client().connected(
@@ -223,7 +226,7 @@ def create_post(
         "POST",
         "/posts",
         json=payload,
-        headers={"Idempotency-Key": client_id},
+        headers={"Idempotency-Key": key},
         idempotent=True,
     )
     # Open Media returns the post under ``post`` and also at the top level.

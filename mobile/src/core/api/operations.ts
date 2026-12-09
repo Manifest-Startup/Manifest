@@ -1,5 +1,6 @@
 import { field } from './client';
 import type {
+  MessagePerson,
   AIKeyStatus,
   Idea,
   IdeaOwner,
@@ -26,11 +27,11 @@ const userFields = 'userId email createdAt username firstName lastName country b
 const ideaSummaryFields = 'ideaId userId title description createdAt updatedAt';
 const ideaFields = 'ideaId userId title description createdAt updatedAt isPublished';
 const reelFields = `reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus accentFrom accentTo createdAt ideaId source sourceUrl reason canReact
-  creator { userId handle name role initials avatar followerCount isFollowing }
+  creator { userId handle name role initials avatar followerCount isFollowing verified }
   stats { likeCount commentCount shareCount }
   viewerState { liked reshared }`;
 const conversationFields =
-  'conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply';
+  'conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply verified';
 const commentFields = 'commentId authorId authorName authorHandle authorAvatar body createdAt isMine';
 
 // Account
@@ -196,6 +197,12 @@ export const startConversation = (userId: string, ideaId: string | null) =>
     'mutation Start($u: String!, $i: String) { startConversation(otherUserId: $u, ideaId: $i) { conversationId } }',
     { u: userId, i: ideaId },
   );
+
+export const findPeopleToMessage = (query: string) =>
+  field<MessagePerson[]>('query People($q: String!) { findPeopleToMessage(query: $q) { id handle displayName avatarUrl verified } }', { q: query });
+
+export const messagePerson = (handle: string) =>
+  field<{ conversationId: string }>('mutation MessagePerson($h: String!) { messagePerson(handle: $h) { conversationId } }', { h: handle });
 
 // Report and block (App Store Guideline 1.2). Blocked authors are hidden by the server.
 export type ReportKind = 'reel' | 'comment' | 'conversation' | 'idea' | 'user';

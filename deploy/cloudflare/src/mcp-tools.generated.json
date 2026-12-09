@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "61113f85ad91fb4cdc7427ad1c5440bb75900c7839abe201c9b2764f36ec9348",
+ "catalog_sha256": "5a114bfee3d426f395bac87d6578d5aff767a68987fd744e8b89c1968f38dc85",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -1819,6 +1819,38 @@
     "document": "mutation ExportIdeas($format: String) { exportIdeas(format: $format) { content format filename } }",
     "variables": [
      "format"
+    ]
+   }
+  },
+  {
+   "name": "find_people_to_message",
+   "title": "Find people to message",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Find people to message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "findPeopleToMessage",
+    "document": "query FindPeopleToMessage($query: String!) { findPeopleToMessage(query: $query) { id handle displayName avatarUrl verified } }",
+    "variables": [
+     "query"
     ]
    }
   },
@@ -4133,7 +4165,7 @@
    "_call": {
     "via": "graphql",
     "field": "inboxConversation",
-    "document": "query InboxConversation($conversationId: String!) { inboxConversation(conversationId: $conversationId) { conversation { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject text attachmentCount quotedHistoryHidden groupStart groupEnd } } }",
+    "document": "query InboxConversation($conversationId: String!) { inboxConversation(conversationId: $conversationId) { conversation { conversationId kind source title initials avatarColor avatarUrl group company verified preview lastMessageAt unreadCount ideaId ideaTitle canReply } items { kind key at messageId isMine senderName sentAt source subject text attachmentCount quotedHistoryHidden groupStart groupEnd } } }",
     "variables": [
      "conversationId"
     ]
@@ -4723,6 +4755,38 @@
    }
   },
   {
+   "name": "message_person",
+   "title": "Message person",
+   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle"
+    ]
+   },
+   "annotations": {
+    "title": "Message person",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "messagePerson",
+    "document": "mutation MessagePerson($handle: String!) { messagePerson(handle: $handle) { conversationId otherUserId otherUserName otherUserHandle otherUserAvatar ideaId ideaTitle lastMessageAt lastMessagePreview unreadCount } }",
+    "variables": [
+     "handle"
+    ]
+   }
+  },
+  {
    "name": "my_agent_runs",
    "title": "My agent runs",
    "description": "Your recent AI agent runs with status, cost and duration.",
@@ -4918,7 +4982,7 @@
    "_call": {
     "via": "graphql",
     "field": "myInbox",
-    "document": "query MyInbox($limit: Int) { myInbox(limit: $limit) { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } }",
+    "document": "query MyInbox($limit: Int) { myInbox(limit: $limit) { conversationId kind source title initials avatarColor avatarUrl group company verified preview lastMessageAt unreadCount ideaId ideaTitle canReply } }",
     "variables": [
      "limit"
     ]
@@ -5187,7 +5251,7 @@
    "_call": {
     "via": "graphql",
     "field": "pitchReelsFeed",
-    "document": "query PitchReelsFeed($limit: Int) { pitchReelsFeed(limit: $limit) { reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact } }",
+    "document": "query PitchReelsFeed($limit: Int) { pitchReelsFeed(limit: $limit) { reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing verified } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact } }",
     "variables": [
      "limit"
     ]
@@ -7344,7 +7408,7 @@
    "_call": {
     "via": "graphql",
     "field": "universalSearch",
-    "document": "query UniversalSearch($query: String!, $limit: Int, $includeWeb: Boolean) { universalSearch(query: $query, limit: $limit, includeWeb: $includeWeb) { query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } messages { conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply } } }",
+    "document": "query UniversalSearch($query: String!, $limit: Int, $includeWeb: Boolean) { universalSearch(query: $query, limit: $limit, includeWeb: $includeWeb) { query myIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } publishedIdeas { ideaId title snippet matchedIn createdAt userId isPublished creatorName creatorAvatar } assistantSummary webSummary webSources { title url hostname } messages { conversationId kind source title initials avatarColor avatarUrl group company verified preview lastMessageAt unreadCount ideaId ideaTitle canReply } } }",
     "variables": [
      "query",
      "limit",

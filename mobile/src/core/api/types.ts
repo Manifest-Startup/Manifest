@@ -46,6 +46,8 @@ export interface ReelCreator {
   avatar: string | null;
   followerCount: number;
   isFollowing: boolean;
+  /** Open Media's blue tick: identity checked with a photo ID. */
+  verified: boolean;
 }
 
 export interface PitchReel {
@@ -103,6 +105,8 @@ export interface InboxConversation {
   ideaId: string | null;
   ideaTitle: string | null;
   canReply: boolean;
+  /** The blue tick: a person verified with ID, or a mail sender verified by DMARC + BIMI. */
+  verified: boolean;
 }
 
 export interface InboxSegment {
@@ -124,6 +128,15 @@ export interface InboxItem {
   quotedHistoryHidden: boolean;
   groupStart: boolean;
   groupEnd: boolean;
+}
+
+/** Someone on Open Media you can start a conversation with. */
+export interface MessagePerson {
+  id: string;
+  handle: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  verified: boolean;
 }
 
 export interface InboxThread {

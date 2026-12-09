@@ -476,6 +476,10 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "sendMessage": "account.write",
         "start_conversation": "account.write",
         "startConversation": "account.write",
+        "find_people_to_message": "account.read",
+        "findPeopleToMessage": "account.read",
+        "message_person": "account.write",
+        "messagePerson": "account.write",
         "mark_conversation_read": "account.write",
         "markConversationRead": "account.write",
         # --- Goals that run (ADR 0020): plans, approvals, knowledge ---
