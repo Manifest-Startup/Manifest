@@ -222,7 +222,7 @@ Two backend-wide behaviours keep voice turns from slowing the rest of the platfo
 
 ## Live voice (Pipecat) — the primary voice
 
-Since 2026-11-19 Manifest's voice is a server-side [Pipecat](https://github.com/pipecat-ai/pipecat) pipeline (ADR 0013). It replaced the OpenAI Realtime (WebRTC speech-to-speech) path. ADR 0014 made it fast and added dictation and relay modes.
+Since 2026-11-19 Manifest's voice is a server-side [Pipecat](https://github.com/pipecat-ai/pipecat) pipeline (ADR 0013). It replaced the OpenAI Realtime (WebRTC speech-to-speech) path. ADR 0014 made it fast and added dictation and relay modes. Since 2026-12-08 the pipeline's default engine is speech to speech (ADR 0029): one OpenAI Realtime model hears the person, calls Manifest's tools and speaks, about half a second after they stop. The cascade below stays available with `VOICE_ENGINE=cascade`.
 
 ```
 mic ─▶ WebSocket (RTVI over protobuf) ─▶ OpenAI Realtime transcription (server VAD, streaming)
@@ -286,11 +286,13 @@ With no key (402) the app asks the person's own agent through `manifest bridge` 
 
 | Variable | Default | Meaning |
 |---|---|---|
-| `VOICE_LLM_MODEL` | `gpt-4.1-mini` | Conversation + tool-calling model (fast first token) |
+| `VOICE_ENGINE` | `realtime` | `realtime`: one speech-to-speech model hears, calls tools and speaks (ADR 0029). `cascade`: STT → LLM → TTS |
+| `VOICE_SPEECH_MODEL` | `gpt-realtime-2.1` | Speech-to-speech model (`realtime` engine) |
+| `VOICE_LLM_MODEL` | `gpt-4.1-mini` | Conversation + tool-calling model (`cascade` engine and ⌘K questions) |
 | `VOICE_STT_MODEL` | `gpt-transcribe` | Streaming speech to text with server turn detection (all modes) |
-| `VOICE_TURN_SILENCE_MS` | `500` | Pause that ends a turn (200–3000); shorter answers sooner |
+| `VOICE_TURN_SILENCE_MS` | `400` | Pause that ends a turn (200–3000); shorter answers sooner |
 | `VOICE_STT_URL` | from `VOICE_OPENAI_BASE_URL` (`ws…/realtime`) | Realtime transcription WebSocket |
-| `VOICE_TTS_MODEL` / `VOICE_TTS_VOICE` | `gpt-4o-mini-tts` / `coral` | Text to speech |
+| `VOICE_TTS_MODEL` / `VOICE_TTS_VOICE` | `gpt-4o-mini-tts` / `coral` | Text to speech (`cascade`); the voice also names the realtime voice |
 | `VOICE_OPENAI_BASE_URL` | OpenAI | Any OpenAI-compatible API for all three (self-hosted, a gateway) |
 | `VOICE_LLM_BASE_URL` | `VOICE_OPENAI_BASE_URL` | A different OpenAI-compatible endpoint for the LLM only |
 | `VOICE_API_ORIGIN` | `http://127.0.0.1:$PORT` | Where tools call Manifest's API. Set it to the backend's URL when voice runs as its own service |

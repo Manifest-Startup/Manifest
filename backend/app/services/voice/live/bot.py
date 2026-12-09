@@ -1,12 +1,17 @@
 """The live Manifest voice agent: a Pipecat pipeline over one WebSocket.
 
-    browser / CLI mic ─▶ WebSocket (protobuf) ─▶ OpenAI Realtime transcription (server VAD)
-        ─▶ LLM with Manifest's tools ─▶ OpenAI TTS (streamed) ─▶ WebSocket ─▶ speaker
+Two engines (``VOICE_ENGINE``), the same tools, memory, client protocol and app events:
 
-Speed: the backend runs on a tiny shared CPU, so nothing here does local inference. OpenAI's
-realtime transcription hears the person while they speak and decides when they have
-finished (server VAD), so the transcript is ready the moment they stop; no local VAD or
-turn model runs. The greeting is spoken directly, without a model round trip.
+    realtime (default)  mic ─▶ WebSocket (protobuf) ─▶ OpenAI Realtime speech-to-speech
+                        (hears, thinks, calls Manifest's tools and speaks in one model)
+                        ─▶ WebSocket ─▶ speaker
+    cascade             mic ─▶ WebSocket ─▶ OpenAI Realtime transcription (server VAD)
+                        ─▶ chat LLM with Manifest's tools ─▶ OpenAI TTS ─▶ WebSocket ─▶ speaker
+
+Speed: the cascade waits for the full transcript, then the model's first sentence, then
+speech for it, one after another (about 2 s before the reply starts). Speech-to-speech starts
+answering from the audio itself, about half a second after the person stops, so it is the
+default. The backend runs on a tiny shared CPU, so nothing here does local inference.
 
 Everything runs with the person's own OpenAI key (bring your own key). Tools are the same
 generated catalog the agent plugin and CLI use (see ``tools.py``), executed as the person.
@@ -49,10 +54,13 @@ from app.services.voice.live.tools import (
 )
 from app.utils.logger import logger
 
+DEFAULT_ENGINE = "realtime"
+VOICE_ENGINES = ("realtime", "cascade")
+DEFAULT_REALTIME_MODEL = "gpt-realtime-2.1"
 DEFAULT_LLM_MODEL = "gpt-4.1-mini"
 DEFAULT_STT_MODEL = "gpt-transcribe"
 # How long a pause ends the person's turn. Shorter answers sooner; too short cuts people off.
-DEFAULT_TURN_SILENCE_MS = 500
+DEFAULT_TURN_SILENCE_MS = 400
 DEFAULT_TTS_MODEL = "gpt-4o-mini-tts"
 DEFAULT_TTS_VOICE = "coral"
 SESSION_LIMIT_SECONDS = 30 * 60
@@ -188,6 +196,8 @@ Never remember passwords, keys, account or ID numbers, or health details.
 
 @dataclass
 class VoiceSettings:
+    engine: str = DEFAULT_ENGINE
+    realtime_model: str = DEFAULT_REALTIME_MODEL
     llm_model: str = DEFAULT_LLM_MODEL
     stt_model: str = DEFAULT_STT_MODEL
     tts_model: str = DEFAULT_TTS_MODEL
@@ -204,7 +214,10 @@ class VoiceSettings:
         def env(name: str, default: str) -> str:
             return (os.getenv(name) or "").strip() or default
 
+        engine = env("VOICE_ENGINE", DEFAULT_ENGINE).lower()
         return cls(
+            engine=engine if engine in VOICE_ENGINES else DEFAULT_ENGINE,
+            realtime_model=env("VOICE_SPEECH_MODEL", DEFAULT_REALTIME_MODEL),
             llm_model=env("VOICE_LLM_MODEL", DEFAULT_LLM_MODEL),
             stt_model=env("VOICE_STT_MODEL", DEFAULT_STT_MODEL),
             tts_model=env("VOICE_TTS_MODEL", DEFAULT_TTS_MODEL),
@@ -483,6 +496,7 @@ def warm_up() -> None:
             import pipecat.processors.aggregators.llm_response_universal  # noqa: F401
             import pipecat.serializers.protobuf  # noqa: F401
             import pipecat.services.openai.llm  # noqa: F401
+            import pipecat.services.openai.realtime.llm  # noqa: F401
             import pipecat.services.openai.stt  # noqa: F401
             import pipecat.services.openai.tts  # noqa: F401
             import pipecat.transports.websocket.fastapi  # noqa: F401
@@ -504,6 +518,94 @@ def build_tts(openai_key: str, settings: VoiceSettings) -> Any:
             instructions=TTS_STYLE,
         ),
     )
+
+
+def build_realtime_llm(
+    openai_key: str, settings: VoiceSettings, session: VoiceSessionContext
+) -> Any:
+    """One OpenAI Realtime model that hears, calls tools and speaks (no separate STT or TTS).
+
+    OpenAI's server VAD ends each turn and lets the person talk over the reply (barge-in);
+    the input transcript still streams to the app's transcript.
+    """
+    from pipecat.services.openai.realtime import events
+    from pipecat.services.openai.realtime.llm import OpenAIRealtimeLLMService
+
+    instructions = (
+        build_system_prompt(session)
+        + "\n\nHow your voice sounds (you speak out loud yourself): "
+        + TTS_STYLE
+        + ' Before a tool that takes a moment, say a few words first ("Let me look.").'
+    )
+    return OpenAIRealtimeLLMService(
+        api_key=openai_key,
+        base_url=settings.realtime_stt_url(),
+        settings=OpenAIRealtimeLLMService.Settings(
+            model=settings.realtime_model,
+            system_instruction=instructions,
+            session_properties=events.SessionProperties(
+                audio=events.AudioConfiguration(
+                    input=events.AudioInput(
+                        transcription=events.InputAudioTranscription(model=settings.stt_model),
+                        noise_reduction=events.InputAudioNoiseReduction(type="near_field"),
+                        turn_detection=events.TurnDetection(
+                            silence_duration_ms=settings.turn_silence_ms, prefix_padding_ms=300
+                        ),
+                    ),
+                    output=events.AudioOutput(voice=settings.tts_voice),
+                ),
+            ),
+        ),
+    )
+
+
+async def add_developer_note(worker: Any, context: Any, text: str, *, realtime: bool) -> None:
+    """Tell the model something mid-conversation (what the person sees, what it remembers).
+
+    The realtime model keeps its own conversation, so the note goes to it as an item; the
+    cascade reads the context afresh every turn.
+    """
+    if realtime:
+        from pipecat.frames.frames import LLMMessagesAppendFrame
+
+        await worker.queue_frames(
+            [LLMMessagesAppendFrame(messages=[{"role": "developer", "content": text}])]
+        )
+    else:
+        context.add_message({"role": "developer", "content": text})
+
+
+async def speak_greeting(worker: Any, context: Any, hello: str, *, realtime: bool) -> None:
+    """Say hello: the realtime model speaks it (one short response); the cascade's TTS does."""
+    from pipecat.frames.frames import LLMRunFrame, TTSSpeakFrame
+
+    if realtime:
+        context.add_message(
+            {"role": "developer", "content": f'Greet the person now, saying exactly: "{hello}"'}
+        )
+        await worker.queue_frames([LLMRunFrame()])
+    else:
+        context.add_message({"role": "assistant", "content": hello})
+        await worker.queue_frames([TTSSpeakFrame(hello)])
+
+
+def conversation_stages(
+    openai_key: str, settings: VoiceSettings, session: VoiceSessionContext, user_aggregator: Any
+) -> list[Any]:
+    """The pipeline between the transport's input and output, for the chosen engine."""
+    if settings.engine == "realtime":
+        return [user_aggregator, build_realtime_llm(openai_key, settings, session)]
+    from pipecat.services.openai.llm import OpenAILLMService
+
+    llm = OpenAILLMService(
+        api_key=openai_key,
+        base_url=settings.llm_base_url or settings.base_url,
+        settings=OpenAILLMService.Settings(
+            model=settings.llm_model, system_instruction=build_system_prompt(session)
+        ),
+    )
+    # The transcript comes first, then the person's turn reaches the model.
+    return [build_stt(openai_key, settings), user_aggregator, llm, build_tts(openai_key, settings)]
 
 
 async def run_worker(worker: Any) -> None:
@@ -530,7 +632,6 @@ async def run_voice_session(
     # Pipecat is imported here so the API process only pays for it when voice is used.
     from pipecat.adapters.llm.schemas.function_schema import FunctionSchema
     from pipecat.adapters.llm.schemas.tools_schema import ToolsSchema
-    from pipecat.frames.frames import TTSSpeakFrame
     from pipecat.pipeline.pipeline import Pipeline
     from pipecat.pipeline.worker import PipelineParams, PipelineWorker
     from pipecat.processors.aggregators.llm_context import LLMContext
@@ -538,20 +639,11 @@ async def run_voice_session(
         LLMContextAggregatorPair,
         LLMUserAggregatorParams,
     )
-    from pipecat.services.openai.llm import OpenAILLMService
 
     settings = settings or VoiceSettings.from_env()
 
+    realtime = settings.engine == "realtime"
     transport = build_transport(websocket)
-    stt = build_stt(openai_key, settings)
-    llm = OpenAILLMService(
-        api_key=openai_key,
-        base_url=settings.llm_base_url or settings.base_url,
-        settings=OpenAILLMService.Settings(
-            model=settings.llm_model, system_instruction=build_system_prompt(session)
-        ),
-    )
-    tts = build_tts(openai_key, settings)
 
     handlers = VoiceToolHandlers(executor=executor, session=session)
     schemas = [
@@ -569,17 +661,8 @@ async def run_voice_session(
     user_aggregator, assistant_aggregator = LLMContextAggregatorPair(
         context, user_params=LLMUserAggregatorParams()
     )
-    pipeline = Pipeline(
-        [
-            transport.input(),
-            stt,
-            user_aggregator,
-            llm,
-            tts,
-            transport.output(),
-            assistant_aggregator,
-        ]
-    )
+    middle = conversation_stages(openai_key, settings, session, user_aggregator)
+    pipeline = Pipeline([transport.input(), *middle, transport.output(), assistant_aggregator])
     worker = PipelineWorker(
         pipeline,
         params=PipelineParams(enable_metrics=True, enable_usage_metrics=True),
@@ -596,16 +679,17 @@ async def run_voice_session(
         session.path = str(data.get("path") or "")[:200] or session.path
         session.idea_id = str(data.get("idea_id") or "")[:80] or None
         session.idea_title = str(data.get("idea_title") or "")[:200] or None
-        context.add_message(
-            {"role": "developer", "content": f"Update: {session.describe() or 'no idea open.'}"}
-        )
+        await add_note(f"Update: {session.describe() or 'no idea open.'}")
         if session.idea_id and session.idea_id != previous:
             await add_memories()
+
+    async def add_note(text: str) -> None:
+        await add_developer_note(worker, context, text, realtime=realtime)
 
     async def add_memories() -> None:
         note = await remembered(executor, session)
         if note:
-            context.add_message({"role": "developer", "content": note})
+            await add_note(note)
 
     # The greeting is spoken straight away (a model round trip here was the slowest part of
     # starting), but only once the person is connected AND the pipeline has started: a frame
@@ -616,9 +700,7 @@ async def run_voice_session(
         if ready["greeted"] or not (ready["connected"] and ready["started"]):
             return
         ready["greeted"] = True
-        hello = greeting(session)
-        context.add_message({"role": "assistant", "content": hello})
-        await worker.queue_frames([TTSSpeakFrame(hello)])
+        await speak_greeting(worker, context, greeting(session), realtime=realtime)
         await add_memories()  # while the greeting plays
 
     @worker.event_handler("on_pipeline_started")
