@@ -16,7 +16,10 @@ from urllib.parse import quote
 
 from app.services.integrations.open_media import identity
 from app.services.integrations.open_media.client import get_client
-from app.services.integrations.open_media.messaging import invalidate_unread
+from app.services.integrations.open_media.messaging import (
+    invalidate_unread,
+    remember_unread_from_inbox,
+)
 
 MAX_BODY_CHARS = 50_000
 
@@ -26,10 +29,14 @@ def _path(conversation_id: str, suffix: str = "") -> str:
 
 
 def list_inbox(user_id: str, *, limit: int = 100) -> list[dict[str, Any]]:
-    body = get_client().connected(
-        user_id, "GET", "/inbox", params={"limit": max(1, min(int(limit), 200))}
-    )
-    return [c for c in body.get("conversations") or [] if isinstance(c, dict)]
+    limit = max(1, min(int(limit), 200))
+    body = get_client().connected(user_id, "GET", "/inbox", params={"limit": limit})
+    rows = [c for c in body.get("conversations") or [] if isinstance(c, dict)]
+    try:
+        remember_unread_from_inbox(user_id, rows, limit)
+    except Exception:  # noqa: BLE001 - the badge cache is a bonus, never fail the inbox
+        pass
+    return rows
 
 
 def conversation(user_id: str, conversation_id: str) -> dict[str, Any]:
