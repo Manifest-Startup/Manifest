@@ -82,4 +82,19 @@ describe('thread rows', () => {
     ]);
     expect(readableSegments([{ text: 'Reveal the recipes', url: 'https://www.hellofresh.com/x' }])).toEqual([{ text: 'Reveal the recipes', url: 'https://www.hellofresh.com/x' }]);
   });
+
+  it('pairs a repeated message with its new copy, not the earlier one', () => {
+    const sent: OutboxItem = { clientId: 'x', text: 'hello', at: '2026-12-08T19:59:30', state: 'sent' };
+    const server = [
+      item('old', '2026-12-08T19:59:00', { isMine: true, body: [{ text: 'hello', url: null }] }),
+      item('new', '2026-12-08T19:59:31', { isMine: true, body: [{ text: 'hello', url: null }] }),
+    ];
+    expect([...matchDelivered(server, [sent]).entries()]).toEqual([['new', 'x']]);
+  });
+
+  it('keeps a failed send in time order before newer replies', () => {
+    const failed: OutboxItem = { clientId: 'x', text: 'hi', at: '2026-12-08T19:58:00', state: 'failed' };
+    const rows = messages(buildThreadRows([item('reply', '2026-12-08T19:59:00')], [failed], new Map(), now));
+    expect(rows.map((row) => row.key)).toEqual(['out-x', 'reply']);
+  });
 });

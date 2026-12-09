@@ -1,5 +1,5 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 
 import { microphoneInUse } from '@/design/sounds';
 
@@ -34,6 +34,9 @@ export function useDictation(onText: (text: string) => void, onUnavailable: () =
     holding.current = inUse;
     microphoneInUse(inUse);
   };
+
+  // Leaving the note mid-dictation removes the event listeners before 'end' arrives: let go here.
+  useEffect(() => () => hold(false), []);
 
   useSpeechRecognitionEvent('start', () => {
     hold(true);

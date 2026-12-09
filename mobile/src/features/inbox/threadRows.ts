@@ -61,10 +61,12 @@ const plain = (body: InboxSegment[]) => body.map((segment) => segment.text).join
 export function matchDelivered(items: InboxItem[], outbox: OutboxItem[]): Map<string, string> {
   const matches = new Map<string, string>();
   const taken = new Set<string>();
-  for (const sent of outbox) {
+  // Newest sends first, each taking the newest unclaimed copy, so sending "hello" twice never
+  // pairs the new bubble with the earlier "hello" already in the thread.
+  for (const sent of [...outbox].reverse()) {
     if (sent.state !== 'sent') continue;
     const after = (parseDate(sent.at)?.getTime() ?? 0) - 2 * 60 * 1000;
-    const mine = items.filter((item) => item.isMine && item.kind === 'message' && !taken.has(item.key) && (parseDate(item.sentAt ?? item.at)?.getTime() ?? 0) >= after);
+    const mine = items.filter((item) => item.isMine && item.kind === 'message' && !taken.has(item.key) && (parseDate(item.sentAt ?? item.at)?.getTime() ?? 0) >= after).reverse();
     const copy = mine.find((item) => plain(item.body) === sent.text.trim()) ?? mine[0];
     if (copy) {
       matches.set(copy.key, sent.clientId);
@@ -117,6 +119,9 @@ export function buildThreadRows(items: InboxItem[], outbox: OutboxItem[], delive
         groupEnd: true,
       })),
   ];
+
+  // In time order, so a failed send sits where it was written, not after newer replies.
+  messages.sort((a, b) => (a.at?.getTime() ?? 0) - (b.at?.getTime() ?? 0));
 
   const rows: ThreadRow[] = [];
   let previous: MessageRow | undefined;
