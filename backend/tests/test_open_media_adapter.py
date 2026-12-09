@@ -367,6 +367,50 @@ def test_unread_count_is_cached_until_invalidated(om):
     assert len(om["router"].calls) == 2
 
 
+def test_a_full_inbox_page_fills_the_unread_badge(om):
+    """The app loads the inbox and the badge together: the badge reuses the page."""
+    from app.services.integrations.open_media import inbox
+
+    om["store"].add(om_id="om-1")
+    page = {"conversations": [{"id": "a", "unread_count": 2}, {"id": "b", "unread_count": 4}]}
+    om["router"].on("GET", "/v1/connected/me/inbox", (200, page))
+    inbox.list_inbox("u1", limit=100)  # fewer rows than the limit: the whole inbox
+    assert messaging.unread_count("u1") == 6
+    assert len(om["router"].calls) == 1
+
+
+def test_a_partial_inbox_page_does_not_fill_the_badge(om):
+    from app.services.integrations.open_media import inbox
+
+    om["store"].add(om_id="om-1")
+    page = {"conversations": [{"id": "a", "unread_count": 2}, {"id": "b", "unread_count": 4}]}
+    om["router"].on("GET", "/v1/connected/me/inbox", (200, page))
+    inbox.list_inbox("u1", limit=2)  # only the first two of maybe more
+    assert cache.cache_get("open_media:unread:om-1") is None
+    assert messaging.unread_count("u1") == 6
+    assert len(om["router"].calls) == 2
+
+
+def test_concurrent_unread_misses_share_one_fetch(om):
+    import threading
+
+    om["store"].add(om_id="om-1")
+    om["router"].on(
+        "GET", "/v1/connected/me/inbox", (200, {"conversations": [{"id": "a", "unread_count": 1}]})
+    )
+    results: list[int] = []
+    threads = [
+        threading.Thread(target=lambda: results.append(messaging.unread_count("u1")))
+        for _ in range(4)
+    ]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join()
+    assert results == [1, 1, 1, 1]
+    assert len(om["router"].calls) == 1
+
+
 def test_unread_count_is_zero_without_a_link(om):
     assert messaging.unread_count("u1") == 0
 

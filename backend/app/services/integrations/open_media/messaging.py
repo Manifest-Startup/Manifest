@@ -7,6 +7,7 @@ dropped by ``message.created`` / ``conversation.read`` webhooks.
 
 from __future__ import annotations
 
+import threading
 import uuid
 from typing import Any
 from urllib.parse import quote
@@ -167,19 +168,55 @@ def mark_read(user_id: str, conversation_id: str) -> bool:
     return True
 
 
+# The badge counts unread messages over the newest UNREAD_WINDOW conversations.
+UNREAD_WINDOW = 200
+_unread_locks: dict[str, threading.Lock] = {}
+_unread_locks_guard = threading.Lock()
+
+
+def remember_unread_from_inbox(
+    user_id: str, conversations: list[dict[str, Any]], limit: int
+) -> None:
+    """Cache the unread count from an inbox page that already covers the badge's window.
+
+    The app loads the inbox and the badge together; when that page holds the newest
+    UNREAD_WINDOW conversations (or the whole inbox), the badge needs no fetch of its own.
+    """
+    if limit < UNREAD_WINDOW and len(conversations) >= limit:
+        return  # a partial page: the sum would undercount
+    om_user_id = identity.om_user_id_for(user_id)
+    if not om_user_id:
+        return
+    total = sum(int(c.get("unread_count") or 0) for c in conversations[:UNREAD_WINDOW])
+    cache_set(_unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
+
+
 def unread_count(user_id: str) -> int:
-    """Unread messages across the whole inbox: chats and email (cached; webhooks invalidate)."""
+    """Unread messages across the whole inbox: chats and email (cached; webhooks invalidate).
+
+    On a miss, concurrent requests for the same person share one inbox fetch.
+    """
     om_user_id = identity.om_user_id_for(user_id)
     if not om_user_id:
         return 0
     cached = cache_get(_unread_key(om_user_id))
     if isinstance(cached, int):
         return cached
-    from app.services.integrations.open_media import inbox
+    with _unread_locks_guard:
+        if len(_unread_locks) > 10_000:
+            _unread_locks.clear()
+        lock = _unread_locks.setdefault(om_user_id, threading.Lock())
+    with lock:
+        cached = cache_get(_unread_key(om_user_id))
+        if isinstance(cached, int):
+            return cached
+        from app.services.integrations.open_media import inbox
 
-    total = sum(int(c.get("unread_count") or 0) for c in inbox.list_inbox(user_id, limit=200))
-    cache_set(_unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
-    return total
+        # list_inbox caches the count (remember_unread_from_inbox).
+        rows = inbox.list_inbox(user_id, limit=UNREAD_WINDOW)
+        total = sum(int(c.get("unread_count") or 0) for c in rows[:UNREAD_WINDOW])
+        cache_set(_unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
+        return total
 
 
 def realtime_token(user_id: str) -> dict[str, Any]:

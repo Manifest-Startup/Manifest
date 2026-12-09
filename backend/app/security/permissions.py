@@ -167,8 +167,11 @@ def _load_user_row(user_id: str) -> dict | None:
         return None
 
 
-def resolve_principal(user_id: str) -> Principal:
-    row = _load_user_row(user_id) or {}
+def resolve_principal(user_id: str, row: dict | None = None) -> Principal:
+    """The principal for ``user_id``. ``row`` is the auth row the session check
+    already loaded this request (``request_auth_row``); without it, one query."""
+    if row is None or "user_found" not in row:
+        row = _load_user_row(user_id) or {}
     is_admin = bool(row.get("is_admin"))
     is_guest = bool(row.get("is_guest"))
     explicit_role = (row.get("role") or "").strip().lower()
@@ -193,7 +196,9 @@ def resolve_principal(user_id: str) -> Principal:
 
 def get_principal(request: Request, user_id: str = Depends(require_user_id)) -> Principal:
     """FastAPI dependency: resolve the authenticated principal."""
-    return resolve_principal(user_id)
+    from app.auth.current_user import request_auth_row
+
+    return resolve_principal(user_id, row=request_auth_row(request, user_id))
 
 
 def require_permission(permission: str):

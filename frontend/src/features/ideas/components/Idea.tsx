@@ -33,7 +33,6 @@ import { useSafeQuery } from 'features/common-ui/api/useSafeQuery';
 import {
   GET_IDEA_CORE,
   GET_IDEA_DOCUMENTS,
-  GET_IDEA_VERSIONS,
   UPDATE_IDEA,
   GET_IDEA_KNOWLEDGE_GRAPH,
   GET_IDEA_COLLABORATORS,
@@ -216,6 +215,9 @@ const updateSimilarIdeasEntry = (
     },
   });
 };
+
+/** How many words must differ before typing refreshes the similar-ideas landscape again. */
+const LANDSCAPE_MIN_CHANGED_WORDS = 8;
 
 // Idea component integrates TipTap editor for editing and auto-saving idea content with debounce.
 interface IdeaProps {
@@ -599,11 +601,10 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         });
         logIdea("Patch response from backend:", response);
 
-        void client.query({
-          query: GET_IDEA_VERSIONS,
-          variables: { ideaId },
-          fetchPolicy: "network-only",
-        });
+        // The version list is now out of date. Dropping it from the cache makes an open
+        // versions panel fetch it again, and a closed one fetch it when opened; nothing is
+        // fetched after every save while nobody is looking at versions.
+        if (client.cache.evict({ id: 'ROOT_QUERY', fieldName: 'ideaVersions', args: { ideaId } })) client.cache.gc();
 
         // ✅ Remember the last successfully saved version so we can
         // detect unsaved local edits later and avoid overwriting them
@@ -618,6 +619,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     }, 1200)
   ).current;
 
+  // The words the similar-ideas landscape was last refreshed for.
+  const landscapeWordsRef = useRef<{ ideaId: string; words: Set<string> } | null>(null);
   // Debounced background task updater
   const debouncedBackgroundTasks = useRef(
     debounce(async (content: string) => {
@@ -632,6 +635,20 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         return;
       }
       
+      // Similar ideas only change when the idea does: a few edited words don't warrant another
+      // search (and AI summary on the founder's key) every time typing pauses.
+      const words = new Set(plainText.toLowerCase().split(/\W+/).filter(Boolean));
+      const previous = landscapeWordsRef.current;
+      if (previous && previous.ideaId === activeIdeaId) {
+        let changed = 0;
+        words.forEach((word) => { if (!previous.words.has(word)) changed += 1; });
+        previous.words.forEach((word) => { if (!words.has(word)) changed += 1; });
+        if (changed < LANDSCAPE_MIN_CHANGED_WORDS) {
+          logIdea('Skipping landscape refresh - small change', { changed });
+          return;
+        }
+      }
+      landscapeWordsRef.current = { ideaId: activeIdeaId, words };
       logIdea('Refreshing related idea insights', { ideaId: activeIdeaId, contentLength: plainText.length });
 
       // Similar ideas and their summary (written by AI when the founder has a key).
@@ -857,8 +874,10 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   // Hydrate after the idea-switch reset above, including synchronous cache hits.
   // Resetting after this effect would erase cached notes until another response.
   useEffect(() => {
-    // When fetching is complete and we have data, decide whether to update the editor.
-    if (ideaData?.idea && !isFetching) {
+    // Whenever this idea's data is here, decide whether to update the editor: also while a
+    // refresh is still in flight, so a note saved on this device (persistedCache.ts) shows at
+    // once; the editor stays read-only until the server's copy arrives (editable={!isFetching}).
+    if (ideaData?.idea) {
       const ideaObj = (ideaData as any).idea;
 
       // Ensure the loaded data matches the current idea
@@ -964,7 +983,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
   // Handle editor content change
   const handleEditorContentChange = (newContent: string) => {
-    setContent(newContent);
+    // The editor owns what is typed; `content` only changes when a note is loaded into it, so a
+    // keystroke no longer re-renders this whole view (TextArea applies only new values).
     contentRef.current = newContent;
     // Writing means the reader is done looking at the source: drop the highlight.
     if (searchParams.has('cite') || searchParams.has('mark')) {

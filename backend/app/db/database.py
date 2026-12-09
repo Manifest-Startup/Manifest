@@ -203,6 +203,49 @@ def get_db_connection():
                 conn.close()
 
 
+@contextmanager
+def get_db_read_connection():
+    """A pooled connection for pure reads, in autocommit mode.
+
+    ``get_db_connection`` wraps every checkout in a transaction, so even a single
+    SELECT pays an implicit ``BEGIN`` plus a ``COMMIT`` round trip to the pooler.
+    Reads that need no transaction (auth checks, list and search queries) use this
+    instead: each statement runs on its own and nothing is left open. A statement
+    that does write here (e.g. auto-revoking an idle session) commits at once.
+    The connection goes back to the pool in its normal (transactional) mode, so
+    write paths keep their semantics.
+    """
+    conn = None
+    from_pool = False
+    database_url = get_database_url()
+    if not database_url:
+        raise RuntimeError("DATABASE_URL environment variable is not set")
+    try:
+        conn, from_pool = _get_pooled_connection(database_url)
+        if from_pool:
+            _increment_pooled_connection_in_use()
+        _record_connection_opened()
+        conn.autocommit = True
+        yield conn
+    except Exception as e:
+        logger.error(f"Database connection error: {e}")
+        raise
+    finally:
+        if conn:
+            broken = False
+            try:
+                conn.autocommit = False
+            except Exception:  # noqa: BLE001 - a broken connection is closed, not reused
+                broken = True
+            if from_pool and _db_pool is not None:
+                try:
+                    _db_pool.putconn(conn, close=broken)
+                finally:
+                    _decrement_pooled_connection_in_use()
+            else:
+                conn.close()
+
+
 def _adapt_value(value: Any) -> Any:
     """psycopg2 sends lists as arrays but cannot send dicts; send dicts as JSON (jsonb columns)."""
     if isinstance(value, dict):
@@ -353,8 +396,10 @@ class QueryBuilder:
     def execute(self) -> "QueryResponse":
         operation = self._operation_name()
         started_at = time.perf_counter()
+        # Plain SELECTs need no transaction: skip the BEGIN/COMMIT round trips.
+        connect = get_db_read_connection if operation == "select" else get_db_connection
         try:
-            with get_db_connection() as conn:
+            with connect() as conn:
                 cursor = conn.cursor()
 
                 if self._insert_data:

@@ -37,6 +37,8 @@ if (typeof window !== "undefined" && window.location.pathname.startsWith("/ideas
   // instead of after auth sync and the route render.
   void loadIdeasPage();
   void import("features/ideas/components/Idea");
+  // The note editor (TipTap) is the next thing an idea page asks for: fetch it alongside.
+  void import("features/common-ui/TextArea");
 }
 const IdeaQualificationPage = lazy(() => import("features/ideas/components/IdeaQualificationPage"));
 const PitchReelsPage = lazy(loadPitchReelsPage);

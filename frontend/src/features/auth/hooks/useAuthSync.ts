@@ -8,6 +8,8 @@ import { useMessage } from "features/notifications/context/MessageContext";
 import { createLogger } from "features/core/logError";
 import { userVar } from "features/core/apollo/localState";
 import { rememberSignedIn } from "features/auth/openMediaSignIn";
+import { client } from "features/core/apollo/client";
+import { clearPersistedCache, confirmCacheOwner } from "features/core/apollo/persistedCache";
 
 const logger = createLogger('useAuthSync');
 
@@ -37,9 +39,13 @@ export const useAuthSync = () => {
   // for transient network errors during a hard reload.
   const handleGetProfileError = (error: any) => {
     logger.error('GET_PROFILE failed', error);
-    userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
     const isUnauthenticated = Array.isArray(error?.graphQLErrors)
       && error.graphQLErrors.some((e: any) => e?.extensions?.code === 'UNAUTHENTICATED');
+    // Opened from the saved cache and the server just couldn't be reached (offline, a deploy):
+    // keep the workspace open, as Notes does, rather than sending the person to sign in.
+    if (!isUnauthenticated && userVar().isLoggedIn) return;
+    clearPersistedCache();
+    userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
     if (isUnauthenticated && !isLogoutRedirectInProgress()) {
       setMessage('Your session has expired. Please log in again.', 'error');
       navigate('/login');
@@ -54,6 +60,7 @@ export const useAuthSync = () => {
     onCompleted: (data) => {
       if (data?.profile) {
         if (!data.profile.isGuest) rememberSignedIn();
+        confirmCacheOwner(client, data.profile.userId ?? data.profile.id, Boolean(data.profile.isGuest));
         userVar({
           isLoggedIn: true,
           authChecked: true,
@@ -64,6 +71,7 @@ export const useAuthSync = () => {
           },
         });
       } else {
+        confirmCacheOwner(client, undefined);
         userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
       }
     },

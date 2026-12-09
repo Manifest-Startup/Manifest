@@ -316,6 +316,8 @@ const UniversalSearch: React.FC = () => {
   const inputRef = useRef<HTMLInputElement | null>(null);
   const threadEndRef = useRef<HTMLDivElement | null>(null);
   const requestIdRef = useRef(0);
+  // Answers already fetched this session, by query, so typing back over a query is instant.
+  const resultCacheRef = useRef(new Map<string, UniversalSearchPayload>());
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
   const deferredQuery = useDeferredValue(query);
@@ -343,6 +345,8 @@ const UniversalSearch: React.FC = () => {
     skip: !isOpen,
     fetchPolicy: "cache-first",
   });
+  const ideasRef = useRef<IdeaListItem[]>([]);
+  ideasRef.current = ideasData?.ideas ?? [];
 
   const [createIdea, { loading: isCreating }] = useMutation(CREATE_IDEA, {
     refetchQueries: [{ query: GET_IDEAS }],
@@ -575,6 +579,8 @@ const UniversalSearch: React.FC = () => {
   // Search your ideas as you type (fast, no AI cost). Asking is a separate, explicit step.
   useEffect(() => {
     if (!isOpen || asking) {
+      // Each opening starts fresh, so an idea renamed meanwhile is never answered from memory.
+      if (!isOpen) resultCacheRef.current.clear();
       return;
     }
 
@@ -588,7 +594,19 @@ const UniversalSearch: React.FC = () => {
 
     const currentRequestId = requestIdRef.current + 1;
     requestIdRef.current = currentRequestId;
-    setSearchState((previous) => ({ ...previous, loading: true, error: null }));
+    const known = resultCacheRef.current.get(trimmedQuery);
+    if (known) {
+      setSearchState({ results: known, loading: false, error: null });
+      return;
+    }
+    // Your own ideas whose titles match show on this keystroke, from the ideas already loaded;
+    // the server's answer (text matches, published ideas, messages) follows.
+    const local = matchIdeasLocally(ideasRef.current, trimmedQuery);
+    setSearchState((previous) => ({
+      results: local.length || !previous.results ? { query: trimmedQuery, myIdeas: local, publishedIdeas: [], messages: [] } : previous.results,
+      loading: true,
+      error: null,
+    }));
 
     const timer = window.setTimeout(async () => {
       try {
@@ -607,6 +625,9 @@ const UniversalSearch: React.FC = () => {
         if (!data) {
           throw new Error("Universal search returned no data.");
         }
+        const cache = resultCacheRef.current;
+        cache.set(trimmedQuery, data.universalSearch);
+        if (cache.size > 50) cache.delete(cache.keys().next().value as string);
         setSearchState({
           results: data.universalSearch,
           loading: false,
@@ -1115,3 +1136,18 @@ const UniversalSearch: React.FC = () => {
 };
 
 export default UniversalSearch;
+
+/** Your ideas whose title contains every word of the query, best (title starts with it) first. */
+export function matchIdeasLocally(ideas: IdeaListItem[], query: string, limit = 6): SearchIdeaResult[] {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (!words.length) return [];
+  const whole = query.trim().toLowerCase();
+  return ideas
+    .filter((idea) => {
+      const title = (idea.title || "").toLowerCase();
+      return words.every((word) => title.includes(word));
+    })
+    .sort((a, b) => Number((b.title || "").toLowerCase().startsWith(whole)) - Number((a.title || "").toLowerCase().startsWith(whole)))
+    .slice(0, limit)
+    .map((idea) => ({ ideaId: idea.ideaId, title: idea.title, snippet: "", matchedIn: "title", createdAt: "", userId: "", isPublished: Boolean(idea.isPublished) }));
+}

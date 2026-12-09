@@ -26,6 +26,12 @@ import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 import { useLiveUpdates } from "features/core/live/useLiveUpdates";
 import { subscribeToVoiceShortsCommand } from "features/voice/voiceCommandEvents";
 
+// Most shorts are HLS streams played through hls.js (PitchReelVideo). Fetch it as the page
+// opens, alongside the feed, instead of after the first video mounts.
+if (typeof window !== "undefined" && ("MediaSource" in window || "ManagedMediaSource" in window)) {
+  void import("hls.js").catch(() => undefined);
+}
+
 import { htmlToPlainText } from "./htmlToPlainText";
 import { mapPitchReelToShortClip } from "./mapPitchReelToShortClip";
 import PitchReelVideo from "./PitchReelVideo";

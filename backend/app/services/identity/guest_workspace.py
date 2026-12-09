@@ -168,5 +168,8 @@ def merge_guest_workspace_sql(  # noqa: C901
         """,
         (guest_user_id,),
     )
+    from app.services.identity.sessions import invalidate_session_auth
+
+    invalidate_session_auth(user_id=str(guest_user_id))
 
     return idea_count

@@ -1,5 +1,6 @@
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { buildSessionHeaders, clearLegacyBrowserTokens } from "features/auth/session";
+import { clearPersistedCache } from "features/core/apollo/persistedCache";
 
 const LOGOUT_REDIRECT_KEY = "manifest_logout_redirect";
 
@@ -45,6 +46,8 @@ export async function requestServerLogout(): Promise<void> {
 
 export function clearClientLogoutState(): void {
   clearLegacyBrowserTokens();
+  // Nothing from this account may open from the saved cache after signing out.
+  clearPersistedCache();
   userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
   accountVar({ accountData: null, loading: false, error: null });
 }

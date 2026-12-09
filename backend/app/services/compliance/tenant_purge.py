@@ -158,6 +158,9 @@ def purge_user_data(
                     (user_id,),
                 )
                 counts["users_tombstoned"] = cur.rowcount or 0
+                from app.services.identity.sessions import invalidate_session_auth
+
+                invalidate_session_auth(user_id=str(user_id))
 
                 # 4) Mandatory audit event — failure here aborts the purge
                 #    so we never erase data without a trace. We RETURN

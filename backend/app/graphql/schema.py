@@ -9,7 +9,11 @@ default-deny auth on every top-level field and builds ``schema``.
 import os
 
 import strawberry
-from app.auth.current_user import get_current_user_id, get_current_user_id_optional
+from app.auth.current_user import (
+    get_current_user_id,
+    get_current_user_id_optional,
+    request_auth_row,
+)
 from app.graphql.error_masking import infrastructure_error_masker
 
 # Re-exported for callers that import them from here (worker, tests).
@@ -136,7 +140,8 @@ def _request_principal(request, uid):
     if cache is not None and uid in cache:
         return cache[uid]
     try:
-        principal = resolve_principal(uid)
+        row = request_auth_row(request, uid)
+        principal = resolve_principal(uid, row=row) if row is not None else resolve_principal(uid)
     except Exception:
         principal = None
     if cache is not None:

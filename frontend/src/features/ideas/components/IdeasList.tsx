@@ -11,7 +11,8 @@ import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import { trackEvent } from "features/analytics/projectAnalytics";
 import Button from "features/common-ui/Button";
 import { useMessage } from "features/notifications/context/MessageContext";
-import { GET_IDEAS, DELETE_IDEA } from "features/core/apollo/queries";
+import { GET_IDEAS, GET_IDEA_CORE, DELETE_IDEA } from "features/core/apollo/queries";
+import { client as apolloClient } from "features/core/apollo/client";
 import { sidebarVar, userVar } from "features/core/apollo/localState";
 import { createLogger, logError } from "features/core/logError";
 import { IdeaPublishBadge } from "features/social/components";
@@ -262,6 +263,32 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
       setExpandedIdeaId(newIdeaId);
     }
   };
+
+  // Pointing at (or tabbing to) an idea starts loading its note, so the click opens it from the
+  // cache; the first few ideas load when the browser is idle. Each idea is asked for once.
+  const prefetchedRef = useRef(new Set<string>());
+  const prefetchIdea = (ideaId: string) => {
+    if (isVaultMode() || prefetchedRef.current.has(ideaId)) return;
+    prefetchedRef.current.add(ideaId);
+    apolloClient.query({ query: GET_IDEA_CORE, variables: { ideaId }, fetchPolicy: "cache-first" }).catch(() => {
+      prefetchedRef.current.delete(ideaId);
+    });
+  };
+
+  const firstIdeaIds = (ideas ?? []).slice(0, 3).map((idea: { ideaId: string }) => idea.ideaId).join(",");
+  useEffect(() => {
+    if (!firstIdeaIds) return;
+    const run = () => firstIdeaIds.split(",").forEach(prefetchIdea);
+    const idle = (window as Window & { requestIdleCallback?: (cb: () => void, options?: { timeout: number }) => number; cancelIdleCallback?: (id: number) => void });
+    if (idle.requestIdleCallback && idle.cancelIdleCallback) {
+      const id = idle.requestIdleCallback(run, { timeout: 3000 });
+      return () => idle.cancelIdleCallback!(id);
+    }
+    const timer = window.setTimeout(run, 1500);
+    return () => window.clearTimeout(timer);
+    // prefetchIdea only reads refs and the client.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [firstIdeaIds]);
 
   const handleIdeaSelect = (ideaId: string) => {
     trackEvent("idea_opened", { entry_point: "sidebar" });
@@ -599,6 +626,8 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                       : "border-stone200 bg-white/80 text-gray500 hover:border-stone300 hover:text-neutral900 dark:border-neutral700 dark:bg-neutral900/84 dark:text-gray400 dark:hover:border-neutral600 dark:hover:text-white"
                   }`}
                   onClick={() => handleIdeaSelect(ideaId)}
+                  onPointerEnter={() => prefetchIdea(ideaId)}
+                  onFocus={() => prefetchIdea(ideaId)}
                   onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
                   title={displayTitle}
                   type="button"
@@ -685,6 +714,8 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                   className="manifest-sidebar-row"
                   data-selected={isSelected}
                   onClick={() => handleIdeaSelect(ideaId)}
+                  onPointerEnter={() => prefetchIdea(ideaId)}
+                  onFocus={() => prefetchIdea(ideaId)}
                   onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
                   ref={(node) => {
                     ideaItemRefs.current[ideaId] = node;
