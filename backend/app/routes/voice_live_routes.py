@@ -15,6 +15,7 @@ agents send ``Authorization: Bearer <session token>``. The checks live in
 
 from __future__ import annotations
 
+import asyncio
 import contextlib
 import json
 import os
@@ -172,17 +173,22 @@ async def live_voice(websocket: WebSocket) -> None:
     if not pipecat_installed():
         await _reject(websocket, CLOSE_UNAVAILABLE, "Voice isn't installed on this server")
         return
+    # The key and the greeting's first name are independent lookups: fetch them together.
+    first_name_lookup = asyncio.ensure_future(run_in_threadpool(_first_name, str(user_id)))
     openai_key = await run_in_threadpool(_key_for, str(user_id))
     if not openai_key:
+        first_name_lookup.cancel()
         await _reject(websocket, CLOSE_NO_KEY, "Add your OpenAI key in Account → AI settings")
         return
 
     params: dict[str, Any] = dict(websocket.query_params)
     mode = voice_mode(params.get("mode"))
     if mode is None:
+        first_name_lookup.cancel()
         await _reject(websocket, CLOSE_UNAVAILABLE, "Unknown voice mode")
         return
     if mode != "agent":
+        first_name_lookup.cancel()
         await websocket.accept()
         logger.info(
             "[voice.live] session started", extra={"enduser.id": str(user_id), "voice.mode": mode}
@@ -206,7 +212,7 @@ async def live_voice(websocket: WebSocket) -> None:
     from app.services.voice.live.tools import ToolExecutor
 
     session = VoiceSessionContext(
-        first_name=await run_in_threadpool(_first_name, str(user_id)),
+        first_name=await first_name_lookup,
         path=(params.get("path") or "")[:200] or None,
         idea_id=(params.get("idea_id") or "")[:80] or None,
         idea_title=(params.get("idea_title") or "")[:200] or None,

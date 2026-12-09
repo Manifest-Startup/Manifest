@@ -214,6 +214,7 @@ async def _talk(url: str) -> tuple[list, int]:
 def test_spoken_question_runs_a_tool_and_answers_out_loud(monkeypatch):
     stub, log = _stub()
     stub_port, voice_port = _free_port(), _free_port()
+    monkeypatch.setenv("VOICE_ENGINE", "cascade")
     monkeypatch.setenv("VOICE_OPENAI_BASE_URL", f"http://127.0.0.1:{stub_port}/v1")
     monkeypatch.setenv("VOICE_API_ORIGIN", f"http://127.0.0.1:{stub_port}")
     monkeypatch.delenv("EDGE_SHARED_SECRET", raising=False)
@@ -249,3 +250,181 @@ def test_spoken_question_runs_a_tool_and_answers_out_loud(monkeypatch):
     assert not any("llm_without_user" in entry for entry in log)
     assert any((entry.get("turn_detection") or {}).get("type") == "server_vad" for entry in log)
     assert all(entry["llm_tools"] < 32 for entry in log if "llm_tools" in entry)
+
+
+async def _send(ws: WebSocket, body: dict) -> None:
+    await ws.send_json({"event_id": "evt", **body})
+
+
+def _realtime_stub() -> tuple[FastAPI, list[dict]]:
+    """OpenAI's Realtime speech-to-speech socket, as the default engine drives it.
+
+    It greets when asked, hears the question after ~1.2 s of audio, calls ``ideas``, and
+    answers out loud once the tool's result arrives, like gpt-realtime does.
+    """
+    app, log = FastAPI(), []
+    pcm = b"".join(
+        struct.pack("<h", int(6000 * math.sin(2 * math.pi * 440 * i / 24000))) for i in range(4800)
+    )
+    audio = __import__("base64").b64encode(pcm).decode()
+
+    async def say(ws: WebSocket, rid: str, text: str) -> None:
+        part = {"response_id": rid, "item_id": f"i{rid}", "output_index": 0, "content_index": 0}
+        await _send(ws, {"type": "response.created", "response": {"id": rid}})
+        await _send(
+            ws,
+            {
+                "type": "conversation.item.added",
+                "item": {"id": f"i{rid}", "type": "message", "role": "assistant"},
+            },
+        )
+        await _send(ws, {"type": "response.output_audio_transcript.delta", **part, "delta": text})
+        await _send(ws, {"type": "response.output_audio.delta", **part, "delta": audio})
+        await _send(ws, {"type": "response.output_audio.done", **part})
+        await _send(
+            ws, {"type": "response.output_audio_transcript.done", **part, "transcript": text}
+        )
+        await _send(ws, {"type": "response.done", "response": {"id": rid, "status": "completed"}})
+
+    @app.websocket("/v1/realtime")
+    async def realtime(ws: WebSocket):
+        await ws.accept()
+        log.append({"url": str(ws.url), "auth": ws.headers.get("authorization")})
+        await _send(ws, {"type": "session.created", "session": {}})
+        appended, responses, heard = 0, 0, False
+        try:
+            while True:
+                event = json.loads(await ws.receive_text())
+                kind = event.get("type")
+                if kind == "session.update":
+                    log.append({"session": event["session"]})
+                    await _send(ws, {"type": "session.updated", "session": {}})
+                elif kind == "conversation.item.create":
+                    log.append({"item": event["item"]})
+                elif kind == "response.create":
+                    responses += 1
+                    if not heard:
+                        await say(ws, f"r{responses}", "Hi, Ada. What are we working on?")
+                    else:
+                        await say(ws, f"r{responses}", "You have one idea, Solar Cold Chain.")
+                elif kind == "input_audio_buffer.append":
+                    appended += 1
+                    if appended == 30:
+                        await _send(
+                            ws,
+                            {
+                                "type": "input_audio_buffer.speech_started",
+                                "audio_start_ms": 0,
+                                "item_id": "u1",
+                            },
+                        )
+                    elif appended == 60:
+                        heard = True
+                        await _send(
+                            ws,
+                            {
+                                "type": "input_audio_buffer.speech_stopped",
+                                "audio_end_ms": 1200,
+                                "item_id": "u1",
+                            },
+                        )
+                        await _send(
+                            ws,
+                            {
+                                "type": "conversation.item.input_audio_transcription.completed",
+                                "item_id": "u1",
+                                "content_index": 0,
+                                "transcript": "What ideas do I have?",
+                            },
+                        )
+                        rid = "rcall"
+                        await _send(ws, {"type": "response.created", "response": {"id": rid}})
+                        call = {
+                            "id": "fc1",
+                            "type": "function_call",
+                            "call_id": "call_1",
+                            "name": "ideas",
+                            "arguments": '{"first": 5}',
+                        }
+                        await _send(ws, {"type": "conversation.item.added", "item": call})
+                        await _send(
+                            ws,
+                            {
+                                "type": "response.function_call_arguments.done",
+                                "response_id": rid,
+                                "item_id": "fc1",
+                                "output_index": 0,
+                                "call_id": "call_1",
+                                "arguments": '{"first": 5}',
+                            },
+                        )
+                        await _send(
+                            ws,
+                            {
+                                "type": "response.done",
+                                "response": {"id": rid, "status": "completed"},
+                            },
+                        )
+        except Exception:
+            return
+
+    @app.post("/graphql")
+    async def graphql(request: Request):
+        log.append(
+            {"graphql_auth": request.headers.get("authorization"), "body": await request.json()}
+        )
+        return JSONResponse(
+            {"data": {"ideas": {"edges": [{"node": {"title": "Solar Cold Chain"}}]}}}
+        )
+
+    return app, log
+
+
+def test_realtime_engine_hears_runs_a_tool_and_answers_in_one_model(monkeypatch):
+    stub, log = _realtime_stub()
+    stub_port, voice_port = _free_port(), _free_port()
+    monkeypatch.setenv("VOICE_ENGINE", "realtime")
+    monkeypatch.setenv("VOICE_OPENAI_BASE_URL", f"http://127.0.0.1:{stub_port}/v1")
+    monkeypatch.setenv("VOICE_API_ORIGIN", f"http://127.0.0.1:{stub_port}")
+    monkeypatch.delenv("EDGE_SHARED_SECRET", raising=False)
+    monkeypatch.setattr(voice_live_routes, "get_current_user_id_optional", lambda ws: "user-1")
+    monkeypatch.setattr(voice_live_routes, "_key_for", lambda user_id: "sk-stub")
+    monkeypatch.setattr(voice_live_routes, "_first_name", lambda user_id: "Ada")
+    voice_app = FastAPI()
+    voice_app.include_router(voice_live_routes.router)
+    servers = [_serve(stub, stub_port), _serve(voice_app, voice_port)]
+    try:
+        events, audio = asyncio.run(
+            _talk(f"ws://127.0.0.1:{voice_port}/api/voice-agent/live?path=/ideas")
+        )
+    finally:
+        for server in servers:
+            server.should_exit = True
+
+    connects = [e for e in log if "url" in e]
+    assert any(
+        "gpt-realtime-2.1" in e["url"] and e["auth"] == "Bearer sk-stub" for e in connects
+    ), connects
+    sessions = [e["session"] for e in log if "session" in e]
+    session = next(x for x in sessions if "audio" in x)
+    assert session["audio"]["input"]["turn_detection"]["type"] == "server_vad"
+    assert session["audio"]["input"]["turn_detection"]["silence_duration_ms"] == 400
+    assert session["audio"]["output"]["voice"] == "coral"
+    assert any(0 < len(x.get("tools") or []) < 32 for x in sessions)
+    assert any("Manifest" in (x.get("instructions") or "") for x in sessions)
+    types = [t for t, _ in events]
+    assert "bot-ready" in types
+    tools = [d for t, d in events if t == "server-message" and d.get("type") == "manifest.tool"]
+    assert [(d["name"], d["phase"]) for d in tools] == [("ideas", "started"), ("ideas", "finished")]
+    graphql = [e for e in log if "graphql_auth" in e]
+    assert graphql and all(e["graphql_auth"] == "Bearer tok" for e in graphql)
+    assert graphql[-1]["body"]["variables"] == {"first": 5}
+    outputs = [e["item"] for e in log if e.get("item", {}).get("type") == "function_call_output"]
+    assert (
+        outputs and outputs[0]["call_id"] == "call_1" and "Solar Cold Chain" in outputs[0]["output"]
+    )
+    spoken = " ".join(
+        str(d) for t, d in events if t in ("bot-output", "bot-transcription", "bot-llm-text")
+    )
+    assert "Solar Cold Chain" in spoken
+    assert audio > 0
