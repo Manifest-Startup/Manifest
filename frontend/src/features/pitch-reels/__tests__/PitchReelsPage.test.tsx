@@ -57,8 +57,39 @@ const buildReel = (overrides: Record<string, unknown> = {}) => ({
     liked: false,
     reshared: false,
   },
+  source: "manifest",
+  sourceUrl: null,
+  reason: "Founder pitch",
+  canReact: true,
   ...overrides,
 });
+
+const buildOutsideShort = (overrides: Record<string, unknown> = {}) =>
+  buildReel({
+    reelId: "om:lens:0x01",
+    slug: "0f1e2d3c4b5a",
+    ideaId: null,
+    title: "How we raised our seed round",
+    thesis: "Founders on term sheets and investors.",
+    tags: ["Fundraising"],
+    videoUrl: "https://cdn.example.org/seed.m3u8",
+    workspacePath: "",
+    creator: {
+      userId: "om:lens:ana",
+      handle: "ana",
+      name: "Ana",
+      role: "Lens",
+      initials: "A",
+      avatar: null,
+      followerCount: 0,
+      isFollowing: false,
+    },
+    source: "lens",
+    sourceUrl: "https://hey.xyz/posts/0x01",
+    reason: "Fundraising",
+    canReact: false,
+    ...overrides,
+  });
 
 const COMMENT = {
   __typename: "PitchReelComment",
@@ -264,7 +295,7 @@ describe("PitchReelsPage", () => {
     expect(
       screen.queryByTestId("short-clip-aqua-chain"),
     ).not.toBeInTheDocument();
-    expect(await screen.findByText("No pitch reels yet")).toBeInTheDocument();
+    expect(await screen.findByText("No shorts yet")).toBeInTheDocument();
   });
 
   it("shows a retry state rather than sample reels when the feed fails", async () => {
@@ -692,6 +723,25 @@ describe("PitchReelsPage", () => {
     expect(
       await screen.findByText("Waiting for the founder to connect Open Media"),
     ).toBeInTheDocument();
+  });
+
+  it("shows an outside short with its network and a link to where it was posted", async () => {
+    const open = jest.spyOn(window, "open").mockImplementation(() => null);
+    const short = buildOutsideShort();
+    renderShortsWithMocks(
+      [0, 1, 2].map(() => ({
+        request: { query: GET_PITCH_REELS_FEED, variables: { limit: 12 } },
+        result: { data: { pitchReelsFeed: [short] } },
+      })),
+    );
+    expect(await screen.findByText("How we raised our seed round")).toBeInTheDocument();
+    expect(screen.getByText("Fundraising")).toBeInTheDocument();
+    expect(screen.queryByTestId("short-like-om:lens:0x01")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("short-follow-om:lens:0x01")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Open idea/)).not.toBeInTheDocument();
+    fireEvent.click(screen.getByTestId("short-source-om:lens:0x01"));
+    expect(open).toHaveBeenCalledWith("https://hey.xyz/posts/0x01", "_blank", "noopener,noreferrer");
+    open.mockRestore();
   });
 
   it("supports keyboard navigation between clips", async () => {

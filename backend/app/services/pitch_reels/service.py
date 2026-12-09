@@ -10,6 +10,7 @@ Media calls go through ``app.services.integrations.open_media``.
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import re
 import uuid
@@ -23,10 +24,25 @@ except ModuleNotFoundError:  # pragma: no cover - exercised only in lean environ
 
 from app.services.integrations.open_media import clips, identity
 from app.services.integrations.open_media.client import OpenMediaError
+from app.services.pitch_reels import recommend
+from app.services.shared.cache import cache_get, cache_set
 from app.services.social.graph import create_social_graph_service
 from app.utils.logger import logger
 
 USER_REEL_FEATURED_RANK = 175
+# Reel ids of Open Media shorts that are not Manifest pitch reels: "om:<network>:<post id>".
+NETWORK_REEL_PREFIX = "om:"
+INTERESTS_TTL_SECONDS = 10 * 60
+NETWORK_NAMES = {
+    "open-media": "Open Media",
+    "lens": "Lens",
+    "farcaster": "Farcaster",
+    "bluesky": "Bluesky",
+    "mastodon": "Mastodon",
+    "nostr": "Nostr",
+    "hive": "Hive",
+    "deso": "DeSo",
+}
 # Only the three fixtures from 20260326000000_add_pitch_reels_social.sql.
 DEMO_REEL_IDS = tuple(f"00000000-0000-0000-0000-00000000b20{i}" for i in range(1, 4))
 
@@ -45,6 +61,11 @@ def _html_to_plain_text(value: str | None) -> str:
     else:
         text = re.sub(r"<[^>]+>", " ", raw)
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _first_line(text: str, limit: int = 90) -> str:
+    line = next((part.strip() for part in (text or "").splitlines() if part.strip()), "")
+    return line if len(line) <= limit else line[:limit].rstrip() + "…"
 
 
 def _feed_preview(value: str | None) -> str:
@@ -124,51 +145,126 @@ class PitchReelService:
 
     # -- feed -------------------------------------------------------------
 
-    async def list_feed(self, viewer_id: str, limit: int = 20) -> list[dict[str, Any]]:
-        """Published reels joined with their Open Media clips (video, counts, viewer.liked).
+    async def list_feed(
+        self, viewer_id: str, limit: int = 20, blocked: frozenset[str] = frozenset()
+    ) -> list[dict[str, Any]]:
+        """Startup and investing shorts for this viewer (ADR 0028).
 
-        Reels with a clip come first (in Open Media's order); reels still waiting
-        for a video follow, so a founder sees their own pending reel.
+        Candidates are Manifest founders' pitch clips (joined with their Open Media posts) and
+        Open Media's shorts about startups, fundraising and investing from every network it
+        reads; ``recommend.rank`` scores, filters and orders them for the viewer. The viewer's
+        own pitch reels still waiting for a video come first, so a founder sees them.
         """
         limit = max(1, min(limit, 50))
-        reels = await asyncio.to_thread(self._published_reels, limit * 2)
-        if not reels:
-            return []
+        reels = await asyncio.to_thread(self._published_reels, 50)
         posts_by_id: dict[str, dict[str, Any]] = {}
+        if reels:
+            try:
+                posts = await asyncio.to_thread(clips.feed, viewer_id or None)
+                posts_by_id = {p["id"]: p for p in posts if p.get("id")}
+            except OpenMediaError as exc:
+                logger.warning(
+                    "[PitchReelService] clips feed unavailable: %s", exc.code or exc.status
+                )
         try:
-            posts = await asyncio.to_thread(clips.feed, viewer_id or None)
-            posts_by_id = {p["id"]: p for p in posts if p.get("id")}
-        except OpenMediaError as exc:
-            # Open Media outage: still show pitch copy so ideas stay discoverable.
-            logger.warning("[PitchReelService] clips feed unavailable: %s", exc.code or exc.status)
+            pool = await asyncio.to_thread(recommend.candidate_pool)
+        except Exception:  # the outside pool is extra: never fail the feed for it
+            logger.warning("[PitchReelService] shorts pool unavailable", exc_info=True)
+            pool = []
+        interests = await asyncio.to_thread(self._viewer_interests, viewer_id)
 
-        rank = {post_id: index for index, post_id in enumerate(posts_by_id)}
-        with_clip = [r for r in reels if str(r.get("om_post_id") or "") in posts_by_id]
-        with_clip.sort(key=lambda r: rank[str(r["om_post_id"])])
-        waiting = [r for r in reels if not r.get("om_post_id")]
-        ordered = (with_clip + waiting)[:limit]
+        candidates: list[dict[str, Any]] = []
+        own_waiting: list[dict[str, Any]] = []
+        for reel in reels:
+            post_id = str(reel.get("om_post_id") or "")
+            creator_id = str(reel.get("creator_user_id") or "")
+            if post_id and post_id in posts_by_id:
+                candidates.append(self._manifest_candidate(reel, posts_by_id[post_id]))
+            elif not post_id and viewer_id and creator_id == str(viewer_id):
+                own_waiting.append(reel)
+        manifest_posts = {c["post_id"] for c in candidates}
+        candidates += [
+            c for c in pool if not c.get("post_id") or c["post_id"] not in manifest_posts
+        ]
+        ranked = recommend.rank(
+            candidates, interests, viewer_id=viewer_id or "", limit=limit, blocked=blocked
+        )
 
-        creator_ids = list({str(r.get("creator_user_id") or "") for r in ordered} - {""})
+        manifest_reels = own_waiting + [c["reel"] for c in ranked if c.get("reel")]
+        creator_ids = list({str(r.get("creator_user_id") or "") for r in manifest_reels} - {""})
         users_map = await asyncio.to_thread(self._batch_get_users, creator_ids)
         follower_counts = await self.social_graph_service.get_follower_counts(creator_ids)
         following_set = (
             await self.social_graph_service.get_following_set(viewer_id, creator_ids)
-            if viewer_id
+            if viewer_id and creator_ids
             else set()
         )
-        payloads = []
-        for reel in ordered:
+
+        def manifest_payload(reel: dict[str, Any], post: dict[str, Any] | None) -> dict[str, Any]:
             creator_id = str(reel.get("creator_user_id") or "")
-            payloads.append(
-                self._reel_payload(
-                    reel,
-                    users_map.get(creator_id) or {},
-                    posts_by_id.get(str(reel.get("om_post_id") or "")),
-                    follower_count=follower_counts.get(creator_id, 0),
-                    is_following=creator_id in following_set,
-                )
+            return self._reel_payload(
+                reel,
+                users_map.get(creator_id) or {},
+                post,
+                follower_count=follower_counts.get(creator_id, 0),
+                is_following=creator_id in following_set,
             )
-        return payloads
+
+        payloads = [manifest_payload(reel, None) for reel in own_waiting]
+        for item in ranked:
+            if item.get("reel"):
+                payload = manifest_payload(item["reel"], item.get("post"))
+                payload["reason"] = item.get("reason")
+            else:
+                payload = self._network_payload(item)
+            payloads.append(payload)
+        return payloads[:limit]
+
+    @staticmethod
+    def _manifest_candidate(reel: dict[str, Any], post: dict[str, Any]) -> dict[str, Any]:
+        """A founder's pitch clip as a ranking candidate (always on topic)."""
+        return {
+            "id": str(reel.get("reel_id") or ""),
+            "post_id": str(reel.get("om_post_id") or ""),
+            "network": "manifest",
+            "title": str(reel.get("title") or ""),
+            "text": _html_to_plain_text(reel.get("thesis") or reel.get("description")),
+            "created_at": reel.get("created_at"),
+            "poster_url": post.get("poster_url"),
+            "like_count": post.get("like_count"),
+            "comment_count": post.get("comment_count"),
+            "reshare_count": post.get("reshare_count"),
+            "fit": 1.0,
+            "topic": "pitch",
+            "author_key": str(reel.get("creator_user_id") or ""),
+            "reel": reel,
+            "post": post,
+        }
+
+    def _viewer_interests(self, viewer_id: str | None) -> dict[str, Any]:
+        """Topics and words from the viewer's own ideas (cached for ten minutes)."""
+        if not viewer_id:
+            return recommend.interests_from_ideas([])
+        key = f"pitch_shorts:interests:{viewer_id}"
+        cached = cache_get(key)
+        if isinstance(cached, dict):
+            return cached
+        try:
+            response = (
+                self.db.table("ideas")
+                .select("title,summary,tags")
+                .eq("user_id", viewer_id)
+                .order("updated_at", desc=True)
+                .limit(25)
+                .execute()
+            )
+            ideas = [r for r in (response.data or []) if isinstance(r, dict)]
+        except Exception as exc:
+            logger.warning("[PitchReelService] viewer ideas unavailable: %s", exc)
+            ideas = []
+        interests = recommend.interests_from_ideas(ideas)
+        cache_set(key, interests, INTERESTS_TTL_SECONDS)
+        return interests
 
     def _published_reels(self, limit: int) -> list[dict[str, Any]]:
         query = self.db.table(self.reels_table).select(self._FEED_COLUMNS).eq("is_published", True)
@@ -243,11 +339,75 @@ class PitchReelService:
                 "liked": bool(post.get("viewer_liked")),
                 "reshared": bool(post.get("viewer_reshared")),
             },
+            "source": "manifest",
+            "source_url": None,
+            "reason": None,
+            "can_react": bool(reel.get("om_post_id")),
+        }
+
+    @staticmethod
+    def _network_payload(clip: dict[str, Any]) -> dict[str, Any]:
+        """An Open Media short from any network, in the PitchReel shape."""
+        author = clip.get("author") or {}
+        name = str(author.get("name") or author.get("handle") or "Open Media").strip()
+        text = str(clip.get("text") or "")
+        title = str(clip.get("title") or "").strip() or _first_line(text)
+        network = str(clip.get("network") or "open-media")
+        post_id = clip.get("post_id")
+        reel_id = NETWORK_REEL_PREFIX + (
+            f"{clips.OPEN_MEDIA_NETWORK}:{post_id}" if post_id else str(clip.get("id"))
+        )
+        return {
+            "reel_id": reel_id,
+            "slug": hashlib.sha1(reel_id.encode()).hexdigest()[:12],
+            "idea_id": None,
+            "om_post_id": post_id,
+            "title": title,
+            "subtitle": None,
+            "thesis": _feed_preview(text),
+            "description": None,
+            "tags": [
+                str(clip.get("reason") or recommend.TOPIC_LABELS.get(str(clip.get("topic")), ""))
+                or "Startups"
+            ],
+            "video_url": str(clip.get("video_url") or ""),
+            "poster_url": clip.get("poster_url"),
+            "video_status": "ready",
+            "workspace_path": "",
+            "accent_from": "#09111f",
+            "accent_to": "#2f62e8",
+            "created_at": clip.get("created_at"),
+            "creator": {
+                "user_id": str(clip.get("author_key") or recommend.author_key(clip)),
+                "handle": str(author.get("handle") or ""),
+                "name": name,
+                "role": NETWORK_NAMES.get(network, network.title()),
+                "initials": _make_initials({"username": name}, "OM"),
+                "avatar": author.get("avatar_url"),
+                "follower_count": 0,
+                "is_following": False,
+            },
+            "stats": {
+                "like_count": int(clip.get("like_count") or 0),
+                "comment_count": int(clip.get("comment_count") or 0),
+                "share_count": int(clip.get("reshare_count") or 0),
+            },
+            "viewer_state": {"liked": False, "reshared": False},
+            "source": network,
+            "source_url": clip.get("url") or None,
+            "reason": clip.get("reason"),
+            "can_react": bool(post_id),
         }
 
     # -- social actions (Open Media) -------------------------------------
 
     def _post_id_or_raise(self, reel_id: str) -> str:
+        if reel_id.startswith(NETWORK_REEL_PREFIX):
+            # An Open Media short: only Open Media's own posts take reactions from apps.
+            native = f"{NETWORK_REEL_PREFIX}{clips.OPEN_MEDIA_NETWORK}:"
+            if reel_id.startswith(native) and len(reel_id) > len(native):
+                return reel_id[len(native) :]
+            raise ValueError("Open this short where it was posted to like, reshare or comment.")
         response = (
             self.db.table(self.reels_table)
             .select("reel_id,om_post_id,is_published")

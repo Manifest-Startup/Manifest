@@ -43,6 +43,7 @@ nonisolated enum API {
         """
     static let reelFields = """
         reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus accentFrom accentTo createdAt ideaId
+        source sourceUrl reason canReact
         creator { userId handle name role initials avatar followerCount isFollowing }
         stats { likeCount commentCount shareCount }
         viewerState { liked reshared }

@@ -30,6 +30,7 @@ Base: `https://api.openmedia.site` (local: the URL `npm run local` prints for th
 - Existing interactions, now also under `/v1/connected`: `POST|DELETE /v1/connected/me/posts/{id}/like`, `GET|POST /v1/connected/me/posts/{id}/comments` (`{body}`), reshare unchanged.
 - Public read (no auth): `GET /v1/posts?media=video&app=manifest&limit=` and `GET /v1/feed?kind=clips&app=manifest`. Each post: `{id, body, created_at, author:{id,handle,display_name,avatar_url}, video:{url, poster_url|null, width|null, height|null, duration_ms|null}, context|null, counts:{likes, comments, reshares}}`. With a `/v1/connected` (or Supabase) bearer the same list is at `GET /v1/connected/me/feed?kind=clips&app=manifest` and adds `viewer:{liked:boolean}`.
 - `GET /v1/posts/{id}` and `GET /v1/posts/{id}/comments` public.
+- Startup and investing shorts (ADR 0028): public `GET /v1/search?q=videos about <topic>` (no auth, ~7–14 s, answers `{posts:[AgentPost…]}`; "videos about" makes it videos-only, across Open Media and every open network). Manifest runs ten such searches in the background, keeps the on-topic ones and ranks them per person. Only Open Media's own posts (`network: "open-media"`) take likes, reshares and comments from Manifest; the rest link to where they were posted.
 - Open Media UI shows a small "From Manifest" chip on posts/conversations whose `context.app = "manifest"`, linking to `context.url`.
 
 ## 4. Outbound webhooks (new)

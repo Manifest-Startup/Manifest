@@ -108,6 +108,19 @@ def _reset_shared_cache():
 
 
 @pytest.fixture(autouse=True)
+def _no_live_shorts_search(monkeypatch):
+    """Pitch Shorts' outside pool searches Open Media live; tests never do. Tests of the pool
+    itself call ``recommend.build_pool``/``refresh_pool`` with a fake search."""
+    try:
+        from app.services.pitch_reels import recommend
+    except Exception:  # pragma: no cover - lean environments
+        yield
+        return
+    monkeypatch.setattr(recommend.clips, "search_videos", lambda query: [])
+    yield
+
+
+@pytest.fixture(autouse=True)
 def _reset_db_override():
     """Guarantee every test uses the shared mock database client."""
     try:

@@ -8,7 +8,8 @@ description: "Manifest's founder network: pitch shorts (short pitch videos), lik
 Pitch shorts, likes, comments, reshares and messages run on the person's linked **Open Media** account. `open_media_link` shows whether it is linked. Manifest's own tools (`send_message`, `start_conversation`, `queue_outreach`, goals) use that link: never send Manifest messages through the separate Open Media plugin, and never wait on its own sign-in for them. If it isn't linked, don't stop the task: give the person `connectUrl` from `open_media_link` (or `start_integration_connection` with serviceId `open_media`; the error message carries the same link) as one tap, carry on with what doesn't need it, and continue when they say it's done; blocked outreach resumes by itself once they link. On a voice call, say "I've put a Continue with Open Media button on your screen" rather than reading the link. The Open Media plugin can do more with that same account (feed, inbox, posting).
 
 ## Pitch shorts
-- `pitch_reels_feed` lists published pitch shorts with their clips.
+- `pitch_reels_feed` lists startup and investing shorts ranked for the person: founders' pitch clips (`source` "manifest") and Open Media shorts from Lens, Farcaster, Bluesky and the other open networks (`source` is the network). Each has a `reason` ("Fundraising", "close to your idea …"); keep it, the author and the network when you summarise, and link `sourceUrl` for outside shorts.
+- Outside shorts have no idea and their authors aren't Manifest users: `canReact` false means like, comment and reshare only work where it was posted, and follow doesn't apply.
 - `toggle_pitch_reel_like`, `reshare_pitch_reel` (posts to the person's Open Media profile: say so first), `pitch_reel_comments`, `create_pitch_reel_comment` (show the exact comment before posting).
 
 ## Ideas and people

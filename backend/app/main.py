@@ -941,6 +941,13 @@ async def _startup_async_db_pool() -> None:
     from app.workers.generation_worker import start_in_background
 
     start_in_background()
+    from app.services.integrations.open_media import settings as open_media_settings
+
+    if open_media_settings.enabled():
+        # Pitch Shorts' outside pool takes ~10 s to search; build it before the first viewer.
+        from app.services.pitch_reels.recommend import refresh_in_background
+
+        refresh_in_background()
 
 
 @app.on_event("shutdown")

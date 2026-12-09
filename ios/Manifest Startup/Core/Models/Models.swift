@@ -293,8 +293,20 @@ nonisolated struct PitchReel: Codable, Sendable, Identifiable, Equatable {
     var stats: Stats
     var viewerState: ViewerState
     var ideaId: String?
+    /// "manifest" for a founder's pitch, else the Open Media network ("lens", "farcaster", ...).
+    /// Optional so shorts cached by an older build still decode.
+    var source: String?
+    /// Where an outside short was posted.
+    var sourceUrl: String?
+    /// Why it is in this feed, e.g. "Fundraising".
+    var reason: String?
+    /// Like, comment and reshare work on it from Manifest.
+    var canReact: Bool?
 
     var id: String { reelId }
+    var isFromManifest: Bool { (source ?? "manifest") == "manifest" }
+    var reacts: Bool { canReact ?? true }
+    var sourceURL: URL? { sourceUrl.flatMap(URL.init(string:)).flatMap { $0.scheme == "https" ? $0 : nil } }
 
     nonisolated struct Creator: Codable, Sendable, Equatable {
         var userId: String
@@ -320,7 +332,8 @@ nonisolated struct PitchReel: Codable, Sendable, Identifiable, Equatable {
 
     var videoURL: URL? { URL(string: videoUrl, relativeTo: AppConfig.baseURL)?.absoluteURL }
     var posterURL: URL? { posterUrl.flatMap { URL(string: $0, relativeTo: AppConfig.baseURL)?.absoluteURL } }
-    var shareURL: URL { Self.shareURL(for: reelId) }
+    /// Outside shorts are shared where they were posted.
+    var shareURL: URL { sourceURL ?? Self.shareURL(for: reelId) }
 
     /// The canonical web link for a short (`/shorts` redirects here).
     static func shareURL(for reelId: String) -> URL {

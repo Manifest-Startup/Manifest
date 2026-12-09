@@ -30,5 +30,6 @@ Short records of decisions that shape Manifest's architecture, in Michael Nygard
 - [0025 — AGPL-3.0 core, Apache-2.0 agent packages, CC BY 4.0 docs](0025-agpl-core-apache-agent-packages-cc-by-docs.md)
 - [0026 — Outreach waits in Messages, goes from your own mailbox, and comes back in their words](0026-first-customers-wait-in-messages.md)
 - [0027 — Nothing is out of an agent's reach: hand-offs and a connectors directory](0027-nothing-is-out-of-an-agents-reach.md)
+- [0028 — Pitch Shorts are Open Media shorts about startups and investing, ranked for each person](0028-pitch-shorts-are-open-media-shorts-for-startups-and-investing.md)
 
 Notes for agents: add a record when a change moves ownership of data between systems, adds an external dependency, or removes a feature. Keep each under a page and link the code and docs it governs.
