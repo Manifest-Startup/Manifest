@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import threading
 import time
+import uuid
 from collections.abc import Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
@@ -27,6 +28,25 @@ RETRY_STATUSES = {429, 502, 503, 504}
 MAX_ATTEMPTS = 3
 _SAFE_METHODS = {"GET", "HEAD", "PUT", "DELETE"}
 _REFRESH_MARGIN = timedelta(seconds=60)
+# Fixed namespace for turning an app's own retry id into Open Media's UUID key (never change it:
+# the same client id must keep mapping to the same key, or a retry could send twice).
+_IDEMPOTENCY_NAMESPACE = uuid.UUID("8f6c1f4e-3b0a-5d7e-9c21-6a4f0b2d8e13")
+
+
+def idempotency_key(client_id: str | None) -> str:
+    """Open Media's ``Idempotency-Key`` for a write: it must be a UUID.
+
+    A UUID from the caller is used as is. Any other retry id (an app's own token) maps to the
+    same UUID every time, so a retry still lands once; with none, a fresh one is made.
+    """
+    raw = (client_id or "").strip()
+    if not raw:
+        return str(uuid.uuid4())
+    try:
+        return str(uuid.UUID(raw))
+    except ValueError:
+        return str(uuid.uuid5(_IDEMPOTENCY_NAMESPACE, raw))
+
 
 UNAVAILABLE_MESSAGE = "Open Media is unavailable right now. Try again in a moment."
 NOT_LINKED_MESSAGE = (

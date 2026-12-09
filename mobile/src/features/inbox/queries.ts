@@ -3,7 +3,7 @@ import { useState } from 'react';
 
 import * as API from '@/core/api/operations';
 import type { InboxConversation } from '@/core/api/types';
-import { randomToken } from '@/core/auth/pkce';
+import * as Crypto from 'expo-crypto';
 import { keys } from '@/core/query/keys';
 
 /** Polls only while a screen that shows it is mounted and the app is active. */
@@ -89,7 +89,8 @@ export function useOutbox(conversationId: string) {
   return { items, send, retry };
 }
 
-export const newClientId = () => randomToken(12);
+/** A send's retry id: Open Media takes it as the Idempotency-Key, which must be a UUID. */
+export const newClientId = () => Crypto.randomUUID();
 
 export function useStartConversation() {
   const client = useQueryClient();

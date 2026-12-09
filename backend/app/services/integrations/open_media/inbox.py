@@ -10,12 +10,11 @@ and nothing is stored.
 
 from __future__ import annotations
 
-import uuid
 from typing import Any
 from urllib.parse import quote
 
 from app.services.integrations.open_media import identity
-from app.services.integrations.open_media.client import get_client
+from app.services.integrations.open_media.client import get_client, idempotency_key
 from app.services.integrations.open_media.messaging import (
     invalidate_unread,
     remember_unread_from_inbox,
@@ -56,7 +55,7 @@ def reply(
         raise ValueError("Write a message first.")
     if len(text) > MAX_BODY_CHARS:
         raise ValueError(f"Messages can be up to {MAX_BODY_CHARS:,} characters.")
-    key = client_id or str(uuid.uuid4())
+    key = idempotency_key(client_id)
     payload: dict[str, Any] = {"body": text, "client_id": key}
     if reply_to_message_id:
         payload["reply_to_message_id"] = reply_to_message_id

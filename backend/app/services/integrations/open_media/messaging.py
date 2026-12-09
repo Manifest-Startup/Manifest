@@ -8,12 +8,11 @@ dropped by ``message.created`` / ``conversation.read`` webhooks.
 from __future__ import annotations
 
 import threading
-import uuid
 from typing import Any
 from urllib.parse import quote
 
 from app.services.integrations.open_media import identity, settings
-from app.services.integrations.open_media.client import get_client, person, pick
+from app.services.integrations.open_media.client import get_client, idempotency_key, person, pick
 from app.services.shared.cache import cache_delete, cache_get, cache_set
 
 UNREAD_TTL_SECONDS = 300
@@ -119,7 +118,7 @@ def send_message(
         raise ValueError("Write a message first.")
     if len(text) > MAX_BODY_CHARS:
         raise ValueError(f"Messages can be up to {MAX_BODY_CHARS:,} characters.")
-    key = client_id or str(uuid.uuid4())
+    key = idempotency_key(client_id)
     response = get_client().connected(
         user_id,
         "POST",
