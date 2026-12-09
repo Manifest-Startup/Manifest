@@ -1,10 +1,39 @@
-"""Pitch Shorts feed: Manifest reels joined with Open Media clips."""
+"""Pitch Shorts feed: founders' pitch clips and Open Media shorts, ranked (ADR 0028)."""
 
 import pytest
 from app.db.database import InMemoryDatabaseClient
 from app.services.integrations.open_media.client import OpenMediaUnavailable
+from app.services.integrations.open_media.clips import normalize_network_clip
+from app.services.pitch_reels import recommend
 from app.services.pitch_reels import service as reel_service
 from app.services.pitch_reels.service import DEMO_REEL_IDS, PitchReelService
+from app.services.shared.cache import _reset_for_tests
+
+
+@pytest.fixture(autouse=True)
+def no_outside_pool(monkeypatch):
+    """Tests never search Open Media; a test that wants outside shorts sets its own pool."""
+    _reset_for_tests()
+    monkeypatch.setattr(recommend, "candidate_pool", lambda: [])
+
+
+def _network_short(clip_id, text, *, network="lens", handle="ana", post_id=None):
+    raw = {
+        "id": clip_id,
+        "network": network,
+        "title": None,
+        "text": text,
+        "createdAt": "2026-12-01T00:00:00Z",
+        "url": f"https://example.org/{clip_id}",
+        "author": {"name": handle.title(), "handle": handle, "avatarUrl": None},
+        "media": [{"type": "video", "url": f"https://cdn.example.org/{clip_id}.mp4"}],
+        "engagement": {"likes": 4, "reposts": 1, "replies": 0},
+    }
+    clip = normalize_network_clip(raw)
+    assert clip
+    if post_id:
+        clip["post_id"] = post_id
+    return recommend._prepare(clip)
 
 
 def _reel(reel_id, *, post=None, published=True, created="2026-11-01", **extra):
@@ -27,7 +56,12 @@ def _clip(post_id, **extra):
         "id": post_id,
         "video_url": f"https://cdn.openmedia.site/{post_id}.mp4",
         "poster_url": None,
-        "author": {"id": "om-founder", "handle": "founder", "display_name": "F", "avatar_url": None},
+        "author": {
+            "id": "om-founder",
+            "handle": "founder",
+            "display_name": "F",
+            "avatar_url": None,
+        },
         "like_count": 3,
         "comment_count": 2,
         "reshare_count": 1,
@@ -40,12 +74,14 @@ def _clip(post_id, **extra):
 @pytest.fixture
 def db():
     store = InMemoryDatabaseClient()
-    store.table("users").insert({"user_id": "founder", "username": "founder", "first_name": "Ada"}).execute()
+    store.table("users").insert(
+        {"user_id": "founder", "username": "founder", "first_name": "Ada"}
+    ).execute()
     return store
 
 
 @pytest.mark.asyncio
-async def test_feed_joins_clips_in_open_media_order_then_waiting_reels(db, monkeypatch):
+async def test_feed_shows_founder_clips_and_only_your_own_waiting_reel(db, monkeypatch):
     for row in (
         _reel("a", post="p-a", created="2026-11-03"),
         _reel("b", post="p-b", created="2026-11-02"),
@@ -64,15 +100,87 @@ async def test_feed_joins_clips_in_open_media_order_then_waiting_reels(db, monke
     feed = await PitchReelService(db).list_feed("viewer", limit=10)
 
     assert seen["viewer"] == "viewer"
-    assert [row["reel_id"] for row in feed] == ["b", "a", "waiting"]
-    first = feed[0]
+    assert {row["reel_id"] for row in feed} == {"a", "b"}  # someone else's waiting reel: hidden
+    by_id = {row["reel_id"]: row for row in feed}
+    first = by_id["b"]
     assert first["video_url"] == "https://cdn.openmedia.site/p-b.mp4"
     assert first["stats"] == {"like_count": 3, "comment_count": 2, "share_count": 1}
     assert first["viewer_state"] == {"liked": True, "reshared": False}
     assert first["creator"]["handle"] == "founder"
-    assert feed[1]["viewer_state"]["liked"] is False
+    assert first["source"] == "manifest" and first["can_react"] is True
+    assert first["reason"] == "Founder pitch"
+    assert by_id["a"]["viewer_state"]["liked"] is False
     assert len(first["description"]) <= 641 and "<p>" not in first["description"]
-    assert feed[2]["video_url"] == "" and feed[2]["video_status"] == "pending"
+
+    mine = await PitchReelService(db).list_feed("founder", limit=10)
+    assert mine[0]["reel_id"] == "waiting"
+    assert mine[0]["video_url"] == "" and mine[0]["video_status"] == "pending"
+
+
+@pytest.mark.asyncio
+async def test_feed_blends_open_media_shorts_about_startups(db, monkeypatch):
+    db.table("pitch_reels").insert(_reel("a", post="p-a", created="2026-12-01")).execute()
+    monkeypatch.setattr(reel_service.clips, "feed", lambda v: [_clip("p-a")])
+    pool = [
+        _network_short("lens:1", "Our seed round: what founders should know about term sheets"),
+        _network_short(
+            "farcaster:2",
+            "VCs and angel investors on fundraising",
+            network="farcaster",
+            handle="bo",
+        ),
+        _network_short(
+            "open-media:3",
+            "Startup founders on product-market fit",
+            network="open-media",
+            handle="cy",
+            post_id="3",
+        ),
+        _network_short("lens:4", "Blocked founder talks venture capital", handle="blocked"),
+    ]
+    monkeypatch.setattr(recommend, "candidate_pool", lambda: pool)
+    feed = await PitchReelService(db).list_feed(
+        "viewer", limit=10, blocked=frozenset({"om:lens:blocked"})
+    )
+    ids = [row["reel_id"] for row in feed]
+    assert ids[0] == "a"  # a founder's pitch outranks outside shorts of the same age
+    assert set(ids) == {"a", "om:lens:1", "om:farcaster:2", "om:open-media:3"}
+    lens = next(row for row in feed if row["reel_id"] == "om:lens:1")
+    assert lens["source"] == "lens" and lens["source_url"] == "https://example.org/lens:1"
+    assert lens["can_react"] is False and lens["idea_id"] is None
+    assert lens["creator"]["role"] == "Lens" and lens["creator"]["user_id"] == "om:lens:ana"
+    assert lens["reason"] == "Fundraising"
+    native = next(row for row in feed if row["reel_id"] == "om:open-media:3")
+    assert native["can_react"] is True
+
+
+@pytest.mark.asyncio
+async def test_feed_says_when_a_short_is_close_to_your_idea(db, monkeypatch):
+    db.table("ideas").insert(
+        {"idea_id": "i1", "user_id": "viewer", "title": "Ledgerly", "summary": "bookkeeping"}
+    ).execute()
+    pool = [
+        _network_short("lens:1", "Raising a seed round with term sheets for bookkeeping software")
+    ]
+    monkeypatch.setattr(recommend, "candidate_pool", lambda: pool)
+    feed = await PitchReelService(db).list_feed("viewer")
+    assert feed[0]["reason"] == "Fundraising · close to your idea “Ledgerly”"
+
+
+@pytest.mark.asyncio
+async def test_reactions_work_only_on_open_media_posts(db, monkeypatch):
+    calls = []
+    monkeypatch.setattr(
+        reel_service.clips,
+        "set_like",
+        lambda uid, pid, liked: calls.append(pid) or {"like_count": 1},
+    )
+    svc = PitchReelService(db)
+    await svc.set_like("om:open-media:3", "viewer", True)
+    assert calls == ["3"]
+    with pytest.raises(ValueError, match="where it was posted"):
+        await svc.set_like("om:lens:1", "viewer", True)
+    assert await svc.list_comments("om:lens:1", "viewer") == []
 
 
 @pytest.mark.asyncio
@@ -93,7 +201,7 @@ async def test_feed_respects_limit(db, monkeypatch):
         db.table("pitch_reels").insert(_reel(f"r{idx}", post=f"p{idx}")).execute()
     monkeypatch.setattr(reel_service.clips, "feed", lambda v: [_clip(f"p{i}") for i in range(5)])
     feed = await PitchReelService(db).list_feed("viewer", limit=2)
-    assert [row["reel_id"] for row in feed] == ["r0", "r1"]
+    assert len(feed) == 2 and {row["reel_id"] for row in feed} <= {f"r{i}" for i in range(5)}
 
 
 @pytest.mark.asyncio

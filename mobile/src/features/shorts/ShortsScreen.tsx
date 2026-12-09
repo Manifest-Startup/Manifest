@@ -2,6 +2,7 @@ import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useIsFocused, useRouter } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
+import * as WebBrowser from 'expo-web-browser';
 import { memo, useCallback, useEffect, useState } from 'react';
 import { AppState, FlatList, Pressable, RefreshControl, Share, View, useWindowDimensions, type ListViewToken } from 'react-native';
 import { GestureDetector, useExclusiveGestures, useTapGesture } from 'react-native-gesture-handler';
@@ -65,6 +66,9 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
   const [from, to] = gradientFor(reel.reelId);
   const playable = !!reel.videoUrl && reel.videoStatus !== 'failed' && reel.videoStatus !== 'processing';
   const isMine = reel.creator.userId === user?.userId;
+  const fromManifest = reel.source === 'manifest';
+  // Outside shorts are shared where they were posted; founders' pitches open on Manifest.
+  const shareUrl = reel.sourceUrl ?? `https://manifeststartup.com/pitch-reels?clip=${encodeURIComponent(reel.reelId)}`;
 
   const toggleLike = useCallback(
     (value: boolean) => {
@@ -78,7 +82,7 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
     numberOfTaps: 2,
     runOnJS: true,
     onDeactivate: (e) => {
-      if (e.canceled) return;
+      if (e.canceled || !reel.canReact) return;
       heart.set(withSequence(withSpring(1, { damping: 10 }), withTiming(0, { duration: 600 })));
       if (!reel.viewerState.liked) toggleLike(true);
       else haptics.light();
@@ -113,20 +117,24 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
         ) : null}
 
         <View style={{ position: 'absolute', right: space.m, bottom: insets.bottom + 110, gap: space.l, alignItems: 'center' }}>
-          <RailButton symbol={reel.viewerState.liked ? 'heart.fill' : 'heart'} label="Like" count={reel.stats.likeCount} active={reel.viewerState.liked} onPress={() => toggleLike(!reel.viewerState.liked)} />
-          <RailButton symbol="bubble.right.fill" label="Comments" count={reel.stats.commentCount} onPress={() => router.push({ pathname: '/comments/[reelId]', params: { reelId: reel.reelId } })} />
-          <RailButton
-            symbol="arrow.2.squarepath"
-            label="Reshare"
-            count={reel.stats.shareCount}
-            active={reel.viewerState.reshared}
-            activeColor="#30D158"
-            onPress={() => {
-              haptics.light();
-              reshare.mutate({ reelId: reel.reelId, reshared: !reel.viewerState.reshared }, { onError: alertOnError('Could not reshare') });
-            }}
-          />
-          <RailButton symbol="square.and.arrow.up" label="Share" onPress={() => void Share.share({ message: `${reel.title} on Manifest https://manifeststartup.com/shorts/${reel.slug}` })} />
+          {reel.canReact ? (
+            <>
+              <RailButton symbol={reel.viewerState.liked ? 'heart.fill' : 'heart'} label="Like" count={reel.stats.likeCount} active={reel.viewerState.liked} onPress={() => toggleLike(!reel.viewerState.liked)} />
+              <RailButton symbol="bubble.right.fill" label="Comments" count={reel.stats.commentCount} onPress={() => router.push({ pathname: '/comments/[reelId]', params: { reelId: reel.reelId } })} />
+              <RailButton
+                symbol="arrow.2.squarepath"
+                label="Reshare"
+                count={reel.stats.shareCount}
+                active={reel.viewerState.reshared}
+                activeColor="#30D158"
+                onPress={() => {
+                  haptics.light();
+                  reshare.mutate({ reelId: reel.reelId, reshared: !reel.viewerState.reshared }, { onError: alertOnError('Could not reshare') });
+                }}
+              />
+            </>
+          ) : null}
+          <RailButton symbol="square.and.arrow.up" label="Share" onPress={() => void Share.share({ message: `${reel.title} ${shareUrl}` })} />
           {isMine ? null : (
             <RailButton
               symbol="ellipsis"
@@ -143,13 +151,13 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
               <T variant="subhead" tone="inverse" weight="700" numberOfLines={1}>
                 {reel.creator.name}
               </T>
-              {reel.creator.role ? (
+              {reel.creator.role || reel.reason ? (
                 <T variant="caption" tone="inverse" style={{ opacity: 0.75 }} numberOfLines={1}>
-                  {reel.creator.role}
+                  {[reel.creator.role, reel.reason].filter(Boolean).join(' · ')}
                 </T>
               ) : null}
             </View>
-            {!isMine ? (
+            {!isMine && fromManifest ? (
               <Pressable
                 onPress={() => {
                   haptics.light();
@@ -179,6 +187,16 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
               <Icon name="lightbulb.fill" size={12} color="#FFFFFF" />
               <T variant="footnote" tone="inverse" weight="600">
                 See the idea
+              </T>
+            </Pressable>
+          ) : !fromManifest && reel.sourceUrl ? (
+            <Pressable
+              onPress={() => void WebBrowser.openBrowserAsync(reel.sourceUrl as string)}
+              accessibilityRole="link"
+              style={{ flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', backgroundColor: 'rgba(255,255,255,0.18)', paddingHorizontal: 12, paddingVertical: 7, borderRadius: radius.pill, marginTop: 2 }}>
+              <Icon name="arrow.up.right" size={12} color="#FFFFFF" />
+              <T variant="footnote" tone="inverse" weight="600">
+                View on {reel.creator.role}
               </T>
             </Pressable>
           ) : null}
@@ -215,7 +233,7 @@ export function ShortsScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter, paddingTop: insets.top, backgroundColor: colors.background }}>
         {reels.error ? <ErrorBanner message={messageFor(reels.error)} onRetry={() => void reels.refetch()} /> : null}
-        <EmptyState symbol="play.rectangle.fill" title="No shorts yet" message="Founders post 60-second pitches here." />
+        <EmptyState symbol="play.rectangle.fill" title="No shorts yet" message="Startup and investing shorts will appear here." />
       </View>
     );
   }

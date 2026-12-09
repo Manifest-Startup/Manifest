@@ -20,7 +20,9 @@ from app.services.social import moderation
 class PitchReelsQuery:
     @strawberry.field
     async def pitch_reels_feed(self, info: strawberry.Info, limit: int = 20) -> list[PitchReel]:
-        """Published pitch reels joined with their Open Media clips (empty when Open Media is off)."""
+        """Startup and investing shorts for you: founders' pitch clips and Open Media shorts
+        from every network, ranked by topic, freshness and your own ideas, each with a
+        ``reason`` (empty when Open Media is off)."""
         user_id = get_current_user_id(info.context["request"])
         from app.services.integrations.open_media import settings as open_media_settings
         from app.services.pitch_reels.service import create_pitch_reel_service
@@ -28,8 +30,10 @@ class PitchReelsQuery:
         if not open_media_settings.enabled():
             return []
         service = create_pitch_reel_service(info.context["db"])
-        reels_data = await service.list_feed(viewer_id=user_id, limit=max(1, min(limit, 50)))
         blocked = await asyncio.to_thread(moderation.blocked_ids, user_id)
+        reels_data = await service.list_feed(
+            viewer_id=user_id, limit=max(1, min(limit, 50)), blocked=blocked
+        )
         reels = [map_pitch_reel(reel) for reel in reels_data]
         return [r for r in reels if r.creator.user_id not in blocked]
 

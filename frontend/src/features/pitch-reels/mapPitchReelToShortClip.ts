@@ -36,6 +36,11 @@ export interface PitchReelFeedRow {
     liked?: boolean;
     reshared?: boolean;
   };
+  /** "manifest" for a founder's pitch, else the Open Media network ("lens", "farcaster", ...). */
+  source?: string | null;
+  sourceUrl?: string | null;
+  reason?: string | null;
+  canReact?: boolean | null;
 }
 
 const VIDEO_STATUSES = new Set(["pending", "processing", "failed", "ready", "needs_open_media"]);
@@ -74,5 +79,9 @@ export function mapPitchReelToShortClip(reel: PitchReelFeedRow): ShortClip {
     reshared: Boolean(viewer.reshared),
     creatorFollowing: Boolean(creator.isFollowing),
     videoStatus,
+    source: reel.source || "manifest",
+    sourceUrl: reel.sourceUrl || undefined,
+    reason: reel.reason || undefined,
+    canReact: reel.canReact ?? true,
   };
 }

@@ -66,6 +66,19 @@ class PitchReel:
     stats: PitchReelSocialStats
     viewer_state: PitchReelViewerState
     idea_id: str | None = None
+    # Where the short is from: "manifest" (a founder's pitch) or the Open Media network
+    # ("open-media", "lens", "farcaster", "bluesky", ...). Outside shorts have no idea or
+    # workspace, and their creator is not a Manifest user (no follow).
+    source: str = "manifest"
+    source_url: str | None = strawberry.field(
+        default=None, description="Link to the short where it was posted."
+    )
+    reason: str | None = strawberry.field(
+        default=None, description="Why it is in this person's feed, e.g. 'Fundraising'."
+    )
+    can_react: bool = strawberry.field(
+        default=True, description="Whether like, reshare and comment work on it from Manifest."
+    )
 
 
 @strawberry.type
@@ -146,6 +159,10 @@ def map_pitch_reel(payload: dict[str, object]) -> PitchReel:
             reshared=bool(viewer_state.get("reshared") or False),
         ),
         idea_id=mapped_idea_id,
+        source=str(payload.get("source") or "manifest"),
+        source_url=payload.get("source_url") or None,
+        reason=payload.get("reason") or None,
+        can_react=bool(payload.get("can_react", True)),
     )
 
 

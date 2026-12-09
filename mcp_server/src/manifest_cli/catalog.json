@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "07cbde5c43417ff013e4fc39b92b97e2f574cf686e33e54fe9c131d4f37f49b7",
+ "schema_sha256": "3b5bf39b4bb322b590d80fb0b85f06bb6d4e1dcf2b337def285397df2d914677",
  "operations": [
   {
    "name": "me",
@@ -1017,10 +1017,10 @@
    "name": "pitchReelsFeed",
    "command": "pitch-reels-feed",
    "kind": "query",
-   "description": "Published pitch reels joined with their Open Media clips (empty when Open Media is off).",
+   "description": "Startup and investing shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a ``reason`` (empty when Open Media is off).",
    "destructive": false,
    "returns": "[PitchReel!]!",
-   "selection": "{ reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId }",
+   "selection": "{ reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact }",
    "args": [
     {
      "name": "limit",

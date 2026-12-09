@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "b043ef0fc705566746b0ec0e93decce1df7d8b222586a408a684c798ec0791c5",
+ "catalog_sha256": "61113f85ad91fb4cdc7427ad1c5440bb75900c7839abe201c9b2764f36ec9348",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -5166,7 +5166,7 @@
   {
    "name": "pitch_reels_feed",
    "title": "Pitch reels feed",
-   "description": "Published pitch reels joined with their Open Media clips (empty when Open Media is off).",
+   "description": "Startup and investing shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a `reason` (empty when Open Media is off).",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5187,7 +5187,7 @@
    "_call": {
     "via": "graphql",
     "field": "pitchReelsFeed",
-    "document": "query PitchReelsFeed($limit: Int) { pitchReelsFeed(limit: $limit) { reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId } }",
+    "document": "query PitchReelsFeed($limit: Int) { pitchReelsFeed(limit: $limit) { reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact } }",
     "variables": [
      "limit"
     ]

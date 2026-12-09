@@ -26,4 +26,12 @@ export interface ShortClip {
   ideaId?: string;
   /** From API: ready | pending | processing | failed | needs_open_media */
   videoStatus?: string;
+  /** "manifest" (a founder's pitch) or the Open Media network the short is from. */
+  source: string;
+  /** The short where it was posted (outside shorts). */
+  sourceUrl?: string;
+  /** Why it is in this feed, e.g. "Fundraising". */
+  reason?: string;
+  /** Like, comment and repost work on it from Manifest. */
+  canReact: boolean;
 }

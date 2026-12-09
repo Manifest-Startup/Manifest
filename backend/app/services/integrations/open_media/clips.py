@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import uuid
 from typing import Any
-from urllib.parse import quote
+from urllib.parse import quote, urlsplit
 
+import httpx
 from app.services.integrations.open_media import settings, store
 from app.services.integrations.open_media.client import (
     UPLOAD_TIMEOUT,
@@ -96,6 +97,79 @@ def feed(viewer_user_id: str | None) -> list[dict[str, Any]]:
             except OpenMediaNotLinked:
                 pass
     return _public_feed()
+
+
+# Open Media's search reads every network live, so it is slow (~7-14 s); callers cache.
+SEARCH_TIMEOUT = httpx.Timeout(25.0, connect=5.0)
+OPEN_MEDIA_NETWORK = "open-media"
+
+
+def _https(url: Any) -> str:
+    text = str(url or "").strip()
+    return text if urlsplit(text).scheme == "https" else ""
+
+
+def normalize_network_clip(raw: dict[str, Any]) -> dict[str, Any] | None:
+    """One video post from ``/v1/search`` or ``/v1/feed`` (any network), or None without a video.
+
+    Only https video and poster URLs are kept. ``post_id`` is set for Open Media's own posts
+    (the only ones a connected app can like, reshare or comment on).
+    """
+    media = raw.get("media") if isinstance(raw.get("media"), list) else []
+    video = next(
+        (
+            m
+            for m in media
+            if isinstance(m, dict) and pick(m, "type", "kind") == "video" and _https(m.get("url"))
+        ),
+        None,
+    )
+    clip_id = str(pick(raw, "id", default="") or "")
+    if video is None or not clip_id:
+        return None
+    network = str(pick(raw, "network", "source", default="") or "").strip().lower()
+    author = raw.get("author") if isinstance(raw.get("author"), dict) else {}
+    engagement = pick(raw, "engagement", "counts", default={}) or {}
+    duration = pick(video, "durationSeconds", "duration_seconds")
+    prefix = f"{OPEN_MEDIA_NETWORK}:"
+    return {
+        "id": clip_id,
+        "post_id": (clip_id[len(prefix) :] if clip_id.startswith(prefix) else clip_id)
+        if network == OPEN_MEDIA_NETWORK
+        else None,
+        "network": network or "open-media",
+        "title": str(raw.get("title") or "").strip(),
+        "text": str(pick(raw, "text", "body", default="") or "").strip(),
+        "created_at": pick(raw, "createdAt", "created_at"),
+        "url": _https(raw.get("url")),
+        "video_url": _https(video.get("url")),
+        "poster_url": _https(pick(video, "posterUrl", "poster_url")) or None,
+        "duration_seconds": float(duration) if isinstance(duration, int | float) else None,
+        "topics": [str(t) for t in (raw.get("topics") or []) if isinstance(t, str)][:20],
+        "author": {
+            "id": str(pick(author, "id", default="") or ""),
+            "name": str(pick(author, "name", "displayName", "display_name", default="") or ""),
+            "handle": str(author.get("handle") or ""),
+            "avatar_url": _https(pick(author, "avatarUrl", "avatar_url")) or None,
+        },
+        "like_count": int(pick(engagement, "likes", default=0) or 0),
+        "comment_count": int(pick(engagement, "replies", "comments", default=0) or 0),
+        "reshare_count": int(pick(engagement, "reposts", "reshares", default=0) or 0),
+    }
+
+
+def search_videos(query: str) -> list[dict[str, Any]]:
+    """Video posts across Open Media and the open networks for a plain-words query.
+
+    Open Media reads "videos about X" as a videos-only search. No retries: a slow
+    network just leaves this query out of the next pool.
+    """
+    body = get_client().public(
+        "/v1/search", params={"q": query}, timeout=SEARCH_TIMEOUT, idempotent=False
+    )
+    items = pick(body, "posts", "data", default=[]) or []
+    clips_found = [normalize_network_clip(p) for p in items if isinstance(p, dict)]
+    return [c for c in clips_found if c]
 
 
 def upload_video(

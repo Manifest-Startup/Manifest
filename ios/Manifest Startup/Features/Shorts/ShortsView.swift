@@ -99,7 +99,7 @@ struct ShortsView: View {
                 Task { await store.refresh() }
             }
         case .loaded:
-            EmptyStateView(symbol: "play.rectangle", title: "No shorts yet", message: "Pitch shorts from founders show up here.")
+            EmptyStateView(symbol: "play.rectangle", title: "No shorts yet", message: "Startup and investing shorts show up here.")
         default:
             ProgressView().tint(.white).controlSize(.large)
         }
@@ -134,7 +134,7 @@ private struct ReelPage: View {
 
             Color.clear
                 .contentShape(.rect)
-                .onTapGesture(count: 2) { like(fromDoubleTap: true) }
+                .onTapGesture(count: 2) { if reel.reacts { like(fromDoubleTap: true) } }
                 .onTapGesture {
                     pool.togglePlayback()
                     showPausedIcon = !pool.isPlaying(reel.id)
@@ -167,8 +167,8 @@ private struct ReelPage: View {
         .clipped()
         .onChange(of: isCurrent) { showPausedIcon = false }
         .accessibilityElement(children: .contain)
-        .accessibilityAction(named: "Like") { like(fromDoubleTap: false) }
-        .accessibilityAction(named: "Comments") { onComments() }
+        .accessibilityAction(named: "Like") { if reel.reacts { like(fromDoubleTap: false) } }
+        .accessibilityAction(named: "Comments") { if reel.reacts { onComments() } }
     }
 
     private var info: some View {
@@ -178,15 +178,22 @@ private struct ReelPage: View {
                     .overlay(Circle().stroke(.white.opacity(0.8), lineWidth: 1.5))
                 VStack(alignment: .leading, spacing: 1) {
                     Text(reel.creator.name).font(.subheadline.weight(.semibold))
-                    if let handle = reel.creator.handle { Text("@\(handle)").font(.caption).opacity(0.75) }
+                    if reel.isFromManifest, let handle = reel.creator.handle {
+                        Text("@\(handle)").font(.caption).opacity(0.75)
+                    } else if !reel.isFromManifest {
+                        Text([reel.creator.role, reel.reason].compactMap { $0 }.joined(separator: " · "))
+                            .font(.caption).opacity(0.75)
+                    }
                 }
-                Button(reel.creator.isFollowing ? "Following" : "Follow") {
-                    Haptics.tap()
-                    Task { await store.toggleFollow(creator: reel.creator.userId) }
+                if reel.isFromManifest {
+                    Button(reel.creator.isFollowing ? "Following" : "Follow") {
+                        Haptics.tap()
+                        Task { await store.toggleFollow(creator: reel.creator.userId) }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .glassButtonStyle()
+                    .controlSize(.small)
                 }
-                .font(.caption.weight(.semibold))
-                .glassButtonStyle()
-                .controlSize(.small)
             }
             Text(reel.title)
                 .font(.title3.weight(.bold))
@@ -194,7 +201,7 @@ private struct ReelPage: View {
             if let subtitle = reel.subtitle ?? reel.thesis {
                 Text(subtitle).font(.subheadline).lineLimit(3).opacity(0.9)
             }
-            if !reel.tags.isEmpty {
+            if reel.isFromManifest, !reel.tags.isEmpty {
                 Text(reel.tags.prefix(4).map { "#\($0)" }.joined(separator: " "))
                     .font(.caption.weight(.semibold))
                     .opacity(0.8)
@@ -202,6 +209,13 @@ private struct ReelPage: View {
             if reel.ideaId != nil {
                 Button(action: onOpenIdea) {
                     Label("Open the idea", systemImage: "arrow.up.right")
+                        .font(.caption.weight(.semibold))
+                }
+                .glassButtonStyle()
+                .controlSize(.small)
+            } else if let url = reel.sourceURL {
+                Link(destination: url) {
+                    Label("View on \(reel.creator.role ?? "Open Media")", systemImage: "arrow.up.right")
                         .font(.caption.weight(.semibold))
                 }
                 .glassButtonStyle()
@@ -215,13 +229,15 @@ private struct ReelPage: View {
 
     private var actions: some View {
         VStack(spacing: 20) {
-            ReelAction(symbol: reel.viewerState.liked ? "heart.fill" : "heart",
-                       count: reel.stats.likeCount,
-                       tint: reel.viewerState.liked ? Color(hex: 0xFF375F) : .white,
-                       label: reel.viewerState.liked ? "Unlike" : "Like") {
-                like(fromDoubleTap: false)
+            if reel.reacts {
+                ReelAction(symbol: reel.viewerState.liked ? "heart.fill" : "heart",
+                           count: reel.stats.likeCount,
+                           tint: reel.viewerState.liked ? Color(hex: 0xFF375F) : .white,
+                           label: reel.viewerState.liked ? "Unlike" : "Like") {
+                    like(fromDoubleTap: false)
+                }
+                ReelAction(symbol: "bubble.right", count: reel.stats.commentCount, label: "Comments", action: onComments)
             }
-            ReelAction(symbol: "bubble.right", count: reel.stats.commentCount, label: "Comments", action: onComments)
             ShareLink(item: reel.shareURL, subject: Text(reel.title), message: Text(reel.subtitle ?? "")) {
                 ReelActionLabel(symbol: reel.viewerState.reshared ? "arrowshape.turn.up.right.fill" : "arrowshape.turn.up.right",
                                 count: reel.stats.shareCount)

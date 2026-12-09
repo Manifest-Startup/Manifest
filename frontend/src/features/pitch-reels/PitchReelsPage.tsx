@@ -408,6 +408,10 @@ const PitchReelsPage: React.FC = () => {
   /** Open Media actions need a linked account and a posted clip. */
   const canInteract = useCallback(
     (clip: ShortClip) => {
+      if (!clip.canReact) {
+        showFeedback(`Open this short on ${clip.creatorRole} to like or repost it.`);
+        return false;
+      }
       if (!openMedia.ready) {
         showFeedback(CONNECT_FEEDBACK);
         return false;
@@ -644,8 +648,9 @@ const PitchReelsPage: React.FC = () => {
       const payload = {
         title: text?.titlePlain || htmlToPlainText(clip.title),
         text: text?.subtitlePlain || htmlToPlainText(clip.subtitle),
-        // #25: share the canonical /pitch-reels URL. /shorts still redirects.
-        url: `${window.location.origin}/pitch-reels?clip=${clip.id}`,
+        // #25: share the canonical /pitch-reels URL. /shorts still redirects. Outside
+        // shorts are shared where they were posted.
+        url: clip.sourceUrl || `${window.location.origin}/pitch-reels?clip=${clip.id}`,
       };
 
       try {
@@ -714,13 +719,19 @@ const PitchReelsPage: React.FC = () => {
       }
 
       if (action === "toggle_follow") {
-        if (activeClip.creatorId !== viewerUserId) {
+        if (activeClip.source !== "manifest") {
+          showFeedback(`Follow ${activeClip.creatorName} on ${activeClip.creatorRole}.`);
+        } else if (activeClip.creatorId !== viewerUserId) {
           void toggleFollow(activeClip);
         }
         return;
       }
 
       if (action === "open_comments") {
+        if (!activeClip.canReact) {
+          showFeedback(`Open this short on ${activeClip.creatorRole} to comment.`);
+          return;
+        }
         setOpenInvestClipId(null);
         setOpenCommentsClipId(activeClip.id);
         return;
@@ -751,6 +762,10 @@ const PitchReelsPage: React.FC = () => {
       }
 
       if (action === "open_workspace") {
+        if (activeClip.source !== "manifest") {
+          if (activeClip.sourceUrl) window.open(activeClip.sourceUrl, "_blank", "noopener,noreferrer");
+          return;
+        }
         handleOpenWorkspace(activeClip.workspacePath);
         return;
       }
@@ -871,8 +886,8 @@ const PitchReelsPage: React.FC = () => {
         )}
         {openMedia.enabled && clips.length === 0 && !feedLoading && !feedError && (
           <div className="manifest-reels-empty">
-            <h2>No pitch reels yet</h2>
-            <p>Published ideas will appear here.</p>
+            <h2>No shorts yet</h2>
+            <p>Startup and investing shorts will appear here.</p>
             <Button variant="secondary" onClick={() => navigate("/ideas")}>
               Your ideas
             </Button>
@@ -951,7 +966,9 @@ const PitchReelsPage: React.FC = () => {
                           ? "Video is being prepared"
                           : clip.videoStatus === "needs_open_media"
                             ? "Waiting for the founder to connect Open Media"
-                            : "No video available yet"}
+                            : clip.source !== "manifest"
+                              ? "This video can't play here"
+                              : "No video available yet"}
                       </p>
                     </div>
                   )}
@@ -965,7 +982,7 @@ const PitchReelsPage: React.FC = () => {
                       <p>{clip.creatorName}</p>
                       <span>{clip.creatorRole}</span>
                     </div>
-                    {clip.creatorId !== viewerUserId && (
+                    {clip.source === "manifest" && clip.creatorId !== viewerUserId && (
                       <Button
                         variant="ghost"
                         onClick={() => void toggleFollow(clip)}
@@ -991,32 +1008,36 @@ const PitchReelsPage: React.FC = () => {
                     </div>
                   )}
                   <div className="manifest-reel-actions">
-                    <ActionButton
-                      icon={<HeartIcon active={isLiked} />}
-                      ariaLabel={`${isLiked ? "Unlike" : "Like"} ${titlePlain}`}
-                      count={likeCount}
-                      onClick={() => void toggleLike(clip)}
-                      active={isLiked}
-                      testId={`short-like-${clip.id}`}
-                    />
-                    <ActionButton
-                      icon={<CommentIcon />}
-                      ariaLabel={`Comment on ${titlePlain}`}
-                      count={commentCount}
-                      onClick={() => {
-                        setOpenInvestClipId(null);
-                        setOpenCommentsClipId(clip.id);
-                      }}
-                      testId={`short-comment-${clip.id}`}
-                    />
-                    <ActionButton
-                      icon={<RepostIcon active={isReshared} />}
-                      ariaLabel={`${isReshared ? "Undo repost of" : "Repost"} ${titlePlain} on Open Media`}
-                      count={reshareCount}
-                      onClick={() => void toggleReshare(clip)}
-                      active={isReshared}
-                      testId={`short-repost-${clip.id}`}
-                    />
+                    {clip.canReact && (
+                      <>
+                        <ActionButton
+                          icon={<HeartIcon active={isLiked} />}
+                          ariaLabel={`${isLiked ? "Unlike" : "Like"} ${titlePlain}`}
+                          count={likeCount}
+                          onClick={() => void toggleLike(clip)}
+                          active={isLiked}
+                          testId={`short-like-${clip.id}`}
+                        />
+                        <ActionButton
+                          icon={<CommentIcon />}
+                          ariaLabel={`Comment on ${titlePlain}`}
+                          count={commentCount}
+                          onClick={() => {
+                            setOpenInvestClipId(null);
+                            setOpenCommentsClipId(clip.id);
+                          }}
+                          testId={`short-comment-${clip.id}`}
+                        />
+                        <ActionButton
+                          icon={<RepostIcon active={isReshared} />}
+                          ariaLabel={`${isReshared ? "Undo repost of" : "Repost"} ${titlePlain} on Open Media`}
+                          count={reshareCount}
+                          onClick={() => void toggleReshare(clip)}
+                          active={isReshared}
+                          testId={`short-repost-${clip.id}`}
+                        />
+                      </>
+                    )}
                     <ActionButton
                       icon={<ShareIcon />}
                       ariaLabel={`Share ${titlePlain}`}
@@ -1026,13 +1047,24 @@ const PitchReelsPage: React.FC = () => {
                     />
                   </div>
                   <div className="flex flex-wrap gap-2">
-                    <Button
-                      variant="secondary"
-                      onClick={() => handleOpenWorkspace(clip.workspacePath)}
-                      aria-label={`Open workspace for ${titlePlain}`}
-                    >
-                      Open idea <ArrowIcon />
-                    </Button>
+                    {clip.source === "manifest" ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => handleOpenWorkspace(clip.workspacePath)}
+                        aria-label={`Open workspace for ${titlePlain}`}
+                      >
+                        Open idea <ArrowIcon />
+                      </Button>
+                    ) : clip.sourceUrl ? (
+                      <Button
+                        variant="secondary"
+                        onClick={() => window.open(clip.sourceUrl, "_blank", "noopener,noreferrer")}
+                        aria-label={`View ${titlePlain} on ${clip.creatorRole}`}
+                        data-testid={`short-source-${clip.id}`}
+                      >
+                        View on {clip.creatorRole} <ArrowIcon />
+                      </Button>
+                    ) : null}
                     {clip.ideaId && clip.creatorId !== viewerUserId && (
                       <Button
                         variant="ghost"

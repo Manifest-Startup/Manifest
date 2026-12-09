@@ -867,6 +867,10 @@ export const PITCH_REEL_FIELDS = gql`
       liked
       reshared
     }
+    source
+    sourceUrl
+    reason
+    canReact
   }
 `;
 

@@ -66,6 +66,14 @@ export interface PitchReel {
   creator: ReelCreator;
   stats: { likeCount: number; commentCount: number; shareCount: number };
   viewerState: { liked: boolean; reshared: boolean };
+  /** 'manifest' for a founder's pitch, else the Open Media network ('lens', 'farcaster', ...). */
+  source: string;
+  /** Where an outside short was posted. */
+  sourceUrl: string | null;
+  /** Why it is in this feed, e.g. 'Fundraising'. */
+  reason: string | null;
+  /** Like, comment and reshare work on it from Manifest. */
+  canReact: boolean;
 }
 
 export interface PitchReelComment {

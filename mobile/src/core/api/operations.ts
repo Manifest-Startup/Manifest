@@ -25,7 +25,7 @@ import type {
 const userFields = 'userId email createdAt username firstName lastName country bio state profilePictureUrl skills';
 const ideaSummaryFields = 'ideaId userId title description createdAt updatedAt';
 const ideaFields = 'ideaId userId title description createdAt updatedAt isPublished';
-const reelFields = `reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus accentFrom accentTo createdAt ideaId
+const reelFields = `reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus accentFrom accentTo createdAt ideaId source sourceUrl reason canReact
   creator { userId handle name role initials avatar followerCount isFollowing }
   stats { likeCount commentCount shareCount }
   viewerState { liked reshared }`;

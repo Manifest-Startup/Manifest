@@ -164,7 +164,7 @@ final class ShortsStore {
     }
 
     func markShared(_ id: String) async {
-        guard let i = reels.firstIndex(where: { $0.id == id }), !reels[i].viewerState.reshared else { return }
+        guard let i = reels.firstIndex(where: { $0.id == id }), reels[i].reacts, !reels[i].viewerState.reshared else { return }
         reels[i].viewerState.reshared = true
         reels[i].stats.shareCount += 1
         if let result = try? await API.setReshare(reelId: id, reshared: true),

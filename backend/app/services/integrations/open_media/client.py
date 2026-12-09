@@ -306,10 +306,17 @@ class OpenMediaClient:
                 raise OpenMediaNotLinked(reconnect=True) from None
             raise
 
-    def public(self, path: str, *, params: dict[str, Any] | None = None) -> dict[str, Any]:
-        """Unauthenticated read (``/v1/posts``, ``/v1/feed``)."""
+    def public(
+        self,
+        path: str,
+        *,
+        params: dict[str, Any] | None = None,
+        timeout: httpx.Timeout | None = None,
+        idempotent: bool | None = None,
+    ) -> dict[str, Any]:
+        """Unauthenticated read (``/v1/posts``, ``/v1/feed``, ``/v1/search``)."""
         require_enabled()
-        return self.request("GET", path, params=params)
+        return self.request("GET", path, params=params, timeout=timeout, idempotent=idempotent)
 
 
 _client: OpenMediaClient | None = None
