@@ -264,7 +264,7 @@ class TestQueryBuilderExecuteSelect:
             {"id": 2, "name": "Jane"}
         ]
 
-        with patch("app.db.database.get_db_connection") as mock_get_conn:
+        with patch("app.db.database.get_db_read_connection") as mock_get_conn:
             mock_get_conn.return_value.__enter__ = MagicMock(return_value=mock_conn)
             mock_get_conn.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -278,7 +278,7 @@ class TestQueryBuilderExecuteSelect:
         mock_conn, mock_cursor = mock_connection
         mock_cursor.fetchall.return_value = [{"id": 1, "name": "John"}]
 
-        with patch("app.db.database.get_db_connection") as mock_get_conn:
+        with patch("app.db.database.get_db_read_connection") as mock_get_conn:
             mock_get_conn.return_value.__enter__ = MagicMock(return_value=mock_conn)
             mock_get_conn.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -294,7 +294,7 @@ class TestQueryBuilderExecuteSelect:
         mock_conn, mock_cursor = mock_connection
         mock_cursor.fetchall.return_value = [{"id": 1, "name": "John"}]
 
-        with patch("app.db.database.get_db_connection") as mock_get_conn:
+        with patch("app.db.database.get_db_read_connection") as mock_get_conn:
             mock_get_conn.return_value.__enter__ = MagicMock(return_value=mock_conn)
             mock_get_conn.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -308,7 +308,7 @@ class TestQueryBuilderExecuteSelect:
         mock_conn, mock_cursor = mock_connection
         mock_cursor.fetchall.return_value = []
 
-        with patch("app.db.database.get_db_connection") as mock_get_conn:
+        with patch("app.db.database.get_db_read_connection") as mock_get_conn:
             mock_get_conn.return_value.__enter__ = MagicMock(return_value=mock_conn)
             mock_get_conn.return_value.__exit__ = MagicMock(return_value=False)
 
@@ -492,3 +492,45 @@ class TestGetDbPoolSnapshot:
         assert "min_connections" in snap
         assert "max_connections" in snap
         assert snap["pooled_connections_checked_out"] == 0
+
+
+class TestReadConnection:
+    """Pure reads skip BEGIN/COMMIT: autocommit on checkout, restored before return."""
+
+    def _pool(self, monkeypatch):
+        import app.db.database as database
+
+        conn = MagicMock()
+        conn.autocommit = False
+        modes = []
+        type(conn).autocommit = property(
+            lambda self: modes[-1] if modes else False,
+            lambda self, value: modes.append(value),
+        )
+        pool = MagicMock()
+        pool.getconn.return_value = conn
+        monkeypatch.setattr(database, "get_database_url", lambda: "postgresql://x")
+        monkeypatch.setattr(database, "_db_pool", pool)
+        monkeypatch.setattr(database, "_pooling_enabled", lambda: True)
+        return database, conn, pool, modes
+
+    def test_read_connection_is_autocommit_and_restored(self, monkeypatch):
+        database, conn, pool, modes = self._pool(monkeypatch)
+        with database.get_db_read_connection() as got:
+            assert got is conn
+            assert modes == [True]
+        assert modes == [True, False]
+        conn.commit.assert_not_called()
+        pool.putconn.assert_called_once_with(conn, close=False)
+
+    def test_select_uses_read_connection_and_writes_do_not(self, monkeypatch):
+        database, conn, pool, modes = self._pool(monkeypatch)
+        conn.cursor.return_value.fetchall.return_value = [{"id": 1}]
+        database.DatabaseClient().table("users").select("id").execute()
+        assert modes == [True, False]
+        conn.commit.assert_not_called()
+        modes.clear()
+        conn.cursor.return_value.fetchone.return_value = {"id": 1}
+        database.DatabaseClient().table("users").insert({"id": 1}).execute()
+        assert modes == []  # writes keep their transaction
+        conn.commit.assert_called_once()
