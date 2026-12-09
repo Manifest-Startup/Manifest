@@ -27,11 +27,11 @@ const userFields = 'userId email createdAt username firstName lastName country b
 const ideaSummaryFields = 'ideaId userId title description createdAt updatedAt';
 const ideaFields = 'ideaId userId title description createdAt updatedAt isPublished';
 const reelFields = `reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus accentFrom accentTo createdAt ideaId source sourceUrl reason canReact
-  creator { userId handle name role initials avatar followerCount isFollowing }
+  creator { userId handle name role initials avatar followerCount isFollowing verified }
   stats { likeCount commentCount shareCount }
   viewerState { liked reshared }`;
 const conversationFields =
-  'conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply';
+  'conversationId kind source title initials avatarColor avatarUrl group company preview lastMessageAt unreadCount ideaId ideaTitle canReply verified';
 const commentFields = 'commentId authorId authorName authorHandle authorAvatar body createdAt isMine';
 
 // Account

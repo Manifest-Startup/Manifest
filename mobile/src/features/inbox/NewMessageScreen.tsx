@@ -4,8 +4,9 @@ import { ActivityIndicator, Alert, Pressable, SectionList, TextInput, View } fro
 
 import { messageFor } from '@/core/api/errors';
 import type { InboxConversation, MessagePerson } from '@/core/api/types';
-import { Avatar, Divider, Icon } from '@/design/components';
+import { Avatar, Divider } from '@/design/components';
 import { haptics } from '@/design/haptics';
+import { VerifiedTick } from '@/design/VerifiedTick';
 import { space, useColors } from '@/design/tokens';
 import { T, type } from '@/design/typography';
 
@@ -29,7 +30,7 @@ function Row({ title, subtitle, avatarUri, avatarColor, verified, busy, onPress 
             <T variant="headline" numberOfLines={1} style={{ flexShrink: 1 }}>
               {title}
             </T>
-            {verified ? <Icon name="checkmark.seal.fill" size={14} color={colors.accent} /> : null}
+            {verified ? <VerifiedTick size={15} /> : null}
           </View>
           {subtitle ? (
             <T variant="subhead" tone="secondary" numberOfLines={1}>
@@ -116,7 +117,7 @@ export function NewMessageScreen() {
           )}
           renderItem={({ item }) =>
             item.kind === 'conversation' ? (
-              <Row title={item.conversation.title} subtitle={item.conversation.preview} avatarUri={item.conversation.avatarUrl} avatarColor={item.conversation.avatarColor} onPress={() => choose(item)} />
+              <Row title={item.conversation.title} subtitle={item.conversation.preview} avatarUri={item.conversation.avatarUrl} avatarColor={item.conversation.avatarColor} verified={item.conversation.verified} onPress={() => choose(item)} />
             ) : (
               <Row
                 title={item.person.displayName || `@${item.person.handle}`}

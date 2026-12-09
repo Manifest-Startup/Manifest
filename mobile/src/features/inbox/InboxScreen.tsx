@@ -7,6 +7,7 @@ import type { InboxConversation } from '@/core/api/types';
 import { useSession } from '@/core/auth/session';
 import { Avatar, Card, Divider, EmptyState, ErrorBanner, Skeleton } from '@/design/components';
 import { relativeTime } from '@/design/format';
+import { VerifiedTick } from '@/design/VerifiedTick';
 import { space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
 import { useOpenMediaLink } from '@/features/account/queries';
@@ -28,9 +29,12 @@ function ConversationRow({ item }: { item: InboxConversation }) {
         <Avatar uri={item.avatarUrl} name={item.title} color={item.avatarColor} size={50} />
         <View style={{ flex: 1, gap: 2 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: space.s }}>
-            <T variant="headline" numberOfLines={1} style={{ flex: 1, fontWeight: unread ? '700' : '600' }}>
-              {item.title}
-            </T>
+            <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+              <T variant="headline" numberOfLines={1} style={{ flexShrink: 1, fontWeight: unread ? '700' : '600' }}>
+                {item.title}
+              </T>
+              {item.verified ? <VerifiedTick size={15} label={item.kind === 'email' ? 'Verified sender' : 'Verified person'} /> : null}
+            </View>
             <T variant="footnote" tone={unread ? 'accent' : 'tertiary'}>
               {relativeTime(item.lastMessageAt)}
             </T>

@@ -108,6 +108,10 @@ class InboxConversation:
     avatar_url: str | None = None
     group: bool = False
     company: str | None = None
+    verified: bool = strawberry.field(
+        default=False,
+        description="The blue tick: a person verified with ID, or a mail sender verified by DMARC + BIMI.",
+    )
     preview: str | None = None
     last_message_at: datetime
     unread_count: int = 0
@@ -220,6 +224,7 @@ def map_inbox_conversation(raw: dict[str, Any]) -> InboxConversation:
         avatar_url=urls[0] if urls else None,
         group=bool(raw.get("group")),
         company=raw.get("company"),
+        verified=raw.get("verified") is True,
         preview=str(raw.get("preview") or "")[:280] or None,
         last_message_at=_when(raw.get("last_message_at")),
         unread_count=int(raw.get("unread_count") or 0),

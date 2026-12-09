@@ -714,3 +714,20 @@ def test_find_people_searches_open_media_and_skips_short_queries(om):
     people = messaging.find_people("u1", "@ada")
     assert [p["handle"] for p in people] == ["ada"]
     assert om["router"].calls[0].url.params["q"] == "ada"
+
+
+def test_blue_tick_comes_through_for_inbox_and_clips():
+    from app.graphql.open_media_types import map_inbox_conversation
+    from app.services.integrations.open_media import clips
+
+    row = {"id": "c1", "title": "Ada", "last_message_at": "2026-12-08T10:00:00Z"}
+    assert map_inbox_conversation({**row, "verified": True}).verified is True
+    assert map_inbox_conversation(row).verified is False
+    raw = {
+        "id": "open-media:p1",
+        "network": "open-media",
+        "author": {"name": "Ada", "handle": "ada", "verified": True},
+        "media": [{"type": "video", "url": "https://v.test/a.mp4"}],
+    }
+    clip = clips.normalize_network_clip(raw)
+    assert clip is not None and clip["author"]["verified"] is True

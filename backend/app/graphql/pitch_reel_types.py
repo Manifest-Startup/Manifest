@@ -28,6 +28,10 @@ class PitchReelCreator:
     avatar: str | None = None
     follower_count: int = 0
     is_following: bool = False
+    verified: bool = strawberry.field(
+        default=False,
+        description="The blue tick from Open Media: identity checked with a photo ID.",
+    )
 
 
 @strawberry.type
@@ -148,6 +152,7 @@ def map_pitch_reel(payload: dict[str, object]) -> PitchReel:
             avatar=creator.get("avatar"),
             follower_count=int(creator.get("follower_count") or 0),
             is_following=bool(creator.get("is_following") or False),
+            verified=creator.get("verified") is True,
         ),
         stats=PitchReelSocialStats(
             like_count=int(stats.get("like_count") or 0),

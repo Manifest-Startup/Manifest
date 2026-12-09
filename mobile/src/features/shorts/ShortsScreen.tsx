@@ -15,6 +15,7 @@ import { useSession } from '@/core/auth/session';
 import { Avatar, EmptyState, ErrorBanner, Icon, IdeaArt } from '@/design/components';
 import { compactNumber } from '@/design/format';
 import { haptics } from '@/design/haptics';
+import { VerifiedTick } from '@/design/VerifiedTick';
 import { gradientFor, hexOr, radius, space, useColors } from '@/design/tokens';
 import { T } from '@/design/typography';
 
@@ -148,9 +149,12 @@ const Reel = memo(function Reel({ reel, height, active, nearby, muted, onToggleM
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.s }}>
             <Avatar uri={reel.creator.avatar} name={reel.creator.name} size={36} />
             <View style={{ flexShrink: 1 }}>
-              <T variant="subhead" tone="inverse" weight="700" numberOfLines={1}>
-                {reel.creator.name}
-              </T>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <T variant="subhead" tone="inverse" weight="700" numberOfLines={1} style={{ flexShrink: 1 }}>
+                  {reel.creator.name}
+                </T>
+                {reel.creator.verified ? <VerifiedTick size={14} /> : null}
+              </View>
               {reel.creator.role || reel.reason ? (
                 <T variant="caption" tone="inverse" style={{ opacity: 0.75 }} numberOfLines={1}>
                   {[reel.creator.role, reel.reason].filter(Boolean).join(' · ')}

@@ -46,6 +46,8 @@ export interface ReelCreator {
   avatar: string | null;
   followerCount: number;
   isFollowing: boolean;
+  /** Open Media's blue tick: identity checked with a photo ID. */
+  verified: boolean;
 }
 
 export interface PitchReel {
@@ -103,6 +105,8 @@ export interface InboxConversation {
   ideaId: string | null;
   ideaTitle: string | null;
   canReply: boolean;
+  /** The blue tick: a person verified with ID, or a mail sender verified by DMARC + BIMI. */
+  verified: boolean;
 }
 
 export interface InboxSegment {

@@ -399,6 +399,7 @@ class PitchReelService:
                 "avatar": author.get("avatar_url"),
                 "follower_count": 0,
                 "is_following": False,
+                "verified": author.get("verified") is True,
             },
             "stats": {
                 "like_count": int(clip.get("like_count") or 0),
