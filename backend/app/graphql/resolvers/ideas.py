@@ -461,11 +461,15 @@ class IdeasMutation:
         if not update_data:
             raise Exception("No valid fields provided for update")
 
-        response = (
-            info.context["db"].table("ideas").update(update_data).eq("idea_id", idea_id).execute()
+        # Autosave calls this every few seconds while someone types: keep the blocking
+        # database work in worker threads so the one event loop stays free.
+        db = info.context["db"]
+        response = await asyncio.to_thread(
+            lambda: db.table("ideas").update(update_data).eq("idea_id", idea_id).execute()
         )
         if not response.data or len(response.data) == 0:
             raise Exception("Idea not found or not updated")
+        saved = response.data[0]
 
         # Drop the voice agent's cached conversation context for this idea so
         # the next voice turn sees the new title/description immediately.
@@ -476,13 +480,19 @@ class IdeasMutation:
         except Exception:  # cache invalidation must never fail the mutation
             pass
 
-        _start_background_generation(idea_id, update_data.get("description"))
+        # Throttled per idea (documents._start_background_generation); a new run looks up
+        # the person's OpenAI key, so start it from a worker thread.
+        await asyncio.to_thread(
+            _start_background_generation, idea_id, update_data.get("description")
+        )
 
         title_changed = "title" in update_data
         if title_changed or description_changed:
             try:
-                collab_service = create_collaboration_service(info.context["db"])
-                await collab_service.maybe_record_auto_version_after_user_edit(idea_id, user_id)
+                # Edit access was checked above and the saved row is in hand.
+                await collab_gate.maybe_record_auto_version_after_user_edit(
+                    idea_id, user_id, idea=saved, access_checked=True
+                )
             except Exception as e:
                 logger.warning(f"Auto-version creation failed for idea {idea_id}: {e}")
 
@@ -491,7 +501,7 @@ class IdeasMutation:
         )
 
         idea_fields = {field.name for field in Idea.__dataclass_fields__.values()}
-        return Idea(**{k: v for k, v in response.data[0].items() if k in idea_fields})
+        return Idea(**{k: v for k, v in saved.items() if k in idea_fields})
 
     @strawberry.mutation
     async def delete_idea(self, info: strawberry.Info, idea_id: str) -> bool:

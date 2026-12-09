@@ -2,6 +2,7 @@
 
 import asyncio
 import threading
+import time
 
 import strawberry
 from app.auth.current_user import get_current_user_id
@@ -34,30 +35,62 @@ def _generate_documents_for_idea(idea_id: str, description: str):
 # collapse into a single follow-up run with the newest description. Without this, every
 # autosave started its own run and an older description could finish last and overwrite
 # the documents with stale content.
+#
+# Autosave fires every few seconds while someone types, and a run regenerates every
+# document with AI. So a run starts at most once per GENERATION_MIN_INTERVAL_SECONDS per
+# idea: the first save starts at once (a new idea gets its documents straight away),
+# later saves inside the window collapse into one trailing run with the newest text, and
+# a description identical to the one last generated starts nothing.
+GENERATION_MIN_INTERVAL_SECONDS = 60.0
 _generation_lock = threading.Lock()
 _pending_generation: dict[str, str] = {}
 _running_generation: set[str] = set()
+_last_generation_started: dict[str, float] = {}
+_last_generated_description: dict[str, str] = {}
+_sleep = time.sleep
+_clock = time.monotonic
 
 
 def _drain_generation(idea_id: str) -> None:
     while True:
         with _generation_lock:
-            description = _pending_generation.pop(idea_id, None)
-            if description is None:
-                _running_generation.discard(idea_id)
-                return
+            started = _last_generation_started.get(idea_id)
+            wait = 0.0 if started is None else started + GENERATION_MIN_INTERVAL_SECONDS - _clock()
+            if wait <= 0:
+                description = _pending_generation.pop(idea_id, None)
+                if description is None or description == _last_generated_description.get(idea_id):
+                    _running_generation.discard(idea_id)
+                    return
+                if len(_last_generation_started) > 10_000:
+                    _last_generation_started.clear()
+                    _last_generated_description.clear()
+                _last_generation_started[idea_id] = _clock()
+                _last_generated_description[idea_id] = description
+        if wait > 0:
+            _sleep(wait)
+            continue
         try:
             _generate_documents_for_idea(idea_id, description)
         except Exception as exc:  # noqa: BLE001 — keep draining newer edits
             logger.error(f"[documents] generation failed for idea {idea_id}: {exc}")
+            with _generation_lock:  # let the next save retry the same text
+                _last_generated_description.pop(idea_id, None)
 
 
 def _start_background_generation(idea_id: str, description: str | None) -> bool:
-    """Regenerate an idea's documents in the background when a description is present."""
+    """Regenerate an idea's documents in the background when a description is present.
+
+    Throttled per idea (see ``GENERATION_MIN_INTERVAL_SECONDS``); call it from a worker
+    thread, since starting a run looks up the person's OpenAI key.
+    """
     if not description or not description.strip():
         return False
 
     with _generation_lock:
+        if idea_id not in _running_generation and description == _last_generated_description.get(
+            idea_id
+        ):
+            return False  # nothing changed since the last run
         _pending_generation[idea_id] = description
         if idea_id in _running_generation:
             return True

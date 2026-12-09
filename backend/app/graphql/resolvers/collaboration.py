@@ -29,12 +29,10 @@ class CollaborationQuery:
 
         service = create_collaboration_service(info.context["db"])
 
-        has_access = await service.check_access(idea_id, user_id, "view")
-        owner = await service.get_idea_owner(idea_id)
-        if not has_access and user_id != owner:
-            raise Exception("You don't have access to view collaborators")
-
-        collaborators_data = await service.get_collaborators(idea_id)
+        try:
+            collaborators_data = await service.collaborators_for_viewer(idea_id, user_id)
+        except PermissionError as exc:
+            raise Exception(str(exc)) from None
 
         result = []
         for c in collaborators_data:

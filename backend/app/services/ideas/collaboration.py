@@ -3,6 +3,7 @@ Collaboration Service
 Handles team collaboration, access management (Google Docs-style), and version control for ideas
 """
 
+import asyncio
 from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
@@ -42,8 +43,7 @@ class CollaborationService:
         # Deprecated: use AUTO_VERSION_MIN_INTERVAL_SECONDS (see idea_versioning_policy).
         self.AUTO_VERSION_INTERVAL_MINUTES = 5
 
-    async def get_idea_owner(self, idea_id: str) -> str | None:
-        """Get the owner user_id of an idea"""
+    def _idea_owner(self, idea_id: str) -> str | None:
         try:
             response = (
                 self.db.table(self.ideas_table)
@@ -57,11 +57,13 @@ class CollaborationService:
             logger.error(f"[CollaborationService] Error getting idea owner: {e}")
             return None
 
-    async def check_access(self, idea_id: str, user_id: str, permission: str = "view") -> bool:
-        """Check if a user has a specific permission on an idea"""
+    async def get_idea_owner(self, idea_id: str) -> str | None:
+        """Get the owner user_id of an idea (the query runs off the event loop)."""
+        return await asyncio.to_thread(self._idea_owner, idea_id)
+
+    def _access(self, idea_id: str, user_id: str, permission: str) -> bool:
         try:
-            idea_owner = await self.get_idea_owner(idea_id)
-            if idea_owner == user_id:
+            if self._idea_owner(idea_id) == user_id:
                 return True
 
             response = (
@@ -83,6 +85,10 @@ class CollaborationService:
         except Exception as e:
             logger.error(f"[CollaborationService] Error checking access: {e}")
             return False
+
+    async def check_access(self, idea_id: str, user_id: str, permission: str = "view") -> bool:
+        """Check if a user has a specific permission on an idea (off the event loop)."""
+        return await asyncio.to_thread(self._access, idea_id, user_id, permission)
 
     async def get_user_role(self, idea_id: str, user_id: str) -> str | None:
         """Get the user's role for an idea"""
@@ -256,22 +262,35 @@ class CollaborationService:
             logger.error(f"[CollaborationService] Error removing collaborator: {e}")
             raise
 
-    async def get_collaborators(self, idea_id: str) -> list[dict[str, Any]]:
-        """Get all collaborators for an idea including the owner"""
+    def _collaborators(self, idea_id: str, owner_id: str | None = None) -> list[dict[str, Any]]:
+        """Owner first, then every collaborator: three queries however many people there are."""
         try:
-            idea_owner = await self.get_idea_owner(idea_id)
+            idea_owner = owner_id if owner_id is not None else self._idea_owner(idea_id)
 
-            owner_response = (
-                self.db.table("users")
-                .select("user_id, email, username, first_name, last_name, profile_picture_url")
-                .eq("user_id", idea_owner)
-                .single()
-                .execute()
+            collab_response = (
+                self.db.table(self.collaborators_table).select("*").eq("idea_id", idea_id).execute()
             )
+            collabs = collab_response.data or []
+            if isinstance(collabs, dict):
+                collabs = [collabs]
+
+            user_ids = [str(u) for u in [idea_owner, *(c.get("user_id") for c in collabs)] if u]
+            users_by_id: dict[str, dict[str, Any]] = {}
+            if user_ids:
+                users_response = (
+                    self.db.table("users")
+                    .select("user_id, email, username, first_name, last_name, profile_picture_url")
+                    .in_("user_id", sorted(set(user_ids)))
+                    .execute()
+                )
+                rows = users_response.data or []
+                if isinstance(rows, dict):
+                    rows = [rows]
+                users_by_id = {str(u.get("user_id")): u for u in rows if u.get("user_id")}
 
             collaborators = []
-            if owner_response.data:
-                owner = owner_response.data
+            owner = users_by_id.get(str(idea_owner)) if idea_owner else None
+            if owner:
                 collaborators.append(
                     {
                         "collaborator_id": None,
@@ -287,37 +306,69 @@ class CollaborationService:
                     }
                 )
 
-            collab_response = (
-                self.db.table(self.collaborators_table).select("*").eq("idea_id", idea_id).execute()
-            )
-
-            if collab_response.data:
-                for collab in collab_response.data:
-                    user_response = (
-                        self.db.table("users")
-                        .select("email, username, first_name, last_name, profile_picture_url")
-                        .eq("user_id", collab["user_id"])
-                        .single()
-                        .execute()
-                    )
-
-                    user = user_response.data or {}
-                    collaborators.append(
-                        {
-                            **collab,
-                            "user_email": user.get("email"),
-                            "user_name": _full_name(user)
-                            or user.get("username")
-                            or user.get("email"),
-                            "user_avatar": user.get("profile_picture_url"),
-                        }
-                    )
+            for collab in collabs:
+                user = users_by_id.get(str(collab.get("user_id"))) or {}
+                collaborators.append(
+                    {
+                        **collab,
+                        "user_email": user.get("email"),
+                        "user_name": _full_name(user) or user.get("username") or user.get("email"),
+                        "user_avatar": user.get("profile_picture_url"),
+                    }
+                )
 
             return collaborators
 
         except Exception as e:
             logger.error(f"[CollaborationService] Error getting collaborators: {e}")
             return []
+
+    async def get_collaborators(
+        self, idea_id: str, owner_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        """Get all collaborators for an idea including the owner (off the event loop).
+
+        Pass ``owner_id`` when the caller already looked the owner up.
+        """
+        return await asyncio.to_thread(self._collaborators, idea_id, owner_id)
+
+    def _viewer_access(self, idea_id: str, user_id: str) -> tuple[bool, str | None]:
+        """(may view, owner id) with the owner looked up once."""
+        owner = self._idea_owner(idea_id)
+        if owner == user_id:
+            return True, owner
+        try:
+            response = (
+                self.db.table(self.collaborators_table)
+                .select("role, status")
+                .eq("idea_id", idea_id)
+                .eq("user_id", user_id)
+                .single()
+                .execute()
+            )
+        except Exception as e:
+            logger.error(f"[CollaborationService] Error checking access: {e}")
+            return False, owner
+        data = response.data or {}
+        allowed = data.get("status") == "accepted" and "view" in self.ROLE_PERMISSIONS.get(
+            data.get("role", "viewer"), set()
+        )
+        return allowed, owner
+
+    async def collaborators_for_viewer(self, idea_id: str, user_id: str) -> list[dict[str, Any]]:
+        """Everyone on an idea, for someone allowed to view it; PermissionError otherwise.
+
+        One owner lookup, one access check, one collaborators read and one batched users
+        read, all in a worker thread.
+        """
+
+        def run() -> list[dict[str, Any]]:
+            allowed, owner = self._viewer_access(idea_id, user_id)
+            if not allowed:
+                raise PermissionError("You don't have access to view collaborators")
+            return self._collaborators(idea_id, owner_id=owner)
+
+        return await asyncio.to_thread(run)
 
     async def get_shared_ideas(self, user_id: str) -> list[dict[str, Any]]:
         """Get all ideas shared with a user"""
@@ -417,27 +468,54 @@ class CollaborationService:
         *,
         version_kind: str = VERSION_KIND_MANUAL,
         content_hash: str | None = None,
+        idea: dict[str, Any] | None = None,
+        access_checked: bool = False,
     ) -> dict[str, Any]:
-        """Create a new version snapshot of an idea"""
-        has_access = await self.check_access(idea_id, user_id, "edit")
-        idea_owner = await self.get_idea_owner(idea_id)
+        """Create a new version snapshot of an idea.
 
-        if not has_access and user_id != idea_owner:
-            raise PermissionError("You don't have permission to create versions")
+        ``access_checked`` skips the edit check the caller has just made; ``idea`` is a
+        row the caller already holds, so it is not read again.
+        """
+        if not access_checked:
+            has_access = await self.check_access(idea_id, user_id, "edit")
+            idea_owner = await self.get_idea_owner(idea_id)
 
+            if not has_access and user_id != idea_owner:
+                raise PermissionError("You don't have permission to create versions")
+
+        return await asyncio.to_thread(
+            self._insert_version,
+            idea_id,
+            user_id,
+            change_summary,
+            version_kind,
+            content_hash,
+            idea,
+        )
+
+    def _insert_version(
+        self,
+        idea_id: str,
+        user_id: str,
+        change_summary: str | None,
+        version_kind: str,
+        content_hash: str | None,
+        idea: dict[str, Any] | None,
+    ) -> dict[str, Any]:
         try:
-            idea_response = (
-                self.db.table(self.ideas_table)
-                .select("*")
-                .eq("idea_id", idea_id)
-                .single()
-                .execute()
-            )
+            if not idea:
+                idea_response = (
+                    self.db.table(self.ideas_table)
+                    .select("*")
+                    .eq("idea_id", idea_id)
+                    .single()
+                    .execute()
+                )
 
-            if not idea_response.data:
-                raise ValueError("Idea not found")
+                if not idea_response.data:
+                    raise ValueError("Idea not found")
 
-            idea = idea_response.data
+                idea = idea_response.data
             snapshot_hash = content_hash or compute_content_hash(idea)
 
             latest_version = (
@@ -638,20 +716,36 @@ class CollaborationService:
             logger.warning(f"[CollaborationService] Auto-version prune skipped: {e}")
         return deleted
 
-    async def maybe_record_auto_version_after_user_edit(
-        self, idea_id: str, user_id: str
-    ) -> dict[str, Any] | None:
-        """
-        After a successful user-driven save (GraphQL/REST), record an auto snapshot when
-        content changed vs the latest version and the min interval since the last *auto*
-        snapshot has elapsed.
-        """
-        has_access = await self.check_access(idea_id, user_id, "edit")
-        idea_owner = await self.get_idea_owner(idea_id)
-        if not has_access and user_id != idea_owner:
-            return None
+    def _auto_version_hash_if_due(self, idea_id: str, idea: dict[str, Any] | None) -> str | None:
+        """The content hash to snapshot, or None when no auto version is due.
 
-        try:
+        The cheap interval check runs first: autosaves arrive every few seconds, so most
+        return after one small read. ``idea`` is the row the save just wrote (UPDATE ...
+        RETURNING); without it the idea is read.
+        """
+        latest_auto = (
+            self.db.table(self.versions_table)
+            .select("created_at")
+            .eq("idea_id", idea_id)
+            .eq("version_kind", VERSION_KIND_AUTO)
+            .order("created_at", desc=True)
+            .limit(1)
+            .execute()
+        )
+        auto_rows = latest_auto.data
+        if isinstance(auto_rows, dict):
+            auto_rows = [auto_rows]
+        if auto_rows:
+            last_auto_raw = (
+                auto_rows[0].get("created_at") if isinstance(auto_rows[0], dict) else None
+            )
+            last_auto = self._parse_to_naive_utc(last_auto_raw)
+            if last_auto is not None:
+                min_sec = auto_version_min_interval_seconds()
+                if datetime.utcnow() - last_auto < timedelta(seconds=min_sec):
+                    return None
+
+        if not idea:
             idea_response = (
                 self.db.table(self.ideas_table)
                 .select("*")
@@ -662,51 +756,58 @@ class CollaborationService:
             if not idea_response.data:
                 return None
             idea = idea_response.data
-            current_hash = compute_content_hash(idea)
+        current_hash = compute_content_hash(idea)
 
-            latest = (
-                self.db.table(self.versions_table)
-                .select(
-                    "version_number,content_hash,title,description,business_model_canvas,"
-                    "pitch_deck,product_requirements_document,provisional_patent"
-                )
-                .eq("idea_id", idea_id)
-                .order("version_number", desc=True)
-                .limit(1)
-                .execute()
+        latest = (
+            self.db.table(self.versions_table)
+            .select(
+                "version_number,content_hash,title,description,business_model_canvas,"
+                "pitch_deck,product_requirements_document,provisional_patent"
             )
-            rows = latest.data
-            if isinstance(rows, dict):
-                rows = [rows]
-            if rows:
-                ver = rows[0]
-                prev_hash = ver.get("content_hash") if isinstance(ver, dict) else None
-                if not prev_hash:
-                    prev_hash = compute_content_hash_from_version_row(ver)
-                if prev_hash == current_hash:
+            .eq("idea_id", idea_id)
+            .order("version_number", desc=True)
+            .limit(1)
+            .execute()
+        )
+        rows = latest.data
+        if isinstance(rows, dict):
+            rows = [rows]
+        if rows:
+            ver = rows[0]
+            prev_hash = ver.get("content_hash") if isinstance(ver, dict) else None
+            if not prev_hash:
+                prev_hash = compute_content_hash_from_version_row(ver)
+            if prev_hash == current_hash:
+                return None
+        return current_hash
+
+    async def maybe_record_auto_version_after_user_edit(
+        self,
+        idea_id: str,
+        user_id: str,
+        *,
+        idea: dict[str, Any] | None = None,
+        access_checked: bool = False,
+    ) -> dict[str, Any] | None:
+        """
+        After a successful user-driven save (GraphQL/REST), record an auto snapshot when
+        content changed vs the latest version and the min interval since the last *auto*
+        snapshot has elapsed.
+
+        ``access_checked`` skips the edit check when the caller has just done it;
+        ``idea`` is the saved row, so it is not read again.
+        """
+        if not access_checked:
+            has_access = await self.check_access(idea_id, user_id, "edit")
+            if not has_access:
+                idea_owner = await self.get_idea_owner(idea_id)
+                if user_id != idea_owner:
                     return None
 
-            latest_auto = (
-                self.db.table(self.versions_table)
-                .select("created_at")
-                .eq("idea_id", idea_id)
-                .eq("version_kind", VERSION_KIND_AUTO)
-                .order("created_at", desc=True)
-                .limit(1)
-                .execute()
-            )
-            auto_rows = latest_auto.data
-            if isinstance(auto_rows, dict):
-                auto_rows = [auto_rows]
-            if auto_rows:
-                last_auto_raw = (
-                    auto_rows[0].get("created_at") if isinstance(auto_rows[0], dict) else None
-                )
-                last_auto = self._parse_to_naive_utc(last_auto_raw)
-                if last_auto is not None:
-                    min_sec = auto_version_min_interval_seconds()
-                    if datetime.utcnow() - last_auto < timedelta(seconds=min_sec):
-                        return None
+        try:
+            current_hash = await asyncio.to_thread(self._auto_version_hash_if_due, idea_id, idea)
+            if current_hash is None:
+                return None
 
             created = await self.create_version(
                 idea_id,
@@ -714,6 +815,8 @@ class CollaborationService:
                 "Auto-saved",
                 version_kind=VERSION_KIND_AUTO,
                 content_hash=current_hash,
+                idea=idea,
+                access_checked=True,
             )
             await self._prune_excess_auto_versions(idea_id)
             return created
