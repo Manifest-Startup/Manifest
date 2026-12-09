@@ -27,6 +27,7 @@ import hashlib
 from typing import Any
 
 from app.db.database import get_db_connection
+from app.services.identity.sessions import invalidate_session_auth
 from app.utils.logger import logger
 from fastapi import APIRouter, Header, HTTPException, Query, Request
 from pydantic import BaseModel
@@ -237,6 +238,7 @@ def _disable_user(cur, user_id: str, tenant_id: str, reason: str) -> int:
         "UPDATE user_sessions SET revoked_at = NOW() " "WHERE user_id = %s AND revoked_at IS NULL",
         (user_id,),
     )
+    invalidate_session_auth(user_id=user_id)
     return rc
 
 
@@ -251,6 +253,7 @@ def _enable_user(cur, user_id: str, tenant_id: str) -> int:
         """,
         (user_id, tenant_id),
     )
+    invalidate_session_auth(user_id=user_id)
     return cur.rowcount
 
 
@@ -409,6 +412,7 @@ def _recompute_user_role(cur, user_id: str, tenant_id: str) -> str | None:
         "UPDATE user_sessions SET revoked_at = NOW() " "WHERE user_id = %s AND revoked_at IS NULL",
         (user_id,),
     )
+    invalidate_session_auth(user_id=user_id)
     return new_role
 
 

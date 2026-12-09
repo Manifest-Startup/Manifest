@@ -285,6 +285,9 @@ def scim_provision_user(
                         (email_norm, first_name, last_name, subject, existing["user_id"]),
                     )
                     conn.commit()
+                    from app.services.identity.sessions import invalidate_session_auth
+
+                    invalidate_session_auth(user_id=str(existing["user_id"]))
                     return str(existing["user_id"])
                 cur.execute(
                     """

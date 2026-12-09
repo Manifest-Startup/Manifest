@@ -104,6 +104,12 @@ def _reset_shared_cache():
         _reset_for_tests()
     except Exception:
         pass
+    try:
+        from app.services.identity.sessions import _reset_auth_cache_for_tests
+
+        _reset_auth_cache_for_tests()
+    except Exception:
+        pass
     yield
 
 

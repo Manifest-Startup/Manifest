@@ -360,6 +360,12 @@ def get_context(request: HTTPConnection, response: Response):
             db = create_database_client()
     else:
         db = create_database_client()
+    if request.scope.get("type") == "http":
+        # FastAPI runs this sync getter in its threadpool: validating the session here
+        # keeps the auth gate's and resolvers' (synchronous) calls off the event loop.
+        from app.auth.current_user import prime_request_auth
+
+        prime_request_auth(request)
     return {
         "request": request,
         "response": response,

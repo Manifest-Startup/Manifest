@@ -7,8 +7,12 @@ from app.security.config import demo_mode_enabled, session_secret
 from app.services.identity.sessions import (
     CLI_SESSION_IDLE_TIMEOUT_SECONDS,
     CLI_SESSION_TTL_DAYS,
+    cached_session_auth,
     create_user_session,
     is_session_active,
+    load_session_auth,
+    load_user_auth,
+    remember_session_auth,
     touch_session,
 )
 from app.utils.logger import logger
@@ -168,6 +172,61 @@ def _session_is_active(payload: dict[str, Any]) -> bool:
     return is_session_active(str(session_id), str(user_id))
 
 
+def _check_session(payload: dict[str, Any]) -> tuple[bool, dict | None]:
+    """(session is live, the user's auth row or None when it was not loaded).
+
+    One autocommit round trip (session joined with user, ``load_session_auth``),
+    cached per session for up to 30 s (``sessions.AUTH_CACHE_TTL_SECONDS``). If that
+    query fails, the separate checks run instead, with their fail-open behaviour.
+    """
+    session_id, user_id = payload.get("sid"), payload.get("sub")
+    if not user_id:
+        return True, None
+    sid, uid = (str(session_id) if session_id else None), str(user_id)
+    row = cached_session_auth(sid, uid)
+    if row is not None:
+        return True, row
+    try:
+        if sid:
+            idle = (
+                CLI_SESSION_IDLE_TIMEOUT_SECONDS
+                if payload.get("kind") in LONG_LIVED_KINDS
+                else None
+            )
+            row = load_session_auth(sid, uid, idle_timeout_seconds=idle)
+        else:
+            row = load_user_auth(uid)
+    except Exception as exc:  # noqa: BLE001 - fall back to the one-check-per-query path
+        logger.debug("[auth_utils] joined session check failed, using fallback: %s", exc)
+        return _session_is_active(payload), None
+    if row is None:
+        return False, None
+    remember_session_auth(sid, uid, row)
+    return True, row
+
+
+def _user_disabled(user_id: str, row: dict | None) -> bool:
+    if row is None:
+        return _is_user_disabled(user_id)
+    return row.get("disabled_at") is not None
+
+
+def _keep_auth_row(request: Request, user_id: str, row: dict | None) -> None:
+    """Let RBAC in this request reuse the user row the session check loaded."""
+    cache = _request_cache(request)
+    if cache is not None and row is not None:
+        cache["user_row"] = (str(user_id), row)
+
+
+def request_auth_row(request: Request | None, user_id: str) -> dict | None:
+    """The user's auth row (``disabled_at`` + RBAC columns) loaded for this request, if any."""
+    cache = _request_cache(request) if request is not None else None
+    entry = cache.get("user_row") if cache else None
+    if entry and entry[0] == str(user_id):
+        return entry[1]
+    return None
+
+
 def _touch(payload: dict[str, Any], request: Request) -> None:
     session_id = payload.get("sid")
     if payload.get("kind") in LONG_LIVED_KINDS:
@@ -206,14 +265,16 @@ def _resolve_current_user_id(request: Request):
         if not user_id:
             raise HTTPException(status_code=401, detail="Invalid token: no user ID")
 
-        if not _session_is_active(payload):
+        active, row = _check_session(payload)
+        if not active:
             raise HTTPException(status_code=401, detail="Session expired. Please sign in again.")
 
-        if _is_user_disabled(user_id):
+        if _user_disabled(user_id, row):
             logger.info("[auth_utils] Token rejected: user disabled (user_id=%s)", user_id)
             raise HTTPException(status_code=403, detail="Account disabled")
 
         _touch(payload, request)
+        _keep_auth_row(request, user_id, row)
         return user_id
     except HTTPException:
         raise
@@ -240,11 +301,14 @@ def _resolve_current_user_id_optional(request: Request):
             algorithms=["HS256"],
         )
         user_id = payload.get("sub")
-        if not _session_is_active(payload):
+        active, row = _check_session(payload)
+        if not active:
             return None
-        if user_id and _is_user_disabled(user_id):
+        if user_id and _user_disabled(user_id, row):
             return None
         _touch(payload, request)
+        if user_id:
+            _keep_auth_row(request, user_id, row)
         return user_id
     except Exception as e:
         logger.info(f"[auth_utils] Token validation failed (optional): {e}")
@@ -257,7 +321,7 @@ def get_current_token_payload_optional(request: Request) -> dict | None:
         return None
     try:
         payload = jwt.decode(token, SESSION_SECRET, algorithms=["HS256"])
-        if not _session_is_active(payload):
+        if not _check_session(payload)[0]:
             return None
         _touch(payload, request)
         return payload
@@ -330,3 +394,20 @@ def get_current_user_id_optional(request: Request):
     if cache is not None:
         cache["optional"] = user_id
     return user_id
+
+
+def prime_request_auth(request: Request) -> None:
+    """Validate the request's session now (call from a worker thread, not the event loop).
+
+    GraphQL's auth gate and resolvers call ``get_current_user_id`` synchronously on
+    the event loop; priming it in the (threadpool) context getter means those calls
+    are answered from the per-request memo without touching the database.
+    """
+    if not _extract_token(request):
+        return
+    try:
+        get_current_user_id(request)
+    except HTTPException:
+        pass
+    except Exception as exc:  # noqa: BLE001 - the resolvers' own calls report it
+        logger.debug("[auth_utils] auth priming failed: %s", exc)
