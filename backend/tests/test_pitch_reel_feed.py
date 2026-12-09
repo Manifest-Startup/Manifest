@@ -229,3 +229,24 @@ async def test_like_requires_a_posted_clip(db, monkeypatch):
     result = await svc.set_like("a", "viewer", True)
     assert calls == [("viewer", "p-a", True)]
     assert result == {"reel_id": "a", "liked": True, "like_count": 4}
+
+
+@pytest.mark.asyncio
+async def test_feed_inputs_are_fetched_concurrently(monkeypatch):
+    """Reels (+ clips), the outside pool and the viewer's interests overlap in time."""
+    import time
+
+    def slow(value):
+        def run(*_a, **_k):
+            time.sleep(0.15)
+            return value
+
+        return run
+
+    service = PitchReelService(InMemoryDatabaseClient())
+    monkeypatch.setattr(service, "_published_reels", slow([]))
+    monkeypatch.setattr(service, "_viewer_interests", slow({}))
+    monkeypatch.setattr(recommend, "candidate_pool", slow([]))
+    started = time.perf_counter()
+    assert await service.list_feed("viewer") == []
+    assert time.perf_counter() - started < 0.4  # sequential would take 0.45 s

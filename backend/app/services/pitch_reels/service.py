@@ -156,22 +156,34 @@ class PitchReelService:
         own pitch reels still waiting for a video come first, so a founder sees them.
         """
         limit = max(1, min(limit, 50))
-        reels = await asyncio.to_thread(self._published_reels, 50)
-        posts_by_id: dict[str, dict[str, Any]] = {}
-        if reels:
+
+        # The three inputs are independent: fetch them at once, not one after another.
+        # Open Media's clips feed is only needed (and only read) when there are reels.
+        async def reels_and_posts() -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]]]:
+            reels = await asyncio.to_thread(self._published_reels, 50)
+            posts_by_id: dict[str, dict[str, Any]] = {}
+            if reels:
+                try:
+                    posts = await asyncio.to_thread(clips.feed, viewer_id or None)
+                    posts_by_id = {p["id"]: p for p in posts if p.get("id")}
+                except OpenMediaError as exc:
+                    logger.warning(
+                        "[PitchReelService] clips feed unavailable: %s", exc.code or exc.status
+                    )
+            return reels, posts_by_id
+
+        async def outside_pool() -> list[dict[str, Any]]:
             try:
-                posts = await asyncio.to_thread(clips.feed, viewer_id or None)
-                posts_by_id = {p["id"]: p for p in posts if p.get("id")}
-            except OpenMediaError as exc:
-                logger.warning(
-                    "[PitchReelService] clips feed unavailable: %s", exc.code or exc.status
-                )
-        try:
-            pool = await asyncio.to_thread(recommend.candidate_pool)
-        except Exception:  # the outside pool is extra: never fail the feed for it
-            logger.warning("[PitchReelService] shorts pool unavailable", exc_info=True)
-            pool = []
-        interests = await asyncio.to_thread(self._viewer_interests, viewer_id)
+                return await asyncio.to_thread(recommend.candidate_pool)
+            except Exception:  # the outside pool is extra: never fail the feed for it
+                logger.warning("[PitchReelService] shorts pool unavailable", exc_info=True)
+                return []
+
+        (reels, posts_by_id), pool, interests = await asyncio.gather(
+            reels_and_posts(),
+            outside_pool(),
+            asyncio.to_thread(self._viewer_interests, viewer_id),
+        )
 
         candidates: list[dict[str, Any]] = []
         own_waiting: list[dict[str, Any]] = []
@@ -192,13 +204,14 @@ class PitchReelService:
 
         manifest_reels = own_waiting + [c["reel"] for c in ranked if c.get("reel")]
         creator_ids = list({str(r.get("creator_user_id") or "") for r in manifest_reels} - {""})
-        users_map = await asyncio.to_thread(self._batch_get_users, creator_ids)
+        users_task = asyncio.create_task(asyncio.to_thread(self._batch_get_users, creator_ids))
         follower_counts = await self.social_graph_service.get_follower_counts(creator_ids)
         following_set = (
             await self.social_graph_service.get_following_set(viewer_id, creator_ids)
             if viewer_id and creator_ids
             else set()
         )
+        users_map = await users_task
 
         def manifest_payload(reel: dict[str, Any], post: dict[str, Any] | None) -> dict[str, Any]:
             creator_id = str(reel.get("creator_user_id") or "")
