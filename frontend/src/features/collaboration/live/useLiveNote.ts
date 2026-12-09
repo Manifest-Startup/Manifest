@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { LiveNoteSession, LiveSnapshot } from "./liveNoteSession";
+import type { LiveNoteSession, LiveSnapshot } from "./liveNoteSession";
 
 const IDLE: LiveSnapshot = {
   status: "offline",
@@ -32,15 +32,26 @@ export function useLiveNote(
       setSession(null);
       return;
     }
-    const next = new LiveNoteSession(ideaId);
-    const stopReset = next.onResetRequired((html) => {
-      onResetRef.current?.(html);
-      setGeneration((g) => g + 1);
+    // The live-room code (yjs, socket.io) loads only for shared notes, so a solo note's page
+    // never downloads it.
+    let cancelled = false;
+    let stop: (() => void) | undefined;
+    void import("./liveNoteSession").then(({ LiveNoteSession }) => {
+      if (cancelled) return;
+      const next = new LiveNoteSession(ideaId);
+      const stopReset = next.onResetRequired((html) => {
+        onResetRef.current?.(html);
+        setGeneration((g) => g + 1);
+      });
+      setSession(next);
+      stop = () => {
+        stopReset();
+        next.destroy();
+      };
     });
-    setSession(next);
     return () => {
-      stopReset();
-      next.destroy();
+      cancelled = true;
+      stop?.();
     };
   }, [ideaId, enabled, generation]);
 
