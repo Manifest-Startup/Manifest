@@ -138,6 +138,11 @@ _SPAMMY = re.compile(
 # Two topic words, or one strong word in the title ("startup" alone in a caption is not
 # enough: it is often a passing mention).
 MIN_FIT = 0.62
+# A short's caption is about its video near the start; long captions (daily round-ups,
+# newsletters) mention many topics further down that the video is not about.
+_LEAD_CHARS = 280
+_TAIL_WEIGHT = 0.4
+_GREETING = re.compile(r"^\W*(gm|gn|good morning)\b", re.IGNORECASE)
 _FIT_SCALE = 4.0
 _TITLE_BOOST = 1.5
 
@@ -166,7 +171,12 @@ def classify(title: str, text: str) -> dict[str, Any]:
     """
     by_topic: dict[str, float] = {}
     terms: list[str] = []
-    for source, boost in ((title or "", _TITLE_BOOST), (text or "", 1.0)):
+    body = text or ""
+    for source, boost in (
+        (title or "", _TITLE_BOOST),
+        (body[:_LEAD_CHARS], 1.0),
+        (body[_LEAD_CHARS:], _TAIL_WEIGHT),
+    ):
         for pattern, topic, weight in _COMPILED:
             match = pattern.search(source)
             if not match:
@@ -185,7 +195,7 @@ def classify(title: str, text: str) -> dict[str, Any]:
         "topic": max(by_topic, key=lambda t: by_topic[t]) if by_topic else "",
         "terms": terms[:12],
         "unsafe": bool(_UNSAFE.search(blob)),
-        "spammy": bool(_SPAMMY.search(blob)),
+        "spammy": bool(_SPAMMY.search(blob) or _GREETING.match(title or body)),
     }
 
 

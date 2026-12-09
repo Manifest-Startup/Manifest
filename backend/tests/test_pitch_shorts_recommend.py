@@ -63,6 +63,9 @@ def test_passing_mentions_charity_and_unsafe_posts_are_dropped():
     assert _short("2", "Please help us, fundraising for families in need, donate") is None
     assert _short("3", "#nsfw founders startup venture capital") is None
     assert recommend.classify("", "Startup founders airdrop giveaway")["spammy"] is True
+    assert recommend.classify("", "GM Far! Startup founders and VCs today")["spammy"] is True
+    roundup = "Morning everyone, here is what I saw today in the news. " * 6 + "startup vc"
+    assert _short("4", roundup) is None  # topic words deep in a long caption
 
 
 def test_classify_explains_its_topic():

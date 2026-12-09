@@ -53,7 +53,13 @@ const PitchReelVideo = forwardRef<HTMLVideoElement, PitchReelVideoProps>(({ src,
       return () => resetSource();
     }
 
-    if (video.canPlayType("application/vnd.apple.mpegurl")) {
+    // Prefer hls.js wherever Media Source Extensions exist: desktop Chrome now answers
+    // "maybe" to canPlayType for HLS but fails on many streams (Bluesky, Farcaster).
+    // Native HLS is the fallback for browsers without MSE (iPhone Safari).
+    const hasMediaSource =
+      typeof window !== "undefined" &&
+      ("MediaSource" in window || "ManagedMediaSource" in window);
+    if (!hasMediaSource) {
       attachDirectSource();
       return () => resetSource();
     }
