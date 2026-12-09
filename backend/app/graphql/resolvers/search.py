@@ -30,6 +30,12 @@ SEARCHABLE_IDEA_FIELDS = [
     ("Research", "similar_ideas", 3),
 ]
 
+# Ranked fields plus what a result shows; other idea columns are never read.
+_SEARCH_IDEA_COLUMNS = ", ".join(
+    ["idea_id", "user_id", "title", "created_at", "is_published"]
+    + [field for _label, field, _weight in SEARCHABLE_IDEA_FIELDS]
+)
+
 
 def _normalize_search_text(value: str | None) -> str:
     if not value:
@@ -310,27 +316,35 @@ class SearchQuery:
 
         messages_task = asyncio.create_task(_search_messages(user_id, search_query, search_limit))
 
-        my_ideas_response = (
-            db.table("ideas")
-            .select("*")
-            .eq("user_id", user_id)
-            .order("created_at", desc=True)
-            .limit(160)
-            .execute()
+        # Both reads run in worker threads at once, and fetch only what ranking and the
+        # results need (not every column of every idea).
+        def own_ideas():
+            return (
+                db.table("ideas")
+                .select(_SEARCH_IDEA_COLUMNS)
+                .eq("user_id", user_id)
+                .order("created_at", desc=True)
+                .limit(160)
+                .execute()
+            )
+
+        def published_ideas_page():
+            return (
+                db.table("ideas")
+                .select(_SEARCH_IDEA_COLUMNS)
+                .eq("is_published", True)
+                .neq("user_id", user_id)
+                .order("created_at", desc=True)
+                .limit(200)
+                .execute()
+            )
+
+        my_ideas_response, published_response = await asyncio.gather(
+            asyncio.to_thread(own_ideas), asyncio.to_thread(published_ideas_page)
         )
         my_idea_matches = _search_idea_records(
             my_ideas_response.data or [], search_query, search_limit
         )
-
-        published_query = (
-            db.table("ideas")
-            .select("*")
-            .eq("is_published", True)
-            .neq("user_id", user_id)
-            .order("created_at", desc=True)
-            .limit(200)
-        )
-        published_response = published_query.execute()
         published_matches = _search_idea_records(
             published_response.data or [], search_query, search_limit
         )
@@ -349,8 +363,8 @@ class SearchQuery:
         ]
 
         published_ideas: list[UniversalSearchIdeaResult] = []
-        creators_by_id = _fetch_user_search_profiles(
-            db, [item.get("user_id") for item in published_matches]
+        creators_by_id = await asyncio.to_thread(
+            _fetch_user_search_profiles, db, [item.get("user_id") for item in published_matches]
         )
         for item in published_matches:
             creator = creators_by_id.get(str(item.get("user_id") or ""), {})
