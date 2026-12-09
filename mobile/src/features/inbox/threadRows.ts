@@ -139,3 +139,38 @@ export function buildThreadRows(items: InboxItem[], outbox: OutboxItem[], delive
   if (latest?.mine && latest.key.startsWith('out-') && latest.state !== 'failed') latest.status = statusLabel[latest.state ?? 'sent'];
   return rows;
 }
+
+const urlPattern = /https?:\/\/[^\s<>"')\]]+/g;
+const looksLikeUrl = (text: string) => /^(https?:\/\/|www\.)\S+$/i.test(text.trim());
+
+/** "ebay.com ↗" for a link, so tracking URLs don't fill the screen. */
+export function linkLabel(url: string): string {
+  try {
+    return `${new URL(url).hostname.replace(/^www\./, '')} ↗`;
+  } catch {
+    return 'link ↗';
+  }
+}
+
+/**
+ * Links read as their site's name: a link whose text is the raw URL shows "site.com ↗", and bare
+ * URLs inside plain text become the same short, tappable label.
+ */
+export function readableSegments(body: InboxSegment[]): InboxSegment[] {
+  const out: InboxSegment[] = [];
+  for (const segment of body) {
+    if (segment.url) {
+      out.push(looksLikeUrl(segment.text) || segment.text.length > 60 ? { text: linkLabel(segment.url), url: segment.url } : segment);
+      continue;
+    }
+    let last = 0;
+    for (const match of segment.text.matchAll(urlPattern)) {
+      const start = match.index ?? 0;
+      if (start > last) out.push({ text: segment.text.slice(last, start), url: null });
+      out.push({ text: linkLabel(match[0]), url: match[0] });
+      last = start + match[0].length;
+    }
+    if (last < segment.text.length) out.push({ text: segment.text.slice(last), url: null });
+  }
+  return out;
+}

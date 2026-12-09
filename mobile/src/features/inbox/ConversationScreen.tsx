@@ -16,12 +16,12 @@ import { T, type } from '@/design/typography';
 
 import { useReportAndBlock } from '../moderation/queries';
 import { useMarkRead, useOutbox, useThread } from './queries';
-import { buildThreadRows, matchDelivered, type MessageRow, type ThreadRow } from './threadRows';
+import { buildThreadRows, matchDelivered, readableSegments, type MessageRow, type ThreadRow } from './threadRows';
 
 function Segments({ body, color }: { body: InboxSegment[]; color: string }) {
   return (
     <Text style={[type.body, { color }]} selectable>
-      {body.map((segment, i) =>
+      {readableSegments(body).map((segment, i) =>
         segment.url ? (
           <Text key={i} style={{ textDecorationLine: 'underline' }} onPress={() => void WebBrowser.openBrowserAsync(segment.url as string)}>
             {segment.text}
@@ -145,7 +145,7 @@ const EmailCard = memo(function EmailCard({ row, expandedByDefault, onRetry }: {
           <Segments body={row.body} color={colors.text} />
         ) : (
           <T variant="footnote" tone="secondary" numberOfLines={2}>
-            {row.body.map((segment) => segment.text).join('')}
+            {readableSegments(row.body).map((segment) => segment.text).join('')}
           </T>
         )}
         {row.attachmentCount > 0 ? (

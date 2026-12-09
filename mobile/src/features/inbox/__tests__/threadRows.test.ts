@@ -1,7 +1,7 @@
 import type { InboxItem } from '@/core/api/types';
 
 import type { OutboxItem } from '../queries';
-import { buildThreadRows, matchDelivered, timeLabel, type MessageRow } from '../threadRows';
+import { buildThreadRows, matchDelivered, readableSegments, timeLabel, type MessageRow } from '../threadRows';
 
 const item = (key: string, sentAt: string, over: Partial<InboxItem> = {}): InboxItem => ({
   kind: 'message',
@@ -70,5 +70,16 @@ describe('thread rows', () => {
     expect(timeLabel(new Date('2026-12-07T21:41:00'), now)).toBe('Yesterday 9:41 PM');
     expect(timeLabel(new Date('2026-12-05T09:41:00'), now)).toBe('Saturday 9:41 AM');
     expect(timeLabel(new Date('2026-11-20T09:41:00'), now)).toBe('Fri, Nov 20 at 9:41 AM');
+  });
+
+  it('shows links as their site, never a long tracking URL', () => {
+    const tracking = 'https://rover.ebay.com/rover/0/0/0?mpre=x&ch=osgood&bu=45729981&trkId=c63bf7af-25da-3efb-af10-4742c2da';
+    expect(readableSegments([{ text: tracking, url: tracking }])).toEqual([{ text: 'rover.ebay.com ↗', url: tracking }]);
+    expect(readableSegments([{ text: `Track it: ${tracking} today`, url: null }])).toEqual([
+      { text: 'Track it: ', url: null },
+      { text: 'rover.ebay.com ↗', url: tracking },
+      { text: ' today', url: null },
+    ]);
+    expect(readableSegments([{ text: 'Reveal the recipes', url: 'https://www.hellofresh.com/x' }])).toEqual([{ text: 'Reveal the recipes', url: 'https://www.hellofresh.com/x' }]);
   });
 });
