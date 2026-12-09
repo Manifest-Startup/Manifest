@@ -1,5 +1,7 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+
+import { microphoneInUse } from '@/design/sounds';
 
 /**
  * Dictation into a note, the phone's version of the web's mic button. Speech is turned
@@ -26,13 +28,29 @@ export function useDictation(onText: (text: string) => void, onUnavailable: () =
     });
   };
 
-  useSpeechRecognitionEvent('start', () => setListening(true));
+  const holding = useRef(false);
+  const hold = (inUse: boolean) => {
+    if (holding.current === inUse) return;
+    holding.current = inUse;
+    microphoneInUse(inUse);
+  };
+
+  // Leaving the note mid-dictation removes the event listeners before 'end' arrives: let go here.
+  useEffect(() => () => hold(false), []);
+
+  useSpeechRecognitionEvent('start', () => {
+    hold(true);
+    setListening(true);
+  });
   useSpeechRecognitionEvent('end', () => {
     setInterim('');
     setLevel(0);
     // iOS ends a session after a long pause; keep listening until the person taps stop.
     if (wanted.current) begin();
-    else setListening(false);
+    else {
+      hold(false);
+      setListening(false);
+    }
   });
   useSpeechRecognitionEvent('result', (event) => {
     const text = event.results[0]?.transcript?.trim() ?? '';

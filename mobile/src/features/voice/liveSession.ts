@@ -2,6 +2,7 @@ import { AudioBufferQueueSourceNode, AudioContext, AudioManager, AudioRecorder }
 
 import { config } from '@/core/config';
 import { tokenStore } from '@/core/auth/token-store';
+import { microphoneInUse } from '@/design/sounds';
 
 import { CLOSE_REASONS, decode, encodeAudio, encodeMessage, fromPcm16, IN_RATE, levelOf, OUT_RATE, rtvi, RTVI_VERSION, toPcm16, type RTVIMessage } from './protocol';
 
@@ -38,12 +39,16 @@ export class LiveVoiceSession {
   private player: AudioBufferQueueSourceNode | null = null;
   private stopped = false;
 
+  private holdsMicrophone = false;
+
   constructor(private readonly callbacks: LiveCallbacks) {}
 
   async start(where: LiveContext): Promise<void> {
     const token = await tokenStore.validAccessToken();
     if (!token) return this.fail('signIn');
     if ((await AudioManager.requestRecordingPermissions()) !== 'Granted') return this.fail('micDenied');
+    microphoneInUse(true);
+    this.holdsMicrophone = true;
     this.callbacks.onState('connecting');
 
     const params = new URLSearchParams({ path: where.path });
@@ -80,6 +85,8 @@ export class LiveVoiceSession {
   async stop(): Promise<void> {
     if (this.stopped) return;
     this.stopped = true;
+    if (this.holdsMicrophone) microphoneInUse(false);
+    this.holdsMicrophone = false;
     try {
       this.socket?.close();
     } catch {

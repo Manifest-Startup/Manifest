@@ -1,7 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useState } from 'react';
 
 import * as API from '@/core/api/operations';
-import type { InboxConversation, InboxItem, InboxThread } from '@/core/api/types';
+import type { InboxConversation } from '@/core/api/types';
 import { randomToken } from '@/core/auth/pkce';
 import { keys } from '@/core/query/keys';
 
@@ -36,44 +37,56 @@ export function useMarkRead() {
   });
 }
 
-/** Optimistic send: the bubble appears at once and is replaced by the server's copy. */
-export function useReply(conversationId: string) {
+export type OutboxState = 'sending' | 'sent' | 'failed';
+
+/** A message you sent that the server's copy of the thread doesn't show yet. */
+export interface OutboxItem {
+  clientId: string;
+  text: string;
+  at: string;
+  state: OutboxState;
+}
+
+/**
+ * Optimistic send. Bubbles live here, not in the thread's cache, so the thread's regular refresh
+ * can't wipe a message that is still sending or failed. Retrying reuses the client id, so the
+ * server never delivers it twice. Sent ones stay listed so the server's copy can take over their bubble.
+ */
+export function useOutbox(conversationId: string) {
   const client = useQueryClient();
-  return useMutation({
-    mutationFn: ({ text, clientId }: { text: string; clientId: string }) => API.reply(conversationId, text, clientId),
-    onMutate: async ({ text, clientId }) => {
-      await client.cancelQueries({ queryKey: keys.thread(conversationId) });
-      const now = new Date().toISOString();
-      const pending: InboxItem = {
-        kind: 'message',
-        key: `pending-${clientId}`,
-        at: now,
-        messageId: null,
-        isMine: true,
-        senderName: null,
-        sentAt: now,
-        subject: null,
-        body: [{ text, url: null }],
-        attachmentCount: 0,
-        quotedHistoryHidden: false,
-        groupStart: true,
-        groupEnd: true,
-      };
-      client.setQueryData<InboxThread>(keys.thread(conversationId), (thread) =>
-        thread ? { ...thread, items: [...thread.items, pending] } : thread,
-      );
-      client.setQueryData<InboxConversation[]>(keys.inbox, (list) =>
-        list?.map((c) => (c.conversationId === conversationId ? { ...c, preview: text, lastMessageAt: now } : c)),
-      );
-      return { key: pending.key };
-    },
-    onError: (_e, _v, context) => {
-      client.setQueryData<InboxThread>(keys.thread(conversationId), (thread) =>
-        thread ? { ...thread, items: thread.items.filter((i) => i.key !== context?.key) } : thread,
-      );
-    },
-    onSettled: () => client.invalidateQueries({ queryKey: keys.thread(conversationId) }),
-  });
+  const [items, setItems] = useState<OutboxItem[]>([]);
+  const update = (clientId: string, state: OutboxState) =>
+    setItems((list) => list.map((item) => (item.clientId === clientId ? { ...item, state } : item)));
+
+  const deliver = async (item: OutboxItem) => {
+    update(item.clientId, 'sending');
+    try {
+      await API.reply(conversationId, item.text, item.clientId);
+      update(item.clientId, 'sent');
+      void client.invalidateQueries({ queryKey: keys.thread(conversationId) });
+      void client.invalidateQueries({ queryKey: keys.inbox });
+      return true;
+    } catch {
+      update(item.clientId, 'failed');
+      return false;
+    }
+  };
+
+  const send = (text: string) => {
+    const item: OutboxItem = { clientId: newClientId(), text, at: new Date().toISOString(), state: 'sending' };
+    setItems((list) => [...list, item]);
+    client.setQueryData<InboxConversation[]>(keys.inbox, (list) =>
+      list?.map((c) => (c.conversationId === conversationId ? { ...c, preview: text, lastMessageAt: item.at } : c)),
+    );
+    return deliver(item);
+  };
+
+  const retry = (clientId: string) => {
+    const item = items.find((other) => other.clientId === clientId);
+    return item ? deliver(item) : Promise.resolve(false);
+  };
+
+  return { items, send, retry };
 }
 
 export const newClientId = () => randomToken(12);

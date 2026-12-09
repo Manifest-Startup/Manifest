@@ -63,7 +63,9 @@ function RootNavigator() {
       <Stack.Protected guard={signedIn}>
         <Stack.Screen name="(tabs)" options={{ headerShown: false, title: 'Back' }} />
         <Stack.Screen name="idea/[id]/index" options={{ title: '', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
-        <Stack.Screen name="conversation/[id]" options={{ title: '' }} />
+        {/* Solid header: an inverted chat list can't inset itself under a transparent one, so old
+            messages would slide under the status bar and the back button. */}
+        <Stack.Screen name="conversation/[id]" options={{ title: '', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="account" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="comments/[reelId]" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
       </Stack.Protected>
