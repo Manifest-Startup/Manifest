@@ -75,13 +75,14 @@ const PrivacyConsentBanner: React.FC = () => {
   return (
     <div ref={bannerRef} className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 px-4 sm:px-6" data-testid="privacy-consent-banner">
       <div className="mx-auto max-w-5xl rounded-3xl border border-stone200 bg-white/95 p-4 shadow-panel backdrop-blur dark:border-neutral700 dark:bg-neutral900/95">
-        <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
+        <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div className="min-w-0 flex-1">
-            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Privacy choices</p>
-            <p className="mt-2 text-sm font-semibold text-neutral900 dark:text-white">
+            <p className="hidden text-[0.72rem] font-medium text-gray500 sm:block dark:text-gray400">Privacy choices</p>
+            <p className="text-sm font-semibold leading-5 text-neutral900 sm:mt-2 dark:text-white">
               Manifest uses only essential storage by default. Optional analytics and outreach stay off until you choose them.
             </p>
-            <p className="mt-2 text-sm leading-6 text-gray500 dark:text-gray400">
+            {/* Phones get the short version: the banner covers less of the page, and Manage explains the rest. */}
+            <p className="mt-2 hidden text-sm leading-6 text-gray500 sm:block dark:text-gray400">
               You can keep only the essentials, accept all optional data uses, or tailor the choices here and later in Account settings.
             </p>
           </div>
