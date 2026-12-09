@@ -144,6 +144,8 @@ const IdeasPage: React.FC = () => {
   );
   const shortcuts = <WorkspaceShortcuts onNewIdea={newIdeaFromKeyboard} onToggleLibrary={toggleLibrary} />;
 
+  // /ideas and /ideas/:id render the same tree around the list (only the slots change), so
+  // opening the first idea keeps the list mounted, with its scroll position, instead of rebuilding it.
   if (!idea_id) {
     return (
       <div className="manifest-page manifest-page-workspace">
@@ -163,6 +165,7 @@ const IdeasPage: React.FC = () => {
 
   return (
     <div className="manifest-page manifest-page-workspace">
+      {null}
       {shortcuts}
       <div className="manifest-workspace-shell">
         <div className="manifest-workspace-grid" data-focus-mode={layout.focusMode}
