@@ -65,6 +65,27 @@ class Conversation:
 
 
 @strawberry.type
+class MessagePerson:
+    """Someone on Open Media you can start a conversation with."""
+
+    id: str
+    handle: str
+    display_name: str | None = None
+    avatar_url: str | None = None
+    verified: bool = False
+
+
+def map_message_person(raw: dict) -> MessagePerson:
+    return MessagePerson(
+        id=str(raw.get("id") or raw.get("handle")),
+        handle=str(raw.get("handle")),
+        display_name=raw.get("displayName") or None,
+        avatar_url=raw.get("avatarUrl") or None,
+        verified=bool(raw.get("verified")),
+    )
+
+
+@strawberry.type
 class Message:
     message_id: str
     conversation_id: str

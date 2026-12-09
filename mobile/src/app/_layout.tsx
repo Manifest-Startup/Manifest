@@ -66,6 +66,7 @@ function RootNavigator() {
         {/* Solid header: an inverted chat list can't inset itself under a transparent one, so old
             messages would slide under the status bar and the back button. */}
         <Stack.Screen name="conversation/[id]" options={{ title: '', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
+        <Stack.Screen name="new-message" options={{ title: 'New Message', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="account" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="comments/[reelId]" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
       </Stack.Protected>

@@ -10,6 +10,7 @@ export const keys = {
   inbox: ['inbox'] as const,
   thread: (id: string) => ['thread', id] as const,
   unread: ['unread'] as const,
+  people: (query: string) => ['people', query] as const,
   aiKey: ['aiKey'] as const,
   sessions: ['sessions'] as const,
   openMedia: ['openMedia'] as const,

@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "61113f85ad91fb4cdc7427ad1c5440bb75900c7839abe201c9b2764f36ec9348",
+ "catalog_sha256": "e2c9a684adc1ba6ed8a3f570b2546019b42f04ce7bc54535d19378ce3c72c93d",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -1819,6 +1819,38 @@
     "document": "mutation ExportIdeas($format: String) { exportIdeas(format: $format) { content format filename } }",
     "variables": [
      "format"
+    ]
+   }
+  },
+  {
+   "name": "find_people_to_message",
+   "title": "Find people to message",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Find people to message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "findPeopleToMessage",
+    "document": "query FindPeopleToMessage($query: String!) { findPeopleToMessage(query: $query) { id handle displayName avatarUrl verified } }",
+    "variables": [
+     "query"
     ]
    }
   },
@@ -4719,6 +4751,38 @@
     "document": "query Memories($ideaId: String) { memories(ideaId: $ideaId) { id text kind ideaId ideaTitle source conversation createdAt updatedAt path } }",
     "variables": [
      "ideaId"
+    ]
+   }
+  },
+  {
+   "name": "message_person",
+   "title": "Message person",
+   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle"
+    ]
+   },
+   "annotations": {
+    "title": "Message person",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "messagePerson",
+    "document": "mutation MessagePerson($handle: String!) { messagePerson(handle: $handle) { conversationId otherUserId otherUserName otherUserHandle otherUserAvatar ideaId ideaTitle lastMessageAt lastMessagePreview unreadCount } }",
+    "variables": [
+     "handle"
     ]
    }
   },

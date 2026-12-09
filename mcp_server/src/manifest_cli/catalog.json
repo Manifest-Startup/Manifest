@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "3b5bf39b4bb322b590d80fb0b85f06bb6d4e1dcf2b337def285397df2d914677",
+ "schema_sha256": "00aa6fd82e15c919505fb26f6f643e0f31d2e713042be1bac3c8151939586108",
  "operations": [
   {
    "name": "me",
@@ -1154,6 +1154,26 @@
      "kind": "scalar",
      "required": false,
      "default": 100,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "findPeopleToMessage",
+   "command": "find-people-to-message",
+   "kind": "query",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "destructive": false,
+   "returns": "[MessagePerson!]!",
+   "selection": "{ id handle displayName avatarUrl verified }",
+   "args": [
+    {
+     "name": "query",
+     "flag": "--query",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
      "description": ""
     }
    ]
@@ -3866,6 +3886,26 @@
      "type": "String",
      "kind": "scalar",
      "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "messagePerson",
+   "command": "message-person",
+   "kind": "mutation",
+   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle.",
+   "destructive": false,
+   "returns": "Conversation!",
+   "selection": "{ conversationId otherUserId otherUserName otherUserHandle otherUserAvatar ideaId ideaTitle lastMessageAt lastMessagePreview unreadCount }",
+   "args": [
+    {
+     "name": "handle",
+     "flag": "--handle",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
      "default": null,
      "description": ""
     }

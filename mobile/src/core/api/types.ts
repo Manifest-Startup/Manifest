@@ -126,6 +126,15 @@ export interface InboxItem {
   groupEnd: boolean;
 }
 
+/** Someone on Open Media you can start a conversation with. */
+export interface MessagePerson {
+  id: string;
+  handle: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+  verified: boolean;
+}
+
 export interface InboxThread {
   conversation: InboxConversation;
   items: InboxItem[];

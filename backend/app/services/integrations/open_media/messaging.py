@@ -90,6 +90,15 @@ def start_conversation(
     return _conversation(body.get("conversation") or {}, identity.om_user_id_for(user_id))
 
 
+def find_people(user_id: str, query: str) -> list[dict[str, Any]]:
+    """Open Media's new-message search: handles and shown names, without anyone the person blocked."""
+    clean = query.strip().lstrip("@")[:40]
+    if len(clean) < 2:
+        return []
+    body = get_client().connected(user_id, "GET", "/people", params={"q": clean})
+    return [p for p in body.get("people") or [] if isinstance(p, dict) and p.get("handle")]
+
+
 def list_messages(
     user_id: str, conversation_id: str, *, limit: int = 100, before: str | None = None
 ) -> list[dict[str, Any]]:

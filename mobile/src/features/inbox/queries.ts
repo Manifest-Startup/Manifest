@@ -98,3 +98,23 @@ export function useStartConversation() {
     onSuccess: () => client.invalidateQueries({ queryKey: keys.inbox }),
   });
 }
+
+/** New message: people on Open Media matching what you typed (two characters or more). */
+export const usePeopleSearch = (query: string) => {
+  const q = query.trim().replace(/^@/, '');
+  return useQuery({
+    queryKey: keys.people(q.toLowerCase()),
+    queryFn: () => API.findPeopleToMessage(q),
+    enabled: q.length >= 2,
+    staleTime: 60_000,
+    placeholderData: (previous) => previous,
+  });
+};
+
+export function useMessagePerson() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: (handle: string) => API.messagePerson(handle),
+    onSuccess: () => client.invalidateQueries({ queryKey: keys.inbox }),
+  });
+}

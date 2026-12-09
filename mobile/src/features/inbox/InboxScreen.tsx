@@ -72,6 +72,7 @@ function ConnectOpenMedia() {
 
 export function InboxScreen() {
   const colors = useColors();
+  const router = useRouter();
   const { isGuest } = useSession();
   const inbox = useInbox(!isGuest);
   const errorMessage = inbox.error ? messageFor(inbox.error) : '';
@@ -81,6 +82,11 @@ export function InboxScreen() {
   return (
     <>
       <Stack.Screen options={{ title: 'Inbox' }} />
+      {!isGuest ? (
+        <Stack.Toolbar placement="right">
+          <Stack.Toolbar.Button icon="square.and.pencil" accessibilityLabel="New message" onPress={() => router.push('/new-message')} />
+        </Stack.Toolbar>
+      ) : null}
       <FlatList
         data={data}
         keyExtractor={(c) => c.conversationId}

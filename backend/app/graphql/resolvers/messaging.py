@@ -10,6 +10,7 @@ from app.graphql.open_media_types import (
     InboxConversation,
     InboxThread,
     Message,
+    MessagePerson,
     OpenMediaLink,
     OpenMediaRealtimeToken,
     UnreadCount,
@@ -19,6 +20,7 @@ from app.graphql.open_media_types import (
     map_inbox_thread,
     map_link,
     map_message,
+    map_message_person,
 )
 from app.graphql.resolvers.shared import _require_full_account
 from app.graphql.types.messaging import IdeaOwner
@@ -60,6 +62,17 @@ class MessagingQuery:
         blocked = await asyncio.to_thread(moderation.blocked_ids, user_id)
         conversations = [map_inbox_conversation(r) for r in rows]
         return [c for c in conversations if c.conversation_id not in blocked]
+
+    @strawberry.field
+    async def find_people_to_message(
+        self, info: strawberry.Info, query: str
+    ) -> list[MessagePerson]:
+        """New message: people on Open Media by handle or shown name (blocked people left out)."""
+        user_id = get_current_user_id(info.context["request"])
+        from app.services.integrations.open_media import messaging as om_messaging
+
+        people = await call_open_media(om_messaging.find_people, user_id, query)
+        return [map_message_person(p) for p in people[:20]]
 
     @strawberry.field
     async def inbox_conversation(self, info: strawberry.Info, conversation_id: str) -> InboxThread:
@@ -197,6 +210,18 @@ class MessagingMutation:
         conv = await call_open_media(
             om_messaging.start_conversation, user_id, handle=handle, context=context
         )
+        return map_conversation(conv)
+
+    @strawberry.mutation
+    async def message_person(self, info: strawberry.Info, handle: str) -> Conversation:
+        """Open (or reuse) a direct Open Media conversation with someone found by handle."""
+        user_id = _require_full_account(info.context["db"], info.context["request"])
+        from app.services.integrations.open_media import messaging as om_messaging
+
+        clean = handle.strip().lstrip("@")
+        if not clean or len(clean) > 64:
+            raise Exception("Choose someone to message.")
+        conv = await call_open_media(om_messaging.start_conversation, user_id, handle=clean)
         return map_conversation(conv)
 
     @strawberry.mutation

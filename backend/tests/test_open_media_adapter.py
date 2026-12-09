@@ -700,3 +700,17 @@ def test_inbox_reply_needs_text(om):
 
     with pytest.raises(ValueError):
         inbox.reply("u1", "c", body="   ")
+
+
+def test_find_people_searches_open_media_and_skips_short_queries(om):
+    om["store"].add()
+    om["router"].on(
+        "GET",
+        "/v1/connected/me/people",
+        (200, {"people": [{"id": "p1", "handle": "ada", "displayName": "Ada"}, {"id": "p2"}]}),
+    )
+    assert messaging.find_people("u1", "a") == []
+    assert om["router"].calls == []
+    people = messaging.find_people("u1", "@ada")
+    assert [p["handle"] for p in people] == ["ada"]
+    assert om["router"].calls[0].url.params["q"] == "ada"
