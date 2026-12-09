@@ -136,7 +136,14 @@
           ],
           "iosMicrophonePermission": "Manifest uses the microphone so you can dictate ideas and talk to Manifest."
         }
-      ]
+      ],
+      [
+        "expo-audio",
+        {
+          "microphonePermission": false
+        }
+      ],
+      "expo-asset"
     ],
     "experiments": {
       "typedRoutes": true,

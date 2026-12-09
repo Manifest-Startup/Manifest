@@ -1,6 +1,8 @@
 import { ExpoSpeechRecognitionModule, useSpeechRecognitionEvent } from 'expo-speech-recognition';
 import { useRef, useState } from 'react';
 
+import { microphoneInUse } from '@/design/sounds';
+
 /**
  * Dictation into a note, the phone's version of the web's mic button. Speech is turned
  * into text on the iPhone when it can be (no key, nothing leaves the device), otherwise
@@ -26,13 +28,26 @@ export function useDictation(onText: (text: string) => void, onUnavailable: () =
     });
   };
 
-  useSpeechRecognitionEvent('start', () => setListening(true));
+  const holding = useRef(false);
+  const hold = (inUse: boolean) => {
+    if (holding.current === inUse) return;
+    holding.current = inUse;
+    microphoneInUse(inUse);
+  };
+
+  useSpeechRecognitionEvent('start', () => {
+    hold(true);
+    setListening(true);
+  });
   useSpeechRecognitionEvent('end', () => {
     setInterim('');
     setLevel(0);
     // iOS ends a session after a long pause; keep listening until the person taps stop.
     if (wanted.current) begin();
-    else setListening(false);
+    else {
+      hold(false);
+      setListening(false);
+    }
   });
   useSpeechRecognitionEvent('result', (event) => {
     const text = event.results[0]?.transcript?.trim() ?? '';
