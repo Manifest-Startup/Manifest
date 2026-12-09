@@ -18,6 +18,7 @@ import { buildSessionHeaders } from 'features/auth/session';
 import { Observable } from 'rxjs';
 import { OperationTypeNode } from 'graphql';
 import { isVaultMode } from 'features/vault/mode';
+import { restorePersistedCache, startPersistingCache } from './persistedCache';
 
 const logger = createLogger('Apollo');
 
@@ -188,4 +189,11 @@ export const client = new ApolloClient({
       fetchPolicy: 'cache-first',
     },
   },
-}); 
+});
+
+// Draw from the last session's data at once, then let every query refresh (persistedCache.ts).
+// Vault mode keeps its data in local files and has no account cache to save.
+if (!isVaultMode()) {
+  restorePersistedCache(client);
+  startPersistingCache(client, () => !isVaultMode());
+} 

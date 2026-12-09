@@ -84,8 +84,12 @@ const TextArea: React.FC<TextAreaProps> = ({
   const highlightKey = JSON.stringify(highlights ?? []);
   const liveRef = useRef(live);
   liveRef.current = live;
+  // The value last put into the editor from outside, and the HTML last typed since then: a parent
+  // may leave `value` as loaded while the person types, so a rebuilt editor starts from the typing.
+  const appliedValueRef = useRef(value);
+  const typedRef = useRef<string | null>(null);
   const valueRef = useRef(value);
-  valueRef.current = value;
+  valueRef.current = typedRef.current ?? value;
   const pendingExternalRef = useRef<{ edit: LiveExternalEdit; until: number } | null>(null);
   const loadRef = useRef(loadSavedNote);
   loadRef.current = loadSavedNote;
@@ -123,7 +127,7 @@ const TextArea: React.FC<TextAreaProps> = ({
             ]
           : []),
       ],
-      content: live ? undefined : value,
+      content: live ? undefined : typedRef.current ?? value,
       editable: canEdit,
       onUpdate: ({ editor, transaction }) => {
         if (live) {
@@ -141,7 +145,9 @@ const TextArea: React.FC<TextAreaProps> = ({
           }
           if (live.seeding) return;
         }
-        onChange(editor.getHTML());
+        const html = editor.getHTML();
+        typedRef.current = html;
+        onChange(html);
       },
       editorProps: {
         handleKeyDown: (_view, event) => {
@@ -198,8 +204,13 @@ const TextArea: React.FC<TextAreaProps> = ({
       editor.setEditable(canEdit, false);
     }
 
-    if (!live && editor.getHTML() !== value) {
-      editor.commands.setContent(value, { emitUpdate: false });
+    // Only a new value from outside (a note loaded or switched) replaces the text: comparing
+    // against the last value applied, not the editor's HTML, spares a full serialization of the
+    // note on every keystroke, and lets a parent keep `value` unchanged while the person types.
+    if (!live && value !== appliedValueRef.current) {
+      appliedValueRef.current = value;
+      typedRef.current = null;
+      if (editor.getHTML() !== value) editor.commands.setContent(value, { emitUpdate: false });
     }
   }, [value, canEdit, editor, live]);
 
