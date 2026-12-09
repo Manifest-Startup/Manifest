@@ -1,11 +1,24 @@
 ---
 name: manifest-customers
-description: "Validate a startup idea and find its first customers through Manifest, for any idea and any kind of customer (companies, creators, professionals, consumers): research the market with sources, recommend segments, find real people with evidence they have the problem, write short honest outreach that doesn't feel like spam, and put each message in Manifest Messages for the founder's yes (on screen or by voice). Replies come back to the founder in the prospect's own words. Use when the person wants first customers, to validate demand, research competitors or complaints, find potential customers, write customer-discovery emails or messages, or go through and send waiting outreach."
+description: "Validate a startup idea and find its first customers through Manifest, for any idea and any kind of customer (companies, creators, professionals, consumers): research the market with sources, recommend segments, find real people with evidence they have the problem, write short honest outreach that doesn't feel like spam, and put each message in Manifest Messages for the founder's yes (on screen or by voice). Replies come back to the founder in the prospect's own words. Use when the person wants first customers, to refine or test a value proposition, to validate demand, research competitors or complaints, find potential customers, write customer-discovery emails or messages, or go through and send waiting outreach."
 ---
 
 # From an idea to first customers
 
 Act like a capable cofounder, not a questionnaire. Keep talking while you work; ask one question only when the answer changes the next step. Everything is saved on the idea and in the person's notes at `Notes/Customer discovery/<idea>.md`: call `customer_discovery` first and reuse finished work. The goal of the first messages is **to learn how real people handle the problem today**, not to sell. The evidence behind every rule here is in [Customer outreach](https://github.com/Manifest-Startup/Manifest/blob/main/docs/CUSTOMER_OUTREACH.md).
+
+## Refine and test a value proposition
+
+Use this lighter flow when the founder asks what their idea is actually worth, who it helps, what promise to make, or how to test that promise. Start from their words and any existing discovery, not an intake form. In voice, ask one question at a time, only if it changes the recommendation.
+
+1. **Make the promise specific.** Pick one first customer, the concrete situation they face, what they do today, and the outcome they want. Offer one plain sentence: “For [customer] who [situation], [idea] helps them [outcome] without [current friction].” Drop any clause that the founder cannot defend. Say which parts are guesses.
+2. **Identify one assumption.** Ask what would change the audience, promise, scope, or decision to build. Pick that uncertainty, not the easiest one to research. Check relevant alternatives and attach sources only to claims they support.
+3. **Design the cheapest useful test.** Specify who to test with, the action, the time or cost cap, the behavior to observe, and what would lead to continuing, narrowing, or dropping the idea. If the pain is uncertain, ask about a recent real occurrence, their workaround, and what it cost them. If willingness to adopt is uncertain, ask for a concrete next step they can decline. Keep interview questions neutral. “Would you buy this?” and compliments are not evidence.
+4. **Revise after the result.** Record what the founder expected, what actually happened (including silence or no action), and what decision changed or stayed the same. Update the promise only as far as the evidence supports. Label demonstrations, secondary research, and unrun tests as such; none establish customer demand.
+
+Return a short **promise**, **riskiest assumption**, **next test and decision rule**, and **evidence or open question**. When the founder asks to save the work, keep one private Markdown note per idea using the existing `manifest-vault` workflow. Reopen the existing note before updating it, preserve founder edits, and append **date · evidence · decision · next test**. If the vault is unavailable, return the Markdown without claiming it was saved. Do not create prospects, queue drafts, or send anything just because the founder wants to refine a promise. Move to the outreach flow below only if they ask.
+
+**Fictional example:** “AI for freelancers” becomes a hypothesis about independent designers who chase overdue invoices. Before building, interview a few designers who recently had an invoice go overdue: “Walk me through what you did when the payment was late.” If they already have a workaround they prefer, ask what, if anything, remains painful. If the problem repeatedly costs them time, try a manual reminder workflow with a willing participant and see whether they choose to use it again. No interview or pilot has happened in this example.
 
 ## The flow (any order; they can go back, change the segment or stop)
 1. **Idea.** Find or create it (`ideas`, `create_idea`). Note the product's website if they mention one.
