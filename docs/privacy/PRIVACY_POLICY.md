@@ -1,6 +1,6 @@
 # Manifest Privacy Policy
 
-Last updated: **November 30, 2026**
+Last updated: **December 9, 2026**
 
 This Privacy Policy explains how Manifest collects, uses, shares, and stores personal information when you use our website, applications, APIs, account tools, AI-assisted features, messaging, collaboration, and related services (collectively, the "Service").
 
@@ -29,6 +29,8 @@ We may collect the following categories of information.
 - contact form submissions,
 - survey answers and product feedback,
 - account-security inputs such as MFA enrollment data and recovery workflows,
+- voice input, when you choose to dictate or talk to the voice assistant (see "Voice" below),
+- reports you make about content or people, and the people you block,
 - and support or operational communications.
 
 ### B. Product and technical usage information
@@ -84,6 +86,15 @@ This means:
 
 **Your own OpenAI key.** Manifest's AI features run on the OpenAI API key you add in Account → AI settings. When you use an AI feature, Manifest sends the content that feature needs (for example your idea text and related workspace content) to OpenAI using your key. OpenAI processes that request under your own agreement with OpenAI and its API data usage policies; Manifest does not use your content to train models. Manifest stores your key encrypted, uses it only for requests you start (or automations you approve), and you can remove it at any time. If you have not added a key, AI features do not send your content to any AI provider.
 
+**Voice.** Voice features run only when you start them.
+
+- *Dictation* (the microphone in a note) uses Apple's speech recognition. Your iPhone turns speech into text on the device when it can. Otherwise Apple processes the audio under Apple's own privacy policy. Manifest receives only the resulting text, which is saved in your note.
+- *The voice assistant* (talking to Manifest) streams your microphone audio from the app to Manifest's servers, which relay it in real time to OpenAI's Realtime API with your own OpenAI key. OpenAI returns speech and text under your agreement with OpenAI. Manifest does not record or store the audio. When the conversation ends, Manifest saves its text transcript to your workspace (Conversations), and facts you ask it to remember go to your Memory. You can view and delete them, and they are erased with your account.
+
+**Reports and blocks.** When you report a short, comment, idea, conversation or person, Manifest stores the report (what was reported, the reason, and who reported it) so our team can review it within 24 hours. When you block someone, Manifest stores the block so their content stays hidden from you.
+
+**Mobile app.** The Manifest iPhone app keeps your sign-in tokens in the iOS Keychain. It has no advertising or analytics SDKs, does not track you across other companies' apps or websites, and does not access your contacts, location, or photo library.
+
 You are responsible for reviewing generated outputs before relying on them. Do not submit sensitive information unless you are comfortable with it being processed for the requested workflow and protected under your own legal/compliance requirements.
 
 ## 5. Tracking, Cookies, and Consent
@@ -110,6 +121,8 @@ Where enabled, optional analytics may be used to understand:
 - and other product-improvement signals.
 
 Optional analytics are disabled by default in our current privacy architecture until a user provides the relevant choice where required.
+
+When Ora Agent Front reporting is configured, Manifest's Cloudflare edge sends Ora limited request events to show which automated agents and pages reach the site. Events can include the requested host and path, HTTP method and status, allowlisted attribution parameters (`utm_source`, `utm_medium`, `utm_campaign`, `ref`, and `source`), a referring site's origin, user-agent, country code, and response duration. If an Ora salt is configured, the edge creates a daily pseudonymous visitor value from the connecting IP address, user-agent, date, and salt. The raw IP address, cookies, and other query parameters are not sent to Ora. Ora receives these reports as a service provider for agent-traffic analytics.
 
 ### Privacy controls
 
@@ -199,7 +212,8 @@ Examples of retention-related behavior in the product may include:
 - guest-workspace expiration windows,
 - password-reset expiry windows,
 - audit and security logging retention,
-- and retention of consent/audit records.
+- retention of consent/audit records,
+- and voice transcripts and moderation reports, which are kept until you delete them or your account (reports may be kept longer when needed to enforce our Terms or the law).
 
 When data is no longer needed, we may delete, aggregate, or anonymize it.
 
