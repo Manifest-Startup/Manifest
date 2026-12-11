@@ -15,7 +15,7 @@ Product intent and long-form context: `docs/AI_AGENT_BASE_PROMPT.md`, `docs/PROD
 
 ## Hard rule: agents can do everything (ADR 0004, 0027)
 
-Everything a person can do in Manifest, an agent can do through the plugin. A change that adds or changes something a person can do ships, in the same change: its GraphQL or REST operation as a generated tool (`scripts/generate_agent_tools.py`), the skill text that teaches it, and a plugin version bump (`--bump X.Y.Z`). Steps only the person can finish (a provider's sign-in, a secret key, a file, a fresh sign-in) return a link (`connectUrl` / `action_required`), never a refusal. `check.py` area `plugin` fails otherwise.
+Everything a person can do in Manifest, an agent can do through the plugin. A change that adds or changes something a person can do ships, in the same change: its GraphQL or REST operation as a generated tool (`scripts/generate_agent_tools.py`), the skill text that teaches it, and a plugin version bump (`--bump X.Y.Z`). Steps only the person can finish (a provider's sign-in, a secret key, a file, a fresh sign-in) return a link (`connectUrl` / `action_required`), never a refusal. `check.py` area `plugin` fails otherwise. Architecture (same as Open Media ADR 0048): the resolver/service is the one implementation; tools are generated from the schema, never hand-written copies; rules live in services, not in tool or UI code; new integrations are new adapters behind the existing connector interface; side effects are idempotent.
 
 ## Find code before reading it
 
