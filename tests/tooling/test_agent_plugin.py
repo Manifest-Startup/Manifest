@@ -1,6 +1,8 @@
 """The Manifest agent plugin: one folder, every marketplace, full parity (ADR 0004).
 
 - Every manifest names the same plugin, version and MCP server.
+- Any change to the plugin's files comes with a new version (installed copies are cached by
+  version, so without one nobody gets the change).
 - Every generated agent tool is taught by at least one skill, and no skill or command names
   a tool that doesn't exist, so a new GraphQL field can't ship without agents knowing it.
 - Every GraphQL operation and REST command is a tool, or names the tool that does its job
@@ -236,3 +238,23 @@ def test_every_agent_is_told_to_use_manifest_memory():
     }
     for name, text in channels.items():
         assert "recall" in text and "remember" in text, name
+
+
+def test_plugin_changes_come_with_a_new_version():
+    import importlib.util
+
+    spec = importlib.util.spec_from_file_location(
+        "generate_agent_tools", ROOT / "scripts" / "generate_agent_tools.py"
+    )
+    gen = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen)
+    release = load("agent-plugin/release.json")
+    version = load("agent-plugin/plugin.json")["version"]
+    assert release["version"] == version, (
+        f"agent-plugin/release.json records {release['version']} but the plugin says {version}: "
+        "set versions with python3 scripts/generate_agent_tools.py --bump X.Y.Z"
+    )
+    assert release["contentHash"] == gen.plugin_hash(), (
+        f"agent-plugin/ changed since {version} was released; installed copies won't update "
+        "until it has a new version: python3 scripts/generate_agent_tools.py --bump X.Y.Z"
+    )

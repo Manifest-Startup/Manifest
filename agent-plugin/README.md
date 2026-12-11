@@ -93,7 +93,7 @@ skills/*/SKILL.md ◀── tests/tooling/test_agent_plugin.py fails if any tool
 | `../gemini-extension.json` + `CONTEXT.md` | Gemini CLI |
 | `../.claude-plugin/marketplace.json`, `../.agents/plugins/marketplace.json` | Claude Code and Codex marketplaces |
 
-After a schema or `rest.py` change: `python3 scripts/generate_cli_catalog.py && python3 scripts/generate_agent_tools.py`. `python3 scripts/check.py` (area `plugin`) fails until the tools are regenerated and every new tool is in a skill. Keep the name, version and server URL equal in every manifest (the same test checks).
+After a schema or `rest.py` change: `python3 scripts/generate_cli_catalog.py && python3 scripts/generate_agent_tools.py`. `python3 scripts/check.py` (area `plugin`) fails until the tools are regenerated and every new tool is in a skill. Keep the name, version and server URL equal in every manifest (the same test checks). Installed copies are cached by version, so any change in `agent-plugin/` needs a new one: `python3 scripts/generate_agent_tools.py --bump X.Y.Z` sets it everywhere and records it in `release.json`, and the check fails until you do.
 
 ## License
 
