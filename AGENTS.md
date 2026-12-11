@@ -13,6 +13,10 @@ From a rough idea to an investable plan, in one workspace. This is the **parent*
 
 Product intent and long-form context: `docs/AI_AGENT_BASE_PROMPT.md`, `docs/PRODUCT_VISION.md`, `docs/CONTRIBUTING_AGENTS.md`, `ARCHITECTURE.md`; the Claude Code skill/plugin/MCP bundle for developing Manifest is `docs/CLAUDE_CODE_BUNDLE.md`; the plugin for people's agents using Manifest is `agent-plugin/` (ADR 0004, generated tools; `check.py` area `plugin`). Repo skills in `.claude/skills/manifest-*` encode guardrails (guest sessions, AI cost, GraphQL templates, docs sync); use the matching one when you touch that surface.
 
+## Hard rule: agents can do everything (ADR 0004, 0027)
+
+Everything a person can do in Manifest, an agent can do through the plugin. A change that adds or changes something a person can do ships, in the same change: its GraphQL or REST operation as a generated tool (`scripts/generate_agent_tools.py`), the skill text that teaches it, and a plugin version bump (`--bump X.Y.Z`). Steps only the person can finish (a provider's sign-in, a secret key, a file, a fresh sign-in) return a link (`connectUrl` / `action_required`), never a refusal. `check.py` area `plugin` fails otherwise.
+
 ## Find code before reading it
 
 1. **Code graph** — `python3 scripts/codegraph/query.py <command>` (auto-rebuilds when sources change, ~1 s):
