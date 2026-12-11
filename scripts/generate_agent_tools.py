@@ -10,6 +10,11 @@ sources. This script turns them into MCP tool definitions that the edge Worker s
 
     python3 scripts/generate_agent_tools.py          # write
     python3 scripts/generate_agent_tools.py --check  # fail if the committed files drift
+    python3 scripts/generate_agent_tools.py --bump 2.13.0  # new plugin version everywhere
+
+Installed copies of the plugin are cached by version, so any change under ``agent-plugin/``
+needs a new version or people never get it. ``agent-plugin/release.json`` records the version
+and a hash of the plugin's files; the tooling test fails when they change without a bump.
 
 Run it after ``generate_cli_catalog.py`` whenever the schema or ``rest.py`` changes.
 """
@@ -29,6 +34,20 @@ OUT = ROOT / "deploy" / "cloudflare" / "src" / "mcp-tools.generated.json"
 # The live voice agent runs the same tools (backend/app/services/voice/live/tools.py).
 VOICE_OUT = ROOT / "backend" / "app" / "services" / "voice" / "live" / "tools.generated.json"
 TABLE = ROOT / "agent-plugin" / "TOOLS.md"
+PLUGIN = ROOT / "agent-plugin"
+RELEASE = PLUGIN / "release.json"
+# Every file that states the plugin's version (tests/tooling/test_agent_plugin.py checks they agree).
+VERSION_FILES = [
+    PLUGIN / "plugin.json",
+    PLUGIN / ".claude-plugin" / "plugin.json",
+    PLUGIN / ".codex-plugin" / "plugin.json",
+    PLUGIN / ".antigravity-plugin" / "plugin.json",
+    PLUGIN / ".cursor-plugin" / "plugin.json",
+    PLUGIN / "registry" / "manifest.server.json",
+    ROOT / "gemini-extension.json",
+]
+VERSION_FIELD = re.compile(r'("version"\s*:\s*)"[^"]*"')
+SKIPPED_PARTS = {"__pycache__", "node_modules", ".DS_Store", ".in_use"}
 
 sys.path.insert(0, str(ROOT / "mcp_server" / "src"))
 from manifest_cli.rest import REST_COMMANDS  # noqa: E402
@@ -366,10 +385,53 @@ def table(data: dict) -> str:
     return "\n".join(rows) + "\n"
 
 
+def plugin_hash() -> str:
+    """Hash of every plugin file, with version fields blanked so a bump alone doesn't count."""
+    digest = hashlib.sha256()
+    for path in sorted(p for p in PLUGIN.rglob("*") if p.is_file()):
+        rel = path.relative_to(PLUGIN)
+        if path == RELEASE or SKIPPED_PARTS & set(rel.parts) or path.suffix == ".pyc":
+            continue
+        data = path.read_bytes()
+        if path.suffix == ".json":
+            data = VERSION_FIELD.sub(r'\1""', data.decode()).encode()
+        digest.update(rel.as_posix().encode() + b"\0" + data + b"\0")
+    return digest.hexdigest()
+
+
+def plugin_version() -> str:
+    return json.loads((PLUGIN / "plugin.json").read_text())["version"]
+
+
+def bump(version: str) -> int:
+    """Write ``version`` into every manifest and record it with the plugin's hash."""
+    if not re.fullmatch(r"\d+\.\d+\.\d+", version):
+        print(f"not a version: {version}", file=sys.stderr)
+        return 1
+    current = tuple(int(n) for n in plugin_version().split("."))
+    if tuple(int(n) for n in version.split(".")) <= current:
+        print(f"{version} must be newer than {plugin_version()}", file=sys.stderr)
+        return 1
+    for path in VERSION_FILES:
+        text = path.read_text()
+        new, count = VERSION_FIELD.subn(rf'\1"{version}"', text, count=1)
+        if count != 1:
+            print(f"no version field in {path.relative_to(ROOT)}", file=sys.stderr)
+            return 1
+        path.write_text(new)
+    record = {"version": version, "contentHash": plugin_hash()}
+    RELEASE.write_text(json.dumps(record, indent=2) + "\n")
+    print(f"agent plugin is now {version}")
+    return 0
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if the committed files drift")
+    parser.add_argument("--bump", metavar="VERSION", help="set a new plugin version everywhere")
     ns = parser.parse_args()
+    if ns.bump:
+        return bump(ns.bump)
     data = build()
     tools_json = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     outputs = {OUT: tools_json, VOICE_OUT: tools_json, TABLE: table(data)}
