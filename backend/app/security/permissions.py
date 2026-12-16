@@ -54,6 +54,8 @@ ADMIN_PERMISSIONS: set[str] = {
     # Read-only by design; cap-control changes still go through the
     # per-user account.write surface.
     "admin.cost.read",
+    # Company-wide survey results (NPS, PMF, open-text themes).
+    "admin.surveys.read",
     # AI-driven voice-platform testing. Read = view test runs +
     # stats; write = trigger new test cases against the platform
     # (each test run spends LLM tokens, hence the separate

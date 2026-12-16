@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from "react";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
+import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 import {
   GET_ADMIN_AGENT_RUNS,
   GET_ADMIN_COST_OVERVIEW,
@@ -195,6 +196,8 @@ const AdminCostDashboardPage: React.FC = () => {
       />
 
       {testStats ? <ProductionTestCard stats={testStats} /> : null}
+
+      <SurveyInsightsPanel variant="desktop" />
 
       <p className="text-[10px] text-neutral400 dark:text-gray600">
         Internal page · do not share. The dashboard is read-only — to

@@ -15,7 +15,6 @@ import PrivacyControlsPanel from "features/account/components/PrivacyControlsPan
 import SecuritySettingsPanel from "features/account/components/SecuritySettingsPanel";
 import ImportExportModal from "features/ideas/components/ImportExportModal";
 import ProductFeedbackSurveyCard from "features/feedback/ProductFeedbackSurveyCard";
-import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 import { useTheme } from "context/ThemeContext";
 import { Link } from "react-router-dom";
 import { useFormState, useInputHandlers } from "features/common-ui/hooks/formHooks";
@@ -260,7 +259,6 @@ const IOSAccountPage: React.FC = () => {
 
         {activeTab === 'settings' && (
           <div className="space-y-4">
-            <SurveyInsightsPanel variant="ios" />
             <ProductFeedbackSurveyCard variant="ios" />
             <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 transition-colors">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Appearance</h3>

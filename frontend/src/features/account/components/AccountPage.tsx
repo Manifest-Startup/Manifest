@@ -14,7 +14,6 @@ import { createLogger } from "features/core/logError";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import ImportExportModal from "features/ideas/components/ImportExportModal";
 import ProductFeedbackSurveyCard from "features/feedback/ProductFeedbackSurveyCard";
-import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 
 import ApiAccessSection from "./ApiAccessSection";
 import AiKeySection from "./AiKeySection";
@@ -640,7 +639,6 @@ const AccountPage: React.FC = () => {
           <div id="feedback-survey">
             <ProductFeedbackSurveyCard variant="desktop" />
           </div>
-          <SurveyInsightsPanel variant="desktop" />
         </>
       ),
     },

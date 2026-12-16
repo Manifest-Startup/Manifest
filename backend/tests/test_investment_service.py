@@ -202,4 +202,9 @@ async def test_reads_are_scoped_to_owner_collaborators_and_self(service, db):
 @pytest.mark.asyncio
 async def test_sweat_equity_math():
     result = await InvestmentService(FakeDb()).calculate_sweat_equity(100, 50, 100000)
-    assert result == {"sweat_value": 5000, "equity_percentage": 5.0, "hours": 100, "hourly_rate": 50}
+    assert result == {
+        "sweat_value": 5000,
+        "equity_percentage": 5.0,
+        "hours": 100,
+        "hourly_rate": 50,
+    }

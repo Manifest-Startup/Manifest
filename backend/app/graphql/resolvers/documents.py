@@ -148,6 +148,18 @@ def _update_idea_generated_field(
     refresh_idea_list_metadata(db, idea_id, user_id)
 
 
+async def _require_idea_editor(info: strawberry.Info, idea_id: str) -> str:
+    """The caller must own or edit the idea; returns their user id."""
+    from app.services.ideas.collaboration import create_collaboration_service
+
+    user_id = str(get_current_user_id(info.context["request"]))
+    if not await create_collaboration_service(info.context["db"]).check_access(
+        idea_id, user_id, "edit"
+    ):
+        raise Exception("Idea not found or you don't have permission to edit it")
+    return user_id
+
+
 @strawberry.type
 class DocumentsQuery:
     @strawberry.field
@@ -333,6 +345,7 @@ class DocumentsMutation:
         # call doesn't stall the event loop. Each call builds its own manager,
         # so concurrent generations no longer queue behind one another.
         """Generate (or regenerate) the pitch deck for an idea. Uses your OpenAI key."""
+        await _require_idea_editor(info, idea_id)
 
         pitch_deck = await asyncio.to_thread(_get_pitch_deck, description)
         idea_row = (
@@ -361,6 +374,7 @@ class DocumentsMutation:
         self, info: strawberry.Info, idea_id: str, description: str
     ) -> ProductRequirementsDocumentOutput:
         """Generate (or regenerate) the PRD for an idea. Uses your OpenAI key."""
+        await _require_idea_editor(info, idea_id)
 
         prd = await asyncio.to_thread(_get_product_requirements_document, description)
         idea_row = (
@@ -391,6 +405,7 @@ class DocumentsMutation:
         self, info: strawberry.Info, idea_id: str, description: str
     ) -> ProvisionalPatentOutput:
         """Draft a provisional patent for an idea. A draft, not legal advice. Uses your OpenAI key."""
+        await _require_idea_editor(info, idea_id)
 
         draft = await asyncio.to_thread(_get_provisional_patent, description)
         idea_row = (
@@ -426,6 +441,7 @@ class DocumentsMutation:
         self, info: strawberry.Info, idea_id: str, description: str
     ) -> bool:
         """Trigger asynchronous background tasks that were previously exposed via REST (POST /api/idea/{idea_id}/background-tasks)."""
+        await _require_idea_editor(info, idea_id)
         return _start_background_generation(idea_id, description)
 
     @strawberry.mutation
@@ -443,7 +459,7 @@ class DocumentsMutation:
         ``idempotencyKey``. Returns the existing job if one is already in flight
         for that key.
         """
-        user_id = get_current_user_id(info.context["request"])
+        user_id = await _require_idea_editor(info, idea_id)
         job = job_service.create_job(
             info.context["db"],
             user_id=user_id,
