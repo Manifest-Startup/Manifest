@@ -214,7 +214,7 @@ const WindowSwitch: React.FC<{
 }> = ({ active, onChange }) => (
   <div className="flex items-center gap-1 rounded-full border border-stone200 bg-white/80 p-1 text-xs font-semibold dark:border-neutral700 dark:bg-neutral900/70">
     {[7, 30, 90].map((d) => (
-      <button
+      <button type="button"
         key={d}
         onClick={() => onChange(d as WindowDays)}
         className={`rounded-full px-3 py-1 transition-colors ${
@@ -465,7 +465,7 @@ const RecentRunsCard: React.FC<{
           <option value="failed">Failed</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <button
+        <button type="button"
           onClick={onRefresh}
           className="rounded-xl border border-stone200 px-2 py-1 hover:bg-stone50 dark:border-neutral700 dark:hover:bg-neutral800"
         >

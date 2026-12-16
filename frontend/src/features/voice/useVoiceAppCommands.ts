@@ -42,7 +42,7 @@ function htmlToPlainDescription(html: string | null | undefined): string {
   return stripped || '';
 }
 
-const IDEA_TITLE_FALLBACK = 'Brand New Idea';
+const IDEA_TITLE_FALLBACK = 'Untitled idea';
 
 const IDEA_ASPECT_LABELS: Record<VoiceIdeaAspect, string> = {
   description: 'note',

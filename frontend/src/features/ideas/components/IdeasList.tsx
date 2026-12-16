@@ -45,6 +45,9 @@ const ideaAspects: string[] = [
 
 // Short sidebar labels; the full title still drives the route slug and tooltip.
 const aspectLabels: Record<string, string> = {
+  "Business Model Canvas": "Business model canvas",
+  "Cost Structure": "Cost structure",
+  "Pitch Deck": "Pitch deck",
   "Product Requirements Document": "Requirements (PRD)",
 };
 
@@ -65,7 +68,7 @@ const readStoredIdeasSort = (): IdeasSort => {
 
 const getIdeaDisplayTitle = (idea?: IdeaType) => {
   const trimmedTitle = idea?.title?.trim();
-  return trimmedTitle ? trimmedTitle : "Brand New Idea";
+  return trimmedTitle ? trimmedTitle : "Untitled idea";
 };
 
 const sortIdeaIds = (
@@ -186,7 +189,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
     if (ideas.length === 0 && claimAutoCreate(accountKey)) {
       setAutoCreateError(false);
 
-      createIdea({ variables: { title: "Brand New Idea" } })
+      createIdea({ variables: { title: "Untitled idea" } })
         .then(({ data }) => {
           const createdIdeaId = data?.createIdea?.ideaId || uuidv4();
           sidebarVar({ ...sidebarVar(), allIdeaIds: [createdIdeaId], currentIdeaId: createdIdeaId });
@@ -654,7 +657,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
           </span>
           <div className="ml-auto flex items-center">
             <button type="button" className="manifest-sidebar-icon" onClick={handleNewIdeaClick}
-              aria-label="New Idea" title="New idea" data-testid="new-idea-button">
+              aria-label="New idea" title="New idea" data-testid="new-idea-button">
               <PlusIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
             </button>
             {onToggleCollapse && <button type="button" className="manifest-sidebar-icon" onClick={onToggleCollapse}

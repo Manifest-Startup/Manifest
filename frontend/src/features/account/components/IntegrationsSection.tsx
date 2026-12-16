@@ -112,7 +112,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           Coming soon
         </span>
       ) : (
-        <button
+        <button type="button"
           onClick={() => onToggle(integration.id, integration.connected)}
           disabled={isConnecting}
           aria-label={`${integration.connected ? 'Disconnect' : 'Connect'} ${integration.name}`}
@@ -405,7 +405,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
       {/* Category Filter */}
       <div className="mb-5 flex flex-wrap gap-2">
         {integrationCategories.map((category) => (
-          <button
+          <button type="button"
             key={category}
             onClick={() => setSelectedCategory(category)}
             aria-pressed={selectedCategory === category}

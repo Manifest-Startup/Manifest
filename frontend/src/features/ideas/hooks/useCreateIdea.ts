@@ -20,7 +20,7 @@ export const useCreateIdea = () => {
   const createAndOpen = useCallback(
     async (surface: string): Promise<string | null> => {
       try {
-        const { data } = await createIdea({ variables: { title: "Brand New Idea" } });
+        const { data } = await createIdea({ variables: { title: "Untitled idea" } });
         const ideaId = data?.createIdea?.ideaId;
         if (!ideaId) {
           return null;

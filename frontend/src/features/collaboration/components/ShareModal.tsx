@@ -119,7 +119,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
               Share Idea
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"

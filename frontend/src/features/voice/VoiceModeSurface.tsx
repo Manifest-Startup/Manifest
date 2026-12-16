@@ -106,7 +106,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
             <VoiceMicIcon />
           </span>
           <div>
-            <h2>Manifest Voice</h2>
+            <h2>Manifest voice</h2>
             <p role="status">
               <span
                 className={`manifest-voice-dot${state.isActive && !state.isPaused && !state.error ? " manifest-voice-dot--active" : ""}`}

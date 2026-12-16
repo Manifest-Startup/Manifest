@@ -212,7 +212,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
           <h3>
             {title ||
               (variant === "prd"
-                ? "Product Requirements Document"
+                ? "Product requirements document"
                 : variant === "legal"
                   ? "Provisional Patent Draft"
                   : "Document")}

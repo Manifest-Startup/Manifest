@@ -811,7 +811,7 @@ const PitchReelsPage: React.FC = () => {
     <div className="manifest-reels" data-testid="shorts-page">
       <header className="manifest-reels-header">
         <div className="flex items-center gap-3">
-          <h1>Pitch Reels</h1>
+          <h1>Pitch shorts</h1>
           {clips.length > 0 && (
             <span className="manifest-reels-count">
               {activeIndex + 1} / {clips.length}

@@ -267,7 +267,7 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
                   />
                 </div>
               ) : (
-                <button
+                <button type="button"
                   className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral900 px-4 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral900"
                   disabled={startingConversation || !canMessageFounder}
                   onClick={handleStartChat}

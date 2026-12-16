@@ -102,12 +102,12 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
       >
         <div className="manifest-modal-header">
           <div>
-            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Version Control</p>
+            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Version control</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="version-history-modal-title">
               Version History
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"
@@ -140,7 +140,7 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
           </div>
 
           <section>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved Versions</h3>
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved versions</h3>
 
             {loading ? (
               <div className="manifest-empty px-5 py-8 text-center text-sm">Loading...</div>

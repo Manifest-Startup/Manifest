@@ -364,7 +364,7 @@ export const DocumentGenerationNotice: React.FC<DocumentGenerationNoticeProps> =
             <span className="text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-gray400">{waitLabel}</span>
           </div>
           <h3 className="text-3xl font-semibold tracking-tight text-neutral900 dark:text-white sm:text-4xl">
-            {state.mode === 'refresh' ? `Updating ${title}` : `Generating ${title}`}
+            {state.mode === 'refresh' ? `Updating the ${title.toLowerCase()}` : `Generating the ${title.toLowerCase()}`}
           </h3>
           <p className="mt-4 max-w-3xl text-[15px] leading-7 text-stone-600 dark:text-gray300">{summary}</p>
         </div>

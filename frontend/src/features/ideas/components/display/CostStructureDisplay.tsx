@@ -490,7 +490,7 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
       <MarkdownDisplay
         content={cost}
         fallbackMessage="No costs yet."
-        title="Cost Structure"
+        title="Cost structure"
         generationState={generationState}
       />
     );
@@ -501,7 +501,7 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
       return (
         <DocumentGenerationNotice
           state={generationState}
-          title="Cost Structure"
+          title="Cost structure"
           variant="cost-structure"
         />
       );
@@ -526,13 +526,13 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
         <DocumentGenerationNotice
           layout="inline"
           state={generationState}
-          title="Cost Structure"
+          title="Cost structure"
           variant="cost-structure"
         />
       )}
       <header className="manifest-document-header">
         <div>
-          <h3>Cost Structure</h3>
+          <h3>Cost structure</h3>
           <p>
             Planning estimates · Validate amounts and periods before budgeting
           </p>

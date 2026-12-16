@@ -153,7 +153,7 @@ const isEditableTarget = (target: EventTarget | null) => {
   return tagName === "input" || tagName === "textarea" || tagName === "select";
 };
 
-const buildIdeaTitle = (value: string, fallback = "Brand New Idea") => {
+const buildIdeaTitle = (value: string, fallback = "Untitled idea") => {
   const normalized = value.replace(/\s+/g, " ").trim();
   return normalized ? normalized.slice(0, 80) : fallback;
 };
@@ -717,9 +717,9 @@ const UniversalSearch: React.FC = () => {
           id: `recent-${idea.ideaId}`,
           section: "Recent",
           icon: "idea" as const,
-          title: idea.title || "Brand New Idea",
+          title: idea.title || "Untitled idea",
           subtitle: distinctSubtitle(
-            idea.title || "Brand New Idea",
+            idea.title || "Untitled idea",
             idea.description,
           ),
           onSelect: () => handleOpenIdea(idea.ideaId),
@@ -729,7 +729,7 @@ const UniversalSearch: React.FC = () => {
           section: "Recent",
           icon: "plus",
           title: "New blank idea",
-          onSelect: () => handleCreateIdea("Brand New Idea"),
+          onSelect: () => handleCreateIdea("Untitled idea"),
         },
       ];
     }

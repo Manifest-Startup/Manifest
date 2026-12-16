@@ -100,7 +100,7 @@ export const BusinessModelCanvasDisplay: React.FC<
       return (
         <DocumentGenerationNotice
           state={generationState}
-          title="Business Model Canvas"
+          title="Business model canvas"
           variant="business-model-canvas"
         />
       );
@@ -128,15 +128,15 @@ export const BusinessModelCanvasDisplay: React.FC<
   }
 
   const blocks = [
-    "Key Partners",
-    "Key Activities",
-    "Key Resources",
-    "Value Propositions",
-    "Customer Relationships",
+    "Key partners",
+    "Key activities",
+    "Key resources",
+    "Value propositions",
+    "Customer relationships",
     "Channels",
-    "Customer Segments",
-    "Cost Structure",
-    "Revenue Streams",
+    "Customer segments",
+    "Cost structure",
+    "Revenue streams",
   ];
   const normalize = (title: string) =>
     title
@@ -161,13 +161,13 @@ export const BusinessModelCanvasDisplay: React.FC<
         <DocumentGenerationNotice
           layout="inline"
           state={generationState}
-          title="Business Model Canvas"
+          title="Business model canvas"
           variant="business-model-canvas"
         />
       )}
       <header className="manifest-document-header">
         <div>
-          <h3>Business Model Canvas</h3>
+          <h3>Business model canvas</h3>
           <p>A working view of your business model</p>
         </div>
       </header>

@@ -91,7 +91,7 @@ const IOSTabBar: React.FC = () => {
     <div className="ios-tab-bar bg-white/95 dark:bg-neutral800/95 backdrop-blur-xl border-t border-gray-200/50 dark:border-neutral700/50 safe-area-bottom transition-colors">
       <div className="max-w-screen-sm mx-auto px-2 h-16 flex items-center justify-around relative">
         {tabs.map((tab) => (
-          <button
+          <button type="button"
             key={tab.path}
             onClick={() => handleTabClick(tab.path)}
             onTouchStart={() => prefetchTab(tab.path)}

@@ -156,13 +156,13 @@ const IOSAccountPage: React.FC = () => {
                   ? `${userDetails.firstName} ${userDetails.lastName}` 
                   : visibleEmail(userDetails.email) || (isGuestIdentity(null, userDetails.email) ? GUEST_LABEL : 'User')}
               </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Account Settings</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Account settings</p>
             </div>
           </div>
         </div>
 
         <div className="flex bg-gray-100 dark:bg-neutral800 rounded-xl p-1 mb-4">
-          <button
+          <button type="button"
             onClick={() => setActiveTab('portfolio')}
             className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
               activeTab === 'portfolio' 
@@ -172,7 +172,7 @@ const IOSAccountPage: React.FC = () => {
           >
             Portfolio
           </button>
-          <button
+          <button type="button"
             onClick={() => setActiveTab('settings')}
             className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
               activeTab === 'settings' 
@@ -264,7 +264,7 @@ const IOSAccountPage: React.FC = () => {
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Appearance</h3>
               <div className="grid grid-cols-3 gap-2">
                 {(['light', 'dark', 'system'] as const).map((mode) => (
-                  <button
+                  <button type="button"
                     key={mode}
                     onClick={() => setTheme(mode)}
                     className={`flex flex-col items-center p-3 rounded-xl border-2 transition-all ${
@@ -325,7 +325,7 @@ const IOSAccountPage: React.FC = () => {
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First Name</label>
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First name</label>
                   <input
                     type="text"
                     value={formData.firstName}
@@ -335,7 +335,7 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last Name</label>
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last name</label>
                   <input
                     type="text"
                     value={formData.lastName}
@@ -355,7 +355,7 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL Or Hash</label>
+                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL or hash</label>
                   <input
                     type="text"
                     value={gravatarInput}
@@ -364,7 +364,7 @@ const IOSAccountPage: React.FC = () => {
                     className="w-full px-3 py-2.5 bg-gray-50 dark:bg-neutral700 border border-gray-200 dark:border-neutral600 rounded-lg text-gray-900 dark:text-white text-sm"
                   />
                 </div>
-                <button
+                <button type="button"
                   onClick={handleSaveDetails}
                   className="w-full py-2.5 bg-accent-600 text-white rounded-lg font-medium text-sm active:scale-[0.98] transition-transform"
                 >
@@ -396,9 +396,9 @@ const IOSAccountPage: React.FC = () => {
             </div>
 
             <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 transition-colors">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Data Management</h3>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Data management</h3>
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Bring startup ideas in from Apple Notes or Google Keep, or export your workspace for backup.</p>
-              <button
+              <button type="button"
                 onClick={() => setIsImportExportOpen(true)}
                 className="w-full py-2.5 border border-gray-200 dark:border-neutral600 text-gray-700 dark:text-gray-300 rounded-lg font-medium text-sm active:scale-[0.98] transition-transform"
               >

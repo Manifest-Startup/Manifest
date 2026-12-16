@@ -96,7 +96,7 @@ function NoteEditor({ initialId, initialTitle, initialBody, autoDictate, canDele
         <TextInput
           value={title}
           onChangeText={(t) => edit(t.replace(/\n/g, ''), body)}
-          placeholder="Brand New Idea"
+          placeholder="Untitled idea"
           placeholderTextColor={colors.tertiaryText}
           multiline
           submitBehavior="submit"

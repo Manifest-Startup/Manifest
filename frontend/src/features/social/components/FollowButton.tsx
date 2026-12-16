@@ -73,7 +73,7 @@ const FollowButton: React.FC<FollowButtonProps> = ({
   };
 
   return (
-    <button
+    <button type="button"
       onClick={handleClick}
       disabled={loading || isSelf}
       onMouseEnter={() => setIsHovering(true)}

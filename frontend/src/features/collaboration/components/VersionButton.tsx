@@ -32,7 +32,7 @@ export const VersionButton: React.FC<VersionButtonProps> = ({
         onClick={() => setIsOpen(true)}
         data-testid="version-button"
         className={`h-11 w-11 p-0 text-gray500 dark:text-gray400 ${className}`}
-        title="Version History"
+        title="Version history"
         type="button"
         variant="ghost"
       >

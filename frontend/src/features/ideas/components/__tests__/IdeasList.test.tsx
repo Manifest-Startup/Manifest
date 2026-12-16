@@ -348,7 +348,7 @@ describe('IdeasList Component - Delete Functionality', () => {
     renderComponent();
 
     await waitFor(() => {
-      expect(screen.getByRole('button', { name: 'New Idea' })).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'New idea' })).toBeInTheDocument();
     });
 
     expect(screen.getByRole('heading', { name: 'Ideas' })).toBeInTheDocument();
@@ -685,6 +685,6 @@ describe('IdeasList first idea for an empty workspace', () => {
       </BrowserRouter>
     );
     await waitFor(() => expect(mockCreateIdea).toHaveBeenCalledTimes(1));
-    expect(mockCreateIdea).toHaveBeenCalledWith({ variables: { title: 'Brand New Idea' } });
+    expect(mockCreateIdea).toHaveBeenCalledWith({ variables: { title: 'Untitled idea' } });
   });
 });

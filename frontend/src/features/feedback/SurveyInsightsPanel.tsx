@@ -283,7 +283,7 @@ const SurveyInsightsPanel: React.FC<SurveyInsightsPanelProps> = ({ variant = "de
         </div>
 
         <div className="manifest-card px-5 py-5">
-          <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Product Pull</p>
+          <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Product pull</p>
           <div className="mt-3 space-y-2 text-sm leading-7 text-gray500 dark:text-gray400">
             <p><span className="font-semibold text-neutral900 dark:text-white">Main benefit:</span> {topBenefit}</p>
             <p><span className="font-semibold text-neutral900 dark:text-white">Primary task:</span> {topTask}</p>

@@ -78,7 +78,7 @@ import { usePageTitle } from 'features/common-ui/hooks/usePageTitle';
 import { htmlToPlainText } from 'features/pitch-reels/htmlToPlainText';
 
 const logger = createLogger('IdeaComponent');
-const IDEA_TITLE_FALLBACK = 'Brand New Idea';
+const IDEA_TITLE_FALLBACK = 'Untitled idea';
 
 // For dynamic aspect access, use a type-safe mapping
 const aspectMap: Record<string, keyof IdeaType> = {
@@ -1124,7 +1124,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
                 fallbackMessage="Start typing your idea to generate the Business Model Canvas automatically."
-                emptyState={emptyStateFor("Business Model Canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
+                emptyState={emptyStateFor("Business model canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>
@@ -1143,9 +1143,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
               fallbackMessage="Start typing your idea to generate the Pitch Deck automatically."
-                emptyState={emptyStateFor("Pitch Deck", "Start typing your idea to generate the Pitch Deck automatically.")}
+                emptyState={emptyStateFor("Pitch deck", "Start typing your idea to generate the Pitch Deck automatically.")}
               generationState={getDocumentGenerationState('pitch-deck')}
-              title="Pitch Deck"
+              title="Pitch deck"
               variant="pitch-deck"
               documentType="pitch_deck"
             />
@@ -1153,9 +1153,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
               fallbackMessage="Start typing your idea to generate the Product Requirements Document automatically."
-                emptyState={emptyStateFor("Product Requirements Document", "Start typing your idea to generate the Product Requirements Document automatically.")}
+                emptyState={emptyStateFor("Product requirements document", "Start typing your idea to generate the Product Requirements Document automatically.")}
               generationState={getDocumentGenerationState('product-requirements-document')}
-              title="Product Requirements Document"
+              title="Product requirements document"
               variant="prd"
               documentType="product_requirements_document"
             />

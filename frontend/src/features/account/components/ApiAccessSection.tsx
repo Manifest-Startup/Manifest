@@ -239,7 +239,7 @@ const ApiAccessSection: React.FC = () => {
       <section className="manifest-panel p-4 sm:p-5">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <span className="manifest-kicker">Developer Access</span>
+            <span className="manifest-kicker">Developer access</span>
             <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">API Access</h2>
             <p className="manifest-subtitle mt-3 max-w-3xl text-sm sm:text-base">
               Access Manifest programmatically through the GraphQL API and supporting key-management endpoints. Keep integrations,
@@ -297,7 +297,7 @@ const ApiAccessSection: React.FC = () => {
               <div className="manifest-panel-muted p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-semibold text-neutral900 dark:text-white">Monthly Usage</p>
+                    <p className="text-sm font-semibold text-neutral900 dark:text-white">Monthly usage</p>
                     <p className="mt-1 text-sm text-gray500 dark:text-gray400">
                       {usage.requests_used.toLocaleString()} /{" "}
                       {usage.requests_limit === -1 ? "Unlimited" : usage.requests_limit.toLocaleString()} requests
@@ -319,7 +319,7 @@ const ApiAccessSection: React.FC = () => {
                     <p className="mt-2 text-sm font-semibold text-neutral900 dark:text-white">{formatTierName(usage.tier)}</p>
                   </div>
                   <div className="manifest-card px-4 py-4">
-                    <p className="text-xs font-medium text-gray500 dark:text-gray400">Tokens Used</p>
+                    <p className="text-xs font-medium text-gray500 dark:text-gray400">Tokens used</p>
                     <p className="mt-2 text-sm font-semibold text-neutral900 dark:text-white">{usage.tokens_used.toLocaleString()}</p>
                   </div>
                 </div>
@@ -330,7 +330,7 @@ const ApiAccessSection: React.FC = () => {
           <div className="manifest-panel-muted p-5">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-neutral900 dark:text-white">Active API Keys</p>
+                <p className="text-sm font-semibold text-neutral900 dark:text-white">Active API keys</p>
                 <p className="mt-1 text-sm text-gray500 dark:text-gray400">Create, audit, and revoke keys without leaving the workspace.</p>
               </div>
             </div>
@@ -373,7 +373,7 @@ const ApiAccessSection: React.FC = () => {
           <div className="mt-6 border-t border-gray200 pt-6 dark:border-neutral700">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-neutral900 dark:text-white">Upgrade Your Plan</p>
+                <p className="text-sm font-semibold text-neutral900 dark:text-white">Upgrade your plan</p>
                 <p className="mt-1 text-sm text-gray500 dark:text-gray400">Select the capacity profile that matches your integration volume.</p>
               </div>
             </div>
@@ -433,7 +433,7 @@ const ApiAccessSection: React.FC = () => {
                   <p className="text-sm leading-6 text-gray500 dark:text-gray300">Copy this key now. You won't be able to see it again.</p>
                   <div className="manifest-code-block relative">
                     <code className="block break-all pr-10">{createdKey}</code>
-                    <button
+                    <button type="button"
                       onClick={() => copyToClipboard(createdKey)}
                       aria-label="Copy API key"
                       className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
@@ -466,12 +466,12 @@ const ApiAccessSection: React.FC = () => {
               <>
                 <div className="manifest-modal-header">
                   <div>
-                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Provision Key</p>
+                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Provision key</p>
                     <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="api-key-modal-title">
                       Create API Key
                     </h3>
                   </div>
-                  <button
+                  <button type="button"
                     aria-label="Close"
                     className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
                     onClick={() => {
@@ -486,7 +486,7 @@ const ApiAccessSection: React.FC = () => {
                 </div>
                 <div className="manifest-modal-body space-y-5">
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-neutral900 dark:text-white">Key Name</label>
+                    <label className="mb-2 block text-sm font-semibold text-neutral900 dark:text-white">Key name</label>
                     <Input
                       type="text"
                       value={newKeyName}
@@ -496,7 +496,7 @@ const ApiAccessSection: React.FC = () => {
                     />
                   </div>
                   <div className="manifest-empty px-4 py-4 text-sm leading-6">
-                    Use descriptive names like <strong>Production Backend</strong> or <strong>Zapier Automation</strong> so keys remain auditable later.
+                    Use descriptive names like <strong>Production backend</strong> or <strong>Zapier automation</strong> so keys remain auditable later.
                   </div>
                   <div className="flex gap-3">
                     <Button

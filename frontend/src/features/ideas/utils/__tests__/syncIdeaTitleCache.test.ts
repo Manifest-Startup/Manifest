@@ -8,7 +8,7 @@ const buildIdeaSummary = (overrides: Record<string, unknown> = {}) => ({
   __typename: "IdeaSummary",
   ideaId: "idea-1",
   userId: "user-1",
-  title: "Brand New Idea",
+  title: "Untitled idea",
   hasDescription: true,
   description: "Initial description",
   createdAt: "2024-01-01T00:00:00.000Z",
@@ -20,7 +20,7 @@ const buildIdeaSummary = (overrides: Record<string, unknown> = {}) => ({
 const buildIdeaDetail = (overrides: Record<string, unknown> = {}) => ({
   __typename: "Idea",
   ideaId: "idea-1",
-  title: "Brand New Idea",
+  title: "Untitled idea",
   description: "Initial description",
   pitchDeck: "",
   productRequirementsDocument: "",

@@ -688,7 +688,7 @@ const AccountPage: React.FC = () => {
         </section>
 
         <div className="flex gap-2 border-b border-theme-primary pb-2">
-          <button
+          <button type="button"
             aria-pressed={activeTab === "portfolio"}
             onClick={() => setActiveTab("portfolio")}
             className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
@@ -699,7 +699,7 @@ const AccountPage: React.FC = () => {
           >
             My contributions
           </button>
-          <button
+          <button type="button"
             aria-pressed={activeTab === "settings"}
             onClick={() => setActiveTab("settings")}
             className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
@@ -846,7 +846,7 @@ const AccountPage: React.FC = () => {
                     className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
                   >
                     <div>
-                      <p className="text-sm font-semibold">Open Pitch Reels</p>
+                      <p className="text-sm font-semibold">Open pitch shorts</p>
                       <p className="mt-1 text-sm text-gray500 dark:text-gray400">Browse startup pitches in a faster, more immersive view.</p>
                     </div>
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
