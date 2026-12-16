@@ -402,8 +402,12 @@ def revoke_session(session_id: str, user_id: str) -> bool:
                 from app.security.step_up import revoke_step_up_for_session
 
                 revoke_step_up_for_session(session_id)
-            except Exception:
-                pass
+            except Exception as exc:  # the session is revoked; a stale grant expires in 5 min
+                logger.warning(
+                    "[session_service] Could not clear step-up for revoked session %s: %s",
+                    session_id,
+                    type(exc).__name__,
+                )
         return updated
     except Exception as exc:
         logger.warning("[session_service] Failed to revoke session %s: %s", session_id, exc)

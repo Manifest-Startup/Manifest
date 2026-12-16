@@ -198,6 +198,10 @@ def check_ios(files: list[str]) -> tuple[int, str]:
             "-destination",
             "platform=macOS",
             "-only-testing:Manifest StartupTests",
+            # Ad-hoc signing: the unit tests run without a team's development certificate.
+            "CODE_SIGN_IDENTITY=-",
+            "CODE_SIGN_STYLE=Manual",
+            "DEVELOPMENT_TEAM=",
         ]
     )
     failures = [ln for ln in test_out.splitlines() if "error:" in ln or "failed" in ln]
