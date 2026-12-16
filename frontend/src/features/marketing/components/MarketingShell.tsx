@@ -33,7 +33,7 @@ const MarketingShell: React.FC<MarketingShellProps> = ({ children, glow = "soft"
 
       <div className="relative mx-auto flex min-h-screen min-h-[100dvh] w-full max-w-[1200px] flex-col px-4 sm:px-5">
         <MarketingHeader />
-        <main className="flex-1">{children}</main>
+        <div className="flex-1">{children}</div>
         {footer ? (
           <>
             <MarketingFooter />

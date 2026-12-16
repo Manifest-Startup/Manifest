@@ -291,9 +291,9 @@ const AccountPage: React.FC = () => {
       <div className="manifest-page">
         <div className="manifest-shell">
           <div className="manifest-panel flex min-h-[50vh] items-center justify-center">
-            <div className="flex max-w-md flex-col items-center gap-3 text-center text-sm text-gray500 dark:text-gray400">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
-              <p className="font-semibold">Loading account workspace...</p>
+            <div role="status" className="flex max-w-md flex-col items-center gap-3 text-center text-sm text-gray500 dark:text-gray400">
+              <div aria-hidden="true" className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
+              <p className="font-semibold">Loading your account…</p>
               {accountLoadStalled ? (
                 <>
                   <p>This is taking longer than expected.</p>
@@ -748,7 +748,7 @@ const AccountPage: React.FC = () => {
                     to="/pitch-reels"
                     className="mt-5 inline-flex items-center rounded-xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
                   >
-                    Open Pitch Reels
+                    Open pitch shorts
                   </Link>
                 </div>
               ) : (
@@ -858,7 +858,7 @@ const AccountPage: React.FC = () => {
                     className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
                   >
                     <div>
-                      <p className="text-sm font-semibold">Open founder workspace</p>
+                      <p className="text-sm font-semibold">Open your ideas</p>
                       <p className="mt-1 text-sm text-gray500 dark:text-gray400">Return to your notes, documents, and collaboration tools.</p>
                     </div>
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

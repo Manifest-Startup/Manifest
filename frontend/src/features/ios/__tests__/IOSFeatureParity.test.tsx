@@ -100,10 +100,10 @@ describe('iOS Feature Parity Tests', () => {
   });
 
   describe('IOSTabBar - Feature Parity with Web Navigation', () => {
-    it('renders Ideas, Pitch Reels, and Account tabs', () => {
+    it('renders Ideas, Shorts, and Account tabs', () => {
       renderWithRouter(<IOSTabBar />);
       expect(screen.getByText('Ideas')).toBeInTheDocument();
-      expect(screen.getByText('Pitch Reels')).toBeInTheDocument();
+      expect(screen.getByText('Shorts')).toBeInTheDocument();
       expect(screen.getByText('Account')).toBeInTheDocument();
     });
 
@@ -115,7 +115,7 @@ describe('iOS Feature Parity Tests', () => {
 
     it('navigates when tab is clicked', () => {
       renderWithRouter(<IOSTabBar />);
-      fireEvent.click(screen.getByText('Pitch Reels'));
+      fireEvent.click(screen.getByText('Shorts'));
       expect(mockNavigate).toHaveBeenCalled();
     });
 
@@ -147,10 +147,10 @@ describe('iOS Feature Parity Tests', () => {
   });
 
   describe('Feature Parity Completeness', () => {
-    it('iOS tab bar has 3 tabs (Ideas, Pitch Reels, Account)', () => {
+    it('iOS tab bar has 3 tabs (Ideas, Shorts, Account)', () => {
       renderWithRouter(<IOSTabBar />);
       expect(screen.getByText('Ideas')).toBeInTheDocument();
-      expect(screen.getByText('Pitch Reels')).toBeInTheDocument();
+      expect(screen.getByText('Shorts')).toBeInTheDocument();
       expect(screen.getByText('Account')).toBeInTheDocument();
     });
 

@@ -9,6 +9,7 @@ import {
   GET_IDEA_QUALIFICATION_SESSION,
   START_IDEA_QUALIFICATION,
 } from "features/core/apollo/queries";
+import { scrollBehavior } from "utils/motion";
 
 type Role = "assistant" | "user" | string;
 
@@ -55,7 +56,7 @@ const IdeaQualificationPage: React.FC = () => {
       ?.ideaQualificationSession;
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    transcriptEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
   }, [session?.transcript?.length, session?.status]);
 
   const onStart = async () => {

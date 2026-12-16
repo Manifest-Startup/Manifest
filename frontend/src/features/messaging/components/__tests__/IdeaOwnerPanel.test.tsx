@@ -243,7 +243,7 @@ describe("IdeaOwnerPanel", () => {
 
     render(<IdeaOwnerPanel ideaId="idea-1" onToggleCollapse={jest.fn()} similarIdeas="# Similar Landscape" />);
 
-    expect(screen.queryByRole("heading", { name: "Founder" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Idea owner" })).not.toBeInTheDocument();
     expect(screen.queryByTestId("message-founder-button")).not.toBeInTheDocument();
     expect(screen.getByTestId("similar-ideas-stub")).toBeInTheDocument();
   });
@@ -256,8 +256,8 @@ describe("IdeaOwnerPanel", () => {
 
     render(<IdeaOwnerPanel ideaId="idea-1" similarIdeas="# Similar Landscape" />);
 
-    expect(screen.queryByText("Loading founder...")).not.toBeInTheDocument();
-    expect(screen.queryByRole("heading", { name: "Founder" })).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading the idea's owner…")).not.toBeInTheDocument();
+    expect(screen.queryByRole("heading", { name: "Idea owner" })).not.toBeInTheDocument();
     expect(screen.getByTestId("similar-ideas-stub")).toBeInTheDocument();
   });
 });

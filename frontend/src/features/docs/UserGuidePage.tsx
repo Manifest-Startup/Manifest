@@ -36,14 +36,14 @@ const sections: GuideSection[] = [
       "If you are evaluating the product, use the public marketing and learn-more pages to understand the main value before you commit to a workspace.",
     ],
     details: [
-      "The top navigation stays intentionally light. Once you are authenticated, the primary destinations become the ideas workspace and pitch reels.",
+      "The top navigation stays intentionally light. Once you are authenticated, the primary destinations become the ideas workspace and pitch shorts.",
       "Docs live separately so they do not compete with the product's main working surfaces.",
     ],
     tip: "If the app is running in demo mode, the backend can auto-enable a sample identity when the database is not configured. That is useful for exploration, but it should not be treated like a production account.",
     screenshot: {
       src: "/docs/images/guide/landing-overview.png",
       alt: "Manifest landing page with primary calls to action and product overview sections.",
-      caption: "The landing page introduces the founder workflow and provides the fastest path into the app.",
+      caption: "The landing page introduces Manifest and provides the fastest path into the app.",
     },
   },
   {
@@ -145,13 +145,13 @@ const sections: GuideSection[] = [
   },
   {
     id: "pitch-reels-and-messages",
-    label: "Pitch reels and messages",
+    label: "Pitch shorts and messages",
     kicker: "Discovery",
     title: "Use reels for discovery and messages for direct founder communication.",
     intro:
-      "Pitch reels provide an immersive browsing experience for published ideas, while messaging supports direct conversations between users. These two surfaces work together: discovery happens in the feed, and deeper follow-up happens in conversations.",
+      "Pitch shorts provide an immersive browsing experience for published ideas, while messaging supports direct conversations between users. These two surfaces work together: discovery happens in the feed, and deeper follow-up happens in conversations.",
     steps: [
-      "Open Pitch Reels to browse published ideas in the immersive feed.",
+      "Open Pitch shorts to browse published ideas in the immersive feed.",
       "Use the feed to explore ideas, react to what stands out, and move deeper into a founder or idea when you want more context.",
       "Open Messages to review existing conversations, unread counts, and discussion history.",
       "Start a new conversation about an idea only when that idea is published and the platform allows founder messaging for it.",
@@ -163,8 +163,8 @@ const sections: GuideSection[] = [
     tip: "Use reels to discover broadly, then messages to narrow into specific founder conversations once interest is real.",
     screenshot: {
       src: "/docs/images/guide/pitch-reels-feed.png",
-      alt: "Pitch reels feed showing published idea cards in the immersive shorts interface.",
-      caption: "Pitch Reels turn published ideas into a lightweight discovery surface for browsing and follow-up.",
+      alt: "Pitch shorts feed showing published idea cards in the immersive shorts interface.",
+      caption: "Pitch shorts turn published ideas into a lightweight discovery surface for browsing and follow-up.",
     },
   },
   {
@@ -223,7 +223,7 @@ const UserGuidePage: React.FC = () => {
             </nav>
           </aside>
 
-          <main className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6">
             {sections.map((section) => (
               <section key={section.id} id={section.id} className="manifest-reading-surface border-b border-theme-primary">
                 <p className="manifest-kicker">{section.kicker}</p>
@@ -274,7 +274,7 @@ const UserGuidePage: React.FC = () => {
                 </Link>
               </div>
             </section>
-          </main>
+          </div>
         </div>
       </div>
     </div>

@@ -11,6 +11,7 @@ import {
   GET_GITHUB_RECENT_REPOS,
   GET_INTEGRATIONS,
 } from "features/core/apollo/queries";
+import { scrollBehavior } from "utils/motion";
 
 export type GithubAccount = {
   connected: boolean;
@@ -77,7 +78,7 @@ const GitHubSection: React.FC = () => {
   const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
-    if (focused) sectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (focused) sectionRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
   }, [focused]);
 
   useEffect(() => {

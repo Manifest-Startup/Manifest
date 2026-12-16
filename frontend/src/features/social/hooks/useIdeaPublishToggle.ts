@@ -64,7 +64,7 @@ export function useIdeaPublishToggle(
             window.setTimeout(() => setJustPublishedBurst(false), 700);
           }, 0);
           setMessage(
-            "Your pitch reel is generating — it will be ready in Pitch Reels in a few minutes.",
+            "Your pitch short is being made. It will be in Pitch shorts in a few minutes.",
             "success",
             8000,
             { url: "/pitch-reels", label: "Go to Pitch Reels" },

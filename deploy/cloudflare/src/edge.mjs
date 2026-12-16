@@ -127,20 +127,27 @@ export const ROUTE_SHELLS = {
   "/learn-more": ["How Manifest works", "You don't need to become an entrepreneur to be an innovator. Explore an idea, see what exists, and decide what to do next."],
   "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux or Android, or join the iPhone beta. It's the same Manifest as the website, in its own window."],
   "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
-  "/pitch-shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
-  "/shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
   "/discover": ["Discover ideas on Manifest", "Ideas and pitch shorts people have chosen to share on Manifest."],
-  "/auth": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
   "/login": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
   "/signup": ["Create your Manifest account", "Start with a thought. See where it takes you."],
 };
-const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin|home)(\/|$)/;
+const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin)(\/|$)/;
 
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export function shellForRoute(html, pathname) {
+// Routes that show the same page as another: they take that page's text and canonical URL,
+// as the backend shells do, so search engines see one page.
+const CANONICAL_ALIASES = {
+  "/home": "/",
+  "/auth": "/login",
+  "/pitch-shorts": "/pitch-reels",
+  "/shorts": "/pitch-reels",
+};
+
+export function shellForRoute(html, requestedPath) {
+  const pathname = CANONICAL_ALIASES[requestedPath] ?? requestedPath;
   const meta = ROUTE_SHELLS[pathname];
   if (!meta) {
     if (!PRIVATE_SHELL_ROUTES.test(pathname)) return html;

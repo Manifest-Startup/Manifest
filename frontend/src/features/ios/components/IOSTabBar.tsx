@@ -48,7 +48,7 @@ const IOSTabBar: React.FC = () => {
       activeIcon: <IdeasIcon active={true} />,
     },
     {
-      label: "Pitch Reels",
+      label: "Shorts",
       // #25: canonical path matches the user-visible label.
       path: "/pitch-reels",
       icon: <ShortsIcon active={false} />,

@@ -118,7 +118,7 @@ const App = () => {
   const { consent: privacyConsent, loading: privacyLoading } = usePrivacyConsent();
 
   const { isLoggedIn, isGuest } = useReactiveVar(userVar);
-  // Reels share the standard navigation, with their own scrolling content.
+  // Pitch shorts share the standard navigation, with their own scrolling content.
   const isImmersiveShorts =
     location.pathname.startsWith("/pitch-reels") ||
     location.pathname.startsWith("/shorts");
@@ -189,6 +189,7 @@ const App = () => {
     <ThemeProvider>
       <MessageProvider>
         <div className={`manifest-app-frame flex flex-col${isFixedFrame ? " manifest-app-frame-fixed" : ""}`}>
+          <a href="#main-content" className="manifest-skip-link">Skip to content</a>
           {hideTopChrome ? null : <NavigationBar />}
           <MessageBanner />
           <AiKeyRequiredNotice />
@@ -198,7 +199,7 @@ const App = () => {
             </Suspense>
           )}
           {isSurveyFlow || isLandingPage ? null : <PrivacyConsentBanner />}
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
             <div
               className={`min-h-0 flex-1 ${isImmersiveShorts || isMessages ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden"} [-webkit-overflow-scrolling:touch]`}
               // Exactly the room the privacy banner takes, measured by the banner itself.
@@ -232,7 +233,7 @@ const App = () => {
                     <Route path="/download" element={<DownloadPage />} />
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
-                    {/* Pitch Reels: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
+                    {/* Pitch shorts: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
                     <Route path="/notes" element={<PrivateRoute><NotesPage /></PrivateRoute>} />
                     <Route path="/pitch-reels" element={<PrivateRoute><PitchReelsPage /></PrivateRoute>} />
                     <Route path="/shorts" element={<Navigate to="/pitch-reels" replace />} />

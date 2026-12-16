@@ -76,14 +76,14 @@ const NavigationBar: React.FC = () => {
   const navLinks: NavItem[] = useMemo(
     () => [
       { label: "Ideas", path: "/ideas", matchStartsWith: true },
-      // #25: canonical URL aligned with the user-visible label ("Pitch Reels").
+      // #25: canonical URL aligned with the user-visible label ("Pitch shorts").
       // Legacy /shorts redirects to this path so old bookmarks keep working.
       // Hidden when this server runs without Open Media (pitch shorts live there).
-      // Pitch Reels live in the account: not shown for a local vault (ADR 0011).
+      // Pitch shorts live in the account: not shown for a local vault (ADR 0011).
       ...(openMedia.enabled && !isVaultMode()
         ? [{ label: "Pitch shorts", path: "/pitch-reels", matchStartsWith: true }]
         : []),
-      // Messages sits beside Ideas and Reels, with its unread count, instead of inside the profile menu.
+      // Messages sits beside Ideas and Pitch shorts, with its unread count, instead of inside the profile menu.
       ...(openMedia.enabled && !isVaultMode()
         ? [{ label: "Messages", path: "/messages", matchStartsWith: true, badgeCount: unreadTotal > 0 ? unreadTotal : undefined }]
         : []),
@@ -166,7 +166,7 @@ const NavigationBar: React.FC = () => {
 
   // #43: avoid the "Workspace / Workspace" duplicate label by falling back to
   // a name the user can actually recognise (full name → first name → username
-  // → email → "Founder"), rather than echoing the eyebrow back at them.
+  // → email → "Your account"), rather than echoing the eyebrow back at them.
   const accountFullName = [
     accountData?.account?.firstName,
     accountData?.account?.lastName,

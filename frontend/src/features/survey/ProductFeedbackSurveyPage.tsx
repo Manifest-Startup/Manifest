@@ -8,6 +8,8 @@ import { useSurveyAnalytics } from "features/feedback/useSurveyAnalytics";
 
 import SurveyShell, { SURVEY_QUESTION_ID } from "./SurveyShell";
 
+import { optionLabel } from "./optionLabels";
+
 const OUTPUT_OPTIONS = [
   "Idea description / editor",
   "Pitch deck generation",
@@ -315,7 +317,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {SESSION_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.usage_sessions === opt)} aria-pressed={answers.usage_sessions === opt} onClick={() => patch({ usage_sessions: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -332,7 +334,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {PRIMARY_TASK_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.primary_task === opt)} aria-pressed={answers.primary_task === opt} onClick={() => patch({ primary_task: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -378,7 +380,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {MAIN_BENEFIT_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.main_benefit === opt)} aria-pressed={answers.main_benefit === opt} onClick={() => patch({ main_benefit: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -395,7 +397,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="grid max-h-[min(55dvh,24rem)] gap-2 overflow-y-auto overscroll-y-contain pr-1 [-webkit-overflow-scrolling:touch] sm:max-h-[min(50dvh,28rem)] sm:gap-3">
           {OUTPUT_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass((answers.outputs || []).includes(opt))} aria-pressed={(answers.outputs || []).includes(opt)} onClick={() => toggleOutput(opt)}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -483,7 +485,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {PMF_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.pmf_disappointment === opt)} aria-pressed={answers.pmf_disappointment === opt} onClick={() => patch({ pmf_disappointment: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -524,7 +526,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
   if (current === "reels") {
     return shell({
       eyebrow: "Discovery",
-      title: "Aside from what you already selected, have you used Pitch Reels (the immersive feed)?",
+      title: "Aside from what you already selected, have you used pitch shorts (the immersive feed)?",
       description: "We ask because some people browse reels without publishing.",
       children: (
         <div className="grid gap-3 sm:grid-cols-2">
@@ -543,7 +545,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
     const implied = outputsImplyReels(answers.outputs);
     return shell({
       eyebrow: "Discovery",
-      title: "Did Pitch Reels help you discover or understand ideas?",
+      title: "Did pitch shorts help you discover or understand ideas?",
       description: implied
         ? "You said you used reels or publishing — we would love specifics."
         : "Share how the feed landed for you.",

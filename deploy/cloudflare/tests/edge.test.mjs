@@ -109,6 +109,11 @@ test("public routes get their own title, description, canonical and h1 in the sh
   assert.ok(pages.every((page) => page !== shell));
   assert.equal(shellForRoute(shell, "/"), shell);
   assert.match(shellForRoute(shell, "/ideas/abc"), /<meta name="robots" content="noindex" \/>/);
+  // Aliases show their page's text and canonical URL, and are never noindex.
+  assert.equal(shellForRoute(shell, "/home"), shell);
+  assert.equal(shellForRoute(shell, "/auth"), shellForRoute(shell, "/login"));
+  assert.match(shellForRoute(shell, "/auth"), /<link rel="canonical" href="https:\/\/manifeststartup.com\/login"/);
+  assert.equal(shellForRoute(shell, "/shorts"), shellForRoute(shell, "/pitch-reels"));
 });
 
 test("serves security.txt from static assets and redirects /terms to the terms page", async () => {

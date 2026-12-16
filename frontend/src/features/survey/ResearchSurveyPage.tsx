@@ -8,6 +8,8 @@ import { useSurveyAnalytics } from "features/feedback/useSurveyAnalytics";
 
 import SurveyShell, { SURVEY_QUESTION_ID } from "./SurveyShell";
 
+import { optionLabel } from "./optionLabels";
+
 const INVESTOR_ROLES = new Set(["Investor", "Advisor or mentor"]);
 
 const ROLE_OPTIONS = [
@@ -395,7 +397,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {ROLE_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.role === opt)} aria-pressed={answers.role === opt} onClick={() => patch({ role: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -428,7 +430,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {STAGE_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.stage === opt)} aria-pressed={answers.stage === opt} onClick={() => patch({ stage: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -444,7 +446,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {GOAL_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.goal === opt)} aria-pressed={answers.goal === opt} onClick={() => patch({ goal: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -476,7 +478,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {FAMILIARITY_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.familiarity === opt)} aria-pressed={answers.familiarity === opt} onClick={() => patch({ familiarity: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -492,7 +494,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {INVESTOR_FOCUS_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.investor_focus === opt)} aria-pressed={answers.investor_focus === opt} onClick={() => patch({ investor_focus: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -513,7 +515,7 @@ const ResearchSurveyPage: React.FC = () => {
               className={choiceClass(answers.investor_dealflow === opt)} aria-pressed={answers.investor_dealflow === opt}
               onClick={() => patch({ investor_dealflow: opt })}
             >
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -547,7 +549,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {TOOL_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass((answers.tools || []).includes(opt))} aria-pressed={(answers.tools || []).includes(opt)} onClick={() => toggleTool(opt)}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
           <label className="mt-2 block text-xs font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">
@@ -591,7 +593,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {BIGGEST_BARRIER_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.biggest_barrier === opt)} aria-pressed={answers.biggest_barrier === opt} onClick={() => patch({ biggest_barrier: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -608,7 +610,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {FIRST_OUTPUT_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.first_output === opt)} aria-pressed={answers.first_output === opt} onClick={() => patch({ first_output: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -641,7 +643,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {VALUE_PROP_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.value_prop === opt)} aria-pressed={answers.value_prop === opt} onClick={() => patch({ value_prop: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -658,7 +660,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {TRUST_SIGNAL_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.trust_signal === opt)} aria-pressed={answers.trust_signal === opt} onClick={() => patch({ trust_signal: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -692,7 +694,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="grid gap-2 sm:gap-3">
           {BETTER_MEANS_OPTIONS.map((opt) => (
             <button key={opt} type="button" className={choiceClass(answers.better_means === opt)} aria-pressed={answers.better_means === opt} onClick={() => patch({ better_means: opt })}>
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -703,7 +705,7 @@ const ResearchSurveyPage: React.FC = () => {
   if (current === "signup") {
     const investorSide = answers.role ? INVESTOR_ROLES.has(answers.role) : false;
     const signupTitle = investorSide
-      ? "How likely are you to create a free account this week to browse ideas, reels, or founder workspaces?"
+      ? "How likely are you to create a free account this week to browse ideas, pitch shorts, or the idea workspace?"
       : "How likely are you to create a free account this week?";
     return shell({
       eyebrow: "Intent",

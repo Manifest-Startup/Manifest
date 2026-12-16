@@ -22,6 +22,7 @@ import {
   type IntegrationAvailability,
   type IntegrationCatalogEntry,
 } from 'features/account/lib/integrationsCatalog';
+import { scrollBehavior } from "utils/motion";
 
 // Placeholder icon component for missing icons
 const PlaceholderIcon: React.FC<{ className?: string; letter: string }> = ({ className, letter }) => (
@@ -368,7 +369,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
     }
 
     if (typeof targetCard.scrollIntoView === 'function') {
-      targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targetCard.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     }
   }, [focusIntegrationId, filteredIntegrations]);
 
@@ -443,9 +444,9 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
       </div>
 
       {integrationsLoading && (
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-          <p className="text-theme-secondary mt-4">Loading integrations...</p>
+        <div role="status" className="text-center py-12">
+          <div aria-hidden="true" className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-[var(--text-primary)]"></div>
+          <p className="text-theme-secondary mt-4">Loading integrations…</p>
         </div>
       )}
 

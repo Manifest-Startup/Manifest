@@ -12,7 +12,7 @@ export const VOICE_COMMAND_CATALOG: VoiceCommandDescriptor[] = [
   {
     id: 'navigate-ideas',
     category: 'navigation',
-    title: 'Open the founder workspace',
+    title: 'Open your ideas',
     description: 'Move between the main app surfaces without reaching for the keyboard or pointer.',
     examples: ['Open ideas', 'Go to account', 'Open messages', 'Open pitch reels', 'Open API docs'],
   },

@@ -114,8 +114,9 @@ const IOSAccountPage: React.FC = () => {
   if (loading) {
     return (
       <IOSPageWrapper>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin w-8 h-8 border-4 border-accent-600 dark:border-accent-400 border-t-transparent rounded-full" />
+        <div role="status" className="flex items-center justify-center min-h-[60vh]">
+          <span className="sr-only">Loading your account…</span>
+          <div aria-hidden="true" className="animate-spin w-8 h-8 border-4 border-accent-600 dark:border-accent-400 border-t-transparent rounded-full" />
         </div>
       </IOSPageWrapper>
     );
@@ -221,7 +222,7 @@ const IOSAccountPage: React.FC = () => {
                   to="/pitch-reels"
                   className="inline-flex px-5 py-2.5 bg-accent-600 text-white rounded-full font-medium text-sm"
                 >
-                  Open Pitch Reels
+                  Open pitch shorts
                 </Link>
               </div>
             ) : (

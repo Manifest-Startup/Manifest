@@ -220,7 +220,7 @@ describe("IntegrationsSection", () => {
     renderSection();
     await waitFor(
       () => {
-        expect(screen.getByText("Loading integrations...")).toBeInTheDocument();
+        expect(screen.getByText("Loading integrations…")).toBeInTheDocument();
       },
       { timeout: 1000 }
     );

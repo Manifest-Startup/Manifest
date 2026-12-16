@@ -54,7 +54,7 @@ open "http://localhost:8000/api/auth/open-media/start?next=/ideas"`,
   {
     kind: "QUERY",
     name: "List ideas over GraphQL",
-    summary: "Once you have a valid session JWT or cookie, query the founder workspace directly through GraphQL.",
+    summary: "Once you have a valid session JWT or cookie, query the idea workspace directly through GraphQL.",
     code: `query {
   ideas {
     ideaId
@@ -150,12 +150,12 @@ const ApiDocsPage: React.FC = () => {
             </nav>
           </aside>
 
-          <main className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6">
             <section id="overview" className="manifest-reading-surface border-b border-theme-primary">
               <p className="manifest-kicker">Overview</p>
               <h2 className="mt-3 text-xl font-semibold sm:text-2xl tracking-[-0.03em] text-neutral900 dark:text-white">One product backend, several entry points</h2>
               <p className="manifest-subtitle mt-4 max-w-3xl text-sm sm:text-base">
-                The same backend powers the founder workspace, guest sessions, collaboration, messaging, pitch reels, account tools,
+                The same backend powers the idea workspace, guest sessions, collaboration, messaging, pitch shorts, account tools,
                 and voice experiences. The goal of the API documentation is to make those entry points explicit so integrators do not
                 accidentally mix session-authenticated product routes with API-key-authenticated public REST routes.
               </p>
@@ -349,7 +349,7 @@ const ApiDocsPage: React.FC = () => {
 
               <MarkdownDocument path={activeDocument.path} title={activeDocument.title} />
             </section>
-          </main>
+          </div>
         </div>
       </div>
     </div>
