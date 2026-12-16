@@ -334,7 +334,8 @@ def plain_text(value: str) -> str:
 def _words(text: str) -> list[str]:
     """Lower-case words with stopwords kept as None, so phrases never jump over them."""
     out: list[str] = []
-    for word in re.findall(r"[a-z][a-z0-9+\-]*", plain_text(text).lower()):
+    # Punctuation ends a phrase: "library: neighbors" is two thoughts, not one.
+    for word in re.findall(r"[a-z][a-z0-9+\-]*|[.,;:!?()\[\]\"“”]", plain_text(text).lower()):
         word = word.strip("-")
         out.append(word if len(word) >= 3 and word not in _STOPWORDS else "")
     return out
@@ -556,13 +557,40 @@ _SOURCES = (
 def _relevant(
     items: list[LandscapeItem], terms: list[str], asked: list[str] | None = None
 ) -> list[LandscapeItem]:
-    """Results that mention enough of the note's words: one for a one-word search, two
-    normally, three when a long query was sent (long queries match loosely)."""
+    """Results that are about the note, not that merely share a word with it.
+
+    A result must mention enough of the note's words (one for a one-word search; otherwise at
+    least two and about a third of them, three when a long query was sent, since long queries
+    match loosely). It must also be about the note: one of the note's phrases found intact, or
+    one more of the note's words than the floor with one of them in its title. So "shed: a
+    shared editor" no longer passes for a neighborhood tool library.
+    """
     words = {word for term in terms for word in term.split()}
     asked_words = {word for term in (asked or terms) for word in term.split()}
-    floor = 1 if len(words) < 2 else 3 if len(asked_words) >= 5 else 2
+    if len(words) < 2:
+        floor = 1
+    else:
+        floor = max(3 if len(asked_words) >= 5 else 2, min(4, -(-len(words) // 3)))
+
+    def mentions(word: str, text: str) -> bool:
+        return re.search(rf"(?<![a-z0-9]){re.escape(_stem(word))}", text) is not None
+
+    def about_the_note(item: LandscapeItem, hits: int) -> bool:
+        if len(words) < 2:
+            return True
+        title = (item.title or "").lower()
+        text = f"{title} {(item.snippet or '').lower()}"
+        if any(" " in term and term in text for term in terms):
+            return True
+        return hits > floor and any(mentions(word, title) for word in words)
+
     ranked = sorted(items, key=lambda item: relevance(item, terms), reverse=True)
-    return [item for item in ranked if relevance(item, terms)[0] >= floor]
+    kept = []
+    for item in ranked:
+        hits = relevance(item, terms)[0]
+        if hits >= floor and about_the_note(item, hits):
+            kept.append(item)
+    return kept
 
 
 async def _ask(
@@ -685,6 +713,15 @@ def _product_name(item: LandscapeItem) -> str:
     return re.split(r"\s[–—-]\s", item.title, maxsplit=1)[0].strip()
 
 
+_QUOTE_MARKS = "\"'“”‘’"
+
+
+def _quoted(title: str) -> str:
+    """“Title”, without doubling quotes a title already carries."""
+    inner = title.strip().strip(_QUOTE_MARKS).strip()
+    return f"“{inner}”"
+
+
 def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]:
     """Built only from the sources' own words (no AI): who does it, what people say, what research shows."""
     numbered = list(enumerate(items, start=1))
@@ -719,7 +756,7 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
                 lead="What people discuss",
                 sentences=[
                     SummarySentence(
-                        text=f"“{item.title}”" + (f" drew {item.metric}" if item.metric else ""),
+                        text=_quoted(item.title) + (f" drew {item.metric}" if item.metric else ""),
                         citations=[n],
                         quote=item.title,
                     )
@@ -745,7 +782,7 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
 
     ideas = [(n, i) for n, i in numbered if i.kind == "idea"][:2]
     if ideas:
-        names = " and ".join(f"“{item.title}”" for _, item in ideas)
+        names = " and ".join(_quoted(item.title) for _, item in ideas)
         paragraphs.append(
             SummaryParagraph(
                 lead="On Manifest",
