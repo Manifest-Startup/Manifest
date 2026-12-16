@@ -9,8 +9,8 @@ are true today. Source brief: [`MESSAGING_BRIEF.md`](MESSAGING_BRIEF.md).
 | Name | What it is | Where it appears |
 |---|---|---|
 | **Manifest** | The product brand | Everywhere a person meets the product: pages, app, metadata, assistants |
-| **anyfound** | The company that makes Manifest, always lowercase | Company credits ("Manifest is made by anyfound"), `Organization` structured data, voice persona intro |
-| Manifest Startup | Existing legal and copyright line | Unchanged (`© … Manifest Startup`, legal documents). Changing it needs a legal decision |
+| **anyfound, Inc.** | The parent company of Manifest; "anyfound" is always lowercase | The company page (`/company`), the copyright line (`© YEAR anyfound, Inc.`), `Organization` structured data, voice persona intro |
+| Manifest Startup | Name used in the existing Terms and Privacy Policy | Unchanged in the legal documents until they are reviewed |
 
 Internal identifiers stay as they are: the `manifest` plugin id, `X-Manifest-*` headers,
 `manifest_sk_` keys, `MANIFEST_*` settings, the vault's `Manifest/` folder, the GitHub org and
@@ -122,7 +122,7 @@ research, collaborators and building to the people who might back it. Test befor
 - **Recognition is not ownership:** an idea's history shows who contributed; it does not create patent rights, equity or a right to be paid. Keep this sentence wherever contribution is mentioned.
 - **AI drafts:** every page that mentions drafts carries "not legal, financial or investment advice".
 - **Privacy:** analytics and outreach stay off until consent (privacy popup). Ideas are private by default.
-- **Company name:** "anyfound" appears as the maker; the legal entity and copyright line are unchanged until a legal decision is made.
+- **Company name:** anyfound, Inc. is the parent company and copyright holder on the site. The Terms and Privacy Policy still name the old entity and should be updated by counsel.
 
 ## Where the copy lives
 

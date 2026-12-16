@@ -28,7 +28,7 @@
       "/login",
       "/signup",
       "/auth",
-      "/learn-more",
+      "/learn-more", "/company",
       "/download",
       "/messages",
       "/messages/*",

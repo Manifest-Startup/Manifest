@@ -15,7 +15,7 @@ describe("AppFooter (regression #22)", () => {
   it("renders the copyright with the current year", () => {
     renderFooter();
     const year = new Date().getFullYear();
-    expect(screen.getByText(`© ${year} Manifest Startup`)).toBeInTheDocument();
+    expect(screen.getByText(`© ${year} anyfound, Inc.`)).toBeInTheDocument();
   });
 
   it("links to Terms of Service, Privacy Policy and Docs", () => {
