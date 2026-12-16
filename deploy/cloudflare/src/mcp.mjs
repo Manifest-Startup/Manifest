@@ -1,3 +1,4 @@
+import plugin from "../../../agent-plugin/plugin.json" with { type: "json" };
 import { ACCOUNT_INSTRUCTIONS, ACCOUNT_TOOLS, AuthRequired, callAccountTool, replacedResult } from "./mcp-account.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
@@ -81,7 +82,15 @@ const tools = [
   {
     name: "delete_idea",
     description: "Use this only after the user explicitly confirms permanent removal of a specific saved idea. It deletes that idea from the owner's workspace and returns a deletion confirmation with the ID.",
-    inputSchema: { type: "object", properties: { idea_id: { type: "string", description: "The Manifest idea ID whose deletion the user confirmed." } }, required: ["idea_id"], additionalProperties: false },
+    inputSchema: {
+      type: "object",
+      properties: {
+        idea_id: { type: "string", description: "The Manifest idea ID whose deletion the user confirmed." },
+        confirm: { type: "boolean", description: "Set to true only after the person said yes to deleting this idea." },
+      },
+      required: ["idea_id"],
+      additionalProperties: false,
+    },
     outputSchema: {
       type: "object",
       properties: {
@@ -286,8 +295,8 @@ export async function handleManifestMcpRequest(request, proxyApi) {
           protocolVersion: version,
           capabilities: { tools: { listChanged: false } },
           serverInfo: account
-            ? { name: "manifest", title: "Manifest", version: "2.0.0", websiteUrl: "https://manifeststartup.com" }
-            : { name: "manifest-api", title: "Manifest API", version: "1.0.0" },
+            ? { name: "manifest", title: "Manifest", version: plugin.version, websiteUrl: "https://manifeststartup.com" }
+            : { name: "manifest-api", title: "Manifest API", version: plugin.version },
           instructions: account
             ? ACCOUNT_INSTRUCTIONS
             : "Use a Manifest API key in the Authorization: Bearer header. Tools operate only on data owned by that key. Ask for confirmation before delete_idea. Sign in with OAuth instead of a key to get every Manifest tool.",
@@ -317,6 +326,19 @@ export async function handleManifestMcpRequest(request, proxyApi) {
           if (error instanceof AuthRequired) return authRequired(request, "Your Manifest sign-in expired or was revoked.");
           return response({ jsonrpc: "2.0", id: message.id, result: textResult({ error: "Manifest request failed." }, true) });
         }
+      }
+      const tool = available.find((candidate) => candidate.name === name);
+      if (tool?.annotations?.destructiveHint && args.confirm !== true) {
+        return response({
+          jsonrpc: "2.0",
+          id: message.id,
+          result: textResult({
+            needs_confirmation: true,
+            tool: name,
+            arguments: Object.fromEntries(Object.entries(args).filter(([key]) => key !== "confirm")),
+            next_step: "Show the person exactly what this will do. Only if they say yes, call again with confirm: true.",
+          }),
+        });
       }
       try {
         const upstream = await invokeTool(request, name, args, proxyApi);
