@@ -48,7 +48,7 @@ const logger = createLogger('useVoiceIdeaSession');
 
 
 const VOICE_NOTE_SAVE_WARNING =
-  'Could not save your voice note to the idea. You can keep talking — try again from the workspace.';
+  "Couldn't save your voice note to the idea. You can keep talking — try again from the workspace.";
 
 const BROWSER_FALLBACK_WARNING =
   'Natural AI voice is unavailable in this environment. Using the browser voice fallback.';
@@ -123,11 +123,11 @@ function blobToBase64(blob: Blob): Promise<string> {
         return;
       }
 
-      reject(new Error('Unable to encode recorded audio.'));
+      reject(new Error("Couldn't read the recording. Try again."));
     };
 
     reader.onerror = () => {
-      reject(reader.error || new Error('Unable to read recorded audio.'));
+      reject(reader.error || new Error("Couldn't read the recording. Try again."));
     };
 
     reader.readAsDataURL(blob);

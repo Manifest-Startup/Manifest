@@ -29,7 +29,7 @@ export const useCreateIdea = () => {
         navigate(`/ideas/${ideaId}/description`);
         return ideaId;
       } catch (creationError) {
-        setMessage("Failed to create new idea. Please try again.", "error");
+        setMessage("Couldn't create the idea. Try again.", "error");
         logger.error("Error saving new idea:", creationError);
         return null;
       }

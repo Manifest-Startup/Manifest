@@ -5,6 +5,7 @@ import { Link } from "react-router-dom";
 import { GET_MY_PORTFOLIO } from "features/core/apollo/queries";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
 import PageHeader from "features/common-ui/PageHeader";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 const money = (value: number) => `$${value.toLocaleString()}`;
 
@@ -30,9 +31,9 @@ const PortfolioPage: React.FC = () => {
           </section>
         ) : error ? (
           <section className="manifest-panel p-6 text-center">
-            <p className="text-sm font-semibold text-danger" role="alert">
-              Your contributions couldn&apos;t be loaded.
-            </p>
+            <InlineMessage tone="error" className="justify-center">
+              Couldn&apos;t load your contributions.
+            </InlineMessage>
             <button type="button" onClick={() => refetch()} className="manifest-control manifest-control-secondary mt-4">
               Try again
             </button>

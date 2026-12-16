@@ -408,7 +408,7 @@ const UniversalSearch: React.FC = () => {
     } catch (error) {
       console.error("Failed to create idea from search:", error);
       setMessage(
-        "Failed to start an idea from search. Please try again.",
+        "Couldn't start an idea from search. Try again.",
         "error",
       );
     }

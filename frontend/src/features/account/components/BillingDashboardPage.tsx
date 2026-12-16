@@ -6,6 +6,7 @@ import {
   GET_MY_COST_DASHBOARD,
   SET_VARIABLE_COST_CAP,
 } from "features/core/apollo/queries";
+import LoadingState from "features/common-ui/LoadingState";
 
 type WarnLevel = "ok" | "elevated" | "critical" | "over" | string;
 
@@ -100,8 +101,8 @@ const BillingDashboardPage: React.FC = () => {
   if (loading && !dashboard) {
     return (
       <section className="manifest-page">
-        <div className="manifest-page-shell text-sm text-neutral600 dark:text-gray300">
-        Loading billing…
+        <div className="manifest-page-shell">
+          <LoadingState variant="page" label="Loading billing…" />
         </div>
       </section>
     );

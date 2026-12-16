@@ -15,6 +15,18 @@ Reviewed September 10, 2026; public site updated December 15, 2026; audit fixes 
 - Keep keyboard focus visible and respect reduced-motion preferences. Selected controls expose their state accessibly.
 - Code samples scroll within their containers. Grid children and long account text must not force the page wider than the viewport.
 
+## Messages, loading and confirms
+
+One component per kind of small surface; never hand-roll another.
+
+- **Toasts** (`setMessage` → `MessageBanner`): a neutral card with a coloured status icon, no eyebrow title. Errors use `role="alert"` and stay up 8 s; success 4 s; info 5 s. A new message replaces the old one and its timer.
+- **Messages in place** (`InlineMessage`, tones `error` / `success` / `warning` / `info`): beside what they are about. Only the icon (and error text) is coloured.
+- **Loading** (`LoadingState`): a spinner plus a specific label, "Loading your notes…" (the `…` character, never `...`). `block` and `page` fade in after 300 ms so fast loads don't flash. Skeletons may replace it, with a `visuallyHidden` label.
+- **Confirms** (`useConfirm()`): never `window.confirm`. Title is a question ("Revoke this key?"), the description says what happens, the button is the verb ("Revoke", never "OK"), destructive actions use the danger button, focus starts on Cancel.
+- **Errors shown to people** go through `userFacingError(error, fallback)`: a readable server message passes through as a sentence; status codes, stack traces and network errors become the fallback.
+
+Voice for all of them: errors read "Couldn't <do the thing>. Try again." (no "Failed to", "Error:", "Oops" or "Please"); successes are short past tense with a full stop ("Idea deleted."); say "sign in", never "log in"; counts are spelled for one and many ("1 idea", "2 ideas"), never "idea(s)".
+
 ## Surfaces covered
 
 | Surface | Changes |

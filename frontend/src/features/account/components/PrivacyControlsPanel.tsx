@@ -9,6 +9,8 @@ import { useMessage } from "features/notifications/context/MessageContext";
 import PrivacyPreferenceFields, { buildDraftFromConsent } from "features/privacy/PrivacyPreferenceFields";
 import { usePrivacyConsent } from "features/privacy/PrivacyConsentContext";
 import type { PrivacyConsentUpdate } from "features/privacy/types";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 export type PrivacyPanelPart = "consent" | "retention" | "deletion";
 
@@ -51,7 +53,7 @@ const PrivacyControlsPanel: React.FC<{
       await refetch();
       setMessage("Your account and its data were deleted, and you were signed out.", "success");
     } catch (error: any) {
-      setMessage(error?.message || "Could not delete your account.", "error");
+      setMessage(userFacingError(error, "Couldn't delete your account. Try again."), "error");
     }
   };
 
@@ -63,7 +65,7 @@ const PrivacyControlsPanel: React.FC<{
       });
       setMessage("Privacy choices updated.", "success");
     } catch (error: any) {
-      setMessage(error?.message || "Could not update privacy choices.", "error");
+      setMessage(userFacingError(error, "Couldn't update your privacy choices. Try again."), "error");
     }
   };
 
@@ -71,7 +73,7 @@ const PrivacyControlsPanel: React.FC<{
     <div className={block} key="retention">
       <p className="text-sm font-semibold text-neutral900 dark:text-white">Retention at a glance</p>
       {loading ? (
-        <p className="mt-3 text-sm text-gray500 dark:text-gray400">Loading privacy settings…</p>
+        <LoadingState className="mt-3" label="Loading your retention settings…" />
       ) : (
         <div className="mt-3 grid gap-3">
           <div className="rounded-lg border border-stone200 bg-white px-4 py-4 dark:border-neutral700 dark:bg-neutral900">
@@ -104,7 +106,7 @@ const PrivacyControlsPanel: React.FC<{
         for the user-facing explanation of these controls.
       </p>
       {consentLoading ? (
-        <p className="mt-3 text-sm text-gray500 dark:text-gray400">Loading privacy preferences…</p>
+        <LoadingState className="mt-3" label="Loading your privacy choices…" />
       ) : (
         <>
           <PrivacyPreferenceFields draft={draft} onChange={setDraft} />
@@ -115,7 +117,7 @@ const PrivacyControlsPanel: React.FC<{
                 : "No optional consent has been recorded yet."}
             </p>
             <Button type="button" variant="secondary" onClick={handleConsentSave} disabled={consentSaving}>
-              {consentSaving ? "Saving..." : "Save privacy choices"}
+              {consentSaving ? "Saving…" : "Save privacy choices"}
             </Button>
           </div>
         </>
@@ -146,7 +148,7 @@ const PrivacyControlsPanel: React.FC<{
           onClick={handleDeletionRequest}
           disabled={deletionLoading || !emailMatches}
         >
-          {deletionLoading ? "Submitting..." : "Request account deletion"}
+          {deletionLoading ? "Submitting…" : "Request account deletion"}
         </Button>
       </div>
     </div>

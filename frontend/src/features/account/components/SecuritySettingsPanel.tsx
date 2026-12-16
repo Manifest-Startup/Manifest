@@ -9,6 +9,7 @@ import {
 } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { SessionInfo } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
 
 const formatSessionDate = (value?: string | null) => {
   if (!value) {
@@ -30,9 +31,9 @@ const SecuritySettingsPanel: React.FC = () => {
     try {
       await revokeSession({ variables: { sessionId } });
       await refetchSessions();
-      setMessage("Session revoked.", "success");
+      setMessage("Signed out of that device.", "success");
     } catch (error: any) {
-      setMessage(error?.message || "Could not revoke that session.", "error");
+      setMessage(userFacingError(error, "Couldn't sign out of that device. Try again."), "error");
     }
   };
 
@@ -40,9 +41,9 @@ const SecuritySettingsPanel: React.FC = () => {
     try {
       const { data } = await revokeOtherSessions();
       await refetchSessions();
-      setMessage(`Revoked ${data?.revokeOtherAccountSessions ?? 0} other session(s).`, "success");
+      setMessage(`Signed out of ${data?.revokeOtherAccountSessions ?? 0} other ${(data?.revokeOtherAccountSessions ?? 0) === 1 ? "device" : "devices"}.`, "success");
     } catch (error: any) {
-      setMessage(error?.message || "Could not revoke other sessions.", "error");
+      setMessage(error?.message || "Couldn't revoke other sessions.", "error");
     }
   };
 
@@ -57,7 +58,7 @@ const SecuritySettingsPanel: React.FC = () => {
             </p>
           </div>
           <Button type="button" variant="secondary" onClick={handleRevokeOtherSessions} disabled={revokeOthersLoading || sessionsLoading}>
-            {revokeOthersLoading ? "Revoking..." : "Revoke other sessions"}
+            {revokeOthersLoading ? "Revoking…" : "Revoke other sessions"}
           </Button>
         </div>
         <div className="mt-4 space-y-3">

@@ -7,6 +7,7 @@ import {
 } from 'features/core/apollo/queries';
 import { useMessage } from 'features/notifications/context/MessageContext';
 import { knownIntegrationServiceIds } from 'features/account/lib/integrationServiceIds';
+import { userFacingError } from "features/core/userFacingError";
 
 /** A partner's name as a service id: "Acme Logistics" -> "acme-logistics". */
 export const partnerServiceId = (name: string) =>
@@ -43,7 +44,7 @@ const OtherPartners: React.FC<{ autoFocus?: boolean }> = ({ autoFocus = false })
       return;
     }
     if (knownIntegrationServiceIds.has(serviceId)) {
-      setMessage(`${name.trim()} is in the list above: use its Connect button.`, 'info');
+      setMessage(`${name.trim()} is already in the list above. Use its Connect button.`, 'info');
       return;
     }
     try {
@@ -56,7 +57,7 @@ const OtherPartners: React.FC<{ autoFocus?: boolean }> = ({ autoFocus = false })
       setMessage(outcome?.message ?? `${name.trim()} added.`, 'success');
       setName('');
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : 'Could not add that partner.', 'error');
+      setMessage(userFacingError(error, "Couldn't add that partner. Try again."), 'error');
     }
   };
 

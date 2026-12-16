@@ -17,6 +17,7 @@ import NavigationBar from "features/navigation/components/NavigationBar";
 import MessageBanner from "features/notifications/components/MessageBanner";
 import AiKeyRequiredNotice from "features/ai/AiKeyRequiredNotice";
 import { MessageProvider } from "features/notifications/context/MessageContext";
+import { ConfirmProvider } from "features/common-ui/ConfirmDialog";
 import { detectDevice } from "features/ios/utils/deviceDetection";
 import { getViewMode, shouldShowIOSView } from "features/ios/utils/viewMode";
 import { loadPitchReelsPage } from "features/pitch-reels/loadPitchReelsPage";
@@ -27,6 +28,7 @@ import PitchPage from "features/marketing/components/PitchPage";
 import PrivateRoute from "features/auth/components/PrivateRoute";
 import { usePrivacyConsent } from "features/privacy/PrivacyConsentContext";
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import LoadingState from "features/common-ui/LoadingState";
 
 /** Public pages rendered inside MarketingShell (besides home and download). */
 const PUBLIC_MARKETING_PATHS = new Set([
@@ -72,23 +74,7 @@ const CompanyInfoPage = lazy(() => import("features/docs/CompanyInfoPage"));
 
 const logger = createLogger("App");
 
-const RouteFallback: React.FC = () => (
-  <div className="manifest-page">
-    <div className="manifest-shell">
-      <div className="manifest-panel flex min-h-[42vh] flex-col items-center justify-center gap-4 px-6 text-center">
-        <ManifestLogo size={56} />
-        <div>
-          <p className="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-gray500 dark:text-gray400">
-            Manifest
-          </p>
-          <p className="mt-1 text-lg font-semibold text-neutral900 dark:text-white">
-            Loading workspace...
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
+const RouteFallback: React.FC = () => <LoadingState variant="page" label="Loading…" />;
 
 const IdeaDetailRedirect: React.FC = () => {
   const { idea_id } = useParams();
@@ -188,6 +174,7 @@ const App = () => {
   return (
     <ThemeProvider>
       <MessageProvider>
+      <ConfirmProvider>
         <div className={`manifest-app-frame flex flex-col${isFixedFrame ? " manifest-app-frame-fixed" : ""}`}>
           <a href="#main-content" className="manifest-skip-link">Skip to content</a>
           {hideTopChrome ? null : <NavigationBar />}
@@ -275,6 +262,7 @@ const App = () => {
             </Suspense>
           ) : null}
         </div>
+      </ConfirmProvider>
       </MessageProvider>
     </ThemeProvider>
   );

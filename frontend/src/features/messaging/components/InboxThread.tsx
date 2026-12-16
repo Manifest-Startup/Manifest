@@ -16,6 +16,7 @@ import { formatClockTime, threadTimeParts } from "../utils/inboxTime";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
 import "../inbox.css";
+import { userFacingError } from "features/core/userFacingError";
 
 const newClientId = () =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
@@ -148,7 +149,7 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
       await refetch();
       setPending((list) => list.filter((p) => p.clientId !== item.clientId));
     } catch (err) {
-      const reason = err instanceof Error && err.message ? err.message : "Not delivered.";
+      const reason = userFacingError(err, "Not delivered.");
       setPending((list) => list.map((p) => (p.clientId === item.clientId ? { ...p, failed: reason } : p)));
     }
   };

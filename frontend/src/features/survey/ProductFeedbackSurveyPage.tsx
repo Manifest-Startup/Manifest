@@ -197,7 +197,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       setDone(true);
     } catch (e) {
       console.error(e);
-      setMessage("Could not save feedback. Try again or use Account if the problem persists.", "error");
+      setMessage("Couldn't save your feedback. Try again in a moment.", "error");
     }
   };
 

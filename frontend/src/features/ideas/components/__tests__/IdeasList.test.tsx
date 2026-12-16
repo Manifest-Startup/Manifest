@@ -131,7 +131,7 @@ describe('IdeasList Component - Delete Functionality', () => {
     });
 
     await waitFor(() => {
-      expect(mockSetMessage).toHaveBeenCalledWith('Idea deleted successfully', 'info');
+      expect(mockSetMessage).toHaveBeenCalledWith('Idea deleted.', 'success');
     });
   });
 
@@ -173,7 +173,7 @@ describe('IdeasList Component - Delete Functionality', () => {
     });
 
     await waitFor(() => {
-      expect(mockSetMessage).toHaveBeenCalledWith('Idea deleted successfully', 'info');
+      expect(mockSetMessage).toHaveBeenCalledWith('Idea deleted.', 'success');
     });
 
     expect(mockNavigate).not.toHaveBeenCalledWith('/ideas');
@@ -193,7 +193,7 @@ describe('IdeasList Component - Delete Functionality', () => {
     await user.click(deleteButton);
 
     await waitFor(() => {
-      expect(mockSetMessage).toHaveBeenCalledWith('Failed to delete idea. Please try again.', 'error');
+      expect(mockSetMessage).toHaveBeenCalledWith("Couldn't delete the idea. Try again.", 'error');
     });
   });
 
@@ -219,7 +219,7 @@ describe('IdeasList Component - Delete Functionality', () => {
 
     await waitFor(() => {
       expect(mockSetMessage).toHaveBeenCalledWith(
-        'Idea not found or you do not have permission to delete it',
+        'Idea not found or you do not have permission to delete it.',
         'error'
       );
     });
@@ -259,14 +259,14 @@ describe('IdeasList Component - Delete Functionality', () => {
 
     await waitFor(() => {
       expect(mockSetMessage).toHaveBeenCalledWith(
-        'Failed to delete idea: related records prevented deletion. Please contact support if this persists.',
+        'Related records prevented deletion. Please contact support if this persists.',
         'error'
       );
     });
     // Critically: the generic fallback toast must NOT appear, otherwise
     // we've regressed to the v3-only path.
     expect(mockSetMessage).not.toHaveBeenCalledWith(
-      'Failed to delete idea. Please try again.',
+      "Couldn't delete the idea. Try again.",
       'error'
     );
   });
@@ -290,7 +290,7 @@ describe('IdeasList Component - Delete Functionality', () => {
 
     await waitFor(() => {
       expect(mockSetMessage).toHaveBeenCalledWith(
-        'Failed to delete idea. Please try again.',
+        "Couldn't delete the idea. Try again.",
         'error'
       );
     });

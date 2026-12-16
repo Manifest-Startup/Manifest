@@ -55,7 +55,7 @@ const IOSNavigationBar: React.FC = () => {
       navigate("/login", { replace: true });
     } catch (error) {
       logger.error("Logout failed:", error);
-      setMessage("Logout failed. Please try again.", "error");
+      setMessage("Couldn't sign you out. Try again.", "error");
     }
   }, [clearMessage, navigate, setMessage]);
 

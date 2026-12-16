@@ -10,6 +10,8 @@ import { useMessage } from "features/notifications/context/MessageContext";
 import IOSPageWrapper from "../components/IOSPageWrapper";
 import SimilarIdeas from "features/ideas/components/SimilarIdeas";
 import PublishTick from "features/social/components/PublishTick";
+import LoadingState from "features/common-ui/LoadingState";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 const Idea = lazy(() => import("features/ideas/components/Idea").then((module) => ({ default: module.Idea })));
 
@@ -57,7 +59,7 @@ const IOSIdeasPage: React.FC = () => {
         navigate(`/ideas/${createdIdeaId}/description`);
       }
     } catch (error) {
-      setMessage('Failed to create idea. Please try again.', 'error');
+      setMessage("Couldn't create the idea. Try again.", 'error');
     }
   };
 
@@ -106,8 +108,13 @@ const IOSIdeasPage: React.FC = () => {
                 </div>
               </button>
             ))}
-            {loading && ideas.length === 0 && <p role="status" className="py-6">Loading ideas…</p>}
-            {error && ideas.length === 0 && <div role="alert" className="py-6">Could not load your ideas. <button type="button" onClick={() => void refetch()}>Try again</button></div>}
+            {loading && ideas.length === 0 && <LoadingState variant="block" label="Loading your ideas…" />}
+            {error && ideas.length === 0 && (
+              <InlineMessage tone="error" className="justify-center py-6">
+                Couldn&apos;t load your ideas.{" "}
+                <button type="button" onClick={() => void refetch()}>Try again</button>
+              </InlineMessage>
+            )}
             {!loading && !error && ideas.length === 0 && (
               <div className="text-center py-12">
                 <svg className="w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">

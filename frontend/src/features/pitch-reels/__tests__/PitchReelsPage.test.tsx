@@ -291,7 +291,7 @@ describe("PitchReelsPage", () => {
         result: { data: { pitchReelsFeed: [] } },
       },
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading pitch reels");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading pitch shorts");
     expect(
       screen.queryByTestId("short-clip-aqua-chain"),
     ).not.toBeInTheDocument();
@@ -338,7 +338,7 @@ describe("PitchReelsPage", () => {
       </MockedProvider>,
     );
     expect(screen.getByText("Previously loaded pitch")).toBeInTheDocument();
-    expect(screen.queryByText("Loading pitch reels…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading pitch shorts…")).not.toBeInTheDocument();
     expect(await screen.findByText("Updated pitch")).toBeInTheDocument();
   });
 

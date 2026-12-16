@@ -15,6 +15,7 @@ import InboxThread from "./InboxThread";
 import { findEmailConversation } from "../utils/emailConversation";
 import OutreachDraft, { pendingApproval } from "./OutreachDraft";
 import "../inbox.css";
+import LoadingState from "features/common-ui/LoadingState";
 
 /** The same filters as Open Media's Messages: People are one person; Companies are a company's mail. */
 const FILTERS = [
@@ -106,9 +107,7 @@ const MessagesPage: React.FC = () => {
       <div className="manifest-page manifest-page-messages" data-testid="messages-page">
         <div className="mx-auto max-w-lg px-4 py-16">
           {openMedia.loading ? (
-            <p role="status" className="text-center text-sm text-gray500 dark:text-gray400">
-              Loading messages…
-            </p>
+            <LoadingState variant="block" label="Loading messages…" />
           ) : !openMedia.enabled ? (
             <div className="manifest-empty px-6 py-10 text-center" data-testid="messages-unavailable">
               <p className="text-sm font-semibold text-neutral900 dark:text-white">Messages aren&apos;t available here</p>

@@ -252,7 +252,7 @@ const ResearchSurveyPage: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!answers.consent_required) {
-      setMessage("Please accept the consent checkbox to continue.", "error");
+      setMessage("Tick the consent box to continue.", "error");
       return;
     }
     const payload = {
@@ -273,7 +273,7 @@ const ResearchSurveyPage: React.FC = () => {
       setDone(true);
     } catch (e) {
       console.error(e);
-      setMessage("We could not save your responses. Please try again.", "error");
+      setMessage("Couldn't save your answers. Try again.", "error");
     }
   };
 

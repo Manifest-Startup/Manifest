@@ -3,6 +3,8 @@ import { useMutation, useQuery } from '@apollo/client/react';
 
 import type { MemoryItem } from '../core/apollo/operationTypes';
 import { FORGET_MEMORY, GET_MEMORIES, UPDATE_MEMORY } from '../core/apollo/queries';
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const GENERAL = 'About you';
 
@@ -20,7 +22,7 @@ function MemoryRow({ memory, onChanged }: { memory: MemoryItem; onChanged: () =>
       setEditing(false);
       onChanged();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
+      setError(userFacingError(err, "That didn't go through. Try again."));
     }
   };
 
@@ -121,7 +123,7 @@ export const MemorySection: React.FC = () => {
             onChange={event => setFilter(event.target.value)}
           />
         ) : null}
-        {loading && !data ? <p className="manifest-memory-empty">Loading…</p> : null}
+        {loading && !data ? <LoadingState label="Loading what Manifest remembers…" /> : null}
         {error && !data ? <p className="manifest-memory-error">Memory didn&apos;t load. Try again in a moment.</p> : null}
         {data && total === 0 ? (
           <p className="manifest-memory-empty">

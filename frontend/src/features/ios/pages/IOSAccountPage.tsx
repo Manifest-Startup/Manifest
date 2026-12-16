@@ -19,6 +19,8 @@ import { useTheme } from "context/ThemeContext";
 import { Link } from "react-router-dom";
 import { useFormState, useInputHandlers } from "features/common-ui/hooks/formHooks";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const IOSAccountPage: React.FC = () => {
   const { isLoggedIn } = useReactiveVar(userVar);
@@ -81,7 +83,7 @@ const IOSAccountPage: React.FC = () => {
       setUploadMessage('Profile picture saved.');
     } catch (err) {
       console.error('Profile picture upload failed', err);
-      setUploadMessage(err instanceof Error ? err.message : 'Could not upload profile picture.');
+      setUploadMessage(userFacingError(err, "Couldn't upload profile picture."));
     } finally {
       setProfilePictureUploading(false);
       e.target.value = '';
@@ -114,10 +116,7 @@ const IOSAccountPage: React.FC = () => {
   if (loading) {
     return (
       <IOSPageWrapper>
-        <div role="status" className="flex items-center justify-center min-h-[60vh]">
-          <span className="sr-only">Loading your account…</span>
-          <div aria-hidden="true" className="animate-spin w-8 h-8 border-4 border-accent-600 dark:border-accent-400 border-t-transparent rounded-full" />
-        </div>
+        <LoadingState variant="page" label="Loading your account…" />
       </IOSPageWrapper>
     );
   }

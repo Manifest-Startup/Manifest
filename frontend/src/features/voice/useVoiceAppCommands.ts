@@ -212,12 +212,12 @@ export function useVoiceAppCommands() {
             };
           }
           return {
-            response: data.detail || 'Could not create the GitHub repository. Connect GitHub under integrations and try again.',
+            response: data.detail || "Couldn't create the GitHub repository. Connect GitHub under integrations and try again.",
           };
         } catch {
           return {
             response:
-              'Could not create the GitHub repository. Connect GitHub in account integrations, then say the bootstrap command again with confirm bootstrap at the end.',
+              "Couldn't create the GitHub repository. Connect GitHub in account integrations, then say the bootstrap command again with confirm bootstrap at the end.",
           };
         }
       }

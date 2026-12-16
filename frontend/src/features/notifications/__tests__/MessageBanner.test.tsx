@@ -27,21 +27,21 @@ describe('MessageBanner', () => {
   it('renders error message with correct style', () => {
     renderWithMessage({ text: 'Error occurred', type: 'error' });
     expect(screen.getByText('Error occurred')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveClass('bg-red-100');
+    expect(screen.getByRole('alert')).toHaveAttribute('data-tone', 'error');
     expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
   });
 
   it('renders success message with correct style', () => {
     renderWithMessage({ text: 'Success!', type: 'success' });
     expect(screen.getByText('Success!')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveClass('bg-green-100');
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'success');
     expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
   });
 
   it('renders info message with correct style', () => {
     renderWithMessage({ text: 'Info message', type: 'info' });
     expect(screen.getByText('Info message')).toBeInTheDocument();
-    expect(screen.getByRole('status')).toHaveClass('bg-gray200');
+    expect(screen.getByRole('status')).toHaveAttribute('data-tone', 'info');
     expect(screen.getByRole('button', { name: /dismiss/i })).toBeInTheDocument();
   });
 

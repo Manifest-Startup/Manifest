@@ -21,7 +21,7 @@ describe("AI key required notice", () => {
     );
     act(() => announceAiKeyRequired());
     expect(setMessage).toHaveBeenCalledWith(
-      expect.stringContaining("your own OpenAI API key"),
+      expect.stringContaining("your own OpenAI key"),
       "info",
       expect.any(Number),
       { url: AI_KEY_SETTINGS_PATH, label: "Add your key" },

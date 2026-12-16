@@ -36,6 +36,8 @@ import { htmlToPlainText } from "./htmlToPlainText";
 import { mapPitchReelToShortClip } from "./mapPitchReelToShortClip";
 import PitchReelVideo from "./PitchReelVideo";
 import type { ShortClip } from "./types";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const REELS_POLL_MS = 8000;
 const REELS_LIVE_SAFETY_POLL_MS = 60_000;
@@ -446,7 +448,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(next.liked ? "Liked reel." : "Removed like.");
       } catch (error) {
         setLikeOverrides((current) => ({ ...current, [clip.id]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update the like.");
+        showFeedback(userFacingError(error, "Couldn't update the like."));
       }
     },
     [canInteract, likeReel, likeState, showFeedback],
@@ -470,7 +472,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(next.reshared ? "Reposted to Open Media." : "Repost removed.");
       } catch (error) {
         setReshareOverrides((current) => ({ ...current, [clip.id]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update the repost.");
+        showFeedback(userFacingError(error, "Couldn't update the repost."));
       }
     },
     [canInteract, reshareReel, reshareState, showFeedback],
@@ -487,7 +489,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(following ? `Following ${clip.creatorName}.` : `Unfollowed ${clip.creatorName}.`);
       } catch (error) {
         setFollowOverrides((current) => ({ ...current, [clip.creatorId]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update follow.");
+        showFeedback(userFacingError(error, "Couldn't update who you follow."));
       }
     },
     [isFollowing, showFeedback, toggleFollowMutation],
@@ -504,7 +506,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback("Comment added.");
         return true;
       } catch (error) {
-        showFeedback(error instanceof Error ? error.message : "Couldn't post the comment.");
+        showFeedback(userFacingError(error, "Couldn't post the comment."));
         return false;
       }
     },
@@ -675,7 +677,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback("Sharing is not available here.");
       } catch (error) {
         logger.log("share failed", error);
-        showFeedback("Unable to share right now.");
+        showFeedback("Couldn't share it. Try again.");
       }
     },
     [clipTextById, clips, showFeedback],
@@ -862,8 +864,8 @@ const PitchReelsPage: React.FC = () => {
       )}
       <div ref={containerRef} className="manifest-reels-scroll">
         {initialFeedLoading && (
-          <div role="status" className="manifest-reels-empty">
-            <p>Loading pitch reels…</p>
+          <div className="manifest-reels-empty">
+            <LoadingState label="Loading pitch shorts…" />
           </div>
         )}
         {clips.length === 0 && (feedError || feedLoadStalled) && (
@@ -1124,9 +1126,7 @@ const PitchReelsPage: React.FC = () => {
 
             <div className="max-h-[42vh] space-y-3 overflow-y-auto pr-1">
               {commentsLoading && commentsForOpenClip.length === 0 ? (
-                <p role="status" className="py-8 text-center text-sm text-gray500 dark:text-gray400">
-                  Loading comments…
-                </p>
+                <LoadingState variant="block" label="Loading comments…" />
               ) : commentsForOpenClip.length ? (
                 commentsForOpenClip.map((comment) => (
                   <div key={comment.commentId} className="manifest-reels-comment">

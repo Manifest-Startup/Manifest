@@ -5,6 +5,7 @@ import { useMutation } from '@apollo/client/react';
 import { EXPORT_IDEAS, IMPORT_IDEAS, GET_IDEAS } from 'features/core/apollo/queries';
 import { useMessage } from 'features/notifications/context/MessageContext';
 import { logError, createLogger } from 'features/core/logError';
+import { userFacingError } from "features/core/userFacingError";
 
 const logger = createLogger('ImportExportModal');
 const MAX_IMPORT_SIZE_BYTES = 25 * 1024 * 1024;
@@ -111,12 +112,12 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
         document.body.removeChild(link);
         URL.revokeObjectURL(url);
 
-        setMessage(`Successfully exported ideas as ${exportFormat.toUpperCase()}`, 'success');
+        setMessage(`Exported your ideas as ${exportFormat === "markdown" ? "Markdown" : exportFormat.toUpperCase()}.`, 'success');
         onClose();
       }
     } catch (error: any) {
       logger.error('Export error:', error);
-      setMessage(error.message || 'Failed to export ideas', 'error');
+      setMessage(userFacingError(error, "Couldn't export your ideas. Try again."), 'error');
     } finally {
       setIsExporting(false);
     }
@@ -125,14 +126,14 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
   const handleFileSelect = (file: File) => {
     if (!SUPPORTED_IMPORT_EXTENSIONS.some((extension) => file.name.toLowerCase().endsWith(extension))) {
       setMessage(
-        'Invalid file type. Please upload JSON, CSV, Markdown, HTML, TXT, PDF, ZIP, or TGZ exports.',
+        "That file type isn't supported. Upload a JSON, CSV, Markdown, HTML, TXT, PDF, ZIP or TGZ export.",
         'error'
       );
       return;
     }
 
     if (file.size > MAX_IMPORT_SIZE_BYTES) {
-      setMessage('File size too large. Maximum size is 25MB.', 'error');
+      setMessage("That file is over 25 MB. Choose a smaller export.", 'error');
       return;
     }
 
@@ -141,7 +142,7 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
 
   const handleImport = async () => {
     if (!importFile) {
-      setMessage('Please select a file to import', 'error');
+      setMessage("Choose a file to import.", 'error');
       return;
     }
 
@@ -178,12 +179,16 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
           if (data?.importIdeas) {
             const { importedCount, skippedCount, errors } = data.importIdeas;
             
-            let message = `Successfully imported ${importedCount} idea(s)`;
+            const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`;
+            let message =
+              importedCount > 0
+                ? `Imported ${plural(importedCount, 'idea')}.`
+                : "No ideas found in that file. Check it's an export of your notes.";
             if (skippedCount > 0) {
-              message += `. ${skippedCount} idea(s) skipped.`;
+              message += ` Skipped ${plural(skippedCount, 'note')} that ${skippedCount === 1 ? "wasn't an idea" : "weren't ideas"}.`;
             }
             if (errors.length > 0) {
-              message += ` ${errors.length} error(s) occurred.`;
+              message += ` ${plural(errors.length, 'note')} couldn't be read.`;
               logger.warn('Import errors:', errors);
             }
             
@@ -196,21 +201,21 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
           }
         } catch (error: any) {
           logger.error('Import error:', error);
-          setMessage(error.message || 'Failed to import ideas', 'error');
+          setMessage(userFacingError(error, "Couldn't import your ideas. Try again."), 'error');
         } finally {
           setIsImporting(false);
         }
       };
 
       reader.onerror = () => {
-        setMessage('Failed to read file', 'error');
+        setMessage("Couldn't read that file. Try exporting it again.", 'error');
         setIsImporting(false);
       };
 
       reader.readAsArrayBuffer(importFile);
     } catch (error: any) {
       logger.error('Import error:', error);
-      setMessage(error.message || 'Failed to import ideas', 'error');
+      setMessage(userFacingError(error, "Couldn't import your ideas. Try again."), 'error');
       setIsImporting(false);
     }
   };

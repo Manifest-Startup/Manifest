@@ -89,7 +89,7 @@ describe('ShareModal', () => {
 
   it('displays loading state initially', () => {
     renderShareModal();
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByText('Loading collaborators…')).toBeInTheDocument();
   });
 
   it('displays collaborators after loading', async () => {

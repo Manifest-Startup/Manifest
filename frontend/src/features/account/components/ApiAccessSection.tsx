@@ -5,6 +5,8 @@ import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import { buildSessionHeaders } from "features/auth/session";
 import Button from "features/common-ui/Button";
 import Input from "features/common-ui/Input";
+import InlineMessage from "features/common-ui/InlineMessage";
+import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 interface ApiKey {
   id: string;
@@ -53,6 +55,7 @@ const formatDate = (value: string | null) => {
 };
 
 const ApiAccessSection: React.FC = () => {
+  const confirm = useConfirm();
   const [clients, setClients] = useState<ApiClient[]>([]);
   const [usage, setUsage] = useState<UsageStats | null>(null);
   const [tiers, setTiers] = useState<Tier[]>([]);
@@ -98,7 +101,7 @@ const ApiAccessSection: React.FC = () => {
         setTiers(data.tiers || []);
       }
     } catch (err) {
-      setError("Failed to load API data");
+      setError("Couldn't load your API access. Try again.");
     } finally {
       setLoading(false);
     }
@@ -157,14 +160,21 @@ const ApiAccessSection: React.FC = () => {
       setCreatedKey(data.key.full_key);
       await fetchData();
     } catch (err) {
-      setError("Failed to create API key");
+      setError("Couldn't create the key. Try again.");
     } finally {
       setCreating(false);
     }
   };
 
   const revokeKey = async (keyId: string) => {
-    if (!window.confirm("Are you sure you want to revoke this key? This cannot be undone.")) {
+    if (
+      !(await confirm({
+        title: "Revoke this key?",
+        description: "Anything using it stops working straight away. You can't undo this.",
+        confirmLabel: "Revoke",
+        destructive: true,
+      }))
+    ) {
       return;
     }
 
@@ -186,7 +196,7 @@ const ApiAccessSection: React.FC = () => {
 
       await fetchData();
     } catch (err) {
-      setError("Failed to revoke key");
+      setError("Couldn't revoke the key. Try again.");
     }
   };
 
@@ -263,16 +273,13 @@ const ApiAccessSection: React.FC = () => {
         </div>
 
         {needsFreshSignIn ? (
-          <div
-            role="alert"
-            className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100"
-          >
+          <InlineMessage tone="warning" className="mt-5">
             For your security, managing API keys needs a recent sign-in.{" "}
-            <a className="font-semibold underline" href={openMediaSignInUrl("/account")} data-testid="api-keys-sign-in-again">
+            <a href={openMediaSignInUrl("/account")} data-testid="api-keys-sign-in-again">
               Continue with Open Media
             </a>{" "}
             and try again.
-          </div>
+          </InlineMessage>
         ) : null}
 
         {error ? (
@@ -510,7 +517,7 @@ const ApiAccessSection: React.FC = () => {
                       Cancel
                     </Button>
                     <Button variant="primary" className="flex-1" onClick={createApiKey} disabled={creating || !newKeyName.trim()}>
-                      {creating ? "Creating..." : "Create"}
+                      {creating ? "Creating…" : "Create"}
                     </Button>
                   </div>
                 </div>

@@ -151,7 +151,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Successfully exported'),
+          expect.stringContaining('Exported your ideas as JSON.'),
           'success'
         );
       });
@@ -297,7 +297,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Successfully imported'),
+          expect.stringContaining('Imported '),
           'success'
         );
       });
@@ -321,7 +321,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Invalid file type'),
+          expect.stringContaining("That file type isn't supported"),
           'error'
         );
       });
@@ -348,7 +348,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('File size too large'),
+          expect.stringContaining('That file is over 25 MB'),
           'error'
         );
       });
@@ -440,7 +440,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('skipped'),
+          expect.stringContaining('Skipped 1 note'),
           'success'
         );
       });

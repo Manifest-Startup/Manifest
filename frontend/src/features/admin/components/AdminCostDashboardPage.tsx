@@ -6,6 +6,7 @@ import {
   GET_ADMIN_COST_OVERVIEW,
   GET_ADMIN_PRODUCTION_TEST_STATS,
 } from "features/core/apollo/queries";
+import LoadingState from "features/common-ui/LoadingState";
 
 /**
  * Internal admin cost + production-health dashboard.
@@ -153,8 +154,8 @@ const AdminCostDashboardPage: React.FC = () => {
   if (overviewLoading && !overview) {
     return (
       <section className="manifest-page">
-        <div className="manifest-page-shell text-sm text-neutral600 dark:text-gray300">
-        Loading admin dashboard…
+        <div className="manifest-page-shell">
+          <LoadingState variant="page" label="Loading the cost dashboard…" />
         </div>
       </section>
     );

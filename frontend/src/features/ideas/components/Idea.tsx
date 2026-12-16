@@ -547,7 +547,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             scheduleDocumentRefetches();
           } catch (error) {
             logError('Failed to start document generation', error, { ideaId: currentIdeaId });
-            setMessage("Couldn't start drafting. Please try again.", 'error');
+            setMessage("Couldn't start drafting. Try again.", 'error');
           }
         }
       : undefined;
@@ -588,7 +588,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       
       if (!ideaId) {
         logger.warn("[Idea] Skipping patchIdea — no ideaId provided.");
-        setMessage("Cannot save idea: No idea selected.", "info");
+        setMessage("Open an idea before you write.", "info");
         return;
       }
 
@@ -623,7 +623,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         scheduleDocumentRefetches();
       } catch (error) {
         logError("Failed to patch idea content", error, { content: contentRef.current, ideaId: currentIdeaId });
-        setMessage("Failed to save idea content. Please try again.", "error");
+        setMessage("Couldn't save your changes. Try again.", "error");
       }
       editorStatusVar('idle');
     }, 1200)
@@ -763,7 +763,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       logIdea('throttledTitleSave called', { title, ideaId });
       if (!ideaId || typeof ideaId !== "string") {
         logger.warn("[Idea] Invalid ideaId for title patchIdea:", ideaId);
-        setMessage("Cannot save title: Invalid idea ID.", "error");
+        setMessage("Couldn't save the title. Reload the idea and try again.", "error");
         return;
       }
 
@@ -803,7 +803,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         pendingTitleSaveRef.current = null;
       } catch (error) {
         logError("Failed to patch idea title", error);
-        setMessage("Failed to save idea title. Please try again.", "error");
+        setMessage("Couldn't save the title. Try again.", "error");
         // Clear pending save ref on error so we can retry
         pendingTitleSaveRef.current = null;
       } finally {
@@ -1207,7 +1207,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         </WikiLinksProvider>
         {/* Status footer is only meaningful on the editable Note (description)
             view. Read-only generated aspects (BMC, Pitch Deck, PRD, Patent,
-            etc.) shouldn't display "Typing..." or "Saving..." since the user
+            etc.) shouldn't display "Typing…" or "Saving…" since the user
             isn't editing them — this caused regression #16 where the
             indicator persisted across asset tabs. */}
         {ideaAspect === "description" ? (

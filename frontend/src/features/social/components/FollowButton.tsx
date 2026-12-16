@@ -39,7 +39,7 @@ const FollowButton: React.FC<FollowButtonProps> = ({
       onFollowChange?.(newFollowing);
     } catch (error) {
       console.error('Failed to toggle follow:', error);
-      setMessage('Unable to update follow status right now.', 'error');
+      setMessage("Couldn't update who you follow. Try again.", 'error');
     }
   };
 

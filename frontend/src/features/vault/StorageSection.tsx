@@ -19,6 +19,7 @@ import {
   type OnDelete,
 } from "./computerFolder";
 import { BRIDGE_INSTALL_COMMAND } from "features/voice/localAgent";
+import { userFacingError } from "features/core/userFacingError";
 
 /**
  * Settings → Storage (ADR 0011, 0012): keep ideas in a folder on this computer (synced by
@@ -165,7 +166,7 @@ export const ComputerVaultPanel: React.FC = () => {
       });
       setCustom("");
     } catch (error) {
-      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Couldn't move the vault." });
+      setMessage({ tone: "error", text: userFacingError(error, "Couldn't move the vault.") });
     } finally {
       setBusy(false);
     }
@@ -184,7 +185,7 @@ export const ComputerVaultPanel: React.FC = () => {
             : "Notes you delete in Manifest stay in this vault as your copies.",
       });
     } catch (error) {
-      setMessage({ tone: "error", text: error instanceof Error ? error.message : "Couldn't change that." });
+      setMessage({ tone: "error", text: userFacingError(error, "Couldn't change that.") });
     } finally {
       setBusy(false);
     }

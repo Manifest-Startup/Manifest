@@ -70,7 +70,7 @@ export function useIdeaPublishToggle(
             { url: "/pitch-reels", label: "Go to Pitch Reels" },
           );
         } else {
-          setMessage("Pitch reel hidden from the feed.", "info", 3000);
+          setMessage("Pitch short hidden from the feed.", "info", 3000);
         }
       } catch {
         setPublished(prev);

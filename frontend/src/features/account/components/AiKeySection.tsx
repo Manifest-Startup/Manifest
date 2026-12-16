@@ -8,6 +8,8 @@ import {
   REMOVE_OPENAI_API_KEY,
   SAVE_OPENAI_API_KEY,
 } from "features/core/apollo/queries";
+import { userFacingError } from "features/core/userFacingError";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 /**
  * Bring-your-own-key: customers paste their OpenAI API key once. It is
@@ -35,13 +37,13 @@ const AiKeySection: React.FC = () => {
     try {
       const result = await saveKey({ variables: { apiKey: apiKey.trim() } });
       if (result?.error || !result?.data?.saveOpenaiApiKey) {
-        setError(result?.error?.message || "Could not save the key. Try again.");
+        setError(result?.error?.message || "Couldn't save the key. Try again.");
         return;
       }
       setApiKey("");
       setNotice("Key verified and saved. AI features now use your OpenAI account.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the key. Try again.");
+      setError(userFacingError(err, "Couldn't save the key. Try again."));
     }
   };
 
@@ -56,7 +58,7 @@ const AiKeySection: React.FC = () => {
       }
       setNotice("Key removed. AI features are paused until you add a key.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove the key. Try again.");
+      setError(userFacingError(err, "Couldn't remove the key. Try again."));
     }
   };
 
@@ -79,7 +81,7 @@ const AiKeySection: React.FC = () => {
           label={hasOwnKey ? "Replace your OpenAI API key" : "OpenAI API key"}
           type="password"
           autoComplete="off"
-          placeholder="sk-..."
+          placeholder="sk-…"
           value={apiKey}
           onChange={(e: React.ChangeEvent<HTMLInputElement>) => setApiKey(e.target.value)}
         />
@@ -103,12 +105,8 @@ const AiKeySection: React.FC = () => {
         </div>
       </form>
 
-      {error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      ) : null}
-      {notice ? <p className="text-sm text-green-700 dark:text-green-400">{notice}</p> : null}
+      {error ? <InlineMessage tone="error">{error}</InlineMessage> : null}
+      {notice ? <InlineMessage tone="success">{notice}</InlineMessage> : null}
     </div>
   );
 };

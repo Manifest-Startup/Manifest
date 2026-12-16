@@ -7,6 +7,9 @@ import Input from "features/common-ui/Input";
 import { CREATE_IDEA_VERSION, GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { IdeaVersion as Version } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
+import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 function versionKindLabel(kind: string | null | undefined): string | null {
   const k = (kind || "manual").toLowerCase();
@@ -26,6 +29,7 @@ interface VersionHistoryProps {
 export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, onClose, onVersionRestored }) => {
   const [changeSummary, setChangeSummary] = useState("");
   const { setMessage } = useMessage();
+  const confirm = useConfirm();
 
   const { data, loading, refetch } = useQuery(GET_IDEA_VERSIONS, {
     variables: { ideaId },
@@ -42,16 +46,22 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
       await createVersion({
         variables: { ideaId, changeSummary: changeSummary || undefined },
       });
-      setMessage("Version saved", "success");
+      setMessage("Version saved.", "success");
       setChangeSummary("");
       refetch();
     } catch (error: any) {
-      setMessage(error.message || "Failed to create version", "error");
+      setMessage(userFacingError(error, "Couldn't save a version. Try again."), "error");
     }
   };
 
   const handleRestore = async (version: Version) => {
-    if (!confirm(`Restore to version ${version.versionNumber}? This will create a backup of the current version first.`)) {
+    if (
+      !(await confirm({
+        title: `Restore version ${version.versionNumber}?`,
+        description: "Manifest saves the current version first, so you can come back to it.",
+        confirmLabel: "Restore",
+      }))
+    ) {
       return;
     }
 
@@ -59,11 +69,11 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
       await restoreVersion({
         variables: { ideaId, versionId: version.versionId },
       });
-      setMessage(`Restored to version ${version.versionNumber}`, "success");
+      setMessage(`Restored version ${version.versionNumber}.`, "success");
       refetch();
       onVersionRestored?.();
     } catch (error: any) {
-      setMessage(error.message || "Failed to restore version", "error");
+      setMessage(userFacingError(error, "Couldn't restore that version. Try again."), "error");
     }
   };
 
@@ -134,7 +144,7 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
                 className="flex-1"
               />
               <Button variant="primary" onClick={handleCreateVersion} disabled={creating} className="md:h-12 md:self-end">
-                {creating ? "Saving..." : "Save Version"}
+                {creating ? "Saving…" : "Save Version"}
               </Button>
             </div>
           </div>
@@ -143,7 +153,7 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
             <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved versions</h3>
 
             {loading ? (
-              <div className="manifest-empty px-5 py-8 text-center text-sm">Loading...</div>
+              <LoadingState variant="block" label="Loading versions…" />
             ) : versions.length === 0 ? (
               <div className="manifest-empty px-5 py-8 text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-white/85 shadow-none dark:bg-neutral800">

@@ -93,7 +93,7 @@ describe("useAuthSync", () => {
     expect(userVar().authChecked).toBe(true);
     expect(userVar().isLoggedIn).toBe(false);
     expect(mockSetMessage).toHaveBeenCalledWith(
-      expect.stringMatching(/session has expired/i),
+      expect.stringMatching(/session ended/i),
       "error",
     );
     // After the redirect, the auth page route should mount on next render.
@@ -114,7 +114,7 @@ describe("useAuthSync", () => {
     expect(userVar().isLoggedIn).toBe(false);
     // Network errors should NOT set the "session expired" message — that's reserved for UNAUTHENTICATED.
     expect(mockSetMessage).not.toHaveBeenCalledWith(
-      expect.stringMatching(/session has expired/i),
+      expect.stringMatching(/session ended/i),
       expect.anything(),
     );
   });

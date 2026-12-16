@@ -21,6 +21,7 @@ import { useCreateIdea } from "features/ideas/hooks/useCreateIdea";
 import { safeNavigate } from "utils/safeNavigate";
 import { toSlug } from "utils/toSlug";
 import { ChevronRightIcon, PlusIcon, SidebarLeftIcon } from "features/common-ui/icons";
+import { userFacingError } from "features/core/userFacingError";
 
 const logger = createLogger("IdeasList");
 
@@ -199,7 +200,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
         })
         .catch((err) => {
           setAutoCreateError(true);
-          setMessage("Failed to auto-create idea. Please try again.", "error");
+          setMessage("Couldn't create your first idea. Try again.", "error");
           logError("[IdeasList] Error auto-creating idea", err);
         });
     }
@@ -211,7 +212,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
     }
 
     logError("[IdeasList] Failed to load ideas", error);
-    setMessage("Failed to load ideas. Please try again.", "error");
+    setMessage("Couldn't load your ideas. Try again.", "error");
   }, [error, setMessage]);
 
   useEffect(() => {
@@ -388,42 +389,16 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
         // Server reached but returned a falsy payload (no row deleted) —
         // surface a clear error and roll back the optimistic UI change.
         sidebarVar({ ...originalSidebar, allIdeaIds: originalIdeaIds });
-        setMessage("Failed to delete idea. Please try again.", "error");
+        setMessage("Couldn't delete the idea. Try again.", "error");
         return;
       }
 
-      setMessage("Idea deleted successfully", "info");
+      setMessage("Idea deleted.", "success");
     } catch (deleteError) {
       sidebarVar({ ...originalSidebar, allIdeaIds: originalIdeaIds });
-      // Surface the underlying GraphQL message when present so users
-      // can distinguish "not found" from "permission denied" from
-      // generic failures, instead of always seeing the same toast.
-      //
-      // Apollo Client v4 wraps server-side GraphQL errors in a
-      // `CombinedGraphQLErrors` instance whose individual errors live
-      // on `.errors` (NOT the legacy v3 `.graphQLErrors`). We check
-      // both shapes — `CombinedGraphQLErrors.is(...)` first for the
-      // canonical v4 path, then a defensive `.errors[0].message`
-      // duck-type, then the legacy `.graphQLErrors[0].message` — so
-      // resolver-classified messages ("related records prevent…",
-      // "not found or you do not have permission…") always reach the
-      // toast instead of being swallowed by the generic fallback.
-      // For network/Apollo errors we keep the generic toast so we don't
-      // dump cryptic "Failed to fetch" / "Network error" strings on users.
-      const apolloErr = deleteError as {
-        errors?: ReadonlyArray<{ message?: string }>;
-        graphQLErrors?: ReadonlyArray<{ message?: string }>;
-      };
-      let graphQLMessage: string | undefined;
-      if (CombinedGraphQLErrors.is(deleteError)) {
-        graphQLMessage = deleteError.errors?.[0]?.message;
-      } else if (apolloErr?.errors?.[0]?.message) {
-        graphQLMessage = apolloErr.errors[0].message;
-      } else if (apolloErr?.graphQLErrors?.[0]?.message) {
-        graphQLMessage = apolloErr.graphQLErrors[0].message;
-      }
-      const friendlyMessage =
-        graphQLMessage || "Failed to delete idea. Please try again.";
+      // The server's own message ("not found", "permission denied") when it is written for
+      // people; otherwise the fallback (userFacingError).
+      const friendlyMessage = userFacingError(deleteError, "Couldn't delete the idea. Try again.");
       setMessage(friendlyMessage, "error");
       logError("[IdeasList] Error deleting idea", deleteError, { ideaId });
     }
@@ -678,7 +653,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
       <div className="manifest-sidebar-scroll flex-1 overflow-y-auto" onScroll={handleIdeasScroll}>
         {loading && !ideas ? (
           <div className="manifest-sidebar-skeleton" data-testid="ideas-loading-state" role="status">
-            <span className="sr-only">Loading your ideas...</span>
+            <span className="sr-only">Loading your ideas…</span>
             <i /><i /><i />
           </div>
         ) : null}

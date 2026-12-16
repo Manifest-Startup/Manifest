@@ -15,6 +15,7 @@ import {
   savedNotes,
 } from './notes';
 import './notes.css';
+import LoadingState from "features/common-ui/LoadingState";
 
 type View = 'list' | 'wall';
 
@@ -163,7 +164,7 @@ const NotesPage: React.FC = () => {
               Your notes didn't load. <button type="button" className="manifest-notes-link" onClick={() => void refetch()}>Try again</button>
             </p>
           ) : null}
-          {loading && !data ? <p className="manifest-notes-hint">Loading your notes…</p> : null}
+          {loading && !data ? <LoadingState className="manifest-notes-hint" label="Loading your notes…" /> : null}
           {!loading && !error && notes.length === 0 ? (
             <div className="manifest-notes-empty-state">
               <h2>No notes yet</h2>

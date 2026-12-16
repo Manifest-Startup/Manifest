@@ -32,6 +32,8 @@ import { getAvatarUrl, isPersistedProfilePictureUrl, normalizeGravatarInput } fr
 import { SkillsPicker } from "features/common-ui/SkillsPicker";
 import { GET_AVAILABLE_SKILLS } from "features/core/apollo/queries";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 export interface Account {
   userId: string;
@@ -243,7 +245,7 @@ const AccountPage: React.FC = () => {
       setUploadMessage("Profile picture saved.");
     } catch (uploadError) {
       logger.error("Profile picture upload failed", uploadError);
-      setUploadMessage(uploadError instanceof Error ? uploadError.message : "Could not upload profile picture.");
+      setUploadMessage(userFacingError(uploadError, "Couldn't upload profile picture."));
     } finally {
       setProfilePictureUploading(false);
       event.target.value = "";
@@ -291,9 +293,8 @@ const AccountPage: React.FC = () => {
       <div className="manifest-page">
         <div className="manifest-shell">
           <div className="manifest-panel flex min-h-[50vh] items-center justify-center">
-            <div role="status" className="flex max-w-md flex-col items-center gap-3 text-center text-sm text-gray500 dark:text-gray400">
-              <div aria-hidden="true" className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
-              <p className="font-semibold">Loading your account…</p>
+            <div className="flex max-w-md flex-col items-center gap-3 text-center text-sm text-gray500 dark:text-gray400">
+              <LoadingState label="Loading your account…" />
               {accountLoadStalled ? (
                 <>
                   <p>This is taking longer than expected.</p>
@@ -661,7 +662,7 @@ const AccountPage: React.FC = () => {
                 {shownEmail ? <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">{shownEmail}</p> : null}
                 {isRefreshingAccount ? (
                   <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray400 dark:text-gray500">
-                    Refreshing account data...
+                    Refreshing account data…
                   </p>
                 ) : null}
 

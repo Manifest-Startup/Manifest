@@ -14,6 +14,7 @@ import type { GoalDraft, GoalSummary } from "features/core/apollo/operationTypes
 import { emailConversationCandidates } from "../utils/emailConversation";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
+import { userFacingError } from "features/core/userFacingError";
 
 /** Who it's to: their name, else the organization (a program inbox reads better than
  * "hunterhub@ucalgary.ca"), else the handle or address. */
@@ -164,7 +165,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
       await work();
       return true;
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
+      setError(userFacingError(err, "That didn't go through. Try again."));
       return false;
     }
   };
@@ -229,7 +230,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
     }
     setReplying(false);
     setReplyError(
-      lastError instanceof Error && lastError.message ? lastError.message : "Not delivered. Try again.",
+      userFacingError(lastError, "Not delivered. Try again."),
     );
   };
 

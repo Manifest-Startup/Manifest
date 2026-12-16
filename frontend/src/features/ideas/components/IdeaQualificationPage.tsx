@@ -10,6 +10,7 @@ import {
   START_IDEA_QUALIFICATION,
 } from "features/core/apollo/queries";
 import { scrollBehavior } from "utils/motion";
+import LoadingState from "features/common-ui/LoadingState";
 
 type Role = "assistant" | "user" | string;
 
@@ -151,8 +152,8 @@ const IdeaQualificationPage: React.FC = () => {
 
   if (loadingSession && !session) {
     return (
-      <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-5 text-sm text-neutral600 dark:text-gray300">
-        Loading session…
+      <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-5">
+        <LoadingState variant="page" label="Loading your conversation…" />
       </section>
     );
   }

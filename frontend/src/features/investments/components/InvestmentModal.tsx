@@ -3,6 +3,8 @@ import { useMutation, useLazyQuery } from '@apollo/client/react';
 import { CREATE_INVESTMENT, CALCULATE_SWEAT_EQUITY } from 'features/core/apollo/queries';
 import Button from 'features/common-ui/Button';
 import Dialog from 'features/common-ui/Dialog';
+import { userFacingError } from "features/core/userFacingError";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 interface InvestmentModalProps {
   ideaId: string;
@@ -78,7 +80,7 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ ideaId, ideaTitle, is
       setRole('');
       setNotes('');
     } catch (err) {
-      setError(err instanceof Error && err.message ? err.message : 'The record could not be saved. Try again.');
+      setError(userFacingError(err, 'The record could not be saved. Try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -225,9 +227,7 @@ const InvestmentModal: React.FC<InvestmentModalProps> = ({ ideaId, ideaTitle, is
         )}
 
         {error ? (
-          <p role="alert" className="text-sm text-danger">
-            {error}
-          </p>
+          <InlineMessage tone="error">{error}</InlineMessage>
         ) : null}
 
         <div className="flex gap-3 pt-2">

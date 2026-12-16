@@ -8,6 +8,8 @@ import {
   REMOVE_APOLLO_API_KEY,
   SAVE_APOLLO_API_KEY,
 } from "features/core/apollo/queries";
+import { userFacingError } from "features/core/userFacingError";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 /**
  * Optional, bring-your-own Apollo.io key for finding potential customers. Like the OpenAI
@@ -33,13 +35,13 @@ const ApolloKeySection: React.FC = () => {
     try {
       const result = await saveKey({ variables: { apiKey: apiKey.trim() } });
       if (result?.error || !result?.data?.saveApolloApiKey) {
-        setError(result?.error?.message || "Could not save the key. Try again.");
+        setError(result?.error?.message || "Couldn't save the key. Try again.");
         return;
       }
       setApiKey("");
       setNotice("Key verified and saved. Prospect searches now use your Apollo.io account.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not save the key. Try again.");
+      setError(userFacingError(err, "Couldn't save the key. Try again."));
     }
   };
 
@@ -54,7 +56,7 @@ const ApolloKeySection: React.FC = () => {
       }
       setNotice("Key removed. Prospects now come from web search only.");
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not remove the key. Try again.");
+      setError(userFacingError(err, "Couldn't remove the key. Try again."));
     }
   };
 
@@ -98,12 +100,8 @@ const ApolloKeySection: React.FC = () => {
         </div>
       </form>
 
-      {error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      ) : null}
-      {notice ? <p className="text-sm text-green-700 dark:text-green-400">{notice}</p> : null}
+      {error ? <InlineMessage tone="error">{error}</InlineMessage> : null}
+      {notice ? <InlineMessage tone="success">{notice}</InlineMessage> : null}
     </div>
   );
 };

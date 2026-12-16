@@ -476,7 +476,7 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
 
   useEffect(() => {
     if (parseError) {
-      setMessage("Failed to parse cost structure data.", "error");
+      setMessage("Couldn't read this cost structure. Regenerate it to try again.", "error");
     }
   }, [parseError, setMessage]);
 

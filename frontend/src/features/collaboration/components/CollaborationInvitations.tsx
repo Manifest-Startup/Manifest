@@ -4,6 +4,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import { GET_MY_COLLABORATION_INVITATIONS, RESPOND_TO_INVITATION } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { CollaborationInvitation as Invitation } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
 
 export const CollaborationInvitations: React.FC = () => {
   const { setMessage } = useMessage();
@@ -24,7 +25,7 @@ export const CollaborationInvitations: React.FC = () => {
       setMessage(accept ? "Invitation accepted" : "Invitation declined", "success");
       refetch();
     } catch (error: any) {
-      setMessage(error.message || "Failed to respond", "error");
+      setMessage(userFacingError(error, "Couldn't answer the invitation. Try again."), "error");
     }
   };
 

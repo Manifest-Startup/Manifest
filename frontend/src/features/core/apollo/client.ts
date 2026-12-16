@@ -73,7 +73,7 @@ const errorLink = onError(({ error, operation }) => {
     });
 
     // Enhance the error message for JSON parse errors
-    networkError.message = 'Server returned an empty or incomplete response. Please check your connection and try again.';
+    networkError.message = "Couldn't reach Manifest. Check your connection and try again.";
   } else {
     logger.error('[Network error]', {
       message: networkError.message,
