@@ -40,15 +40,15 @@ describe("PitchPage", () => {
     jest.clearAllMocks();
   });
 
-  it("renders a concise launch landing page with no demo labels", () => {
+  it("leads with the Manifest invitation and keeps the disclosures", () => {
     renderPitchPage();
 
-    expect(screen.getByRole("heading", { name: /Turn your idea into a plan/i })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: /Start with a thought\. See where it takes you\./i })).toBeInTheDocument();
     expect(screen.getByText(/your own OpenAI key/i)).toBeInTheDocument();
-    expect(screen.getByText(/not legal, financial or investment advice/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/not legal, financial or investment advice/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/not operational/i)).not.toBeInTheDocument();
     expect(screen.queryByText(/demo/i)).not.toBeInTheDocument();
-    expect(screen.getByRole("button", { name: /Try it free/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /Explore an idea, no sign-up/i })).toBeInTheDocument();
     expect(screen.getByRole("button", { name: /How it works/i })).toBeInTheDocument();
   });
 
@@ -65,6 +65,14 @@ describe("PitchPage", () => {
 
     await user.click(screen.getByRole("button", { name: /How it works/i }));
     expect(mockNavigate).toHaveBeenCalledWith("/learn-more");
+  });
+
+  it("does not push every visitor toward starting a company", () => {
+    renderPitchPage();
+
+    expect(screen.getByText(/without committing to starting a business/i)).toBeInTheDocument();
+    expect(screen.getByText(/A good reason to stop/i)).toBeInTheDocument();
+    expect(screen.getByText(/Discovery for investors is still being built/i)).toBeInTheDocument();
   });
 
   it("navigates to sign in", async () => {

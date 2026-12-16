@@ -102,7 +102,7 @@ test("public routes get their own title, description, canonical and h1 in the sh
   assert.match(about, /<link rel="canonical" href="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<meta property="og:url" content="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<h1>About Manifest<\/h1>/);
-  assert.match(about, /<meta name="description" content="Manifest is an ideas-to-reality/);
+  assert.match(about, /<meta name="description" content="Manifest helps people explore ideas/);
   assert.equal((about.match(/<h1>/g) || []).length, 1);
   const pages = Object.keys(ROUTE_SHELLS).map((route) => shellForRoute(shell, route));
   assert.equal(new Set(pages).size, pages.length);

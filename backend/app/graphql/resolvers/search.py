@@ -253,7 +253,7 @@ async def _generate_universal_search_summary(
         {
             "role": "system",
             "content": (
-                "You are Manifest Search, a concise founder-workspace assistant. "
+                "You are Manifest Search, a concise assistant for an idea workspace. "
                 "Synthesize the search results into 3 short sentences. "
                 "Mention internal notes, public ideas, and web research only if they are present. "
                 "No bullet points, no preamble."

@@ -1,6 +1,6 @@
 import React from "react";
 
-import Button from "features/common-ui/Button";
+import { FiShield } from "react-icons/fi";
 
 import PrivacyPreferenceFields, { buildDraftFromConsent } from "./PrivacyPreferenceFields";
 import { usePrivacyConsent } from "./PrivacyConsentContext";
@@ -73,53 +73,58 @@ const PrivacyConsentBanner: React.FC = () => {
   };
 
   return (
-    <div ref={bannerRef} className="fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 px-4 sm:px-6" data-testid="privacy-consent-banner">
-      <div className="mx-auto max-w-5xl rounded-3xl border border-stone200 bg-white/95 p-4 shadow-panel backdrop-blur dark:border-neutral700 dark:bg-neutral900/95">
-        <div className="flex flex-col gap-3 sm:gap-4 lg:flex-row lg:items-center lg:justify-between">
+    <div
+      ref={bannerRef}
+      role="region"
+      aria-label="Privacy choices"
+      className="mf-consent fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+1rem)] z-50 flex justify-center px-4 sm:inset-x-auto sm:right-6 sm:justify-end sm:px-0"
+      data-testid="privacy-consent-banner"
+    >
+      <div className={`mf-consent-card w-full ${expanded ? "max-w-[34rem]" : "max-w-[25rem]"}`}>
+        <div className="flex items-start gap-3.5">
+          <span className="mf-consent-icon" aria-hidden="true">
+            <FiShield className="h-[1.05rem] w-[1.05rem]" />
+          </span>
           <div className="min-w-0 flex-1">
-            <p className="hidden text-[0.72rem] font-medium text-gray500 sm:block dark:text-gray400">Privacy choices</p>
-            <p className="text-sm font-semibold leading-5 text-neutral900 sm:mt-2 dark:text-white">
-              Manifest uses only essential storage by default. Optional analytics and outreach stay off until you choose them.
+            <p className="text-[0.95rem] font-semibold tracking-[-0.016em] text-[var(--mf-consent-ink)]">Privacy choices</p>
+            <p className="mt-1 text-[0.85rem] leading-[1.45] text-[var(--mf-consent-muted)]">
+              Manifest uses only essential storage. Optional analytics and outreach stay off until you turn them on.
+              <span className="hidden sm:inline"> You can change this anytime in Account settings.</span>
             </p>
-            {/* Phones get the short version: the banner covers less of the page, and Manage explains the rest. */}
-            <p className="mt-2 hidden text-sm leading-6 text-gray500 sm:block dark:text-gray400">
-              You can keep only the essentials, accept all optional data uses, or tailor the choices here and later in Account settings.
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-wrap gap-2">
-            <Button type="button" variant="secondary" onClick={() => void acceptEssentialOnly()} disabled={saving}>
-              Essential only
-            </Button>
-            <Button type="button" variant="secondary" onClick={() => setExpanded((current) => !current)} disabled={saving}>
-              {expanded ? "Hide options" : "Manage"}
-            </Button>
-            <Button
-              type="button"
-              variant="primary"
-              onClick={() => void acceptAll()}
-              disabled={saving}
-              className="shadow-none ring-1 ring-stone200/70 dark:ring-neutral700/70"
-            >
-              Accept all
-            </Button>
           </div>
         </div>
+
         {expanded ? (
-          <div className="mt-4 border-t border-stone200 pt-4 dark:border-neutral700">
+          <div className="mf-consent-options mt-4 pt-4">
             <PrivacyPreferenceFields draft={draft} onChange={setDraft} />
-            <div className="mt-4 flex justify-end">
-              <Button
-                type="button"
-                variant="primary"
-                onClick={() => void saveDraft()}
-                disabled={saving}
-                className="shadow-none ring-1 ring-stone200/70 dark:ring-neutral700/70"
-              >
-                {saving ? "Saving..." : "Save privacy choices"}
-              </Button>
-            </div>
           </div>
         ) : null}
+
+        <div className="mt-4 flex flex-wrap items-center gap-2">
+          {expanded ? (
+            <button type="button" className="mf-consent-btn mf-consent-btn--primary" onClick={() => void saveDraft()} disabled={saving}>
+              {saving ? "Saving…" : "Save privacy choices"}
+            </button>
+          ) : (
+            <>
+              <button type="button" className="mf-consent-btn mf-consent-btn--primary" onClick={() => void acceptAll()} disabled={saving}>
+                Accept all
+              </button>
+              <button type="button" className="mf-consent-btn" onClick={() => void acceptEssentialOnly()} disabled={saving}>
+                Essential only
+              </button>
+            </>
+          )}
+          <button
+            type="button"
+            className="mf-consent-link ml-auto"
+            aria-expanded={expanded}
+            onClick={() => setExpanded((current) => !current)}
+            disabled={saving}
+          >
+            {expanded ? "Back" : "Manage"}
+          </button>
+        </div>
       </div>
     </div>
   );

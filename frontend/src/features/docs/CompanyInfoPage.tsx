@@ -1,5 +1,6 @@
 import PageHeader from "features/common-ui/PageHeader";
 import React from "react";
+import MarketingShell from "features/marketing/components/MarketingShell";
 import { Link, useLocation } from "react-router-dom";
 
 import MarkdownDocument from "./MarkdownDocument";
@@ -17,6 +18,7 @@ const CompanyInfoPage: React.FC = () => {
   const active = companyTabs.find((tab) => location.pathname === tab.route) ?? companyTabs[0];
 
   return (
+    <MarketingShell>
     <div className="manifest-page">
       <div className="manifest-page-shell">
         <PageHeader eyebrow="Company" title={active.title} description="Who we are and how to reach us.">
@@ -31,6 +33,7 @@ const CompanyInfoPage: React.FC = () => {
         <MarkdownDocument path={active.path} title={active.title} />
       </div>
     </div>
+    </MarketingShell>
   );
 };
 

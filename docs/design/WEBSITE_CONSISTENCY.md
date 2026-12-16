@@ -1,6 +1,6 @@
 # Website design consistency
 
-Reviewed September 10, 2026. Extends [the Notes-style workspace](NOTES_WORKSPACE.md).
+Reviewed September 10, 2026; public site updated December 15, 2026. Extends [the Notes-style workspace](NOTES_WORKSPACE.md).
 
 ## Shared rules
 
@@ -17,13 +17,13 @@ Reviewed September 10, 2026. Extends [the Notes-style workspace](NOTES_WORKSPACE
 
 | Surface | Changes |
 | --- | --- |
-| Landing and About | Shared typography, quiet backgrounds, simpler preview and action links; demo disclosure retained |
+| Public site (marketing) | December 2026: every public page (`/`, `/learn-more`, `/download`, `/docs*`, `/legal/*`, `/about`, `/contact`, `/login`) renders inside `MarketingShell`: sticky frosted header, soft aurora behind the hero, centered display headings with the brand gradient, `.mf-card` tiles with a cursor spotlight, pill calls to action and a shared footer. Styles live under `.mf-landing` / `.mf-site` in `index.css`; all motion is off under reduced motion. Copy comes from `features/marketing/brand.ts` (see `docs/brand/BRAND_AND_MESSAGING.md`); the in-app navigation and footer are hidden on these routes |
 | Documentation, user guide, API, terms and privacy | Compact shared headers, lighter navigation, readable document surfaces, contained code blocks |
 | Sign-in, sign-up and password recovery | One focused form column, consistent inputs and actions, visible labels and errors |
 | Account, integrations and security | Compact profile and theme controls, consistent tabs, dark-mode integration cards and search |
 | Billing, admin costs and idea qualification | Shared heading sizes, neutral surfaces and labels, compact card radii |
 | Messaging | Adjoining inbox/thread panes, compact conversation rows, quiet composer and shared actions |
-| Surveys and privacy/feedback UI | Single inset, flatter surfaces, wrapping banner actions |
+| Surveys and privacy/feedback UI | Single inset, flatter surfaces. The privacy choices popup is a compact frosted card in the bottom corner with the brand's pill buttons (Accept all in blue, Essential only, Manage as a link) |
 | Collaboration and history dialogs | Shared neutral dialog surface, compact corners and controls |
 | iOS-style React pages | Same form and surface rules, compact account header, existing mobile navigation retained |
 | Pitch Reels and voice | Consistent control/panel geometry; immersive media and state-driven voice orb retained |

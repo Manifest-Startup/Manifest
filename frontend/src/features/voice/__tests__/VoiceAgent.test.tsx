@@ -216,7 +216,7 @@ describe("VoiceAgent Component", () => {
       renderVoiceAgent();
 
       await waitFor(() => {
-        expect(screen.getAllByText(/manifest voice/i).length).toBeGreaterThan(0);
+        expect(screen.getAllByText(/Manifest voice/i).length).toBeGreaterThan(0);
       });
     });
   });

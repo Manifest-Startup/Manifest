@@ -9,6 +9,8 @@ import { openMediaSignInUrl, signedInBefore, signInErrorMessage } from "features
 import { chooseVaultFolder, vaultSupported } from "features/vault/mode";
 import { userVar } from "features/core/apollo/localState";
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import { BRAND } from "features/marketing/brand";
+import MarketingShell from "features/marketing/components/MarketingShell";
 
 interface LoginLocationState {
   from?: { pathname?: string; search?: string };
@@ -83,18 +85,19 @@ const LoginPage: React.FC = () => {
   );
 
   return (
+    <MarketingShell footer={false}>
     <div className="manifest-page manifest-page-auth">
       <div className="manifest-auth-shell px-4">
         <section className="manifest-auth-card" aria-labelledby="login-title">
           <ManifestLogo size={48} />
 
           <h1 id="login-title" className="manifest-auth-title">
-            {folderFirst ? "Start with Manifest" : "Sign in to Manifest"}
+            {folderFirst ? `Start with ${BRAND.name}` : `Sign in to ${BRAND.name}`}
           </h1>
           <p className="manifest-auth-lead">
             {folderFirst
               ? "Keep your ideas in a folder on this computer, or in your account."
-              : "Use your passkey. One account for Manifest and Open Media."}
+              : `Use your passkey. One account for ${BRAND.name} and Open Media.`}
           </p>
 
           {error ? (
@@ -154,6 +157,7 @@ const LoginPage: React.FC = () => {
         </p>
       </div>
     </div>
+    </MarketingShell>
   );
 };
 

@@ -44,5 +44,5 @@ def test_distinct_shell_signatures_for_public_routes():
     home = apply_spa_shell(SAMPLE_HTML, "/")
     login = apply_spa_shell(SAMPLE_HTML, "/login")
     assert home != login
-    assert "Turn your idea into a plan" in home
+    assert "Start with a thought. See where it takes you." in home
     assert "Sign in to Manifest" in login

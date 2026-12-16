@@ -28,12 +28,13 @@
     <!-- First paint matches the system theme; ThemeContext then follows the in-app theme. -->
     <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
     <meta name="theme-color" content="#161617" media="(prefers-color-scheme: dark)" />
-    <meta name="description" content="Manifest helps founders turn startup ideas into structured business plans, pitch decks, product requirements and patent drafts." />
+    <meta name="description" content="Manifest helps you explore an idea before committing to it: see what already exists, get first drafts of how it could work, and decide your next step. Free and open source." />
     <meta property="og:type" content="website" />
-    <meta property="og:title" content="Manifest — AI startup workspace" />
-    <meta property="og:description" content="Turn startup ideas into structured business plans, pitch decks, product requirements and patent drafts." />
+    <meta property="og:title" content="Manifest — Start with a thought. See where it takes you." />
+    <meta property="og:description" content="Explore an idea before you commit to it: see what already exists, understand its potential and find your next step." />
     <meta property="og:url" content="https://manifeststartup.com/" />
     <meta property="og:image" content="https://manifeststartup.com/og-image.png" />
+    <meta property="og:site_name" content="Manifest" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
     <meta name="twitter:card" content="summary_large_image" />
@@ -49,18 +50,19 @@
     <link rel="service-desc" type="application/vnd.oai.openapi+json;version=3.1" href="/openapi.json" />
     <link rel="api-catalog" href="/.well-known/api-catalog" />
     <script type="module" src="/webmcp.js"></script>
-    <title>Manifest — Turn your idea into a plan</title>
+    <title>Manifest — Start with a thought. See where it takes you.</title>
     <script type="application/ld+json">
       {
         "@context": "https://schema.org",
         "@type": "Organization",
         "@id": "https://manifeststartup.com/#organization",
-        "name": "Manifest",
+        "name": "anyfound",
+        "brand": { "@type": "Brand", "name": "Manifest" },
         "url": "https://manifeststartup.com/",
-        "description": "Manifest is an AI workspace that helps founders turn startup ideas into business plans and supporting documents.",
+        "description": "Manifest helps people explore ideas before committing to them: research what already exists, draft how an idea could work, collaborate, and decide what to do next.",
         "email": "hello@manifeststartup.com",
         "sameAs": ["https://github.com/Manifest-Startup"],
-        "knowsAbout": ["startup planning", "business model canvases", "pitch decks", "product requirements documents", "provisional patent drafts"]
+        "knowsAbout": ["idea exploration", "startup planning", "business model canvases", "pitch decks", "product requirements documents", "provisional patent drafts"]
       }
     </script>
     <script type="application/ld+json">
@@ -83,12 +85,12 @@
   <body>
     <div id="root">
       <main id="manifest-static-shell" class="manifest-static-shell">
-        <h1>Turn your startup idea into a plan</h1>
-        <p>Manifest helps founders turn a raw startup idea into a structured workspace and a set of practical drafts. Describe the idea, then develop its business model canvas, pitch deck, product requirements document and provisional patent draft. Review and edit generated content before you rely on it. Manifest is currently a demo and its materials are not legal, financial or investment advice.</p>
+        <h1>Start with a thought. See where it takes you.</h1>
+        <p>Manifest helps you explore an idea before committing real time or money to it. Write the thought in your own words, see similar ideas and competitors with their sources, and get first drafts of a business model canvas, pitch deck, product requirements and patent notes to question and edit. You don't need to start a company to use it. Drafts are a starting point, not legal, financial or investment advice.</p>
         <h2>Explore Manifest</h2>
         <ul>
-          <li><a href="/auth">Open the Manifest workspace</a></li>
-          <li><a href="/docs/guide">Read the founder guide</a></li>
+          <li><a href="/auth">Explore an idea</a></li>
+          <li><a href="/docs/guide">Read the user guide</a></li>
           <li><a href="/docs/api">Read the REST API reference</a></li>
           <li><a href="/pricing">API pricing and rate limits</a></li>
           <li><a href="/agents.md">Read agent instructions</a></li>
@@ -97,7 +99,7 @@
           <li><a href="https://github.com/Manifest-Startup">Manifest on GitHub</a></li>
           <li><a href="/legal/privacy">Privacy</a> · <a href="/legal/terms">Terms</a></li>
         </ul>
-        <p>JavaScript enables the interactive workspace. The public API lets an API key owner manage their own startup ideas and request document generation.</p>
+        <p>JavaScript enables the interactive workspace. The public API lets an API key owner manage their own ideas and request document generation.</p>
       </main>
     </div>
     <script src="/spa-shell-bootstrap.js"></script>

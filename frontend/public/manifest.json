@@ -2,7 +2,7 @@
   "id": "/",
   "short_name": "Manifest",
   "name": "Manifest",
-  "description": "Turn your idea into a plan. The same Manifest as manifeststartup.com, in its own window.",
+  "description": "Start with a thought. See where it takes you. The same Manifest as manifeststartup.com, in its own window.",
   "icons": [
     {
       "src": "favicon.svg",

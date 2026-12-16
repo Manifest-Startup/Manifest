@@ -5,18 +5,18 @@
 (function applyManifestSpaShell() {
   var ROUTES = {
     "/": {
-      title: "Manifest — Turn your idea into a plan",
+      title: "Manifest — Start with a thought. See where it takes you.",
       description:
-        "Manifest is an AI workspace that turns raw startup ideas into a business model canvas, pitch deck, product requirements and provisional patent drafts.",
+        "Manifest helps you explore an idea before committing to it: see what already exists, get first drafts of how it could work, and decide your next step.",
       h1: "Turn your idea into a plan.",
       body:
-        '<p>Manifest is an AI-powered workspace that helps founders turn notes into structured, investor-ready startup artifacts.</p><p><a href="/auth">Sign in</a>, read the <a href="/docs/api">API docs</a> or the <a href="/agents.md">agent guide</a>.</p>',
+        '<p>Manifest helps you explore an idea before committing real time or money to it. You don’t need to start a company to use it.</p><p><a href="/auth">Sign in</a>, read the <a href="/docs/api">API docs</a> or the <a href="/agents.md">agent guide</a>.</p>',
       canonical: "/",
     },
     "/home": {
-      title: "Manifest — AI startup workspace",
+      title: "How Manifest works",
       description:
-        "Explore how Manifest helps founders validate ideas, generate documents, and collaborate with investors.",
+        "You don’t need to become an entrepreneur to be an innovator. See how Manifest helps you explore an idea and decide what to do next.",
       h1: "Build your startup with AI",
       body:
         "<p>Generate pitch decks, business model canvas, and legal-oriented drafts from one workspace.</p>",

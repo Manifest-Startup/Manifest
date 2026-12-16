@@ -1,5 +1,6 @@
 import PageHeader from "features/common-ui/PageHeader";
 import React from "react";
+import MarketingShell from "features/marketing/components/MarketingShell";
 import { Link } from "react-router-dom";
 
 interface GuideScreenshot {
@@ -198,6 +199,7 @@ const ScreenshotFigure: React.FC<GuideScreenshot> = ({ src, alt, caption }) => (
 
 const UserGuidePage: React.FC = () => {
   return (
+    <MarketingShell>
     <div className="manifest-page">
       <div className="manifest-page-shell">
         <PageHeader eyebrow="Documentation" title="User guide" description="Learn the workspace, collaboration, publishing, and account tools.">
@@ -276,6 +278,7 @@ const UserGuidePage: React.FC = () => {
         </div>
       </div>
     </div>
+    </MarketingShell>
   );
 };
 

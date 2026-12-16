@@ -1,5 +1,6 @@
 import PageHeader from "features/common-ui/PageHeader";
 import React from "react";
+import MarketingShell from "features/marketing/components/MarketingShell";
 import { Link, useLocation } from "react-router-dom";
 
 import MarkdownDocument from "./MarkdownDocument";
@@ -14,6 +15,7 @@ const LegalDocumentPage: React.FC = () => {
   const activeDocument = legalTabs.find((tab) => location.pathname === tab.route) ?? legalTabs[0];
 
   return (
+    <MarketingShell>
     <div className="manifest-page">
       <div className="manifest-page-shell">
         <PageHeader eyebrow="Legal" title={activeDocument.label} description="How Manifest handles your rights, responsibilities, and privacy.">
@@ -28,6 +30,7 @@ const LegalDocumentPage: React.FC = () => {
         <MarkdownDocument path={activeDocument.path} title={activeDocument.title} />
       </div>
     </div>
+    </MarketingShell>
   );
 };
 

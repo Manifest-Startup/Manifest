@@ -89,35 +89,44 @@ _COMPANY_LINKS = """\
 - [Terms of service](/legal/terms)"""
 
 _STATUS_NOTICE = (
-    "Manifest is free to use and open source. AI drafts run on the user's own OpenAI key "
-    "(Account → AI settings), and every generated document is a draft to review, not "
-    "legal, financial or investment advice."
+    "Manifest, by anyfound, is free to use and open source. AI drafts run on the "
+    "user's own OpenAI key (Account → AI settings), and every generated document is a draft "
+    "to review, not legal, financial or investment advice."
 )
 
 _HOME_MARKDOWN = f"""\
-# Turn your idea into a plan.
+# Start with a thought. See where it takes you.
 
-Manifest is one simple workspace for strategy, research and startup documents. It is an
-AI-powered workspace that helps founders turn raw startup ideas into structured,
-investor-ready artifacts: describe an idea in your own words and Manifest drafts the
-documents a new company needs, keeps them linked to the idea, and lets you refine them as
-the idea changes. You stay in control of every generated draft.
+Manifest helps people find out whether an idea is worth pursuing before they commit real
+time or money to it. Write the idea the way it came to you, with no company, plan or pitch
+needed. Manifest shows similar ideas and competitors with their sources, drafts how the
+idea could work, and keeps everything in one place as it changes. You decide what to
+believe, share or do next, and deciding to stop is a good outcome too.
 
 {_STATUS_NOTICE}
 
-## What Manifest is built to do
+## What you can do today
 
-- Generate a business model canvas, a pitch deck (downloadable as an editable PowerPoint
-  file), a product requirements document and a provisional patent draft from one idea.
-- Keep versions of your idea and its documents, and collaborate with people you invite.
-- Publish an idea to Pitch Reels, a feed of short founder pitch clips, and message other
-  founders about published ideas.
-- Let you try Manifest as a guest before you sign up. When you create an account, the
-  guest workspace moves into it.
+- See similar ideas and existing competitors, each with its source.
+- Get first drafts of a business model canvas, a pitch deck (downloadable as an editable
+  PowerPoint file), product requirements and provisional patent notes from one idea, and
+  have them redrafted when the idea changes.
+- Keep versions of the idea and invite collaborators as editors, commenters or viewers.
+  Ideas are private until you publish them.
+- Start a GitHub repository from an idea when it is ready to be built.
+- Try Manifest as a guest before you sign up. When you create an account, the guest
+  workspace moves into it.
+
+## Early or still being built
+
+- Finding people to talk to and drafting outreach that is sent only after you approve
+  (available through the agent plugin and MCP server).
+- Browsing ideas to join as a collaborator, and discovery for investors. Nothing on
+  Manifest is an offer to buy or sell securities.
 
 ## Get started
 
-- [Sign in or create an account](/auth), or [read the user guide](/docs/guide).
+- [Explore an idea](/auth), or [read the user guide](/docs/guide).
 
 ## For developers and AI agents
 
@@ -131,28 +140,32 @@ the idea changes. You stay in control of every generated draft.
 _ABOUT_MARKDOWN = f"""\
 # About Manifest
 
-Manifest is an ideas-to-reality platform for founders. Most startup ideas stall between a
-note on a phone and a company that can raise money: the founder has to write a business
-model, a pitch deck, product requirements, and early legal and intellectual-property
-paperwork before anyone will take the idea seriously. Manifest uses AI to draft that work
-from the founder's own description of the idea, so the founder can spend their time on
-judgment rather than formatting.
+**Start with a thought. See where it takes you.**
 
-## What Manifest does
+You shouldn't have to become an entrepreneur to be an innovator. People notice problems
+and have good ideas all the time, but most never find out whether those ideas were worth
+pursuing. Finding out seems to need the very money, time, expertise and risk that it is
+reasonable not to commit before you know. Manifest makes that first step small.
 
-- Turns a raw idea, typed or spoken, into linked startup artifacts: a business model
-  canvas, a pitch deck, a product requirements document and a provisional patent draft.
-- Keeps those artifacts tied to the idea, versioned and editable, so they stay consistent
-  as the idea changes.
-- Gives founders a place to publish ideas, share short pitch reels, and talk with other
-  founders and investors on the same platform.
+Our mission is to make bringing an idea to life almost as easy as having one, while being
+honest that doing it still takes work.
 
-## How we build it
+## Who it is for
 
-Manifest follows three product principles: it should be extremely easy to use, extremely
-robust, and inexpensive to run. AI drafts the bottom-up work; the founder keeps top-down
-control and decides what is published. Generated documents are drafts to review, not legal,
-financial or investment advice.
+- **People with ideas**: explore an idea, see what already exists, and decide whether it
+  deserves more of your time.
+- **People with skills**: join ideas you are invited to and see their research, drafts and
+  history before you commit. Browsing ideas to join is on the way.
+- **People who back early ideas**: follow how an idea's thinking and work evolve, not just
+  a final pitch. Investor discovery is still being built.
+
+## What we believe
+
+- Evidence over polish: sources are shown and drafts are labelled as drafts.
+- You decide: nothing is sent, published or spent without your approval.
+- Private by default: you choose who can edit, comment or view.
+- A record, not a pitch: each idea keeps its history. That history is recognition, not
+  legal ownership; it does not create patent rights, equity or a right to be paid.
 
 {_STATUS_NOTICE}
 
@@ -299,7 +312,7 @@ _TERMS_DESCRIPTION = "The terms that govern use of the Manifest website, apps an
 def _build_pages() -> dict[str, AgentPage]:
     home = AgentPage(
         path="/",
-        title="Manifest — Turn your idea into a plan",
+        title="Manifest — Start with a thought. See where it takes you.",
         description=(
             "Manifest is an AI workspace that turns raw startup ideas into a business model "
             "canvas, pitch deck, product requirements and provisional patent drafts."

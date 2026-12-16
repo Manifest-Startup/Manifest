@@ -1,5 +1,6 @@
 import PageHeader from "features/common-ui/PageHeader";
 import React from "react";
+import MarketingShell from "features/marketing/components/MarketingShell";
 import { Link } from "react-router-dom";
 
 const sections = [
@@ -46,6 +47,7 @@ const sections = [
 
 const DocsHubPage: React.FC = () => {
   return (
+    <MarketingShell>
     <div className="manifest-page">
       <div className="manifest-page-shell">
         <PageHeader eyebrow="Manifest" title="Documentation" description="Guides, API reference, and legal information.">
@@ -81,6 +83,7 @@ const DocsHubPage: React.FC = () => {
         </section>
       </div>
     </div>
+    </MarketingShell>
   );
 };
 
