@@ -14,7 +14,7 @@
 ## Annex I.A — List of parties
 
 - Data exporter: Customer (Controller / Processor as relevant).
-- Data importer: Manifest, Inc. (Processor).
+- Data importer: Anyfound, Inc. (Processor).
   - Address: <to be filled>
   - Contact: dpo@manifest.example
   - Activities relevant to the data transferred: hosting, storage,

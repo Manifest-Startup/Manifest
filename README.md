@@ -276,7 +276,7 @@ If you use Manifest in research or build on it, please cite it. GitHub shows a "
 
 ## License
 
-© 2026 Manifest Startup. Manifest is free and open source software:
+© 2026 Anyfound, Inc. Manifest is free and open source software:
 
 - **Core app and server** (everything not listed below): [GNU AGPL-3.0-only](LICENSE). You can use, change and sell it. If you distribute it or run a modified version as a service, share your source under the same license.
 - **Agent-facing packages** ([`mcp_server/`](mcp_server/), [`agent-plugin/`](agent-plugin/), [`extensions/`](extensions/), [`skills/`](skills/)): [Apache-2.0](mcp_server/LICENSE), so they can go into any project.

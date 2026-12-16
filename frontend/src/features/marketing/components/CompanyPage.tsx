@@ -9,7 +9,7 @@ import MarketingShell from "./MarketingShell";
 import { GITHUB_URL, onSpotlight, vars } from "./marketingUi";
 
 /**
- * The company page: who anyfound, Inc. is and what it makes. Keep every statement here
+ * The company page: who Anyfound, Inc. is and what it makes. Keep every statement here
  * verifiable (no invented dates, locations, funding or customers); see docs/brand/BRAND_AND_MESSAGING.md.
  */
 const beliefs = [

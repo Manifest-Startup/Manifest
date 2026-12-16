@@ -1,7 +1,7 @@
 /**
  * Manifest brand and messaging: the one source of truth for customer-facing
  * names, taglines and calls to action in the web app. Manifest is the product
- * brand; anyfound, Inc. is its parent company.
+ * brand; Anyfound, Inc. is its parent company.
  *
  * Strategy, personas and the status of every claim live in
  * docs/brand/BRAND_AND_MESSAGING.md. Change copy here, not in components, and keep
@@ -14,10 +14,10 @@
 export const BRAND = {
   /** The product brand. */
   name: "Manifest",
-  /** The parent company. Always lowercase, also at the start of a sentence. */
+  /** The parent company's brand. Always lowercase, also at the start of a sentence. */
   company: "anyfound",
-  /** The parent company's full name, for credits and the company page. */
-  companyLegal: "anyfound, Inc.",
+  /** The registered legal name (incorporated Jan 1 2027), for copyright lines, credits and the company page. */
+  companyLegal: "Anyfound, Inc.",
   /** Level 1: the emotional invitation. */
   tagline: "Start with a thought. See where it takes you.",
   /** Level 2: the functional benefit. */

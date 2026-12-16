@@ -17,7 +17,7 @@ If you believe you have found a security vulnerability in any Manifest product, 
 | Email (preferred)        | `security@manifeststartup.com`                                | All reports, including PII / customer-impact issues. |
 | Encrypted email (PGP)    | `security@manifeststartup.com` — see [PGP key](#pgp-key)      | Reports containing exploit details, PoCs, or PII.    |
 | GitHub private advisory  | <https://github.com/Manifest-Startup/Manifest/security/advisories/new> | Reports about this repository specifically.          |
-| Postal mail (last resort)| Manifest Startup, Attn: Security, see contact form            | For physical evidence or notarized communications.   |
+| Postal mail (last resort)| Anyfound, Inc., Attn: Security, see contact form             | For physical evidence or notarized communications.   |
 
 Please include, where possible:
 - A clear description of the issue and its impact.

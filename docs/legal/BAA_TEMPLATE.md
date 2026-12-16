@@ -4,7 +4,7 @@
 > Effective only when signed by both parties. Last revision: 2026-04-19.
 
 This Business Associate Agreement ("BAA") is entered into between
-**[Covered Entity]** ("Covered Entity") and **Manifest, Inc.**
+**[Covered Entity]** ("Covered Entity") and **Anyfound, Inc.**
 ("Business Associate"), and forms part of the Master Subscription
 Agreement ("MSA") between the parties.
 
@@ -71,7 +71,7 @@ Covered Entity: __________________________
 Title:           __________________________
 Date:            __________________________
 
-Business Associate (Manifest, Inc.):
+Business Associate (Anyfound, Inc.):
                   __________________________
 Title:            __________________________
 Date:             __________________________

@@ -9,8 +9,9 @@ are true today. Source brief: [`MESSAGING_BRIEF.md`](MESSAGING_BRIEF.md).
 | Name | What it is | Where it appears |
 |---|---|---|
 | **Manifest** | The product brand | Everywhere a person meets the product: pages, app, metadata, assistants |
-| **anyfound, Inc.** | The parent company of Manifest; "anyfound" is always lowercase | The company page (`/company`), the copyright line (`© YEAR anyfound, Inc.`), `Organization` structured data, voice persona intro |
-| Manifest Startup | Name used in the existing Terms and Privacy Policy | Unchanged in the legal documents until they are reviewed |
+| **Anyfound, Inc.** | The parent company's registered legal name (incorporated January 1, 2027), capital A | Copyright lines (`© YEAR Anyfound, Inc.`), `NOTICE` files, the CLA, legal templates, package and image metadata, `Organization` structured data, the company page heading, voice persona intro |
+| **anyfound** | The parent company's brand, always lowercase, also at the start of a sentence | Marketing copy that mentions the company without its legal suffix |
+| ~~Manifest Startup~~, ~~Manifest, Inc.~~ | Old names; not used | Internal identifiers only: the `Manifest-Startup` GitHub org login, the iOS target and the App Store app name |
 
 Internal identifiers stay as they are: the `manifest` plugin id, `X-Manifest-*` headers,
 `manifest_sk_` keys, `MANIFEST_*` settings, the vault's `Manifest/` folder, the GitHub org and
@@ -122,7 +123,7 @@ research, collaborators and building to the people who might back it. Test befor
 - **Recognition is not ownership:** an idea's history shows who contributed; it does not create patent rights, equity or a right to be paid. Keep this sentence wherever contribution is mentioned.
 - **AI drafts:** every page that mentions drafts carries "not legal, financial or investment advice".
 - **Privacy:** analytics and outreach stay off until consent (privacy popup). Ideas are private by default.
-- **Company name:** anyfound, Inc. is the parent company and copyright holder on the site. The Terms and Privacy Policy still name the old entity and should be updated by counsel.
+- **Company name:** Anyfound, Inc. is the parent company and copyright holder. The Terms and Privacy Policy don't yet name the contracting entity; counsel should add Anyfound, Inc. as the provider.
 
 ## Where the copy lives
 

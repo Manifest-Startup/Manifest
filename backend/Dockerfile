@@ -56,7 +56,7 @@ FROM python:3.12-slim-bookworm@sha256:935c3c5b12357a7e10caa9c1e6ca5692344d97cf22
 # OCI labels — used by SBOM tooling and the trust center.
 LABEL org.opencontainers.image.title="manifest-backend" \
       org.opencontainers.image.description="Manifest API server (FastAPI + Strawberry GraphQL + Socket.IO)" \
-      org.opencontainers.image.vendor="Manifest Startup" \
+      org.opencontainers.image.vendor="Anyfound, Inc." \
       org.opencontainers.image.source="https://github.com/Manifest-Startup/Manifest" \
       org.opencontainers.image.licenses="AGPL-3.0-only" \
       org.opencontainers.image.documentation="https://github.com/Manifest-Startup/Manifest/blob/main/docs/security/RELEASE_PLAYBOOK.md" \
