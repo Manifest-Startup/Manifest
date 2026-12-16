@@ -43,8 +43,9 @@
   .pill { display: inline-flex; align-items: center; gap: 10px; padding: 7px 15px; border: 1px solid var(--border); border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 13.5px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; }
   .pill::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: currentColor; }
   .eyebrow { margin: 52px 0 14px; color: var(--accent); font-size: 19px; font-weight: 600; }
-  h1 { margin: 0; font-size: 92px; line-height: 1.02; letter-spacing: -0.045em; font-weight: 700; }
+  h1 { margin: 50px 0 0; font-size: 92px; line-height: 1.02; letter-spacing: -0.045em; font-weight: 700; }
   h1 em { font-style: normal; color: var(--accent); }
+  .sub { margin: 14px 0 0; font-size: 44px; line-height: 1.1; letter-spacing: -0.03em; font-weight: 600; color: var(--ink-2); }
   .lede { margin: 26px 0 0; color: var(--ink-2); font-size: 25px; line-height: 1.45; }
 
   /* Signature motif: an idea note that becomes a Business Model Canvas. */
@@ -71,16 +72,16 @@
   .co { grid-column: 1 / 6; grid-row: 3; }
   .rs { grid-column: 6 / 11; grid-row: 3; }
   .done { margin-top: 12px; display: flex; gap: 8px; }
-  .done span { display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; }
+  .done span { white-space: nowrap; display: inline-flex; align-items: center; gap: 7px; padding: 6px 11px; border: 1px solid var(--border); border-radius: 10px; font-size: 13px; font-weight: 600; }
   .done span::before { content: "✓"; color: var(--success); font-weight: 800; }
 </style>
 </head>
 <body>
   <div class="copy">
     <div class="top"><div class="brand"><svg class="mark" viewBox="0 0 100 100" aria-hidden="true"><rect width="100" height="100" rx="23"/><path d="M25 78V35L50 60L75 26V78"/></svg>Manifest</div><span class="pill">Free · Open source</span></div>
-    <p class="eyebrow">Ideas, made actionable</p>
-    <h1>Turn your idea<br>into a <em>plan.</em></h1>
-    <p class="lede">One workspace for the canvas, research,<br>documents and pitch, with founders in control.</p>
+    <h1>Start with a<br><em>thought.</em></h1>
+    <p class="sub">See where it takes you.</p>
+    <p class="lede">Find out whether an idea is worth pursuing<br>before you commit real time or money.</p>
   </div>
 
   <div class="note" aria-hidden="true">
@@ -104,7 +105,7 @@
       <div class="cell co">Cost structure<span><i></i></span></div>
       <div class="cell rs">Revenue streams<span><i></i></span></div>
     </div>
-    <div class="done"><span>Market brief</span><span>Business model</span><span>Pitch outline</span></div>
+    <div class="done"><span>Similar ideas, sourced</span><span>Pitch deck draft</span><span>Next step</span></div>
   </div>
 </body>
 </html>

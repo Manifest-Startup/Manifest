@@ -2,79 +2,97 @@
   <a href="https://manifeststartup.com">
     <picture>
       <source media="(prefers-color-scheme: dark)" srcset=".github/assets/banner-dark.png">
-      <img alt="Manifest, free and open source: turn your idea into a plan. An example idea note, help neighbors share extra home-cooked meals nearby, becomes a draft Business Model Canvas with a market brief, business model and pitch outline." src=".github/assets/banner-light.png" width="100%">
+      <img alt="Manifest, free and open source. Start with a thought. See where it takes you. Find out whether an idea is worth pursuing before you commit real time or money. An example idea, help neighbors share extra home-cooked meals nearby, becomes a draft Business Model Canvas with similar ideas, a pitch deck draft and a next step." src=".github/assets/banner-light.png" width="100%">
     </picture>
   </a>
 </p>
 
 <p align="center">
-  <strong>Start with a thought. See where it takes you.</strong><br>
-  Write your idea as a note. Manifest turns it into a business model canvas, research and startup documents, and keeps them in step as the idea changes.
+  See what already exists, understand an idea's potential and find your next step,<br>without committing to starting a business.
 </p>
 
 <p align="center">
   <a href="https://manifeststartup.com"><strong>Website</strong></a> ·
-  <a href="https://manifeststartup.com/download"><strong>Download the app</strong></a> ·
-  <a href="docs/QUICKSTART.md"><strong>Quick start</strong></a> ·
-  <a href="docs/README.md"><strong>Docs</strong></a> ·
-  <a href="mcp_server/README.md"><strong>MCP server</strong></a> ·
-  <a href="docs/PRODUCT_VISION.md"><strong>Vision</strong></a>
+  <a href="https://manifeststartup.com/download"><strong>Get the app</strong></a> ·
+  <a href="agent-plugin/README.md"><strong>Use it from your AI</strong></a> ·
+  <a href="docs/QUICKSTART.md"><strong>Run it locally</strong></a> ·
+  <a href="docs/README.md"><strong>Docs</strong></a>
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-16212c?style=flat-square"></a>
-  <img alt="Stack: React, FastAPI, GraphQL, Supabase" src="https://img.shields.io/badge/React%20%C2%B7%20FastAPI%20%C2%B7%20GraphQL%20%C2%B7%20Supabase-2f62e8?style=flat-square">
-  <img alt="Status: live, free to use" src="https://img.shields.io/badge/status-live%20%C2%B7%20free%20to%20use-1d8a3a?style=flat-square">
+  <a href="https://github.com/Manifest-Startup/Manifest/releases/latest"><img alt="Latest release" src="https://img.shields.io/github/v/release/Manifest-Startup/Manifest?style=flat-square&label=release&color=1d1d1f"></a>
+  <a href="LICENSE"><img alt="License: AGPL-3.0" src="https://img.shields.io/badge/license-AGPL--3.0-1d1d1f?style=flat-square"></a>
+  <a href="agent-plugin/README.md"><img alt="Agent plugin and MCP server" src="https://img.shields.io/badge/agents-plugin%20%C2%B7%20MCP-0071e3?style=flat-square"></a>
+  <a href="https://manifeststartup.com"><img alt="Live and free to use" src="https://img.shields.io/badge/live-free%20to%20use-1d8a3a?style=flat-square"></a>
 </p>
 
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset=".github/assets/hero-dark.jpg">
-    <img alt="The manifeststartup.com landing page on desktop and phone: Turn your idea into a plan, with an example workspace for a neighborhood meal exchange showing a market brief, business model and pitch outline" src=".github/assets/hero-light.jpg" width="100%">
+    <img alt="The manifeststartup.com landing page on desktop and phone: Start with a thought. See where it takes you. Below it, an example idea, a neighborhood meal exchange, with its similar ideas, business model, pitch deck, product requirements and patent notes drafted." src=".github/assets/hero-light.jpg" width="100%">
   </picture>
 </p>
 
 ## Why Manifest
 
-Most ideas die between the note and the first real step. Founders juggle a canvas in one tool, research in another, a pitch deck in a third, and legal and HR templates somewhere else. Nothing stays in sync, and money often goes on incorporation before anyone has checked whether the idea holds up.
+Most ideas stay in a notes app because the next step looks like a business plan, a company and a lot of money. Manifest makes the first steps small. **You shouldn't have to become an entrepreneur to be an innovator.**
 
-**Manifest is an IDE for startups.** You capture the idea once. AI turns it into linked, structured work (canvas, research, documents and a pitch) that updates when the idea changes. Collaborators you invite can join the same workspace, and you decide what gets published.
+Write the idea the way you'd say it. Manifest shows what already exists, drafts how it could work and helps you decide what to do next. Stopping is a good outcome too: you learned it cheaply.
 
 <table>
   <tr>
     <td width="33%" valign="top">
-      <h3>01 · Idea in, plan out</h3>
-      A short note becomes a Business Model Canvas, related ideas to learn from, and drafts of pitch decks and other startup documents.
+      <h3>01 · See what exists</h3>
+      Similar ideas and competitors, each with its source, from research papers, Hacker News, GitHub and Wikipedia.
     </td>
     <td width="33%" valign="top">
-      <h3>02 · Everything stays linked</h3>
-      Edit the idea and the artifacts built from it follow. Every aspect of an idea lives in one workspace you can share with teammates.
+      <h3>02 · Draft how it could work</h3>
+      First drafts of a business model canvas, a pitch deck (PowerPoint export), product requirements and patent notes. They update as the idea changes.
     </td>
     <td width="33%" valign="top">
-      <h3>03 · Founders stay in control</h3>
-      AI drafts, you decide. Ideas stay private until you publish them, and only published ideas can be messaged about by others; contribution records are shown only to the person who made them and the idea's team.
+      <h3>03 · Decide your next step</h3>
+      Keep going, invite people to help, start a GitHub repository, or let it go. Ideas stay private until you share them.
     </td>
   </tr>
 </table>
 
-> **Capture the spark. Develop the case. Operate with confidence.**
-
-## What is in the workspace
+## What you can do
 
 | Feature | Where |
 | --- | --- |
-| **Idea workspace**: capture ideas, iterate on each aspect, invite teammates | `/ideas` |
-| **AI artifacts**: Business Model Canvas, pitch decks and patent, HR and legal-oriented drafts, with optional web research | `/ideas/:id/:aspect` |
-| **Similar ideas**: related concepts and references surfaced early | Idea workspace |
-| **Pitch Reels**: a short-form feed of pitch clips for published ideas, with optional AI video when configured | `/pitch-reels` |
-| **Messages**: direct conversations; messaging about an idea requires it to be published | `/messages` |
-| **Follow and contribution records** for full accounts; guests are kept out of sensitive actions | GraphQL |
-| **Manifest Voice**: hands-free navigation and commands when signed in | Everywhere |
-| **One sign-in with Open Media**: "Continue with Open Media" (passkey, email link or password, optional two-step verification, all managed in Open Media); existing accounts link by verified email | `/login` |
-| **Guest sessions**: explore the workspace without an account, then continue with Open Media to keep it | Landing page, `/login` |
-| **MCP server**: connect Claude and other AI clients to a Manifest backend | [`mcp_server/`](mcp_server/README.md) |
+| **Ideas**: write the thought, iterate on each part, keep versions | `/ideas` |
+| **Similar ideas and competitors**, with sources | Idea workspace |
+| **First drafts**: business model canvas, pitch deck (PPTX), product requirements, patent notes | `/ideas/:id/:aspect` |
+| **Collaborators** as editors, commenters or viewers, with live co-editing | Share on any idea |
+| **Notes**: dictate or type; they link to your ideas | `/notes` |
+| **Pitch shorts**: a short-video feed of ideas people chose to share | `/pitch-reels` |
+| **Messages** about shared ideas, through Open Media | `/messages` |
+| **Contribution records**: a private record of what you put into an idea (a record, not an investment) | Account |
+| **Manifest Voice**: hands-free navigation and commands | Everywhere, when signed in |
+| **GitHub**: start a repository from an idea, seeded from its drafts | Account → GitHub |
+| **Your own OpenAI key**, no markup; Manifest never pays for or proxies your AI use | Account → AI |
+| **Try it without an account**, then continue with Open Media to keep your work | `/` and `/login` |
 
-On iPhone, an iOS-style layout is chosen automatically (or with `?view=ios`), mirroring the same routes.
+Install it on Mac, Windows, Linux or Android from [`/download`](https://manifeststartup.com/download) (it is the website in its own window, always the latest release), or join the iPhone beta.
+
+## Use it from your AI assistant
+
+Everything you can do in Manifest, your agent can do too, and it asks before anything destructive. The [agent plugin](agent-plugin/README.md) and the hosted MCP server (`https://manifeststartup.com/mcp`) work in Claude, ChatGPT, Codex, VS Code, Cursor, Gemini and Antigravity; the [plugin README](agent-plugin/README.md#install) has every client.
+
+```bash
+# Claude Code
+claude plugin marketplace add Manifest-Startup/Manifest
+claude plugin install manifest@manifest
+
+# Codex
+codex plugin marketplace add Manifest-Startup/Manifest
+codex plugin add manifest@manifest
+
+# Gemini CLI
+gemini extensions install https://github.com/Manifest-Startup/Manifest
+```
+
+Through your assistant (early), Manifest can also research a market, find people worth talking to and draft outreach for you to approve, and keep your ideas and notes as an Obsidian-style vault of linked Markdown files on your computer.
 
 ## Quick start
 
@@ -160,22 +178,27 @@ Sessions last 30 days and show up under Account → Security, where you can revo
 ## How it works
 
 ```text
-React + Vite SPA (desktop and iOS layouts)
-        │  Apollo GraphQL · Socket.IO
+Browser, desktop app, iPhone            Claude · ChatGPT · Codex · Cursor · Gemini
+        │                                            │  agent plugin · MCP
+        ▼                                            ▼
+Cloudflare Worker  (serves the app, proxies the API, public MCP endpoint)
+        │
         ▼
-FastAPI + Strawberry GraphQL ──► ManifestManager orchestrator ──► OpenAI (artifacts, research, voice)
-        │                                                     └─► Google GenAI (optional Pitch Reel video)
+FastAPI + Strawberry GraphQL on Render ──► OpenAI, on each person's own key
+        │                              └─► OpenAlex · Hacker News · GitHub · Wikipedia (sources)
         ▼
-Supabase / PostgreSQL  (or in-memory demo mode)
+Supabase / PostgreSQL   (or in-memory demo mode locally)
 ```
 
 | Layer | Technologies |
 | --- | --- |
-| Frontend | React 18, TypeScript, Vite, Tailwind CSS, Apollo Client, Redux Toolkit, Socket.IO client |
-| Backend | Python 3.11+, FastAPI, Strawberry GraphQL, Socket.IO |
+| Web app | React 19, TypeScript, Vite, Tailwind CSS, Apollo Client 4, Socket.IO |
+| API | Python 3.11+, FastAPI, Strawberry GraphQL, Socket.IO |
+| Edge | Cloudflare Workers (static assets, API proxy, MCP) |
 | Data | Supabase / PostgreSQL, with an in-memory demo mode |
-| AI | OpenAI API with bring-your-own-key (each user adds their own key); optional Google GenAI for reel video |
-| Analytics | PostHog (optional) |
+| Apps | Installable web app (Mac, Windows, Linux, Android); SwiftUI and Expo apps for iPhone |
+| Agents | MCP server, `manifest` CLI and the agent plugin, generated from the GraphQL schema |
+| Sign-in | Open Media (passkey, email link or password) |
 
 <details>
 <summary><strong>Repository layout and app routes</strong></summary>
@@ -187,15 +210,18 @@ Supabase / PostgreSQL  (or in-memory demo mode)
 │       ├── routes/ graphql/ middleware/   # API layer: HTTP in, call a service
 │       ├── services/<domain>/             # business logic: ai, canvas, documents, ideas,
 │       │                                  #   pitch_reels, social, voice, identity, compliance, …
-│       ├── auth/ security/                # sign-in, sessions, cookies, permissions
+│       ├── auth/ security/                # sessions, cookies, permissions
 │       ├── db/                            # Postgres / Supabase access
 │       └── utils/ prompts/ assets/        # logger, prompt files, bundled assets
 ├── frontend/          # React + Vite app, one folder per feature in src/features/
-├── deploy/cloudflare/ # Edge Worker: serves the app, proxies the API
-├── mcp_server/        # Installable MCP server for AI tools
-├── ios/               # Native SwiftUI prototype
+├── deploy/cloudflare/ # Edge Worker: serves the app, proxies the API, hosts /mcp
+├── mcp_server/        # MCP server and the `manifest` CLI
+├── agent-plugin/      # Plugin for Claude, Codex, Cursor, Gemini and others
+├── extensions/ skills/# Editor extension and agent skills
+├── ios/               # Native SwiftUI app
+├── mobile/            # Expo app for iPhone (EAS, TestFlight)
 ├── supabase/          # Database migrations
-├── scripts/           # check.py (local checks), codegraph/ (code map), setup helpers
+├── scripts/           # check.py (local checks), codegraph/ (code map), generators
 ├── tests/             # tooling, load and production smoke tests
 ├── src/manifest_dev/  # manifest-dev CLI (pip install -e .)
 └── docs/              # Guides, API, security and legal templates
@@ -203,19 +229,21 @@ Supabase / PostgreSQL  (or in-memory demo mode)
 
 | Area | Path | Notes |
 | --- | --- | --- |
-| Landing | `/` | Marketing and demo entry |
-| About | `/learn-more` | How Manifest works |
-| Download | `/download` | Install the app (the site's web app manifest; same build as the website) and the iPhone beta |
-| Ideas | `/ideas`, `/ideas/:id/:aspect` | Signed-in workspace |
-| Pitch Reels | `/pitch-reels` | Immersive feed (`/shorts` and `/discover` redirect here) |
+| Home | `/` | What Manifest does; try an idea without signing up |
+| How it works | `/learn-more` | The steps, each optional |
+| Pricing | `/pricing` | Free; AI runs on your own OpenAI key |
+| Download | `/download` | Install the app, or join the iPhone beta |
+| Ideas | `/ideas`, `/ideas/:id/:aspect` | Your workspace |
+| Notes | `/notes` | Dictated and typed notes |
+| Pitch shorts | `/pitch-reels` | Short-video feed (`/shorts`, `/pitch-shorts` and `/discover` lead here) |
 | Messages | `/messages` | Inbox and threads |
-| Account | `/account`, `/account/billing` | Profile, settings and billing (`/portfolio` redirects here) |
-| Sign in | `/login` (`/auth`, `/signup` and the old password-reset links redirect here) | Continue with Open Media, or try without an account |
-| Surveys | `/research`, `/feedback/survey` | Visitor and signed-in feedback |
-| Docs | `/docs`, `/docs/guide`, `/docs/api` | In-app documentation |
-| Legal | `/legal/terms`, `/legal/privacy` | Terms and privacy |
+| Account | `/account`, `/account/billing` | Profile, AI key, GitHub, privacy, security (`/portfolio` leads here) |
+| Sign in | `/login` (`/auth` and `/signup` lead here) | Continue with Open Media, or try without an account |
+| Docs | `/docs`, `/docs/guide`, `/docs/api`, `/developers` | Guides, API and agent docs |
+| Company | `/company`, `/contact` | Anyfound, Inc. and how to reach us |
+| Legal | `/legal/terms`, `/legal/privacy`, `/privacy` | Terms, policy and your privacy controls |
 
-Architecture notes: [`docs/ARCHITECTURE_REFERENCE.md`](docs/ARCHITECTURE_REFERENCE.md) and [`AGENTS.md`](AGENTS.md). Leaving Replit: [`docs/MIGRATION_FROM_REPLIT.md`](docs/MIGRATION_FROM_REPLIT.md) and [`docs/LOCAL_DEV_WITHOUT_REPLIT.md`](docs/LOCAL_DEV_WITHOUT_REPLIT.md).
+Architecture notes: [`ARCHITECTURE.md`](ARCHITECTURE.md), [`docs/ARCHITECTURE_REFERENCE.md`](docs/ARCHITECTURE_REFERENCE.md) and [`AGENTS.md`](AGENTS.md).
 
 </details>
 
@@ -233,14 +261,14 @@ Operations automation, not end-user features:
 
 ## Honest status
 
-Manifest is **live** at [manifeststartup.com](https://manifeststartup.com) and free to use. You can try it as a guest without an account, and sign in with Open Media to keep your work. It is a young product: expect rough edges, and please [open an issue](https://github.com/Manifest-Startup/Manifest/issues) when you hit one.
+Manifest is **live** at [manifeststartup.com](https://manifeststartup.com) and free to use. Try it as a guest, and continue with Open Media to keep your work. It is a young product: expect rough edges, and please [open an issue](https://github.com/Manifest-Startup/Manifest/issues) when you hit one.
 
-- AI-generated canvases, research and documents are drafts. Legal, patent and HR outputs are not legal advice and need professional review.
-- Pitch Reel video generation only runs when a Google GenAI key is configured.
-- Follow, invest and funding flows are product features in the app, not a regulated investment platform. Billing and equity mechanics must match live billing code before they are offered.
-- The MCP package is installed from this repository; it is not on PyPI yet.
-- AI features run on each user's own OpenAI API key (Account → AI settings). Manifest does not pay for or proxy anyone's AI usage.
-- Manifest is open source: the core under AGPL-3.0, the agent packages under Apache-2.0 and the docs under CC BY 4.0 (see [License](#license)). Releases up to v2.51.2 were published under MIT and stay MIT. This public repository started from a cleaned snapshot on 2026-11-14; earlier private history (which held customer data and company records) is not published.
+- Everything Manifest writes is a **draft**, a starting point and not legal, financial or investment advice. Patent notes need professional review.
+- **Contribution records are records, not investments.** Manifest does not offer investing, SAFEs or crowdfunding.
+- **Builders join ideas by invitation**; browsing ideas to join isn't built yet. Market research, finding people and drafting outreach are early and run through your AI assistant.
+- AI features run on **each person's own OpenAI key** (Account → AI). Pitch short video needs a Google GenAI key on the server.
+- The MCP package installs from this repository; it is not on PyPI yet.
+- This public repository started from a cleaned snapshot on 2026-11-14; earlier private history (which held customer data and company records) is not published. Releases up to v2.51.2 were published under MIT and stay MIT.
 
 ## Documentation
 
@@ -248,11 +276,11 @@ Manifest is **live** at [manifeststartup.com](https://manifeststartup.com) and f
 | --- | --- |
 | [Docs hub](docs/README.md) | Every maintained guide |
 | [Quick start](docs/QUICKSTART.md) | Local setup in detail |
-| [API](docs/API.md) | The backend API |
+| [API](docs/API.md) | REST and GraphQL |
+| [Agent plugin](agent-plugin/README.md) · [MCP server](mcp_server/README.md) | Using Manifest from AI assistants |
 | [CLI](docs/CLI.md) | The `manifest` command line |
-| [Voice agent API](docs/VOICE_AGENT_API.md) | Manifest Voice |
-| [Product vision](docs/PRODUCT_VISION.md) | What Manifest is for and how it is built |
-| [Founding memo](docs/FOUNDING_MEMO.md) | Edited founding notes |
+| [Desktop app](docs/DESKTOP_APP.md) | How the installed app stays the same as the website |
+| [Product vision](docs/PRODUCT_VISION.md) · [Brand and messaging](docs/brand/BRAND_AND_MESSAGING.md) | What Manifest is for, and how we talk about it |
 
 ## Contributing
 
@@ -286,5 +314,5 @@ Two additional terms (allowed by AGPL section 7) are in [NOTICE](NOTICE): keep t
 
 <p align="center">
   <br>
-  <sub><strong>Manifest</strong> · Ideas, made actionable.</sub>
+  <sub><strong>Manifest</strong> · Start with a thought. See where it takes you.<br>Made by <a href="https://manifeststartup.com/company">Anyfound, Inc.</a></sub>
 </p>
