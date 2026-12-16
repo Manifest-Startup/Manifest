@@ -1,11 +1,8 @@
 import { userVar } from 'features/core/apollo/localState';
 
-export interface GuestSessionPayload {
-  token: string;
-  userId: string;
-  mergeSecret: string;
-  email: string;
-}
+import type { GuestSessionPayload } from 'features/core/apollo/operationTypes';
+
+export type { GuestSessionPayload };
 
 /**
  * Apply a guest session payload: token in localStorage + reactive user state.

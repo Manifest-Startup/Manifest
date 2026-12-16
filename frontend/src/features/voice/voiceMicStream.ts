@@ -1,4 +1,9 @@
-import { VOICE_AUDIO_CONSTRAINTS } from './useVoiceIdeaSession';
+/** Shared mic constraints for voice capture and barge-in (browser AEC). */
+export const VOICE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
+  echoCancellation: true,
+  noiseSuppression: true,
+  autoGainControl: true,
+};
 
 export interface VoiceMicResource {
   stream: MediaStream;

@@ -15,6 +15,7 @@ from typing import Any
 
 from app.services.goals import capabilities, knowledge, policy, store
 from app.services.goals.capabilities import REGISTRY, Context, Outcome, StepInputError
+from app.services.ideas import outreach_writing
 from app.services.integrations.open_media.client import (
     OpenMediaDisabled,
     OpenMediaError,
@@ -244,8 +245,6 @@ def follow_up_status(tasks: list[dict[str, Any]]) -> dict[str, Any]:
 def follow_up(db: Any, user_id: str, goal_id: str, *, body: str | None = None) -> dict[str, Any]:
     """Prepare the follow-up to an unanswered email, in the same thread, waiting for the
     person's yes like the first one. Their own words win over the drafted follow-up."""
-    from app.services.ideas import outreach
-
     goal = _goal(db, user_id, goal_id)
     tasks = _tasks(db, goal_id)
     status = follow_up_status(tasks)
@@ -256,7 +255,7 @@ def follow_up(db: Any, user_id: str, goal_id: str, *, body: str | None = None) -
     text = (body or first.get("follow_up") or "").strip()
     if not text:
         raise GoalError("Say what the follow-up should say.")
-    problems, _notes = outreach.check(first["subject"], text, follow_up=True)
+    problems, _notes = outreach_writing.check(first["subject"], text, follow_up=True)
     if problems:
         raise GoalError(" ".join(problems))
     subject = (
@@ -275,7 +274,7 @@ def follow_up(db: Any, user_id: str, goal_id: str, *, body: str | None = None) -
             to_name=first.get("to_name"),
             organization=first.get("organization"),
             subject=subject,
-            body=outreach.finish(text, outreach.sender_name(db, user_id)),
+            body=outreach_writing.finish(text, outreach_writing.sender_name(db, user_id)),
             why=f"No reply to your email of {store.parse_time(sent.get('sent_at')):%B %-d}.",
             evidence=first.get("evidence") or [],
             purpose=first.get("purpose") or "",

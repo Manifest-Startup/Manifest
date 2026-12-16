@@ -15,7 +15,7 @@ from urllib.parse import quote
 
 from app.services.integrations.open_media import identity
 from app.services.integrations.open_media.client import get_client, idempotency_key
-from app.services.integrations.open_media.messaging import (
+from app.services.integrations.open_media.unread import (
     invalidate_unread,
     remember_unread_from_inbox,
 )

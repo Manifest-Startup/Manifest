@@ -21,7 +21,7 @@ from typing import Any
 
 from app.services.integrations.open_media import settings
 from app.services.integrations.open_media.clips import invalidate_clip_stats
-from app.services.integrations.open_media.messaging import invalidate_unread
+from app.services.integrations.open_media.unread import invalidate_unread
 from app.services.shared import live_updates
 from app.services.shared.cache import cache_get, cache_set
 from app.utils.logger import logger

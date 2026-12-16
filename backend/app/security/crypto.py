@@ -40,13 +40,13 @@ Operational rules
 
 from __future__ import annotations
 
-import base64
 import hashlib
 import os
 import struct
 import threading
 from dataclasses import dataclass
 
+from app.security.kek_provider import KEY_BYTES, get_provider
 from app.utils.logger import logger
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
@@ -56,32 +56,9 @@ from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
 ENVELOPE_VERSION = 0x01
 NONCE_BYTES = 12
-KEY_BYTES = 32  # AES-256
 
 _kek_lock = threading.Lock()
 _kek_cache: dict[int, bytes] = {}
-
-
-def _decode_b64(value: str) -> bytes:
-    """Accept either standard or URL-safe base64 with optional padding."""
-    cleaned = value.strip().replace("-", "+").replace("_", "/")
-    padding = "=" * ((4 - len(cleaned) % 4) % 4)
-    return base64.b64decode(cleaned + padding)
-
-
-def _load_kek_from_env(version: int) -> bytes | None:
-    raw = os.getenv(f"MANIFEST_KEK_V{version}")
-    if not raw:
-        return None
-    try:
-        key = _decode_b64(raw)
-    except Exception as exc:
-        raise RuntimeError(f"MANIFEST_KEK_V{version} is not valid base64") from exc
-    if len(key) != KEY_BYTES:
-        raise RuntimeError(
-            f"MANIFEST_KEK_V{version} must decode to {KEY_BYTES} bytes (got {len(key)})"
-        )
-    return key
 
 
 def _dev_fallback_kek() -> bytes:
@@ -118,9 +95,6 @@ def get_kek(version: int) -> bytes:
         cached = _kek_cache.get(version)
         if cached is not None:
             return cached
-        # Lazy import to avoid a cycle at module load.
-        from app.security.kek_provider import get_provider
-
         provider = get_provider()
         key = provider.load(version)
         if key is None:

@@ -39,6 +39,31 @@ from typing import Protocol
 
 from app.utils.logger import logger
 
+KEY_BYTES = 32  # AES-256
+
+
+def decode_b64(value: str) -> bytes:
+    """Accept either standard or URL-safe base64 with optional padding."""
+    cleaned = value.strip().replace("-", "+").replace("_", "/")
+    padding = "=" * ((4 - len(cleaned) % 4) % 4)
+    return base64.b64decode(cleaned + padding)
+
+
+def load_kek_from_env(version: int) -> bytes | None:
+    """The historical default: ``MANIFEST_KEK_V<n>`` as base64 of a 32-byte key."""
+    raw = os.getenv(f"MANIFEST_KEK_V{version}")
+    if not raw:
+        return None
+    try:
+        key = decode_b64(raw)
+    except Exception as exc:
+        raise RuntimeError(f"MANIFEST_KEK_V{version} is not valid base64") from exc
+    if len(key) != KEY_BYTES:
+        raise RuntimeError(
+            f"MANIFEST_KEK_V{version} must decode to {KEY_BYTES} bytes (got {len(key)})"
+        )
+    return key
+
 
 class KEKProvider(Protocol):
     name: str
@@ -57,11 +82,7 @@ class EnvKEKProvider:
     name = "env"
 
     def load(self, version: int) -> bytes | None:
-        # Defer to crypto._load_kek_from_env so behaviour stays in lock-step
-        # with the historical default. Imported lazily to avoid a cycle.
-        from app.security.crypto import _load_kek_from_env
-
-        return _load_kek_from_env(version)
+        return load_kek_from_env(version)
 
 
 # ---------------------------------------------------------------------------

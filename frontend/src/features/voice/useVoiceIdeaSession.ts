@@ -18,7 +18,9 @@ import {
 } from './voiceAgentApi';
 import { buildDraftIdeaTitle, buildMinimalVoiceNoteHtml, mergeVoiceNoteSection } from './voiceNote';
 import { startVoiceBargeInMonitor } from './voiceBargeInMonitor';
-import { acquireVoiceMic, releaseVoiceMic } from './voiceMicStream';
+import { acquireVoiceMic, releaseVoiceMic, VOICE_AUDIO_CONSTRAINTS } from './voiceMicStream';
+
+export { VOICE_AUDIO_CONSTRAINTS };
 import { extractSpeakableChunks } from './sentenceChunker';
 import { coalesceSpeechSegments } from './speechPlaybackMerge';
 import { useVoiceAppCommands } from './useVoiceAppCommands';
@@ -44,12 +46,6 @@ function withFastFirstSegment(chunks: string[]): string[] {
 
 const logger = createLogger('useVoiceIdeaSession');
 
-/** Shared mic constraints for voice capture and barge-in (browser AEC). */
-export const VOICE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
-  echoCancellation: true,
-  noiseSuppression: true,
-  autoGainControl: true,
-};
 
 const VOICE_NOTE_SAVE_WARNING =
   'Could not save your voice note to the idea. You can keep talking — try again from the workspace.';
