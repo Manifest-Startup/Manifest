@@ -124,6 +124,7 @@ const IdeaQualificationPage: React.FC = () => {
           </p>
         </header>
         <textarea
+          aria-label="Your idea"
           value={seedText}
           onChange={(e) => setSeedText(e.target.value)}
           placeholder="Describe your idea in a sentence or two…"
@@ -206,6 +207,7 @@ const IdeaQualificationPage: React.FC = () => {
       ) : (
         <div className="flex flex-col gap-3">
           <textarea
+            aria-label="Your answer"
             value={reply}
             onChange={(e) => setReply(e.target.value)}
             onKeyDown={(e) => {

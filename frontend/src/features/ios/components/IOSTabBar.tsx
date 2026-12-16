@@ -95,6 +95,7 @@ const IOSTabBar: React.FC = () => {
             key={tab.path}
             onClick={() => handleTabClick(tab.path)}
             onTouchStart={() => prefetchTab(tab.path)}
+            aria-current={isActive(tab.path) ? "page" : undefined}
             className={`flex-1 flex flex-col items-center justify-center gap-1 py-2 transition-colors relative ${
               isActive(tab.path)
                 ? 'text-accent-600 dark:text-accent-400'

@@ -3,6 +3,10 @@ import { Link } from "react-router-dom";
 
 import Button from "features/common-ui/Button";
 
+/** The current step's question; each step's field is labelled by it. */
+export const SURVEY_QUESTION_ID = "survey-question";
+export const SURVEY_DESCRIPTION_ID = "survey-question-description";
+
 export interface SurveyShellProps {
   stepIndex: number;
   totalSteps: number;
@@ -67,11 +71,11 @@ const SurveyShell: React.FC<SurveyShellProps> = ({
 
         <div className="flex min-h-0 min-w-0 flex-1 flex-col py-4">
           <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">{eyebrow}</p>
-          <h1 className="manifest-page-title mt-3">
+          <h1 id={SURVEY_QUESTION_ID} className="manifest-page-title mt-3">
             {title}
           </h1>
           {description ? (
-            <div className="manifest-subtitle mt-3 space-y-3 text-sm leading-7 text-gray500 dark:text-gray400 sm:text-base">{description}</div>
+            <div id={SURVEY_DESCRIPTION_ID} className="manifest-subtitle mt-3 space-y-3 text-sm leading-7 text-gray500 dark:text-gray400 sm:text-base">{description}</div>
           ) : null}
           <div className="mt-6 min-h-0 flex-1 sm:mt-8">{children}</div>
         </div>

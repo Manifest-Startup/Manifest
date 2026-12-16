@@ -404,7 +404,7 @@ const AccountPage: React.FC = () => {
                   </div>
                 </details>
               </div>
-              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleProfilePictureUpload} className="hidden" />
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleProfilePictureUpload} className="hidden" aria-label="Profile photo" />
             </div>
           </SettingsCard>
 

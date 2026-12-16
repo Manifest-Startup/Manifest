@@ -308,6 +308,7 @@ const IOSAccountPage: React.FC = () => {
                   <input
                     type="file"
                     accept="image/*"
+                    aria-label="Profile photo"
                     ref={fileInputRef}
                     onChange={handleProfilePictureUpload}
                     className="hidden"
@@ -325,8 +326,9 @@ const IOSAccountPage: React.FC = () => {
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First name</label>
+                  <label htmlFor="ios-account-firstName" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First name</label>
                   <input
+                    id="ios-account-firstName"
                     type="text"
                     value={formData.firstName}
                     name="firstName"
@@ -335,8 +337,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last name</label>
+                  <label htmlFor="ios-account-lastName" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last name</label>
                   <input
+                    id="ios-account-lastName"
                     type="text"
                     value={formData.lastName}
                     name="lastName"
@@ -345,8 +348,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Email</label>
+                  <label htmlFor="ios-account-email" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Email</label>
                   <input
+                    id="ios-account-email"
                     type="email"
                     value={formData.email}
                     name="email"
@@ -355,8 +359,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL or hash</label>
+                  <label htmlFor="ios-account-gravatar" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL or hash</label>
                   <input
+                    id="ios-account-gravatar"
                     type="text"
                     value={gravatarInput}
                     onChange={(event) => setGravatarInput(event.target.value)}

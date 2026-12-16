@@ -212,14 +212,16 @@ const WindowSwitch: React.FC<{
   active: WindowDays;
   onChange: (days: WindowDays) => void;
 }> = ({ active, onChange }) => (
-  <div className="flex items-center gap-1 rounded-full border border-stone200 bg-white/80 p-1 text-xs font-semibold dark:border-neutral700 dark:bg-neutral900/70">
+  <div role="group" aria-label="Time range" className="flex items-center gap-1 rounded-full border border-theme-primary bg-theme-primary p-1 text-xs font-semibold">
     {[7, 30, 90].map((d) => (
       <button type="button"
         key={d}
         onClick={() => onChange(d as WindowDays)}
-        className={`rounded-full px-3 py-1 transition-colors ${
+        aria-pressed={active === d}
+        aria-label={`Last ${d} days`}
+        className={`manifest-hit-area rounded-full px-3 py-1 transition-colors ${
           active === d
-            ? "bg-blue500 text-white"
+            ? "bg-neutral900 text-white dark:bg-white dark:text-neutral900"
             : "text-neutral600 hover:bg-stone100 dark:text-gray300 dark:hover:bg-neutral800"
         }`}
       >
@@ -273,7 +275,7 @@ const Stat: React.FC<{
   <div
     className={`flex flex-col gap-1 rounded-xl border p-4 shadow-none ${
       emphasis
-        ? "border-blue500/60 bg-blue500/5 dark:border-blue500/40"
+        ? "border-neutral900/40 bg-theme-tertiary dark:border-white/30"
         : "border-stone200 bg-white/80 dark:border-neutral700 dark:bg-neutral900/70"
     }`}
   >
@@ -455,6 +457,7 @@ const RecentRunsCard: React.FC<{
       </p>
       <div className="flex items-center gap-2 text-xs">
         <select
+          aria-label="Filter runs by status"
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           className="rounded-xl border border-stone200 bg-white/95 px-2 py-1 text-xs dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"

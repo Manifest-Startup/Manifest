@@ -142,6 +142,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
                 className="flex-1"
               />
               <select
+                aria-label="Role for the person you invite"
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
                 className="h-12 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
@@ -211,6 +212,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
                       {collaborator.role !== "owner" ? (
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <select
+                            aria-label={`Role for ${collaborator.userName || collaborator.userEmail || "this collaborator"}`}
                             value={collaborator.role}
                             onChange={(event) => handleRoleChange(collaborator.userId, event.target.value)}
                             className="h-11 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
