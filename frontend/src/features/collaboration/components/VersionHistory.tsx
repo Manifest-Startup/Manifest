@@ -111,7 +111,7 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"
-            className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+            className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />

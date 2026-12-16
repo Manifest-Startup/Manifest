@@ -45,7 +45,7 @@ const MessageBanner = () => {
 
   return (
     <div
-      className={`fixed left-1/2 z-[60] w-[min(calc(100%-1rem),36rem)] max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-[24px] border shadow-panel backdrop-blur-xl top-[max(5rem,calc(env(safe-area-inset-top,0px)+4.5rem))] md:left-auto md:right-[max(1.5rem,env(safe-area-inset-right,0px))] md:top-[max(6rem,calc(env(safe-area-inset-top,0px)+5rem))] md:w-full md:max-w-xl md:translate-x-0 ${tone.container}`}
+      className={`fixed left-1/2 z-[60] w-[min(calc(100%-1rem),36rem)] max-w-[calc(100%-1rem)] -translate-x-1/2 rounded-xl border shadow-panel backdrop-blur-xl top-[max(5rem,calc(env(safe-area-inset-top,0px)+4.5rem))] md:left-auto md:right-[max(1.5rem,env(safe-area-inset-right,0px))] md:top-[max(6rem,calc(env(safe-area-inset-top,0px)+5rem))] md:w-full md:max-w-xl md:translate-x-0 ${tone.container}`}
       role="status"
       aria-live="polite"
     >

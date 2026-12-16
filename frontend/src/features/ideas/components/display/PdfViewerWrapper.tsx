@@ -102,7 +102,7 @@ export const PdfViewerWrapper: React.FC<PdfViewerWrapperProps> = ({
       <div className="overflow-hidden rounded-md border border-gray200 bg-white dark:border-neutral700 dark:bg-neutral900">
         <Suspense
           fallback={
-            <div className="p-6 text-center text-sm text-gray500">
+            <div className="p-6 text-center text-sm text-gray500 dark:text-gray400">
               Loading PDF viewer...
             </div>
           }

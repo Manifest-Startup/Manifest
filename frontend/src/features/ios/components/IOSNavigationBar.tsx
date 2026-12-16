@@ -100,7 +100,7 @@ const IOSNavigationBar: React.FC = () => {
                     className="fixed inset-0 z-40"
                     onClick={() => setShowMenu(false)}
                   />
-                  <div className="absolute end-[max(1rem,env(safe-area-inset-right,0px))] top-full z-50 mt-2 w-[min(14rem,calc(100vw-2rem))] rounded-2xl border border-gray-100 bg-white py-2 shadow-xl animate-scale-in transition-colors dark:border-neutral700 dark:bg-neutral800">
+                  <div className="absolute end-[max(1rem,env(safe-area-inset-right,0px))] top-full z-50 mt-2 w-[min(14rem,calc(100vw-2rem))] rounded-xl border border-gray-100 bg-white py-2 shadow-xl animate-scale-in transition-colors dark:border-neutral700 dark:bg-neutral800">
                     {openMedia.enabled ? (
                       <button
                         type="button"

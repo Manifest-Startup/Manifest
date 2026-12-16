@@ -246,7 +246,7 @@ export const ComputerVaultPanel: React.FC = () => {
                   onChange={() => void chooseOnDelete("delete")}
                 />
                 <span>
-                  Delete it from this vault too <span className="text-gray500">(anything you wrote in it goes to the vault's .trash)</span>
+                  Delete it from this vault too <span className="text-gray500 dark:text-gray400">(anything you wrote in it goes to the vault's .trash)</span>
                 </span>
               </label>
               <label className="mt-1 flex items-start gap-2 text-sm">

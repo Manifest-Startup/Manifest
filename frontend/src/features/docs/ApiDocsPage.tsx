@@ -142,7 +142,7 @@ const ApiDocsPage: React.FC = () => {
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  className="rounded-2xl px-3 py-2.5 text-sm font-semibold text-neutral700 hover:bg-white/70 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral700 hover:bg-white/70 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
                 >
                   {section.label}
                 </a>

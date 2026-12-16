@@ -23,7 +23,7 @@ function ToggleRow({
   onChange?: (value: boolean) => void;
 }) {
   return (
-    <label className={`flex items-start gap-3 rounded-2xl border border-stone200 bg-white/80 px-4 py-4 dark:border-neutral700 dark:bg-neutral900/80 ${disabled ? "opacity-80" : ""}`}>
+    <label className={`flex items-start gap-3 rounded-xl border border-stone200 bg-white/80 px-4 py-4 dark:border-neutral700 dark:bg-neutral900/80 ${disabled ? "opacity-80" : ""}`}>
       <input
         type="checkbox"
         checked={checked}

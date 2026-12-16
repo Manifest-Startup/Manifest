@@ -290,7 +290,7 @@ const ResearchSurveyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="mt-8 inline-flex rounded-2xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
+              className="mt-8 inline-flex rounded-xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
             >
               Back to Manifest
             </button>

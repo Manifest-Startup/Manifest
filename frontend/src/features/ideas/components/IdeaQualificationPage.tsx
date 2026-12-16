@@ -128,7 +128,7 @@ const IdeaQualificationPage: React.FC = () => {
           onChange={(e) => setSeedText(e.target.value)}
           placeholder="Describe your idea in a sentence or two…"
           rows={5}
-          className="w-full resize-none rounded-2xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
+          className="w-full resize-none rounded-xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
         />
         <div className="flex items-center justify-end gap-3">
           <Button
@@ -189,7 +189,7 @@ const IdeaQualificationPage: React.FC = () => {
         </span>
       </header>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-stone200 bg-white/70 p-4 shadow-none dark:border-neutral700 dark:bg-neutral900/70">
+      <div className="flex flex-col gap-3 rounded-xl border border-stone200 bg-white/70 p-4 shadow-none dark:border-neutral700 dark:bg-neutral900/70">
         {session.transcript.map((item, idx) => (
           <TranscriptBubble key={`${item.role}-${idx}`} item={item} />
         ))}
@@ -217,7 +217,7 @@ const IdeaQualificationPage: React.FC = () => {
             placeholder="Type your reply… (⌘+Enter to send)"
             rows={3}
             disabled={continuing}
-            className="w-full resize-none rounded-2xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
+            className="w-full resize-none rounded-xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
           />
           <div className="flex items-center justify-between gap-3">
             <Button variant="ghost" onClick={onAbandon} disabled={continuing}>
@@ -246,7 +246,7 @@ const TranscriptBubble: React.FC<{ item: TranscriptItem }> = ({ item }) => {
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+        className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${
           isUser
             ? "bg-blue500 text-white"
             : "border border-stone200 bg-white text-neutral900 dark:border-neutral700 dark:bg-neutral800 dark:text-white"
@@ -273,7 +273,7 @@ const CompletionPanel: React.FC<{
   }, [score]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-stone200 bg-white/90 p-5 shadow-none dark:border-neutral700 dark:bg-neutral900/85">
+    <div className="flex flex-col gap-4 rounded-xl border border-stone200 bg-white/90 p-5 shadow-none dark:border-neutral700 dark:bg-neutral900/85">
       <div className="flex items-baseline justify-between gap-4">
         <div>
           <p className="text-xs font-semibold normal-case text-gray500 dark:text-gray400">

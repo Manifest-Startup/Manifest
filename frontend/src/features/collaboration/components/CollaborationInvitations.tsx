@@ -56,13 +56,13 @@ export const CollaborationInvitations: React.FC = () => {
               <div className="flex gap-2">
                 <button type="button"
                   onClick={() => handleRespond(invitation.ideaId, false)}
-                  className="rounded-2xl border border-stone200 bg-white/90 px-4 py-2.5 text-sm font-semibold text-neutral900 shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:border-neutral700 dark:bg-neutral900/84 dark:text-white"
+                  className="rounded-xl border border-stone200 bg-white/90 px-4 py-2.5 text-sm font-semibold text-neutral900 shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:border-neutral700 dark:bg-neutral900/84 dark:text-white"
                 >
                   Decline
                 </button>
                 <button type="button"
                   onClick={() => handleRespond(invitation.ideaId, true)}
-                  className="rounded-2xl bg-neutral900 px-4 py-2.5 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
+                  className="rounded-xl bg-neutral900 px-4 py-2.5 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
                 >
                   Accept
                 </button>

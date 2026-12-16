@@ -746,7 +746,7 @@ const AccountPage: React.FC = () => {
                   <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">When you help with someone&apos;s idea, record it from their pitch short so you both have a history.</p>
                   <Link
                     to="/pitch-reels"
-                    className="mt-5 inline-flex items-center rounded-2xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
+                    className="mt-5 inline-flex items-center rounded-xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
                   >
                     Open Pitch Reels
                   </Link>

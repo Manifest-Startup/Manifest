@@ -53,7 +53,7 @@ export const SkillsPicker: React.FC<SkillsPickerProps> = ({
               {!disabled ? (
                 <button
                   aria-label={`Remove ${skill}`}
-                  className="ml-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
+                  className="manifest-hit-area ml-0.5 flex h-5 w-5 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
                   onClick={() => toggle(skill)}
                   type="button"
                 >

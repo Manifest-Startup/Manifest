@@ -123,7 +123,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"
-            className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+            className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -144,7 +144,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
               <select
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
-                className="h-12 rounded-2xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
+                className="h-12 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
               >
                 {ROLE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -213,7 +213,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
                           <select
                             value={collaborator.role}
                             onChange={(event) => handleRoleChange(collaborator.userId, event.target.value)}
-                            className="h-11 rounded-2xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
+                            className="h-11 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
                           >
                             {ROLE_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>

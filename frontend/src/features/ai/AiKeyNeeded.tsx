@@ -27,7 +27,7 @@ const AiKeyNeeded: React.FC<AiKeyNeededProps> = ({ heading, onNavigate, classNam
 
   return (
     <section
-      className={`rounded-2xl border border-stone-200 bg-white p-5 text-left shadow-soft dark:border-neutral700 dark:bg-neutral900 ${className}`}
+      className={`rounded-xl border border-stone-200 bg-white p-5 text-left dark:border-neutral700 dark:bg-neutral900 ${className}`}
       data-testid="ai-key-needed"
     >
       <h3 className="text-base font-semibold text-neutral900 dark:text-white">{heading}</h3>

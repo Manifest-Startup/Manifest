@@ -192,7 +192,7 @@ export const BusinessModelCanvasDisplay: React.FC<
                   </React.Fragment>
                 ))
               ) : (
-                <p className="text-gray500">Not yet specified</p>
+                <p className="text-gray500 dark:text-gray400">Not yet specified</p>
               )}
             </div>
           </section>

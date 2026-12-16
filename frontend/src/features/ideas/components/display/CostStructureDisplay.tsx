@@ -508,7 +508,7 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
     }
 
     return (
-      <div className="rounded-[28px] border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center dark:border-neutral700 dark:bg-neutral900/60">
+      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center dark:border-neutral700 dark:bg-neutral900/60">
         <h3 className="text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
           Cost Structure
         </h3>

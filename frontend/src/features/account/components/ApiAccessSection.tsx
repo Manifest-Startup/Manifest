@@ -338,7 +338,7 @@ const ApiAccessSection: React.FC = () => {
             <div className="mt-4 space-y-3">
               {allKeys.length === 0 ? (
                 <div className="manifest-empty px-5 py-8 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 shadow-none dark:bg-neutral800">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/80 shadow-none dark:bg-neutral800">
                     <svg className="h-6 w-6 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
@@ -436,7 +436,7 @@ const ApiAccessSection: React.FC = () => {
                     <button type="button"
                       onClick={() => copyToClipboard(createdKey)}
                       aria-label="Copy API key"
-                      className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+                      className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
                     >
                       {copied ? (
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -473,7 +473,7 @@ const ApiAccessSection: React.FC = () => {
                   </div>
                   <button type="button"
                     aria-label="Close"
-                    className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+                    className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
                     onClick={() => {
                       setShowNewKeyModal(false);
                       setNewKeyName("My API key");

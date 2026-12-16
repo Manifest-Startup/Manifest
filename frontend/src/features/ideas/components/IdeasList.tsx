@@ -576,7 +576,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             <Button
               aria-expanded={false}
               aria-label="Expand ideas"
-              className="h-12 w-12 rounded-[1.35rem] p-0"
+              className="h-12 w-12 rounded-xl p-0"
               onClick={onToggleCollapse}
               title="Expand ideas"
               type="button"
@@ -586,7 +586,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             </Button>
             <Button
               aria-label="Create new idea"
-              className="h-12 w-12 rounded-[1.35rem] p-0"
+              className="h-12 w-12 rounded-xl p-0"
               data-testid="new-idea-button"
               onClick={handleNewIdeaClick}
               title="Create new idea"
@@ -621,11 +621,11 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                   ref={(node) => {
                     ideaItemRefs.current[ideaId] = node;
                   }}
-                  aria-current={isSelected}
+                  aria-current={isSelected ? "page" : undefined}
                   aria-label={`Open idea ${displayIndex + 1}: ${displayTitle}`}
-                  className={`flex h-12 items-center justify-center rounded-2xl border text-sm font-bold transition-all ${
+                  className={`flex h-12 items-center justify-center rounded-xl border text-sm font-bold transition-all ${
                     isSelected
-                      ? "border-accent-200 bg-accent-50 text-accent-700 shadow-soft dark:border-accent-800 dark:bg-accent-900/25 dark:text-accent-200"
+                      ? "border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/25 dark:text-accent-200"
                       : "border-stone200 bg-white/80 text-gray500 hover:border-stone300 hover:text-neutral900 dark:border-neutral700 dark:bg-neutral900/84 dark:text-gray400 dark:hover:border-neutral600 dark:hover:text-white"
                   }`}
                   onClick={() => handleIdeaSelect(ideaId)}
@@ -697,7 +697,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             {autoCreateError ? (
               <Button variant="primary" onClick={handleNewIdeaClick} className="mt-3 justify-center" data-testid="new-idea-button">
                 <PlusIcon className="h-4 w-4" />
-                New Idea
+                New idea
               </Button>
             ) : null}
           </div>
@@ -716,29 +716,32 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                 <div
                   className="manifest-sidebar-row"
                   data-selected={isSelected}
-                  onClick={() => handleIdeaSelect(ideaId)}
                   onPointerEnter={() => prefetchIdea(ideaId)}
-                  onFocus={() => prefetchIdea(ideaId)}
-                  onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
-                  ref={(node) => {
-                    ideaItemRefs.current[ideaId] = node;
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-current={isSelected ? "true" : undefined}
-                  aria-expanded={isExpanded}
-                  aria-label={`Open idea ${displayTitle}`}
                 >
-                  <svg className="manifest-sidebar-disclosure" data-open={isExpanded} aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
-                    <path d="m4.5 3 3 3-3 3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {/* #10: full title on hover disambiguates similar prefixes in a narrow sidebar. */}
-                  <span className="manifest-sidebar-label" title={displayTitle}>{displayTitle}</span>
+                  {/* One real button opens the idea; the row's other controls sit beside it, never inside. */}
+                  <button
+                    type="button"
+                    className="manifest-sidebar-open"
+                    onClick={() => handleIdeaSelect(ideaId)}
+                    onFocus={() => prefetchIdea(ideaId)}
+                    onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
+                    ref={(node) => {
+                      ideaItemRefs.current[ideaId] = node;
+                    }}
+                    aria-current={isSelected ? "page" : undefined}
+                    aria-expanded={isExpanded}
+                    aria-label={`Open idea ${displayTitle}`}
+                  >
+                    <svg className="manifest-sidebar-disclosure" data-open={isExpanded} aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+                      <path d="m4.5 3 3 3-3 3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {/* #10: full title on hover disambiguates similar prefixes in a narrow sidebar. */}
+                    <span className="manifest-sidebar-label" title={displayTitle}>{displayTitle}</span>
+                  </button>
                   <span className="manifest-sidebar-actions" data-published={isPublished}>
                     {isVaultMode() ? null : <IdeaPublishBadge ideaId={ideaId} isPublished={isPublished} size="sm" />}
                     <button
                       onClick={(event) => handleDeleteIdea(ideaId, event)}
-                      onKeyDown={(event) => event.stopPropagation()}
                       className="manifest-sidebar-icon manifest-sidebar-delete"
                       aria-label={`Delete idea: ${displayTitle}`}
                       title="Delete idea"

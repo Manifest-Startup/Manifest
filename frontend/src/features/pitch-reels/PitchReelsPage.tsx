@@ -1124,7 +1124,7 @@ const PitchReelsPage: React.FC = () => {
 
             <div className="max-h-[42vh] space-y-3 overflow-y-auto pr-1">
               {commentsLoading && commentsForOpenClip.length === 0 ? (
-                <p role="status" className="py-8 text-center text-sm text-gray500">
+                <p role="status" className="py-8 text-center text-sm text-gray500 dark:text-gray400">
                   Loading comments…
                 </p>
               ) : commentsForOpenClip.length ? (
@@ -1134,14 +1134,14 @@ const PitchReelsPage: React.FC = () => {
                       <p className="text-sm font-semibold">
                         {comment.isMine ? "You" : comment.authorName}
                         {comment.authorHandle ? (
-                          <span className="ml-1 font-normal text-gray500">@{comment.authorHandle}</span>
+                          <span className="ml-1 font-normal text-gray500 dark:text-gray400">@{comment.authorHandle}</span>
                         ) : null}
                       </p>
-                      <span className="text-xs font-medium text-gray500">
+                      <span className="text-xs font-medium text-gray500 dark:text-gray400">
                         {timeAgoLabel(comment.createdAt)}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm leading-7 text-gray500">
+                    <p className="mt-2 text-sm leading-7 text-gray500 dark:text-gray400">
                       {comment.body}
                     </p>
                   </div>
@@ -1149,7 +1149,7 @@ const PitchReelsPage: React.FC = () => {
               ) : (
                 <div className="py-8 text-center">
                   <p className="text-lg font-semibold">No comments yet</p>
-                  <p className="mt-2 text-sm leading-7 text-gray500">
+                  <p className="mt-2 text-sm leading-7 text-gray500 dark:text-gray400">
                     Start the conversation.
                   </p>
                 </div>
