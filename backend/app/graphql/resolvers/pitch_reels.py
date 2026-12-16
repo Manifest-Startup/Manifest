@@ -13,6 +13,7 @@ from app.graphql.pitch_reel_types import (
     map_pitch_reel,
     map_pitch_reel_comment,
 )
+from app.graphql.resolvers.shared import _require_full_account
 from app.services.social import moderation
 
 
@@ -64,7 +65,7 @@ class PitchReelsMutation:
         self, info: strawberry.Info, reel_id: str, liked: bool
     ) -> PitchReelLikeResult:
         """Like (``liked: true``) or unlike a pitch reel's Open Media clip."""
-        user_id = get_current_user_id(info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.pitch_reels.service import create_pitch_reel_service
 
         service = create_pitch_reel_service(info.context["db"])
@@ -81,7 +82,7 @@ class PitchReelsMutation:
         self, info: strawberry.Info, reel_id: str, reshared: bool
     ) -> PitchReelShareResult:
         """Reshare (or undo) a pitch reel's clip on the viewer's Open Media profile."""
-        user_id = get_current_user_id(info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.pitch_reels.service import create_pitch_reel_service
 
         service = create_pitch_reel_service(info.context["db"])
@@ -100,7 +101,7 @@ class PitchReelsMutation:
         self, info: strawberry.Info, reel_id: str, body: str
     ) -> PitchReelCommentCreateResult:
         """Comment on a pitch reel's Open Media clip."""
-        user_id = get_current_user_id(info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.pitch_reels.service import create_pitch_reel_service
 
         service = create_pitch_reel_service(info.context["db"])
