@@ -27,7 +27,7 @@ from app.utils.logger import logger
 class SurveyQuery:
     @strawberry.field
     async def survey_insights(self, info: strawberry.Info, window_days: int = 90) -> SurveyInsights:
-        """Aggregated survey results (research and product feedback) over the last windowDays days."""
+        """Admins only: aggregated survey results (research and product feedback) over the last windowDays days."""
         get_current_user_id(info.context["request"])
         summary = survey_ops_service.get_summary(info.context["db"], window_days=window_days)
         return _build_survey_insights(summary)

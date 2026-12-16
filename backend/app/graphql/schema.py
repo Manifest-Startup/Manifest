@@ -569,6 +569,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "requestStandingAuthorization": "account.write",
         "request_profile_picture_upload": "account.write",
         "requestProfilePictureUpload": "account.write",
+        "request_api_key": "account.write",
+        "requestApiKey": "account.write",
         "set_profile_picture_from_url": "account.write",
         "setProfilePictureFromUrl": "account.write",
         "disconnect_integration": "account.write",

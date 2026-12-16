@@ -355,3 +355,48 @@ def test_connectors_say_what_is_missing_and_how_to_connect_it(monkeypatch):
     assert rows["openai"]["kind"] == "key"
     assert "open-media" in rows["open_media"]["install"]
     assert rows["notion"]["kind"] == "partner"
+
+
+# -- API keys --------------------------------------------------------------------------------
+
+
+@pytest.fixture
+def key_service(monkeypatch):
+    from app.services.identity import api_keys
+
+    made = []
+    service = MagicMock()
+    service.get_api_client.side_effect = (
+        lambda cid: {"id": cid, "user_id": "u1"} if cid == "c1" else None
+    )
+    service.create_api_key.side_effect = lambda cid, name, days, scopes: made.append(cid) or {
+        "id": "k1",
+        "full_key": "manifest_sk_secret_value",
+    }
+    monkeypatch.setattr(api_keys, "api_key_service", service)
+    return made
+
+
+def test_an_api_key_is_shown_once_on_the_page_only(browser, key_service, sessions):  # noqa: F811
+    token = _token(_link(handoffs.API_KEY, params={"client_id": "c1", "name": "CI"}))
+    page = browser.get(handoffs.HANDOFF_PATH, params={"t": token})
+    assert page.status_code == 200 and "Create an API key" in page.text and "CI" in page.text
+    assert "manifest_sk_" not in page.text
+    done = browser.post(handoffs.HANDOFF_PATH, data={"t": token, "confirm": _confirm(page.text)})
+    assert done.status_code == 200 and "manifest_sk_secret_value" in done.text
+    assert done.headers["cache-control"] == "no-store"
+    assert key_service == ["c1"] and sessions.events[-1][0] == "api_key_created"
+    again = browser.post(handoffs.HANDOFF_PATH, data={"t": token, "confirm": _confirm(page.text)})
+    assert again.status_code == 400 and "already used" in again.text and key_service == ["c1"]
+
+
+def test_request_api_key_checks_the_client_is_yours(key_service):
+    theirs = _gql('mutation { requestApiKey(clientId: "c2") { url } }')
+    assert theirs.errors and "not found" in theirs.errors[0].message
+    neither = _gql("mutation { requestApiKey { url } }")
+    assert neither.errors and "either clientId" in neither.errors[0].message
+    ok = _gql('mutation { requestApiKey(clientId: "c1", expiresDays: 30) { url checkWith } }')
+    assert not ok.errors, ok.errors
+    handoff = handoffs.read(ok.data["requestApiKey"]["url"].split("?t=", 1)[1])
+    assert handoff.action == "api_key" and handoff.params["expires_days"] == 30
+    assert ok.data["requestApiKey"]["checkWith"] == "keys_clients"

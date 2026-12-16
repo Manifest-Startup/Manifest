@@ -82,6 +82,38 @@ class HandoffsMutation:
         return _link(info, handoffs.PROFILE_PICTURE)
 
     @strawberry.mutation
+    def request_api_key(
+        self,
+        info: strawberry.Info,
+        client_id: str | None = None,
+        rotate_key_id: str | None = None,
+        name: str | None = None,
+        expires_days: int | None = None,
+        scopes: list[str] | None = None,
+    ) -> HandoffLink:
+        """Get a link where the person creates an API key for one of their API clients
+        (clientId), or replaces one (rotateKeyId; the old key keeps working for a day). The key
+        is shown only to them, once, on that page; it never comes back to you. Check keys_clients
+        afterwards."""
+        from app.services.identity.api_keys import KeyRequestError, check_key_request
+
+        user_id = str(get_current_user_id(info.context["request"]))
+        try:
+            check_key_request(
+                user_id, client_id=client_id, rotate_key_id=rotate_key_id, expires_days=expires_days
+            )
+        except KeyRequestError as exc:
+            raise Exception(str(exc)) from None
+        params = {
+            "client_id": client_id,
+            "rotate_key_id": rotate_key_id,
+            "name": (name or "").strip()[:100] or None,
+            "expires_days": expires_days,
+            "scopes": list(scopes or []),
+        }
+        return _link(info, handoffs.API_KEY, params)
+
+    @strawberry.mutation
     async def set_profile_picture_from_url(self, info: strawberry.Info, image_url: str) -> str:
         """Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up
         to 3 MB). Returns the new picture's URL."""

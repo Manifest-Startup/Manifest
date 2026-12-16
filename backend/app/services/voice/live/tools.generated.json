@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "5a114bfee3d426f395bac87d6578d5aff767a68987fd744e8b89c1968f38dc85",
+ "catalog_sha256": "49c740d21de7d7d864083fe8c1565e641ee853acb4aabcb39d5273166655107c",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -36,6 +36,16 @@
    "operation": "grantStandingAuthorization",
    "use": "request_standing_authorization",
    "why": "Only the person can give standing permission (ADR 0022): request_standing_authorization prepares it and returns the link where they choose Allow."
+  },
+  "keys_create": {
+   "operation": "keys-create",
+   "use": "request_api_key",
+   "why": "A new key's secret never goes through chat: request_api_key returns the link where the person creates it and sees it once."
+  },
+  "keys_rotate": {
+   "operation": "keys-rotate",
+   "use": "request_api_key",
+   "why": "A replacement key's secret never goes through chat: request_api_key with rotateKeyId returns the link where the person replaces it and sees the new key once."
   },
   "upload_profile_picture": {
    "operation": "upload-profile-picture",
@@ -4322,58 +4332,6 @@
    }
   },
   {
-   "name": "keys_create",
-   "title": "Keys create",
-   "description": "Create an API key; the secret is shown once (needs a recent sign-in). Changes the person's Manifest account; say what you will do before calling.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "client_id": {
-      "type": "string",
-      "description": "API client id"
-     },
-     "name": {
-      "type": "string",
-      "description": "Key name"
-     },
-     "expires_days": {
-      "type": "integer",
-      "description": "Days until it expires (1-365)"
-     },
-     "scopes": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      },
-      "description": "Permission scope (repeat for several)"
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "client_id"
-    ]
-   },
-   "annotations": {
-    "title": "Keys create",
-    "readOnlyHint": false,
-    "destructiveHint": false,
-    "idempotentHint": false,
-    "openWorldHint": false
-   },
-   "_call": {
-    "via": "rest",
-    "method": "POST",
-    "path": "/api/keys/keys",
-    "body": [
-     "client_id",
-     "name",
-     "expires_days",
-     "scopes"
-    ],
-    "extras": {}
-   }
-  },
-  {
    "name": "keys_create_client",
    "title": "Keys create client",
    "description": "Create an API client. Changes the person's Manifest account; say what you will do before calling.",
@@ -4474,49 +4432,6 @@
     "method": "DELETE",
     "path": "/api/keys/keys/{key_id}",
     "body": [],
-    "extras": {}
-   }
-  },
-  {
-   "name": "keys_rotate",
-   "title": "Keys rotate",
-   "description": "Rotate an API key; the old one keeps working for the overlap (needs a recent sign-in). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {
-     "key_id": {
-      "type": "string",
-      "description": "Key id to rotate"
-     },
-     "overlap_seconds": {
-      "type": "integer",
-      "description": "Seconds the old key keeps working"
-     },
-     "confirm": {
-      "type": "boolean",
-      "description": "Set to true only after the person has seen exactly what this will do and said yes."
-     }
-    },
-    "additionalProperties": false,
-    "required": [
-     "key_id"
-    ]
-   },
-   "annotations": {
-    "title": "Keys rotate",
-    "readOnlyHint": false,
-    "destructiveHint": true,
-    "idempotentHint": false,
-    "openWorldHint": false
-   },
-   "_call": {
-    "via": "rest",
-    "method": "POST",
-    "path": "/api/keys/keys/rotate",
-    "body": [
-     "key_id",
-     "overlap_seconds"
-    ],
     "extras": {}
    }
   },
@@ -6056,6 +5971,54 @@
    }
   },
   {
+   "name": "request_api_key",
+   "title": "Request api key",
+   "description": "Get a link where the person creates an API key for one of their API clients (clientId), or replaces one (rotateKeyId; the old key keeps working for a day). The key is shown only to them, once, on that page; it never comes back to you. Check keys_clients afterwards. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "clientId": {
+      "type": "string"
+     },
+     "rotateKeyId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "expiresDays": {
+      "type": "integer"
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request api key",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "requestApiKey",
+    "document": "mutation RequestApiKey($clientId: String, $rotateKeyId: String, $name: String, $expiresDays: Int, $scopes: [String!]) { requestApiKey(clientId: $clientId, rotateKeyId: $rotateKeyId, name: $name, expiresDays: $expiresDays, scopes: $scopes) { action url message checkWith expiresAt } }",
+    "variables": [
+     "clientId",
+     "rotateKeyId",
+     "name",
+     "expiresDays",
+     "scopes"
+    ]
+   }
+  },
+  {
    "name": "request_profile_picture_upload",
    "title": "Request profile picture upload",
    "description": "Get a link where the person picks a picture file from their device to use as their profile picture. With a public image URL, use set_profile_picture_from_url instead. Changes the person's Manifest account; say what you will do before calling.",
@@ -7118,7 +7081,7 @@
   {
    "name": "survey_insights",
    "title": "Survey insights",
-   "description": "Aggregated survey results (research and product feedback) over the last windowDays days.",
+   "description": "Admins only: aggregated survey results (research and product feedback) over the last windowDays days.",
    "inputSchema": {
     "type": "object",
     "properties": {

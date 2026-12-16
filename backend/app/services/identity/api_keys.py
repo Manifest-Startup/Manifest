@@ -504,4 +504,35 @@ class ApiUsageService:
 
 
 api_key_service = ApiKeyService()
+
+
+class KeyRequestError(ValueError):
+    """The requested key can't be made: unknown client or key, or not the person's."""
+
+
+def check_key_request(
+    user_id: str,
+    *,
+    client_id: str | None = None,
+    rotate_key_id: str | None = None,
+    expires_days: int | None = None,
+) -> None:
+    """Validate a create or rotate request before a hand-off link is made for it."""
+    if bool(client_id) == bool(rotate_key_id):
+        raise KeyRequestError("Pass either clientId (new key) or rotateKeyId (replace a key).")
+    if expires_days is not None and not 1 <= expires_days <= 365:
+        raise KeyRequestError("expiresDays must be between 1 and 365.")
+    if client_id:
+        client = api_key_service.get_api_client(client_id)
+        if not client or str(client.get("user_id")) != str(user_id):
+            raise KeyRequestError("API client not found.")
+        return
+    row = (
+        api_key_service.db.table("api_keys").select("client_id").eq("id", rotate_key_id).limit(1)
+    ).execute().data or []
+    client = api_key_service.get_api_client(row[0]["client_id"]) if row else None
+    if not client or str(client.get("user_id")) != str(user_id):
+        raise KeyRequestError("API key not found.")
+
+
 api_usage_service = ApiUsageService()

@@ -44,13 +44,16 @@ def _error(request: Request, message: str, status_code: int = 400) -> HTMLRespon
     )
 
 
-def _done(request: Request, title: str, message: str) -> HTMLResponse:
-    return _page(
+def _done(request: Request, title: str, message: str, extra_html: str = "") -> HTMLResponse:
+    response = _page(
         request,
         title,
-        f"<h1>{html.escape(title)}</h1><p>{html.escape(message)}</p>"
+        f"<h1>{html.escape(title)}</h1><p>{html.escape(message)}</p>{extra_html}"
         '<p class="note">You can close this tab and tell your AI agent it\'s done.</p>',
     )
+    if extra_html:
+        response.headers.update(_NO_STORE)
+    return response
 
 
 def _self_url(token: str, **extra: str) -> str:
@@ -142,6 +145,28 @@ def _body(handoff: handoffs.Handoff, token: str, confirm: str, problem: str = ""
             + note
             + _form(token, confirm, "", "Allow")
         )
+    if handoff.action == handoffs.API_KEY:
+        p = handoff.params
+        what = (
+            "Replace an API key. The old key keeps working for 24 hours, then stops."
+            if p.get("rotate_key_id")
+            else "Create a new API key for one of your API clients."
+        )
+        details = []
+        if p.get("name"):
+            details.append(f"Name: <strong>{html.escape(str(p['name']))}</strong>")
+        if p.get("expires_days"):
+            details.append(f"Expires after <strong>{int(p['expires_days'])} days</strong>")
+        if p.get("scopes"):
+            details.append(
+                "Access: <strong>" + html.escape(", ".join(map(str, p["scopes"]))) + "</strong>"
+            )
+        listed = "".join(f"<li>{d}</li>" for d in details)
+        return head + (
+            f"<p>{what} You'll see the key once, here; your agent never sees it.</p>"
+            + (f"<ul>{listed}</ul>" if listed else "")
+            + _form(token, confirm, "", "Create key")
+        )
     field = (
         '<input class="field" type="file" name="file" required '
         'accept="image/png,image/jpeg,image/webp,image/gif" aria-label="Picture">'
@@ -164,6 +189,58 @@ def show_handoff(request: Request, t: str | None = None, reauth: str | None = No
     return _page(
         request, handoff.spec.title, _body(handoff, str(t), _confirm_for(payload, handoff))
     )
+
+
+def _issue_api_key(request: Request, handoff: handoffs.Handoff) -> tuple[str, str, str]:
+    """Create or rotate the key; the secret goes only into this page."""
+    from app.security.permissions import filter_api_key_scopes
+    from app.services.identity.api_keys import (
+        DEFAULT_API_KEY_SCOPES,
+        api_key_service,
+        check_key_request,
+    )
+    from app.services.shared.cache import cache_get, cache_set
+
+    p, user_id = handoff.params, handoff.user_id
+    used = f"handoff-used:{handoff.jti}"
+    if cache_get(used):
+        raise ValueError("This link was already used. Ask your agent for a new one.")
+    check_key_request(
+        user_id,
+        client_id=p.get("client_id"),
+        rotate_key_id=p.get("rotate_key_id"),
+        expires_days=p.get("expires_days"),
+    )
+    if p.get("rotate_key_id"):
+        rotated = api_key_service.rotate_api_key(str(p["rotate_key_id"]), user_id)
+        if not rotated:
+            raise ValueError("API key not found.")
+        key, event = rotated["new_key"], "api_key_rotated"
+    else:
+        scopes = filter_api_key_scopes(p.get("scopes") or DEFAULT_API_KEY_SCOPES)
+        key = api_key_service.create_api_key(
+            str(p["client_id"]), p.get("name") or "Agent key", p.get("expires_days"), scopes=scopes
+        )
+        event = "api_key_created"
+    cache_set(used, True, handoffs.TTL_SECONDS)
+    record_security_event(
+        event,
+        user_id=user_id,
+        request_ip=_client_ip(request),
+        actor_id=user_id,
+        actor_type="user",
+        target_type="api_key",
+        target_id=str(key.get("id") or ""),
+        outcome="success",
+        metadata={"via": "handoff"},
+    )
+    secret = (
+        '<p><label for="new-key">Your new key</label></p>'
+        f'<input class="field" id="new-key" readonly value="{html.escape(str(key["full_key"]))}" '
+        'data-testid="handoff-api-key">'
+        "<p><strong>Copy it now.</strong> Manifest stores only a hash, so it can't be shown again.</p>"
+    )
+    return "Key created", "Store this key somewhere safe, like your password manager.", secret
 
 
 async def _perform(request: Request, handoff: handoffs.Handoff, form) -> tuple[str, str]:
@@ -229,11 +306,15 @@ async def complete_handoff(request: Request):
     expected = _confirm_for(payload, handoff)
     if not cli_auth.confirm_token_valid(str(form.get("confirm") or ""), expected):
         return _error(request, "This form isn't valid for your session. Open the link again.", 403)
+    extra = ""
     try:
-        title, message = await _perform(request, handoff, form)
+        if handoff.action == handoffs.API_KEY:
+            title, message, extra = _issue_api_key(request, handoff)
+        else:
+            title, message = await _perform(request, handoff, form)
     except ValueError as exc:  # bad key, wrong file, invalid grant: let them fix it here
         return _page(request, handoff.spec.title, _body(handoff, token, expected, str(exc)), 400)
     except Exception as exc:  # noqa: BLE001 - never show internals on this page
         logger.warning("[handoff] %s failed: %s", handoff.action, type(exc).__name__)
         return _error(request, "Manifest couldn't finish this just now. Try again.", 500)
-    return _done(request, title, message)
+    return _done(request, title, message, extra)
