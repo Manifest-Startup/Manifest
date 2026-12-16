@@ -85,22 +85,6 @@ async function handleRequest(request, env, ctx) {
       );
       return new Response(asset.body, { status: asset.status, headers });
     }
-    if (pathname === "/pricing") {
-      const asset = await env.ASSETS.fetch(request);
-      if (!asset.ok) return asset;
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("Cache-Control", "public, max-age=300");
-      return new Response(asset.body, { status: asset.status, headers });
-    }
-    if (pathname === "/docs/api") {
-      const asset = await env.ASSETS.fetch(new Request(new URL("/docs/api", request.url), request));
-      if (!asset.ok) return asset;
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("Cache-Control", "public, max-age=300");
-      return new Response(asset.body, { status: asset.status, headers });
-    }
     if (pathname === "/" && request.method === "GET" && (wantsMarkdown || isAgentBrowser)) {
       const markdownRequest = new Request(new URL("/index.md", request.url), request);
       const markdownResponse = await proxyToOrigin(markdownRequest, env);

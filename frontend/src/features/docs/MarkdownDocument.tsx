@@ -55,7 +55,9 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
     return (
       <div className="manifest-reading-surface">
         <p className="manifest-kicker">{title}</p>
-        <p className="mt-4 text-sm text-gray500 dark:text-gray400">Loading documentation...</p>
+        <p className="mt-4 text-sm text-theme-secondary" role="status">
+          Loading…
+        </p>
       </div>
     );
   }
@@ -64,7 +66,9 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
     return (
       <div className="manifest-reading-surface">
         <p className="manifest-kicker">{title}</p>
-        <p className="mt-4 text-sm text-danger">{error}</p>
+        <p className="mt-4 text-sm text-danger" role="alert">
+          {error}
+        </p>
       </div>
     );
   }
@@ -75,6 +79,8 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
+            // The page around the document already has the one <h1> (PageHeader).
+            h1: ({ children }) => <h2>{children}</h2>,
             a: ({ children, href }) => (
               <a
                 href={href}

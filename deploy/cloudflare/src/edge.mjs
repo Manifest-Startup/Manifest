@@ -118,6 +118,8 @@ export const ROUTE_SHELLS = {
   "/legal/terms": ["Manifest Terms of Service", "The terms that apply when you use Manifest."],
   "/legal/privacy": ["Manifest Privacy Policy", "What Manifest collects, why, how long it keeps it and how to exercise your rights."],
   "/privacy": ["Manifest privacy", "Your privacy controls, consent and data requests in Manifest."],
+  "/pricing": ["Pricing", "Manifest is free to use: AI drafts run on your own OpenAI key with no markup. API tiers and rate limits for the public REST API."],
+  "/docs/api": ["Manifest API reference", "The Manifest REST and GraphQL API, API keys, the MCP server and the agent plugin."],
   "/developers": ["Build with Manifest", "API keys, the REST and GraphQL API, the MCP server and the agent plugin for building on Manifest."],
   "/research": ["Idea research survey", "Tell us how you take an idea forward; it shapes what Manifest builds next."],
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],

@@ -30,9 +30,10 @@ import ManifestLogo from "features/common-ui/ManifestLogo";
 
 /** Public pages rendered inside MarketingShell (besides home and download). */
 const PUBLIC_MARKETING_PATHS = new Set([
-  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/legal/terms", "/legal/privacy", "/about", "/contact",
+  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
 ]);
 
+const PricingPage = lazy(() => import("features/marketing/components/PricingPage"));
 const LoginPage = lazy(() => import("features/auth/components/LoginPage"));
 const VaultSettingsPage = lazy(() => import("features/vault/StorageSection"));
 const GuestSessionBanner = lazy(() => import("features/auth/components/GuestSessionBanner"));
@@ -240,6 +241,7 @@ const App = () => {
                     <Route path="/portfolio" element={<Navigate to="/account" replace />} />
                     <Route path="/docs" element={<DocsHubPage />} />
                     <Route path="/docs/guide" element={<UserGuidePage />} />
+                    <Route path="/pricing" element={<PricingPage />} />
                     <Route path="/docs/api" element={<ApiDocsPage />} />
                     <Route path="/legal/terms" element={<LegalDocumentPage />} />
                     <Route path="/legal/privacy" element={<LegalDocumentPage />} />

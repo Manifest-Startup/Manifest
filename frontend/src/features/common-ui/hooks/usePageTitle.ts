@@ -25,6 +25,7 @@ const ROUTE_TITLES: [RegExp, string][] = [
   [/^\/docs$/, "Manifest documentation"],
   [/^\/docs\/guide$/, "Manifest user guide"],
   [/^\/docs\/api$/, "Manifest API"],
+  [/^\/pricing$/, "Pricing"],
   [/^\/legal\/terms$/, "Manifest Terms of Service"],
   [/^\/legal\/privacy$/, "Manifest Privacy Policy"],
   [/^\/about$/, "About Manifest"],

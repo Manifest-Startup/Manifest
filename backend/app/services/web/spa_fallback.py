@@ -56,6 +56,7 @@ SPA_EXACT_ROUTES: frozenset[str] = frozenset(
         "/docs",
         "/docs/guide",
         "/docs/api",
+        "/pricing",
         "/legal/terms",
         "/legal/privacy",
         "/about",
