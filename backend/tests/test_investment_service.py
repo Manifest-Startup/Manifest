@@ -1,222 +1,205 @@
-"""
-Tests for Investment Service
-"""
+"""Contribution records (investments): who may create, change and read them."""
+
+import uuid
+
 import pytest
-from unittest.mock import MagicMock, patch
-from datetime import datetime
 from app.services.social.investments import InvestmentService, create_investment_service
 
 
-def create_mock_db():
-    mock_db = MagicMock()
-    mock_query = MagicMock()
-    mock_response = MagicMock()
-    
-    mock_db.table.return_value = mock_query
-    mock_query.select.return_value = mock_query
-    mock_query.eq.return_value = mock_query
-    mock_query.neq.return_value = mock_query
-    mock_query.order.return_value = mock_query
-    mock_query.limit.return_value = mock_query
-    mock_query.single.return_value = mock_query
-    mock_query.upsert.return_value = mock_query
-    mock_query.insert.return_value = mock_query
-    mock_query.update.return_value = mock_query
-    mock_query.delete.return_value = mock_query
-    mock_query.execute.return_value = mock_response
-    
-    return mock_db, mock_query, mock_response
+class _Result:
+    def __init__(self, data):
+        self.data = data
+
+
+class _Query:
+    def __init__(self, db, name):
+        self.db, self.name = db, name
+        self.filters, self.op, self.payload, self._limit = [], "select", None, None
+
+    def select(self, *_a, **_k):
+        return self
+
+    def eq(self, column, value):
+        self.filters.append((column, value))
+        return self
+
+    def in_(self, column, values):
+        self.filters.append((column, set(values)))
+        return self
+
+    def order(self, *_a, **_k):
+        return self
+
+    def limit(self, n):
+        self._limit = n
+        return self
+
+    def single(self):
+        self._limit = 1
+        self.op = "single" if self.op == "select" else self.op
+        return self
+
+    def insert(self, row):
+        self.op, self.payload = "insert", row
+        return self
+
+    def upsert(self, row, on_conflict=""):
+        self.op, self.payload, self.keys = "upsert", row, on_conflict.split(",")
+        return self
+
+    def update(self, row):
+        self.op, self.payload = "update", row
+        return self
+
+    def delete(self):
+        self.op = "delete"
+        return self
+
+    def _match(self, row):
+        for column, value in self.filters:
+            have = row.get(column)
+            if isinstance(value, set):
+                if have not in value:
+                    return False
+            elif str(have) != str(value):
+                return False
+        return True
+
+    def execute(self):
+        rows = self.db.tables.setdefault(self.name, [])
+        if self.op == "insert":
+            row = {"investment_id": str(uuid.uuid4()), **self.payload}
+            rows.append(row)
+            return _Result([row])
+        if self.op == "upsert":
+            for row in rows:
+                if all(str(row.get(k)) == str(self.payload.get(k)) for k in self.keys):
+                    row.update(self.payload)
+                    return _Result([row])
+            rows.append(dict(self.payload, entry_id=str(uuid.uuid4())))
+            return _Result([rows[-1]])
+        hits = [r for r in rows if self._match(r)]
+        if self.op == "update":
+            for r in hits:
+                r.update(self.payload)
+            return _Result(hits)
+        if self.op == "delete":
+            self.db.tables[self.name] = [r for r in rows if r not in hits]
+            return _Result(hits)
+        if self.op == "single":
+            return _Result(dict(hits[0]) if hits else None)
+        return _Result([dict(r) for r in hits[: self._limit or None]])
+
+
+class FakeDb:
+    def __init__(self):
+        self.tables = {
+            "ideas": [
+                {"idea_id": "pub", "user_id": "owner", "is_published": True},
+                {"idea_id": "priv", "user_id": "owner", "is_published": False},
+            ],
+            "users": [{"user_id": u, "first_name": u} for u in ("owner", "alice", "mallory")],
+            "idea_collaborators": [],
+        }
+
+    def table(self, name):
+        return _Query(self, name)
 
 
 @pytest.fixture
-def mock_db():
-    db, _, _ = create_mock_db()
-    return db
+def db():
+    return FakeDb()
 
 
 @pytest.fixture
-def investment_service(mock_db):
-    return InvestmentService(mock_db)
+def service(db):
+    return create_investment_service(db)
 
 
-class TestInvestmentService:
-    @pytest.mark.asyncio
-    async def test_create_investment_cash(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = {
-            "investment_id": "inv-123",
-            "idea_id": "idea-456",
-            "investor_id": "user-789",
-            "cash_amount": 10000,
-            "sweat_equity_hours": 0,
-            "sweat_equity_value": 0,
-            "equity_percentage": 5,
-            "investment_type": "cash",
-            "status": "pending",
-            "created_at": datetime.utcnow().isoformat()
-        }
-        
-        service = InvestmentService(mock_db)
-        result = await service.create_investment(
-            idea_id="idea-456",
-            investor_id="user-789",
-            cash_amount=10000,
-            equity_percentage=5,
-            investment_type="cash"
-        )
-
-        assert result["investment_id"] == "inv-123"
-        assert result["cash_amount"] == 10000
-        assert result["investment_type"] == "cash"
-
-    @pytest.mark.asyncio
-    async def test_create_investment_sweat_equity(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = {
-            "investment_id": "inv-124",
-            "idea_id": "idea-456",
-            "investor_id": "user-789",
-            "cash_amount": 0,
-            "sweat_equity_hours": 100,
-            "sweat_equity_value": 5000,
-            "equity_percentage": 5,
-            "investment_type": "sweat",
-            "status": "pending",
-            "created_at": datetime.utcnow().isoformat()
-        }
-
-        service = InvestmentService(mock_db)
-        result = await service.create_investment(
-            idea_id="idea-456",
-            investor_id="user-789",
-            sweat_equity_hours=100,
-            hourly_rate=50,
-            equity_percentage=5,
-            investment_type="sweat"
-        )
-
-        assert result["investment_id"] == "inv-124"
-        assert result["sweat_equity_hours"] == 100
-        assert result["sweat_equity_value"] == 5000
-        assert result["investment_type"] == "sweat"
-
-    @pytest.mark.asyncio
-    async def test_get_idea_investments(self, investment_service, mock_db):
-        mock_response = MagicMock()
-        mock_response.data = [
-            {"investment_id": "inv-1", "investor_id": "user-1", "cash_amount": 5000},
-            {"investment_id": "inv-2", "investor_id": "user-2", "cash_amount": 10000}
-        ]
-        mock_db.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = mock_response
-
-        result = await investment_service.get_idea_investments("idea-456")
-
-        assert len(result) == 2
-        assert result[0]["investment_id"] == "inv-1"
-
-    @pytest.mark.asyncio
-    async def test_get_user_investments_portfolio(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = [
-            {"investment_id": "inv-1", "idea_id": "idea-1", "cash_amount": 5000},
-            {"investment_id": "inv-2", "idea_id": "idea-2", "cash_amount": 10000}
-        ]
-
-        service = InvestmentService(mock_db)
-        result = await service.get_user_investments("user-789")
-
-        assert len(result) == 2
-
-    @pytest.mark.asyncio
-    async def test_update_investment_status(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = {
-            "investment_id": "inv-123",
-            "status": "approved"
-        }
-
-        service = InvestmentService(mock_db)
-        result = await service.update_investment_status("inv-123", "approved")
-
-        assert result["status"] == "approved"
-
-    @pytest.mark.asyncio
-    async def test_calculate_total_investment(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = [
-            {"cash_amount": 5000, "sweat_equity_value": 2000},
-            {"cash_amount": 10000, "sweat_equity_value": 3000}
-        ]
-
-        service = InvestmentService(mock_db)
-        result = await service.get_idea_investments("idea-456")
-        total_cash = sum(inv.get("cash_amount", 0) for inv in result)
-        total_sweat = sum(inv.get("sweat_equity_value", 0) for inv in result)
-
-        assert total_cash == 15000
-        assert total_sweat == 5000
+async def _offer(service, investor="alice", idea="pub", equity=5.0):
+    return await service.create_investment(
+        idea_id=idea, investor_id=investor, cash_amount=1000, equity_percentage=equity
+    )
 
 
-class TestCreateInvestmentServiceFactory:
-    def test_create_investment_service(self):
-        mock_db = MagicMock()
-        service = create_investment_service(mock_db)
-        
-        assert isinstance(service, InvestmentService)
-        assert service.db == mock_db
+@pytest.mark.asyncio
+async def test_offer_starts_pending_and_leaves_cap_table_alone(service, db):
+    row = await _offer(service)
+    assert row["status"] == "pending"
+    assert db.tables.get("cap_table_entries", []) == []
 
 
-class TestInvestmentServiceEdgeCases:
-    @pytest.mark.asyncio
-    async def test_create_investment_with_notes(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = {
-            "investment_id": "inv-125",
-            "notes": "Test investment notes",
-            "status": "pending"
-        }
+@pytest.mark.asyncio
+async def test_cannot_offer_on_private_or_own_idea(service):
+    with pytest.raises(PermissionError):
+        await _offer(service, idea="priv")
+    with pytest.raises(PermissionError):
+        await _offer(service, investor="owner")
+    with pytest.raises(ValueError):
+        await _offer(service, equity=150)
 
-        service = InvestmentService(mock_db)
-        result = await service.create_investment(
-            idea_id="idea-456",
-            investor_id="user-789",
-            cash_amount=5000,
-            equity_percentage=2,
-            investment_type="cash",
-            notes="Test investment notes"
-        )
 
-        assert result["notes"] == "Test investment notes"
+@pytest.mark.asyncio
+async def test_repeat_offer_keeps_confirmed_status(service, db):
+    row = await _offer(service)
+    await service.update_investment_status(row["investment_id"], "confirmed", "owner")
+    await _offer(service, equity=7)
+    stored = db.tables["investments"][0]
+    assert stored["status"] == "confirmed"
+    assert stored["equity_percentage"] == 7
 
-    @pytest.mark.asyncio
-    async def test_create_investment_with_role(self):
-        mock_db, mock_query, mock_response = create_mock_db()
-        mock_response.data = {
-            "investment_id": "inv-126",
-            "role": "Technical Advisor",
-            "status": "pending"
-        }
 
-        service = InvestmentService(mock_db)
-        result = await service.create_investment(
-            idea_id="idea-456",
-            investor_id="user-789",
-            sweat_equity_hours=50,
-            hourly_rate=100,
-            equity_percentage=3,
-            investment_type="sweat",
-            role="Technical Advisor"
-        )
+@pytest.mark.asyncio
+async def test_only_owner_confirms_and_confirmation_writes_cap_table(service, db):
+    row = await _offer(service)
+    for actor in ("mallory", "alice"):
+        with pytest.raises(PermissionError):
+            await service.update_investment_status(row["investment_id"], "confirmed", actor)
+    await service.update_investment_status(row["investment_id"], "confirmed", "owner")
+    assert db.tables["cap_table_entries"][0]["equity_percentage"] == 5.0
 
-        assert result["role"] == "Technical Advisor"
 
-    @pytest.mark.asyncio
-    async def test_get_empty_investments(self, investment_service, mock_db):
-        mock_response = MagicMock()
-        mock_response.data = []
-        mock_db.table.return_value.select.return_value.eq.return_value.order.return_value.execute.return_value = mock_response
+@pytest.mark.asyncio
+async def test_contributor_may_cancel_and_cancelling_clears_cap_table(service, db):
+    row = await _offer(service)
+    await service.update_investment_status(row["investment_id"], "confirmed", "owner")
+    await service.update_investment_status(row["investment_id"], "cancelled", "alice")
+    assert db.tables["cap_table_entries"] == []
 
-        result = await investment_service.get_idea_investments("idea-empty")
 
-        assert result == []
-        assert len(result) == 0
+@pytest.mark.asyncio
+async def test_status_must_be_known(service):
+    row = await _offer(service)
+    with pytest.raises(ValueError):
+        await service.update_investment_status(row["investment_id"], "paid", "owner")
+
+
+@pytest.mark.asyncio
+async def test_only_contributor_adds_contributions(service):
+    row = await _offer(service)
+    with pytest.raises(PermissionError):
+        await service.add_contribution(row["investment_id"], "mallory", "cash", amount=1)
+    with pytest.raises(ValueError):
+        await service.add_contribution(row["investment_id"], "alice", "gift", amount=1)
+
+
+@pytest.mark.asyncio
+async def test_reads_are_scoped_to_owner_collaborators_and_self(service, db):
+    await _offer(service)
+    await _offer(service, investor="mallory")
+    assert len(await service.get_idea_investments("pub", "owner")) == 2
+    mine = await service.get_idea_investments("pub", "mallory")
+    assert [r["investor_id"] for r in mine] == ["mallory"]
+    assert await service.get_idea_investments("pub", None) == []
+    assert await service.get_cap_table("pub", "mallory") == []
+
+    db.tables["idea_collaborators"].append(
+        {"idea_id": "pub", "user_id": "mallory", "role": "viewer", "status": "accepted"}
+    )
+    assert len(await service.get_idea_investments("pub", "mallory")) == 2
+
+
+@pytest.mark.asyncio
+async def test_sweat_equity_math():
+    result = await InvestmentService(FakeDb()).calculate_sweat_equity(100, 50, 100000)
+    assert result == {"sweat_value": 5000, "equity_percentage": 5.0, "hours": 100, "hourly_rate": 50}

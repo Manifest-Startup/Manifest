@@ -22,8 +22,9 @@ class InvestmentsQuery:
         """Get all investments for an idea"""
         from app.services.social.investments import create_investment_service
 
+        viewer_id = get_current_user_id(info.context["request"])
         service = create_investment_service(info.context["db"])
-        investments_data = await service.get_idea_investments(idea_id)
+        investments_data = await service.get_idea_investments(idea_id, viewer_id)
 
         investments = []
         for inv in investments_data:
@@ -57,8 +58,9 @@ class InvestmentsQuery:
         """Get the cap table for an idea"""
         from app.services.social.investments import create_investment_service
 
+        viewer_id = get_current_user_id(info.context["request"])
         service = create_investment_service(info.context["db"])
-        cap_data = await service.get_cap_table(idea_id)
+        cap_data = await service.get_cap_table(idea_id, viewer_id)
 
         entries = []
         for entry in cap_data:
@@ -175,13 +177,14 @@ class InvestmentsMutation:
         self, info: strawberry.Info, input: AddContributionInput
     ) -> bool:
         """Add a contribution to an existing investment"""
-        _require_full_account(info.context["db"], info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.social.investments import create_investment_service
 
         service = create_investment_service(info.context["db"])
 
         await service.add_contribution(
             investment_id=input.investment_id,
+            actor_id=user_id,
             contribution_type=input.contribution_type,
             amount=input.amount,
             hours_worked=input.hours_worked,
@@ -195,10 +198,10 @@ class InvestmentsMutation:
         self, info: strawberry.Info, investment_id: str, status: str
     ) -> bool:
         """Update the status of an investment (pending, confirmed, cancelled)"""
-        _require_full_account(info.context["db"], info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.social.investments import create_investment_service
 
         service = create_investment_service(info.context["db"])
 
-        await service.update_investment_status(investment_id, status)
+        await service.update_investment_status(investment_id, status, user_id)
         return True
