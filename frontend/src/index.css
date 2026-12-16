@@ -2380,6 +2380,14 @@ summary:focus-visible,
   }
 }
 
+/* In the fixed app frame the workspace fills the space under the navigation and banners. */
+.manifest-app-frame-fixed .manifest-page-workspace,
+.manifest-app-frame-fixed .manifest-workspace-shell { height: 100%; }
+.manifest-app-frame-fixed .manifest-workspace-grid { height: 100%; min-height: 0; }
+@media (min-width: 1024px) {
+  .manifest-app-frame-fixed .manifest-workspace-grid > * { height: 100%; }
+}
+
 @media (max-width: 640px) {
   .manifest-note-header { padding: 12px 16px 8px; }
   .manifest-note-content { padding: 8px 16px 16px; }

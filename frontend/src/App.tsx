@@ -1,6 +1,7 @@
 import { isVaultMode } from "features/vault/mode";
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { routeTitle } from "features/common-ui/hooks/usePageTitle";
 import { useReactiveVar } from "@apollo/client/react";
 
 import { ThemeProvider } from "context/ThemeContext";
@@ -102,6 +103,10 @@ const App = () => {
   useAuthSync();
   useAccountSync();
   const location = useLocation();
+  useEffect(() => {
+    const title = routeTitle(location.pathname);
+    if (title) document.title = title;
+  }, [location.pathname]);
   // A new release came out while this window was open: load it as the person changes pages.
   const firstPath = React.useRef(location.pathname);
   useEffect(() => {
@@ -118,6 +123,9 @@ const App = () => {
     location.pathname.startsWith("/shorts");
   // Messages is an app surface like Mail: it fills the window and scrolls its own panes.
   const isMessages = location.pathname === "/messages" || location.pathname.startsWith("/messages/");
+  // The ideas workspace too: its panes scroll themselves, so the page never does.
+  const isWorkspace = /^\/ideas\/(?!qualify(\/|$))[^/]+/.test(location.pathname);
+  const isFixedFrame = isMessages || isWorkspace;
   const isSurveyFlow = location.pathname === "/research" || location.pathname === "/feedback/survey";
   const isLandingPage = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/download";
   // Public pages bring their own marketing header and footer (MarketingShell).
@@ -179,7 +187,7 @@ const App = () => {
   return (
     <ThemeProvider>
       <MessageProvider>
-        <div className={`manifest-app-frame flex flex-col${isMessages ? " manifest-app-frame-fixed" : ""}`}>
+        <div className={`manifest-app-frame flex flex-col${isFixedFrame ? " manifest-app-frame-fixed" : ""}`}>
           {hideTopChrome ? null : <NavigationBar />}
           <MessageBanner />
           <AiKeyRequiredNotice />
@@ -245,7 +253,7 @@ const App = () => {
               </ErrorBoundary>
             </div>
           </main>
-          {hideTopChrome || isMessages ? null : <AppFooter />}
+          {hideTopChrome || isFixedFrame ? null : <AppFooter />}
           <AppShortcuts signedIn={Boolean(isLoggedIn)} />
           {isLoggedIn ? (
             <Suspense fallback={null}>

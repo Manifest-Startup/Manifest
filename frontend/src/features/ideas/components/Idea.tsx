@@ -74,6 +74,8 @@ import { makeResolver } from '../knowledge/wikiLinks';
 import { InterviewQuote, sourceTargets } from '../knowledge/sources';
 import { hasMod } from '../utils/noteFocus';
 import { isVaultMode } from 'features/vault/mode';
+import { usePageTitle } from 'features/common-ui/hooks/usePageTitle';
+import { htmlToPlainText } from 'features/pitch-reels/htmlToPlainText';
 
 const logger = createLogger('IdeaComponent');
 const IDEA_TITLE_FALLBACK = 'Brand New Idea';
@@ -349,6 +351,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         : ideaCoreData,
     [ideaCoreData, ideaDocumentsData]
   );
+  usePageTitle(htmlToPlainText(ideaData?.idea?.title) || 'Untitled idea');
   const refetchRef = useRef(refetch);
   const ideaSnapshotRef = useRef<IdeaType | null>(null);
 
@@ -1200,26 +1203,29 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             isn't editing them — this caused regression #16 where the
             indicator persisted across asset tabs. */}
         {ideaAspect === "description" ? (
-          <div className="manifest-note-status shrink-0 border-t border-stone200/80 px-4 py-2 dark:border-neutral700">
+          <div className="manifest-note-status shrink-0 border-t border-theme-primary px-4 py-2">
+            {/* Left-aligned: the voice button floats at the bottom right. */}
             <div
-              className="text-right text-xs font-medium text-gray500 dark:text-gray400"
+              className="text-left text-xs font-medium text-theme-secondary"
               data-testid="idea-status-footer"
+              role="status"
+              aria-live="polite"
             >
               {status === "saving" && (
-                <span className="flex items-center justify-end gap-2">
-                  <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <span className="flex items-center gap-2">
+                  <svg aria-hidden="true" className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  Saving...
+                  Saving…
                 </span>
               )}
               {status === "typing" && (
-                <span className="text-gray400 dark:text-gray500">Typing...</span>
+                <span>Typing…</span>
               )}
               {status === "idle" && (
-                <span className="text-success-600 dark:text-success-400 flex items-center justify-end gap-1.5">
-                  <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                <span className="text-success-600 dark:text-success-400 flex items-center gap-1.5">
+                  <svg aria-hidden="true" className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
                   All changes saved

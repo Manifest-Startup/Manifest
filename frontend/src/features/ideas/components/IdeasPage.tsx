@@ -54,10 +54,9 @@ const IdeasPage: React.FC = () => {
         return defaultWorkspaceLayout();
       }
 
-      return {
-        ...defaultWorkspaceLayout(),
-        ...JSON.parse(raw),
-      };
+      const stored = { ...defaultWorkspaceLayout(), ...JSON.parse(raw) };
+      // On a phone the note comes first: panels start closed even if a wider screen left them open.
+      return window.innerWidth < 768 ? { ...stored, libraryCollapsed: true, contextCollapsed: true } : stored;
     } catch {
       return defaultWorkspaceLayout();
     }

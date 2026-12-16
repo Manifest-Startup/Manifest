@@ -5,13 +5,11 @@ import { Link } from "react-router-dom";
 import { GET_MY_PORTFOLIO } from "features/core/apollo/queries";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
 import PageHeader from "features/common-ui/PageHeader";
-import { usePageTitle } from "features/common-ui/hooks/usePageTitle";
 
 const money = (value: number) => `$${value.toLocaleString()}`;
 
 /** Contributions you've recorded to other people's ideas. Records only, never investments. */
 const PortfolioPage: React.FC = () => {
-  usePageTitle("Your contributions");
   const { data, loading, error, refetch } = useQuery(GET_MY_PORTFOLIO);
   const records: PortfolioItem[] = data?.myPortfolio || [];
 
