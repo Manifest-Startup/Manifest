@@ -1,5 +1,6 @@
 import PageHeader from "features/common-ui/PageHeader";
 import React, { useState } from "react";
+import MarketingShell from "features/marketing/components/MarketingShell";
 import { Link } from "react-router-dom";
 
 import MarkdownDocument from "./MarkdownDocument";
@@ -126,6 +127,7 @@ const ApiDocsPage: React.FC = () => {
   const activeDocument = documentTabs.find((tab) => tab.id === activeTab) ?? documentTabs[0];
 
   return (
+    <MarketingShell>
     <div className="manifest-page">
       <div className="manifest-page-shell">
         <PageHeader eyebrow="Documentation" title="API reference" description="Authentication, endpoints, examples, and usage limits.">
@@ -351,6 +353,7 @@ const ApiDocsPage: React.FC = () => {
         </div>
       </div>
     </div>
+    </MarketingShell>
   );
 };
 

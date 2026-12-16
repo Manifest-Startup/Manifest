@@ -111,25 +111,25 @@ export function rewriteLocation(response, originUrl, publicUrl) {
 // for instead of the home page (issue #6). Signed-in app routes are marked noindex.
 const SITE = "https://manifeststartup.com";
 export const ROUTE_SHELLS = {
-  "/about": ["About Manifest", "Manifest is an ideas-to-reality platform for founders: it drafts the business model, pitch deck, product requirements and early patent paperwork from the founder's own description of the idea."],
+  "/about": ["About Manifest", "Manifest helps people explore ideas before committing to them, and connects ideas with the people who can build and back them."],
   "/contact": ["Contact Manifest", "How to reach the Manifest team with product and general questions."],
-  "/docs": ["Manifest documentation", "Guides for founders, the REST and GraphQL API, the MCP server and the agent plugin."],
-  "/docs/guide": ["Manifest founder guide", "How to go from a rough startup idea to a business model canvas, pitch deck, product requirements and a provisional patent draft in Manifest."],
+  "/docs": ["Manifest documentation", "The user guide, the REST and GraphQL API, the MCP server and the agent plugin."],
+  "/docs/guide": ["Manifest user guide", "How to explore an idea in Manifest: similar ideas and competitors, first drafts, collaborators and next steps."],
   "/legal/terms": ["Manifest Terms of Service", "The terms that apply when you use Manifest."],
   "/legal/privacy": ["Manifest Privacy Policy", "What Manifest collects, why, how long it keeps it and how to exercise your rights."],
   "/privacy": ["Manifest privacy", "Your privacy controls, consent and data requests in Manifest."],
   "/developers": ["Build with Manifest", "API keys, the REST and GraphQL API, the MCP server and the agent plugin for building on Manifest."],
-  "/research": ["Founder research survey", "Tell us how you take a startup idea forward; it shapes what Manifest builds next."],
+  "/research": ["Idea research survey", "Tell us how you take an idea forward; it shapes what Manifest builds next."],
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],
-  "/learn-more": ["How Manifest works", "From a rough idea to an investable plan: qualification, business model canvas, pitch deck, product requirements and patent drafts in one workspace."],
-  "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux, Android or iPhone. The app is the same Manifest as the website, in its own window, and updates with every release."],
-  "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],
-  "/pitch-shorts": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],
-  "/shorts": ["Pitch shorts on Manifest", "Short video pitches from founders building on Manifest."],
-  "/discover": ["Discover startup ideas on Manifest", "Published startup ideas and pitch shorts from founders on Manifest."],
-  "/auth": ["Sign in to Manifest", "Sign in to Manifest with Open Media to work on your startup ideas."],
-  "/login": ["Sign in to Manifest", "Sign in to Manifest with Open Media to work on your startup ideas."],
-  "/signup": ["Create your Manifest account", "Start turning your startup idea into a plan."],
+  "/learn-more": ["How Manifest works", "You don't need to become an entrepreneur to be an innovator. Explore an idea, see what exists, and decide what to do next."],
+  "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux or Android, or join the iPhone beta. It's the same Manifest as the website, in its own window."],
+  "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
+  "/pitch-shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
+  "/shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
+  "/discover": ["Discover ideas on Manifest", "Ideas and pitch shorts people have chosen to share on Manifest."],
+  "/auth": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
+  "/login": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
+  "/signup": ["Create your Manifest account", "Start with a thought. See where it takes you."],
 };
 const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin|home)(\/|$)/;
 

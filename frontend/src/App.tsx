@@ -27,6 +27,11 @@ import PrivateRoute from "features/auth/components/PrivateRoute";
 import { usePrivacyConsent } from "features/privacy/PrivacyConsentContext";
 import ManifestLogo from "features/common-ui/ManifestLogo";
 
+/** Public pages rendered inside MarketingShell (besides home and download). */
+const PUBLIC_MARKETING_PATHS = new Set([
+  "/learn-more", "/login", "/docs", "/docs/guide", "/docs/api", "/legal/terms", "/legal/privacy", "/about", "/contact",
+]);
+
 const LoginPage = lazy(() => import("features/auth/components/LoginPage"));
 const VaultSettingsPage = lazy(() => import("features/vault/StorageSection"));
 const GuestSessionBanner = lazy(() => import("features/auth/components/GuestSessionBanner"));
@@ -114,8 +119,10 @@ const App = () => {
   const isMessages = location.pathname === "/messages" || location.pathname.startsWith("/messages/");
   const isSurveyFlow = location.pathname === "/research" || location.pathname === "/feedback/survey";
   const isLandingPage = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/download";
-  const hideTopChrome = isSurveyFlow || isLandingPage;
-  const showPrivacyBanner = !hideTopChrome && !privacyLoading && !privacyConsent.hasStoredPreference;
+  // Public pages bring their own marketing header and footer (MarketingShell).
+  const isPublicPage = isLandingPage || PUBLIC_MARKETING_PATHS.has(location.pathname);
+  const hideTopChrome = isSurveyFlow || isPublicPage;
+  const showPrivacyBanner = !(isSurveyFlow || isLandingPage) && !privacyLoading && !privacyConsent.hasStoredPreference;
   const [viewMode, setViewMode] = useState<"desktop" | "ios">(() => {
     const urlParams = new URLSearchParams(window.location.search);
     const urlView = urlParams.get("view");
@@ -180,7 +187,7 @@ const App = () => {
               <GuestSessionBanner />
             </Suspense>
           )}
-          {hideTopChrome ? null : <PrivacyConsentBanner />}
+          {isSurveyFlow || isLandingPage ? null : <PrivacyConsentBanner />}
           <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
             <div
               className={`min-h-0 flex-1 ${isImmersiveShorts || isMessages ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden"} [-webkit-overflow-scrolling:touch]`}
