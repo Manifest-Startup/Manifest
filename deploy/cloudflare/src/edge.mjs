@@ -121,6 +121,7 @@ export const ROUTE_SHELLS = {
   "/developers": ["Build with Manifest", "API keys, the REST and GraphQL API, the MCP server and the agent plugin for building on Manifest."],
   "/research": ["Idea research survey", "Tell us how you take an idea forward; it shapes what Manifest builds next."],
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],
+  "/company": ["anyfound, Inc.", "anyfound, Inc. is the parent company of Manifest. Our mission is to make bringing an idea to life almost as easy as having one."],
   "/learn-more": ["How Manifest works", "You don't need to become an entrepreneur to be an innovator. Explore an idea, see what exists, and decide what to do next."],
   "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux or Android, or join the iPhone beta. It's the same Manifest as the website, in its own window."],
   "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],

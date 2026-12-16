@@ -29,7 +29,7 @@ import ManifestLogo from "features/common-ui/ManifestLogo";
 
 /** Public pages rendered inside MarketingShell (besides home and download). */
 const PUBLIC_MARKETING_PATHS = new Set([
-  "/learn-more", "/login", "/docs", "/docs/guide", "/docs/api", "/legal/terms", "/legal/privacy", "/about", "/contact",
+  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/legal/terms", "/legal/privacy", "/about", "/contact",
 ]);
 
 const LoginPage = lazy(() => import("features/auth/components/LoginPage"));
@@ -50,6 +50,7 @@ const PitchReelsPage = lazy(loadPitchReelsPage);
 const MessagesPage = lazy(() => import("features/messaging/components/MessagesPage"));
 const NotesPage = lazy(() => import("features/notes/NotesPage"));
 const LearnMorePage = lazy(() => import("features/marketing/components/LearnMorePage"));
+const CompanyPage = lazy(() => import("features/marketing/components/CompanyPage"));
 const DownloadPage = lazy(() => import("features/install/DownloadPage"));
 const AccountPage = lazy(() => import("features/account/components/AccountPage"));
 const BillingDashboardPage = lazy(() => import("features/account/components/BillingDashboardPage"));
@@ -218,6 +219,7 @@ const App = () => {
                     <Route path="/auth/forgot-password" element={<Navigate to="/login" replace />} />
                     <Route path="/auth/reset-password" element={<Navigate to="/login" replace />} />
                     <Route path="/learn-more" element={<LearnMorePage />} />
+                    <Route path="/company" element={<CompanyPage />} />
                     <Route path="/download" element={<DownloadPage />} />
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />

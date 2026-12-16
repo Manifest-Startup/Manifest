@@ -107,7 +107,8 @@ const footerColumns: { title: string; links: { label: string; to: string; extern
   {
     title: "Company",
     links: [
-      { label: "About", to: "/about" },
+      { label: BRAND.companyLegal, to: "/company" },
+      { label: `About ${BRAND.name}`, to: "/about" },
       { label: "Contact", to: "/contact" },
       { label: "Privacy", to: "/legal/privacy" },
       { label: "Terms", to: "/legal/terms" },
@@ -150,6 +151,6 @@ export const MarketingFooter: React.FC = () => (
         </nav>
       ))}
     </div>
-    <p className="mt-10 text-[0.75rem] text-gray400">{BRAND.name} is made by {BRAND.company}. Open source under AGPL-3.0. {BRAND.legalNote}</p>
+    <p className="mt-10 text-[0.75rem] text-gray400">© {new Date().getFullYear()} {BRAND.companyLegal}, the parent company of {BRAND.name}. Open source under AGPL-3.0. {BRAND.legalNote}</p>
   </footer>
 );
