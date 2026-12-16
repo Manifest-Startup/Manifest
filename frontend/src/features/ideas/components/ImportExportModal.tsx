@@ -1,4 +1,6 @@
 import React, { useState, useRef } from 'react';
+import Button from 'features/common-ui/Button';
+import Dialog from 'features/common-ui/Dialog';
 import { useMutation } from '@apollo/client/react';
 import { EXPORT_IDEAS, IMPORT_IDEAS, GET_IDEAS } from 'features/core/apollo/queries';
 import { useMessage } from 'features/notifications/context/MessageContext';
@@ -74,7 +76,6 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
     refetchQueries: [{ query: GET_IDEAS }],
   });
 
-  if (!isOpen) return null;
 
   const handleExport = async () => {
     try {
@@ -234,271 +235,200 @@ const ImportExportModal: React.FC<ImportExportModalProps> = ({ isOpen, onClose }
     }
   };
 
+  const tab = (id: 'export' | 'import', label: string) => (
+    <button
+      type="button"
+      role="tab"
+      id={`ideas-${id}-tab`}
+      aria-selected={activeTab === id}
+      aria-controls={`ideas-${id}-panel`}
+      tabIndex={activeTab === id ? 0 : -1}
+      onClick={() => setActiveTab(id)}
+      onKeyDown={(event) => {
+        if (event.key === 'ArrowRight' || event.key === 'ArrowLeft') {
+          event.preventDefault();
+          const next = id === 'export' ? 'import' : 'export';
+          setActiveTab(next);
+          document.getElementById(`ideas-${next}-tab`)?.focus();
+        }
+      }}
+      className={`min-h-11 flex-1 border-b-2 px-4 text-sm font-semibold ${
+        activeTab === id ? 'border-[var(--text-primary)] text-theme-primary' : 'border-transparent text-theme-secondary hover:text-theme-primary'
+      }`}
+    >
+      {label}
+    </button>
+  );
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 backdrop-blur-md animate-fade-in">
-      <div className="bg-white rounded-2xl shadow-2xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-hidden flex flex-col animate-scale-in">
-        {/* Header */}
-        <div className="flex items-center justify-between px-6 py-5 border-b border-gray200 bg-gradient-to-b from-white to-gray50">
-          <h2 className="text-2xl font-bold text-neutral900 tracking-tight">Import & Export Ideas</h2>
-          <button
-            onClick={onClose}
-            className="text-gray400 hover:text-neutral900 transition-all duration-200 p-1.5 rounded-lg hover:bg-gray100"
-            aria-label="Close"
-          >
-            <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
+    <Dialog open={isOpen} onClose={onClose} title="Import and export ideas" size="wide" testId="import-export-dialog">
+      <div role="tablist" aria-label="Import or export" className="-mx-5 -mt-5 mb-5 flex border-b border-theme-primary">
+        {tab('export', 'Export')}
+        {tab('import', 'Import')}
+      </div>
 
-        {/* Tabs */}
-        <div className="flex border-b border-gray200 bg-white">
-          <button
-            onClick={() => setActiveTab('export')}
-            className={`flex-1 px-6 py-4 font-semibold text-sm transition-all duration-200 ${
-              activeTab === 'export'
-                ? 'text-neutral900 border-b-2 border-neutral900'
-                : 'text-gray500 hover:text-neutral900'
-            }`}
-          >
-            Export
-          </button>
-          <button
-            onClick={() => setActiveTab('import')}
-            className={`flex-1 px-6 py-4 font-semibold text-sm transition-all duration-200 ${
-              activeTab === 'import'
-                ? 'text-neutral900 border-b-2 border-neutral900'
-                : 'text-gray500 hover:text-neutral900'
-            }`}
-          >
-            Import
-          </button>
-        </div>
-
-        {/* Content */}
-        <div className="flex-1 overflow-y-auto p-6 bg-white">
-          {activeTab === 'export' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-bold text-neutral900 mb-2 tracking-tight">Export Format</h3>
-                <p className="text-sm text-gray500 mb-5 font-medium">
-                  Choose a format to export all your ideas
-                </p>
-                <div className="space-y-3">
-                  {(['json', 'csv', 'markdown'] as const).map((format) => (
-                    <label
-                      key={format}
-                      className={`flex items-center p-4 border-2 rounded-xl cursor-pointer transition-all duration-200 ${
-                        exportFormat === format
-                          ? 'border-accent-500 bg-accent-50 shadow-sm'
-                          : 'border-gray200 hover:border-gray300 hover:shadow-sm'
-                      }`}
-                    >
-                      <input
-                        type="radio"
-                        name="exportFormat"
-                        value={format}
-                        checked={exportFormat === format}
-                        onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
-                        className="mr-4 w-4 h-4 text-accent-500"
-                      />
-                      <div className="flex-1">
-                        <div className="font-semibold text-neutral900 capitalize">{format}</div>
-                        <div className="text-sm text-gray500 mt-1">
-                          {format === 'json' && 'Structured data format, best for backups'}
-                          {format === 'csv' && 'Spreadsheet format, easy to view in Excel'}
-                          {format === 'markdown' && 'Text format, compatible with Apple Notes'}
-                        </div>
-                      </div>
-                    </label>
-                  ))}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'import' && (
-            <div className="space-y-6">
-              <div>
-                <h3 className="text-lg font-bold text-neutral900 mb-2 tracking-tight">Bring ideas from your notes</h3>
-                <p className="text-sm text-gray500 mb-5 font-medium">
-                  Upload one export file or archive. Manifest reads the notes, filters for startup ideas, and imports only the ideas into your workspace.
-                </p>
-
-                <div className="grid gap-3 md:grid-cols-2">
-                  <div className="rounded-2xl border border-stone200 bg-stone50/80 p-5">
-                    <p className="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-gray500">Apple Notes</p>
-                    <p className="mt-2 text-sm leading-6 text-neutral900">
-                      Works best with Markdown or PDF exports from Notes on Mac. If you exported multiple notes, zip the folder and upload once.
-                    </p>
-                    <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-gray500">
-                      Supported: `.md`, `.markdown`, `.html`, `.txt`, `.pdf`, `.zip`
-                    </p>
-                  </div>
-                  <div className="rounded-2xl border border-stone200 bg-stone50/80 p-5">
-                    <p className="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-gray500">Google Keep</p>
-                    <p className="mt-2 text-sm leading-6 text-neutral900">
-                      Export Keep from Google Takeout, then upload the `.zip` or `.tgz` archive directly. Labels come through when present.
-                    </p>
-                    <p className="mt-3 text-xs font-semibold uppercase tracking-[0.14em] text-gray500">
-                      Supported: `.zip`, `.tgz`, `.tar.gz`
-                    </p>
-                  </div>
-                </div>
-
-                {/* File Upload Area */}
-                <div
-                  onDragEnter={handleDrag}
-                  onDragLeave={handleDrag}
-                  onDragOver={handleDrag}
-                  onDrop={handleDrop}
-                  className={`border-2 border-dashed rounded-xl p-10 text-center transition-all duration-200 ${
-                    dragActive
-                      ? 'border-accent-500 bg-accent-50 shadow-md'
-                      : 'border-gray300 hover:border-gray400 hover:shadow-sm'
+      {activeTab === 'export' && (
+        <div role="tabpanel" id="ideas-export-panel" aria-labelledby="ideas-export-tab" className="space-y-4">
+          <fieldset>
+            <legend className="text-base font-semibold text-theme-primary">Export format</legend>
+            <p className="mb-4 mt-1 text-sm text-theme-secondary">Choose a format to export all your ideas.</p>
+            <div className="space-y-2">
+              {(['json', 'csv', 'markdown'] as const).map((format) => (
+                <label
+                  key={format}
+                  className={`flex cursor-pointer items-center rounded-lg border p-4 ${
+                    exportFormat === format ? 'border-[var(--text-primary)] bg-theme-tertiary' : 'border-theme-primary hover:bg-theme-tertiary'
                   }`}
                 >
                   <input
-                    ref={fileInputRef}
-                    type="file"
-                    accept=".json,.csv,.md,.markdown,.html,.htm,.txt,.pdf,.zip,.tgz,.tar.gz"
-                    onChange={(e) => {
-                      if (e.target.files && e.target.files[0]) {
-                        handleFileSelect(e.target.files[0]);
-                      }
-                    }}
-                    className="hidden"
+                    type="radio"
+                    name="exportFormat"
+                    value={format}
+                    checked={exportFormat === format}
+                    onChange={(e) => setExportFormat(e.target.value as typeof exportFormat)}
+                    className="mr-4 h-4 w-4"
                   />
-                  
-                  {!importFile ? (
-                    <>
-                      <svg
-                        className="mx-auto h-12 w-12 text-gray400 mb-4"
-                        stroke="currentColor"
-                        fill="none"
-                        viewBox="0 0 48 48"
-                      >
-                        <path
-                          d="M28 8H12a4 4 0 00-4 4v20m32-12v8m0 0v8a4 4 0 01-4 4H12a4 4 0 01-4-4v-4m32-4l-3.172-3.172a4 4 0 00-5.656 0L28 28M8 32l9.172-9.172a4 4 0 015.656 0L28 28m0 0l4 4m4-24h8m-4-4v8m-12 4h.02"
-                          strokeWidth={2}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                        />
-                      </svg>
-                      <p className="text-gray600 mb-2 font-medium">
-                        Drag and drop a file here, or
-                      </p>
-                      <button
-                        onClick={() => fileInputRef.current?.click()}
-                        className="text-accent-600 hover:text-accent-700 font-semibold transition-colors"
-                      >
-                        browse to upload
-                      </button>
-                      <p className="text-xs text-gray400 mt-3">
-                        Supported: JSON, CSV, Markdown, HTML, TXT, PDF, ZIP, and TGZ exports
-                      </p>
-                      <p className="text-xs text-gray400 mt-1">
-                        Max size: 25MB
-                      </p>
-                    </>
-                  ) : (
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-center">
-                        <svg
-                          className="h-12 w-12 text-success-600"
-                          fill="none"
-                          stroke="currentColor"
-                          viewBox="0 0 24 24"
-                        >
-                          <path
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            strokeWidth={2}
-                            d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"
-                          />
-                        </svg>
-                      </div>
-                      <p className="text-neutral900 font-semibold">{importFile.name}</p>
-                      <p className="text-sm text-gray500">
-                        {(importFile.size / 1024).toFixed(2)} KB
-                      </p>
-                      <button
-                        onClick={() => {
-                          setImportFile(null);
-                          if (fileInputRef.current) {
-                            fileInputRef.current.value = '';
-                          }
-                        }}
-                        className="text-sm text-danger hover:text-red-700 font-medium transition-colors"
-                      >
-                        Remove file
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                <div className="mt-6 rounded-2xl border border-accent-200 bg-accent-50 p-5">
-                  <h4 className="font-semibold text-neutral900 mb-3">Smoothest import path</h4>
-                  <ol className="text-sm text-gray600 space-y-2 list-decimal list-inside leading-relaxed">
-                    <li>Export notes from Apple Notes as Markdown/PDF or export Keep with <a href="https://takeout.google.com" target="_blank" rel="noopener noreferrer" className="underline text-accent-600 hover:text-accent-700 font-medium">Google Takeout</a>.</li>
-                    <li>If you have multiple Apple Notes files, zip them together first so you only upload once.</li>
-                    <li>Manifest reads the file, uses AI to separate startup ideas from ordinary notes, and imports only the idea notes.</li>
-                  </ol>
-                </div>
-              </div>
+                  <span className="flex-1">
+                    <span className="block font-semibold text-theme-primary">
+                      {format === 'json' ? 'JSON' : format === 'csv' ? 'CSV' : 'Markdown'}
+                    </span>
+                    <span className="mt-1 block text-sm text-theme-secondary">
+                      {format === 'json' && 'Structured data, best for backups'}
+                      {format === 'csv' && 'A spreadsheet, easy to open in Excel or Numbers'}
+                      {format === 'markdown' && 'Plain text, works with Apple Notes'}
+                    </span>
+                  </span>
+                </label>
+              ))}
             </div>
-          )}
+          </fieldset>
         </div>
+      )}
 
-        {/* Footer */}
-        <div className="flex items-center justify-end gap-3 px-6 py-5 border-t border-gray200 bg-gradient-to-b from-gray50 to-white">
-          <button
-            onClick={onClose}
-            className="px-5 py-2.5 text-gray600 hover:text-neutral900 font-semibold transition-all duration-200 rounded-lg hover:bg-gray100"
+      {activeTab === 'import' && (
+        <div role="tabpanel" id="ideas-import-panel" aria-labelledby="ideas-import-tab" className="space-y-5">
+          <div>
+            <h3 className="text-base font-semibold text-theme-primary">Bring ideas from your notes</h3>
+            <p className="mt-1 text-sm text-theme-secondary">
+              Upload one export file or archive. Manifest reads the notes, picks out the startup ideas and imports only
+              those.
+            </p>
+          </div>
+
+          <div className="grid gap-3 md:grid-cols-2">
+            <div className="manifest-panel-muted p-4">
+              <p className="text-sm font-semibold text-theme-primary">Apple Notes</p>
+              <p className="mt-1 text-sm leading-6 text-theme-secondary">
+                Export from Notes on a Mac as Markdown or PDF. For several notes, zip the folder and upload it once.
+              </p>
+              <p className="mt-2 text-xs text-theme-secondary">.md, .markdown, .html, .txt, .pdf, .zip</p>
+            </div>
+            <div className="manifest-panel-muted p-4">
+              <p className="text-sm font-semibold text-theme-primary">Google Keep</p>
+              <p className="mt-1 text-sm leading-6 text-theme-secondary">
+                Export Keep from{' '}
+                <a href="https://takeout.google.com" target="_blank" rel="noopener noreferrer" className="underline">
+                  Google Takeout
+                </a>
+                , then upload the archive. Labels come through when present.
+              </p>
+              <p className="mt-2 text-xs text-theme-secondary">.zip, .tgz, .tar.gz</p>
+            </div>
+          </div>
+
+          <div
+            onDragEnter={handleDrag}
+            onDragLeave={handleDrag}
+            onDragOver={handleDrag}
+            onDrop={handleDrop}
+            className={`rounded-lg border-2 border-dashed p-8 text-center ${
+              dragActive ? 'border-[var(--text-primary)] bg-theme-tertiary' : 'border-theme-primary'
+            }`}
           >
-            Cancel
-          </button>
-          {activeTab === 'export' && (
-            <button
-              onClick={handleExport}
-              disabled={isExporting}
-              className="px-6 py-2.5 bg-neutral900 text-white rounded-lg font-semibold hover:bg-neutral800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg flex items-center gap-2"
-            >
-              {isExporting ? (
-                <>
-                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  Exporting...
-                </>
-              ) : (
-                'Export Ideas'
-              )}
-            </button>
-          )}
-          {activeTab === 'import' && (
-            <button
-              onClick={handleImport}
-              disabled={!importFile || isImporting}
-              className="px-6 py-2.5 bg-neutral900 text-white rounded-lg font-semibold hover:bg-neutral800 disabled:opacity-50 disabled:cursor-not-allowed transition-all duration-200 shadow-md hover:shadow-lg flex items-center gap-2"
-            >
-              {isImporting ? (
-                <>
-                  <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
-                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
-                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-                  </svg>
-                  Importing...
-                </>
-              ) : (
-                'Import Ideas'
-              )}
-            </button>
-          )}
+            <input
+              ref={fileInputRef}
+              id="ideas-import-file"
+              type="file"
+              accept=".json,.csv,.md,.markdown,.html,.htm,.txt,.pdf,.zip,.tgz,.tar.gz"
+              onChange={(e) => {
+                if (e.target.files && e.target.files[0]) {
+                  handleFileSelect(e.target.files[0]);
+                }
+              }}
+              className="sr-only"
+              aria-label="File to import"
+            />
+            {!importFile ? (
+              <>
+                <p className="text-sm text-theme-secondary">Drag a file here, or</p>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="manifest-control manifest-control-secondary mt-2"
+                >
+                  Choose a file
+                </button>
+                <p className="mt-3 text-xs text-theme-secondary">
+                  JSON, CSV, Markdown, HTML, TXT, PDF, ZIP or TGZ, up to 25 MB
+                </p>
+              </>
+            ) : (
+              <div className="space-y-2">
+                <p className="font-semibold text-theme-primary">{importFile.name}</p>
+                <p className="text-sm text-theme-secondary">{(importFile.size / 1024).toFixed(2)} KB</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setImportFile(null);
+                    if (fileInputRef.current) {
+                      fileInputRef.current.value = '';
+                    }
+                  }}
+                  className="manifest-control manifest-control-ghost text-danger"
+                >
+                  Remove file
+                </button>
+              </div>
+            )}
+          </div>
         </div>
+      )}
+
+      <div className="-mx-5 -mb-5 mt-6 flex items-center justify-end gap-3 border-t border-theme-primary px-5 py-4">
+        <Button variant="ghost" onClick={onClose}>
+          Cancel
+        </Button>
+        {activeTab === 'export' ? (
+          <Button onClick={handleExport} disabled={isExporting}>
+            {isExporting ? (
+              <>
+                <svg aria-hidden="true" className="h-4 w-4 animate-spin" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                Exporting…
+              </>
+            ) : (
+              'Export ideas'
+            )}
+          </Button>
+        ) : (
+          <Button onClick={handleImport} disabled={!importFile || isImporting}>
+            {isImporting ? (
+              <>
+                <svg aria-hidden="true" className="h-4 w-4 animate-spin" viewBox="0 0 24 24">
+                    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                    <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                  </svg>
+                Importing…
+              </>
+            ) : (
+              'Import ideas'
+            )}
+          </Button>
+        )}
       </div>
-    </div>
+    </Dialog>
   );
 };
 

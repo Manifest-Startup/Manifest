@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 
 import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import { buildSessionHeaders } from "features/auth/session";
@@ -60,7 +61,7 @@ const ApiAccessSection: React.FC = () => {
   // Creating, rotating and revoking keys needs a sign-in from the last few minutes.
   const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const [showNewKeyModal, setShowNewKeyModal] = useState(false);
-  const [newKeyName, setNewKeyName] = useState("My API Key");
+  const [newKeyName, setNewKeyName] = useState("My API key");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -106,6 +107,13 @@ const ApiAccessSection: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const closeKeyModal = useCallback(() => {
+    setShowNewKeyModal(false);
+    setCreatedKey(null);
+    setNewKeyName("My API key");
+  }, []);
+  const keyDialogRef = useDialog<HTMLDivElement>(showNewKeyModal, closeKeyModal);
 
   const createApiKey = async () => {
     try {
@@ -402,13 +410,20 @@ const ApiAccessSection: React.FC = () => {
       </section>
 
       {showNewKeyModal ? (
-        <div className="manifest-modal-backdrop">
-          <div className="manifest-modal manifest-modal-compact" role="dialog" aria-modal="true" aria-labelledby="api-key-modal-title">
+        <div className="manifest-modal-backdrop" role="presentation">
+          <div
+            ref={keyDialogRef}
+            tabIndex={-1}
+            className="manifest-modal manifest-modal-compact"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="api-key-modal-title"
+          >
             {createdKey ? (
               <>
                 <div className="manifest-modal-header">
                   <div>
-                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">API Key Created</p>
+                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">API key created</p>
                     <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="api-key-modal-title">
                       Store this key securely
                     </h3>
@@ -440,7 +455,7 @@ const ApiAccessSection: React.FC = () => {
                     onClick={() => {
                       setShowNewKeyModal(false);
                       setCreatedKey(null);
-                      setNewKeyName("My API Key");
+                      setNewKeyName("My API key");
                     }}
                   >
                     Done
@@ -461,7 +476,7 @@ const ApiAccessSection: React.FC = () => {
                     className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
                     onClick={() => {
                       setShowNewKeyModal(false);
-                      setNewKeyName("My API Key");
+                      setNewKeyName("My API key");
                     }}
                   >
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -489,7 +504,7 @@ const ApiAccessSection: React.FC = () => {
                       className="flex-1"
                       onClick={() => {
                         setShowNewKeyModal(false);
-                        setNewKeyName("My API Key");
+                        setNewKeyName("My API key");
                       }}
                     >
                       Cancel

@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import Button from "features/common-ui/Button";
@@ -62,6 +63,12 @@ const ProductFeedbackSurveyPrompt: React.FC<ProductFeedbackSurveyPromptProps> = 
     }
   }, [immersiveShorts, onSurveyRoute]);
 
+  const dialogRef = useDialog<HTMLDivElement>(visible, () => {
+    dismissFeedbackSurvey();
+    captureSurvey("survey_prompt_dismissed", { track: "b", surface: "modal" });
+    setVisible(false);
+  });
+
   if (!visible) {
     return null;
   }
@@ -82,11 +89,16 @@ const ProductFeedbackSurveyPrompt: React.FC<ProductFeedbackSurveyPromptProps> = 
   return (
     <div
       className="fixed inset-0 z-[100] flex items-end justify-center bg-black/40 px-4 pb-6 pt-16 backdrop-blur-[2px] sm:items-center sm:p-6"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="manifest-feedback-survey-title"
+      role="presentation"
     >
-      <div className="w-full max-w-md rounded-lg border border-stone200 bg-white p-6 shadow-[0_24px_80px_-32px_rgba(0,0,0,0.35)] dark:border-neutral700 dark:bg-neutral900">
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="manifest-feedback-survey-title"
+        className="manifest-modal manifest-modal-compact p-6"
+      >
         <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Product experience</p>
         <h2 id="manifest-feedback-survey-title" className="mt-2 text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
           How is the workspace working for you?

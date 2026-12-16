@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import Button from "features/common-ui/Button";
@@ -94,13 +95,23 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
     }
   };
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
+
   if (!isOpen) {
     return null;
   }
 
   return (
-    <div className="manifest-modal-backdrop">
-      <div className="manifest-modal" role="dialog" aria-modal="true" aria-labelledby="share-idea-modal-title">
+    <div className="manifest-modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="manifest-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-idea-modal-title"
+      >
         <div className="manifest-modal-header">
           <div>
             <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Collaboration</p>
