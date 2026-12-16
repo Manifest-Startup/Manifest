@@ -1,6 +1,6 @@
 # Website design consistency
 
-Reviewed September 10, 2026; public site updated December 15, 2026. Extends [the Notes-style workspace](NOTES_WORKSPACE.md).
+Reviewed September 10, 2026; public site updated December 15, 2026; audit fixes December 16, 2026. Extends [the Notes-style workspace](NOTES_WORKSPACE.md).
 
 ## Shared rules
 
@@ -10,6 +10,8 @@ Reviewed September 10, 2026; public site updated December 15, 2026. Extends [the
 - Use `Button` for actions and `manifest-control` plus the corresponding variant for navigation links. Inputs use `manifest-field`; labels and errors must stay associated with the field. Shared touch controls are at least 44px high.
 - Use `PageHeader` for simple page introductions. Avoid oversized heroes and repeated summaries on utility pages.
 - Use 8px control radii and 10–12px panel/dialog radii. Avatars, status dots, and the floating voice launcher may stay circular.
+- The public marketing pages (`.mf-landing` / `.mf-site`) are the one exception to the radius and neutral-colour rules: `.mf-card` tiles at 28px, pill calls to action and the brand gradient on display headings. Floating sheets (dialogs on phones, the voice overlay) may use larger radii. Everything inside the app follows the rules above.
+- Dense lists (the ideas sidebar, nav pills) may draw controls smaller than 44px if `manifest-hit-area` keeps a 44px hit target; on touch screens they are drawn at 44px.
 - Keep keyboard focus visible and respect reduced-motion preferences. Selected controls expose their state accessibly.
 - Code samples scroll within their containers. Grid children and long account text must not force the page wider than the viewport.
 
@@ -23,7 +25,7 @@ Reviewed September 10, 2026; public site updated December 15, 2026. Extends [the
 | Account, integrations and security | Compact profile and theme controls, consistent tabs, dark-mode integration cards and search |
 | Billing, admin costs and idea qualification | Shared heading sizes, neutral surfaces and labels, compact card radii |
 | Messaging | Adjoining inbox/thread panes, compact conversation rows, quiet composer and shared actions |
-| Surveys and privacy/feedback UI | Single inset, flatter surfaces. The privacy choices popup is a compact frosted card in the bottom corner with the brand's pill buttons (Accept all in blue, Essential only, Manage as a link) |
+| Surveys and privacy/feedback UI | Single inset, flatter surfaces. The privacy choices popup is a compact frosted card in the bottom corner with the brand's pill buttons (Accept all as the neutral primary — black in light mode, white in dark — Essential only, Manage as a link). It stays in the bottom corner until answered, over whatever sits there, because it is a one-time choice. |
 | Collaboration and history dialogs | Shared neutral dialog surface, compact corners and controls |
 | iOS-style React pages | Same form and surface rules, compact account header, existing mobile navigation retained |
 | Pitch Reels and voice | Consistent control/panel geometry; immersive media and state-driven voice orb retained |

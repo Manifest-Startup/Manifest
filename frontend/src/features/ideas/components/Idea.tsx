@@ -80,6 +80,13 @@ import { htmlToPlainText } from 'features/pitch-reels/htmlToPlainText';
 const logger = createLogger('IdeaComponent');
 const IDEA_TITLE_FALLBACK = 'Untitled idea';
 
+/** The title shares the column of the view below it, so their first letters line up (ADR 0010). */
+const titleColumnFor = (aspect: string | undefined) => {
+  if (aspect === 'pitch-deck') return 'deck';
+  if (aspect === 'business-model-canvas' || aspect === 'cost-structure' || aspect === 'knowledge-graph') return 'wide';
+  return 'reading';
+};
+
 // For dynamic aspect access, use a type-safe mapping
 const aspectMap: Record<string, keyof IdeaType> = {
   "description": "description",
@@ -1083,7 +1090,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               hidden={awaitingIdea}
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
-              className={`manifest-note-title${ideaAspect === 'description' ? ' manifest-note-title--column' : ''}`}
+              className="manifest-note-title manifest-note-title--column"
+              data-column={titleColumnFor(ideaAspect)}
               id="idea-title-input"
               onBlur={handleTitleBlur}
               onChange={handleTitleInputChange}

@@ -66,7 +66,7 @@ const IOSIdeasPage: React.FC = () => {
       <IOSPageWrapper>
         <div className="mx-auto px-4 py-3">
           <div className="flex items-center justify-between mb-6">
-            <h1 className="text-2xl font-bold text-gray-900 dark:text-white">My ideas</h1>
+            <h1 className="manifest-page-title">My ideas</h1>
             <button type="button"
               onClick={handleCreateIdea}
               className="manifest-control manifest-control-primary h-11 w-11 p-0 text-xl"

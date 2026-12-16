@@ -85,7 +85,7 @@ describe('ApiAccessSection', () => {
       render(<ApiAccessSection />);
 
       await waitFor(() => {
-        expect(screen.getByText('API Access')).toBeInTheDocument();
+        expect(screen.getByText('API access')).toBeInTheDocument();
       });
     });
 

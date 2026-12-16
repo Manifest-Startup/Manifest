@@ -281,7 +281,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-12 text-center ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))] sm:px-6 sm:py-16">
           <div className="manifest-panel w-full rounded-lg border border-stone200 px-8 py-12 dark:border-neutral700">
             <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Thank you</p>
-            <h1 className="mt-4 text-2xl font-semibold text-neutral900 dark:text-white">Your perspective helps us build Manifest</h1>
+            <h1 className="manifest-page-title mt-4">Your perspective helps us build Manifest</h1>
             <p className="mt-4 text-sm leading-7 text-gray500 dark:text-gray400">
               If you shared an email for a research call, we may reach out. After you have used the workspace, you can also share{" "}
               <span className="font-semibold text-neutral800 dark:text-gray200">product experience feedback</span> from your account settings — that

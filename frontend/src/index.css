@@ -2376,6 +2376,8 @@ summary:focus-visible,
   margin-inline: auto;
   font-family: var(--read-display);
 }
+.manifest-note-title--column[data-column="deck"] { max-width: 980px; }
+.manifest-note-title--column[data-column="wide"] { max-width: none; }
 .manifest-note-title:focus-visible {
   outline: none;
   box-shadow: 0 2px 0 var(--accent);
@@ -3412,7 +3414,8 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 /* Similar ideas: part of the note. Same canvas, same reading type (17px SF Pro), no cards or colour. */
 .manifest-workspace-context:has(.manifest-similar-panel) {
   background: var(--bg-primary);
-  box-shadow: inset 1px 0 0 var(--read-rule);
+  /* A border, not an inset shadow: the panel's own header would paint over a shadow. */
+  border-inline-start: 1px solid var(--read-rule);
 }
 .manifest-related.manifest-similar-panel { height: 100%; background: var(--bg-primary); }
 .manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 20px; }

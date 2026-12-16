@@ -31,7 +31,7 @@ class ErrorBoundary extends Component<Props, State> {
       return (
         this.props.fallback ?? (
           <div className="flex flex-col items-center justify-center h-full text-center p-4">
-            <h1 className="text-2xl font-semibold mb-2">Something went wrong.</h1>
+            <h1 className="manifest-page-title mb-2">Something went wrong.</h1>
             <p className="text-gray-600">Please refresh the page or try again later.</p>
           </div>
         )

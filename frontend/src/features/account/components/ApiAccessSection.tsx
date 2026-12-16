@@ -240,7 +240,7 @@ const ApiAccessSection: React.FC = () => {
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
             <span className="manifest-kicker">Developer access</span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">API Access</h2>
+            <h2 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-neutral900 dark:text-white">API access</h2>
             <p className="manifest-subtitle mt-3 max-w-3xl text-sm sm:text-base">
               Access Manifest programmatically through the GraphQL API and supporting key-management endpoints. Keep integrations,
               automations, and external tools aligned to the same backend capability used by the product.

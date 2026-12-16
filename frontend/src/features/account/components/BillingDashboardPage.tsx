@@ -99,18 +99,22 @@ const BillingDashboardPage: React.FC = () => {
 
   if (loading && !dashboard) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10 text-sm text-neutral600 dark:text-gray300">
+      <section className="manifest-page">
+        <div className="manifest-page-shell text-sm text-neutral600 dark:text-gray300">
         Loading billing…
+        </div>
       </section>
     );
   }
 
   if (error) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10">
+      <section className="manifest-page">
+        <div className="manifest-page-shell">
         <p className="text-sm text-red-600 dark:text-red-400">
           Couldn't load billing data: {error.message}
         </p>
+        </div>
       </section>
     );
   }
@@ -121,7 +125,8 @@ const BillingDashboardPage: React.FC = () => {
     dashboard;
 
   return (
-    <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 sm:px-5">
+    <section className="manifest-page">
+      <div className="manifest-page-shell gap-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
         <h1 className="manifest-page-title">
           Billing &amp; usage
@@ -178,6 +183,7 @@ const BillingDashboardPage: React.FC = () => {
       <RecentRunsCard runs={recentRuns} />
 
       <UsageDriversNote />
+      </div>
     </section>
   );
 };
@@ -246,7 +252,7 @@ const Stat: React.FC<{
   <div
     className={`flex flex-col gap-1 rounded-xl border p-4 shadow-none ${
       emphasis
-        ? "border-blue500/60 bg-blue500/5 dark:border-blue500/40"
+        ? "border-neutral900/40 bg-theme-tertiary dark:border-white/30"
         : "border-stone200 bg-white/80 dark:border-neutral700 dark:bg-neutral900/70"
     }`}
   >

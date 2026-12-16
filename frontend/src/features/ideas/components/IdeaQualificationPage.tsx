@@ -176,7 +176,7 @@ const IdeaQualificationPage: React.FC = () => {
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8">
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
+        <h1 className="manifest-page-title">
           Qualification — turn {session.turnCount}
         </h1>
         <span
@@ -250,8 +250,8 @@ const TranscriptBubble: React.FC<{ item: TranscriptItem }> = ({ item }) => {
       <div
         className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${
           isUser
-            ? "bg-blue500 text-white"
-            : "border border-stone200 bg-white text-neutral900 dark:border-neutral700 dark:bg-neutral800 dark:text-white"
+            ? "bg-neutral900 text-white dark:bg-white dark:text-neutral900"
+            : "border border-theme-primary bg-theme-tertiary text-theme-primary"
         }`}
       >
         {item.content}

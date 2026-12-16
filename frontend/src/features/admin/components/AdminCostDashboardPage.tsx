@@ -139,19 +139,23 @@ const AdminCostDashboardPage: React.FC = () => {
 
   if (overviewError) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10">
+      <section className="manifest-page">
+        <div className="manifest-page-shell">
         <p className="text-sm text-red-600 dark:text-red-400">
           Couldn't load admin dashboard: {overviewError.message}. Make sure
           your account has the <code>admin.cost.read</code> permission.
         </p>
+        </div>
       </section>
     );
   }
 
   if (overviewLoading && !overview) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10 text-sm text-neutral600 dark:text-gray300">
+      <section className="manifest-page">
+        <div className="manifest-page-shell text-sm text-neutral600 dark:text-gray300">
         Loading admin dashboard…
+        </div>
       </section>
     );
   }
@@ -159,7 +163,8 @@ const AdminCostDashboardPage: React.FC = () => {
   if (!overview) return null;
 
   return (
-    <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 sm:px-5">
+    <section className="manifest-page">
+      <div className="manifest-page-shell gap-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h1 className="manifest-page-title">
@@ -204,6 +209,7 @@ const AdminCostDashboardPage: React.FC = () => {
         change a user's cap or pause their agents, ask them to do it from
         /account/billing.
       </p>
+      </div>
     </section>
   );
 };
