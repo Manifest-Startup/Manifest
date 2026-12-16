@@ -2,7 +2,7 @@
 
 This grant applies to every contribution (code, documentation, images or other material) that you submit to the Manifest project, for example by pull request, patch or issue attachment. By signing off your commits (see [CONTRIBUTING.md](CONTRIBUTING.md)) you agree to it.
 
-"Maintainer" means the owner of the Manifest project, Mihir Kavishwar, together with Manifest Startup and their successors and assigns.
+"Maintainer" means the owner of the Manifest project, Mihir Kavishwar, together with Anyfound, Inc. and their successors and assigns.
 
 1. **Your right to contribute.** You certify the [Developer Certificate of Origin 1.1](https://developercertificate.org/): the contribution is your original work, or you have the right to submit it, and you may grant the licenses below. If your employer has rights in your work, you have its permission to contribute.
 

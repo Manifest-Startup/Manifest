@@ -84,13 +84,13 @@ _DEVELOPER_LINKS = f"""\
 
 _COMPANY_LINKS = """\
 - [About Manifest](/about)
-- [anyfound, Inc.](/company), the parent company
+- [Anyfound, Inc.](/company), the parent company
 - [Contact](/contact)
 - [Privacy policy](/privacy)
 - [Terms of service](/legal/terms)"""
 
 _STATUS_NOTICE = (
-    "Manifest, made by anyfound, Inc., is free to use and open source. AI drafts run on the "
+    "Manifest, made by Anyfound, Inc., is free to use and open source. AI drafts run on the "
     "user's own OpenAI key (Account → AI settings), and every generated document is a draft "
     "to review, not legal, financial or investment advice."
 )

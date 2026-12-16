@@ -1,6 +1,6 @@
 # Manifest
 
-> Manifest (https://manifeststartup.com), made by its parent company anyfound, Inc., helps people explore an idea before committing to it. Start with a thought, see similar ideas and competitors with their sources, and get first drafts of a business model canvas, a pitch deck, product requirements and provisional patent notes to question and edit. Manifest is free and open source; AI drafts run on the user's own OpenAI key. It never pushes anyone to start a company, and nothing on it is an offer to invest.
+> Manifest (https://manifeststartup.com), made by its parent company Anyfound, Inc., helps people explore an idea before committing to it. Start with a thought, see similar ideas and competitors with their sources, and get first drafts of a business model canvas, a pitch deck, product requirements and provisional patent notes to question and edit. Manifest is free and open source; AI drafts run on the user's own OpenAI key. It never pushes anyone to start a company, and nothing on it is an offer to invest.
 
 ## When to use Manifest
 

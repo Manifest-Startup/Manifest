@@ -20,7 +20,7 @@ const ROUTE_TITLES: [RegExp, string][] = [
   [/^\/admin\/cost$/, "AI cost"],
   [/^\/login$/, "Sign in to Manifest"],
   [/^\/learn-more$/, "How Manifest works"],
-  [/^\/company$/, "anyfound, Inc."],
+  [/^\/company$/, "Anyfound, Inc."],
   [/^\/download$/, "Download the Manifest app"],
   [/^\/docs$/, "Manifest documentation"],
   [/^\/docs\/guide$/, "Manifest user guide"],
