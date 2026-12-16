@@ -1,6 +1,6 @@
 ---
 name: manifest-guest-session-guard
-description: Guard guest-session TTL, merge, and gating logic. Use whenever an edit touches `backend/app/guest_session*`, `backend/app/services/guest*`, `frontend/src/features/guest*`, or any code that distinguishes guest from authenticated users. Requires updated tests and confirmation that the guest→authenticated merge path still preserves data.
+description: Guard guest-session TTL, merge, and gating logic. Use whenever an edit touches `backend/app/services/identity/guest_workspace.py`, the guest gate `_require_full_account` (`backend/app/graphql/resolvers/shared.py`), guest permissions (`backend/app/security/permissions.py`), `frontend/src/features/auth/guest*` or `GuestSessionBanner.tsx`, or any code that distinguishes guest from authenticated users. Requires updated tests and confirmation that the guest→authenticated merge path still preserves data.
 ---
 
 # Manifest Guest Session Guard
@@ -13,9 +13,12 @@ founder ideas — the worst possible outcome for the product.
 
 Apply this skill whenever Edit/Write/MultiEdit touches:
 
-- `backend/app/guest_session*`
-- `backend/app/services/guest*`
-- `frontend/src/features/guest*`, or any component that branches on `isGuest`
+- `backend/app/services/identity/guest_workspace.py` (guest sessions, TTL and the merge on sign-in)
+- `backend/app/graphql/resolvers/shared.py` (`_require_full_account`, the gate for social actions)
+  and `backend/app/graphql/resolvers/account.py` (`startGuestSession`)
+- `backend/app/security/permissions.py` (what a guest session may do)
+- `frontend/src/features/auth/guestSessionBootstrap.ts`, `guestIdentity.ts`,
+  `components/GuestSessionBanner.tsx`, or any component that branches on `isGuest`
 - The TTL job, the merge job, or any GraphQL/REST endpoint that gates by guest status
 
 ## What to verify before approving the change
@@ -27,9 +30,9 @@ Apply this skill whenever Edit/Write/MultiEdit touches:
    - does not drop any rows on conflict
    - is idempotent if signup retries
 3. **Gating** — every `isGuest`-gated mutation still rejects guests where the original code
-   did. Specifically: messaging an investor on an unpublished idea, investing, and any
-   payment-adjacent action.
-4. **Tests** — there must be at least one test that exercises the merge path end-to-end on
+   did. Specifically: publishing, following, messaging, recording a contribution, liking,
+   resharing or commenting on pitch shorts, inviting collaborators, and any payment-adjacent action.
+4. **Tests** — `backend/tests/test_graphql/test_guest_session.py` covers the gate; there must be at least one test that exercises the merge path end-to-end on
    the changed surface. If none exists, write it.
 5. **Frontend** — if a UI component now treats guests differently, confirm the empty state
    and CTA still nudge toward signup, not toward a dead screen.

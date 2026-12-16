@@ -74,10 +74,10 @@ VIEWER_PERMISSIONS: set[str] = {
 # Try-before-signup guest permissions. Guests get the full own-workspace
 # surface (ideas + documents read/write, account read/write, single-session
 # self-service) so they can build, save, generate, and upgrade. The cross-
-# user social actions they must NOT do (publish, invest, follow, messaging,
+# user social actions they must NOT do (publish, record contributions, follow, messaging,
 # collaborator invite, MFA) are independently blocked at the resolver layer
-# via `_require_full_account` in `backend/app/graphql/resolvers/shared.py` — see
-# `AGENTS.md` § "Guest try-before-signup" for the canonical contract.
+# via `_require_full_account` in `backend/app/graphql/resolvers/shared.py` — the
+# `manifest-guest-session-guard` skill lists the whole contract and its tests.
 # `api_keys.manage` and every `admin.*` permission stay out by omission.
 GUEST_PERMISSIONS: set[str] = {
     "ideas.read",
