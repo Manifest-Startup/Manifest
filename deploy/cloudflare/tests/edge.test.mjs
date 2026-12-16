@@ -169,3 +169,15 @@ test("every page in the app opens directly, not only by clicking inside the app"
     assert.notEqual(response.status, 404, `${path} is a page in App.tsx but the Worker answers 404`);
   }
 });
+
+test("adds security headers to edge-served pages without overriding the backend's", async () => {
+  const { withSecurityHeaders, EDGE_SECURITY_HEADERS } = await import("../src/edge.mjs");
+  const page = withSecurityHeaders(new Response("<!doctype html>", { headers: { "content-type": "text/html" } }));
+  for (const [name, value] of Object.entries(EDGE_SECURITY_HEADERS)) assert.equal(page.headers.get(name), value, name);
+  assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+
+  const strict = "default-src 'self'; frame-ancestors 'none'";
+  const api = withSecurityHeaders(new Response("{}", { headers: { "content-security-policy": strict } }));
+  assert.equal(api.headers.get("content-security-policy"), strict);
+  assert.equal(api.headers.get("x-frame-options"), "DENY");
+});

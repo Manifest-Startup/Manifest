@@ -5,7 +5,8 @@ import {
   legacyFileUrl,
   requireOrigin,
   rewriteLocation,
-  shellForRoute
+  shellForRoute,
+  withSecurityHeaders
 } from "./edge.mjs";
 import { handleManifestMcpRequest } from "./mcp.mjs";
 import { handleManifestDocsMcpRequest } from "./mcp-docs.mjs";
@@ -180,7 +181,7 @@ export default {
     const startedAt = Date.now();
     let response;
     try {
-      response = await handleRequest(request, env, ctx);
+      response = withSecurityHeaders(await handleRequest(request, env, ctx));
     } catch (error) {
       console.error("Manifest edge proxy error", error);
       response = Response.json({ error: "Service temporarily unavailable" }, { status: 503 });

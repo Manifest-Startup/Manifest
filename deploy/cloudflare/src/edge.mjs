@@ -158,3 +158,32 @@ export function shellForRoute(html, pathname) {
       `$1<h1>${title}</h1>\n        <p>${description}</p>`
     );
 }
+
+// Security headers for everything the edge serves itself (static pages, the SPA,
+// assets). Backend responses already carry their own (app/security/security_headers.py,
+// including a nonce CSP); a header that is already present is never overwritten.
+// The CSP here is the part that cannot break the SPA: no framing (clickjacking), no
+// plugins, no <base> hijacking. Keep the Permissions-Policy in step with the backend.
+export const EDGE_SECURITY_HEADERS = Object.freeze({
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "Permissions-Policy": [
+    "accelerometer=()", "autoplay=(self)", "camera=(self)", "clipboard-read=(self)",
+    "clipboard-write=(self)", "display-capture=()", "encrypted-media=(self)", "fullscreen=(self)",
+    "geolocation=()", "gyroscope=()", "magnetometer=()", "microphone=(self)", "midi=()",
+    "payment=()", "picture-in-picture=(self)", "publickey-credentials-get=(self)",
+    "screen-wake-lock=()", "sync-xhr=()", "usb=()", "xr-spatial-tracking=()"
+  ].join(", ")
+});
+
+export function withSecurityHeaders(response) {
+  if (!response || response.status === 101 || response.webSocket) return response;
+  const missing = Object.entries(EDGE_SECURITY_HEADERS).filter(([name]) => !response.headers.has(name));
+  if (!missing.length) return response;
+  const secured = new Response(response.body, response);
+  for (const [name, value] of missing) secured.headers.set(name, value);
+  return secured;
+}
