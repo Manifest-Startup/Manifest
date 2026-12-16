@@ -4150,26 +4150,42 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-consent-muted: #6e6e73;
   --mf-consent-line: rgba(0, 0, 0, 0.08);
   --mf-consent-blue: #0071e3;
+  --mf-consent-cta-bg: #1d1d1f;
+  --mf-consent-cta-fg: #fff;
+  --mf-consent-surface: rgba(255, 255, 255, 0.8);
+  --mf-consent-glow: rgba(88, 86, 214, 0.1);
 }
 .dark .mf-consent,
 .mf-landing .mf-consent {
   --mf-consent-ink: #f5f5f7;
   --mf-consent-muted: #a1a1a6;
-  --mf-consent-line: rgba(255, 255, 255, 0.1);
+  --mf-consent-line: rgba(255, 255, 255, 0.09);
   --mf-consent-blue: #2997ff;
+  --mf-consent-cta-bg: #f5f5f7;
+  --mf-consent-cta-fg: #1d1d1f;
+  --mf-consent-surface: rgba(24, 24, 28, 0.76);
+  --mf-consent-glow: rgba(110, 100, 255, 0.16);
 }
 html:not(.dark) .mf-landing .mf-consent {
   --mf-consent-ink: #1d1d1f;
   --mf-consent-muted: #6e6e73;
   --mf-consent-line: rgba(0, 0, 0, 0.08);
   --mf-consent-blue: #0071e3;
+  --mf-consent-cta-bg: #1d1d1f;
+  --mf-consent-cta-fg: #fff;
+  --mf-consent-surface: rgba(255, 255, 255, 0.8);
+  --mf-consent-glow: rgba(88, 86, 214, 0.1);
 }
 .mf-consent-card {
   position: relative;
+  overflow: hidden;
   padding: 1.15rem 1.15rem 1rem;
   border-radius: 1.4rem;
   color: var(--mf-consent-ink);
-  background: rgba(255, 255, 255, 0.78);
+  /* A faint wash of the brand's blue-to-violet behind the shield, so the card belongs to the page. */
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--mf-consent-glow), transparent 55%),
+    var(--mf-consent-surface);
   border: 1px solid var(--mf-consent-line);
   box-shadow:
     0 1px 0 rgba(255, 255, 255, 0.6) inset,
@@ -4181,13 +4197,11 @@ html:not(.dark) .mf-landing .mf-consent {
   animation: mf-consent-in 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.8s both;
 }
 .dark .mf-consent-card {
-  background: rgba(29, 29, 31, 0.72);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.07) inset,
-    0 30px 70px -20px rgba(0, 0, 0, 0.7),
-    0 0 0 0.5px rgba(255, 255, 255, 0.04);
+    0 1px 0 rgba(255, 255, 255, 0.06) inset,
+    0 30px 70px -20px rgba(0, 0, 0, 0.75),
+    0 0 0 0.5px rgba(255, 255, 255, 0.03);
 }
-/* The hairline of light along the top edge, as on the product window. */
 .mf-consent-card::before {
   content: "";
   position: absolute;
@@ -4204,8 +4218,10 @@ html:not(.dark) .mf-landing .mf-consent {
   height: 2.15rem;
   border-radius: 0.7rem;
   color: #fff;
-  background: linear-gradient(135deg, #0071e3, #5856d6 55%, #a63fd6);
-  box-shadow: 0 6px 16px -6px rgba(88, 86, 214, 0.6);
+  background: linear-gradient(140deg, #2f7cf6 0%, #5e5ce6 55%, #9b51e0 100%);
+  box-shadow:
+    0 1px 0 rgba(255, 255, 255, 0.35) inset,
+    0 8px 18px -8px rgba(94, 92, 230, 0.55);
 }
 .mf-consent-btn {
   display: inline-flex;
@@ -4223,12 +4239,14 @@ html:not(.dark) .mf-landing .mf-consent {
 }
 .mf-consent-btn:hover { background: color-mix(in srgb, var(--mf-consent-ink) 12%, transparent); }
 .mf-consent-btn:active { transform: scale(0.97); }
+/* The primary choice is the site's own ink pill (as "Sign in"), not a system blue. */
 .mf-consent-btn--primary,
 .mf-consent-btn--primary:hover {
-  color: #fff;
-  background: var(--mf-consent-blue);
+  color: var(--mf-consent-cta-fg);
+  background: var(--mf-consent-cta-bg);
+  box-shadow: 0 6px 16px -8px rgba(0, 0, 0, 0.45);
 }
-.mf-consent-btn--primary:hover { filter: brightness(1.08); }
+.mf-consent-btn--primary:hover { opacity: 0.88; }
 .mf-consent-btn:disabled,
 .mf-consent-link:disabled { opacity: 0.5; }
 .mf-consent-btn:focus-visible,
@@ -4240,10 +4258,11 @@ html:not(.dark) .mf-landing .mf-consent {
   padding: 0.35rem 0.25rem;
   font-size: 0.85rem;
   font-weight: 500;
-  color: var(--mf-consent-blue);
+  color: var(--mf-consent-muted);
   border-radius: 0.5rem;
+  transition: color 0.2s ease;
 }
-.mf-consent-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.mf-consent-link:hover { color: var(--mf-consent-ink); text-decoration: underline; text-underline-offset: 3px; }
 .mf-consent-options {
   border-top: 1px solid var(--mf-consent-line);
   max-height: min(50vh, 26rem);
