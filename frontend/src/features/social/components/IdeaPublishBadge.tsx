@@ -35,8 +35,8 @@ const IdeaPublishBadge: React.FC<IdeaPublishBadgeProps> = ({
   );
 
   const title = published
-    ? "Published — visible in discovery and pitch reels. Click to unpublish."
-    : "Not published. Click to publish for discovery and pitch reels.";
+    ? "Published — visible in discovery and pitch shorts. Click to unpublish."
+    : "Not published. Click to publish for discovery and pitch shorts.";
 
   const sizeCls = publishBadgeButtonSizeClass(size);
   const iconCls = publishBadgeIconBoxClass(size);
@@ -53,6 +53,7 @@ const IdeaPublishBadge: React.FC<IdeaPublishBadgeProps> = ({
       aria-label={title}
       aria-pressed={published}
       className={`
+        manifest-hit-area
         ${publishBadgeButtonBaseClass}
         ${sizeCls}
         ${stateCls}

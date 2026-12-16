@@ -98,7 +98,7 @@ test("live voice can be routed to its own origin; everything else stays on the b
 test("public routes get their own title, description, canonical and h1 in the shell (#6)", () => {
   const shell = readFileSync(new URL("../../../frontend/index.html", import.meta.url), "utf8");
   const about = shellForRoute(shell, "/about");
-  assert.match(about, /<title>About Manifest · Manifest<\/title>/);
+  assert.match(about, /<title>About Manifest<\/title>/); // never "About Manifest · Manifest"
   assert.match(about, /<link rel="canonical" href="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<meta property="og:url" content="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<h1>About Manifest<\/h1>/);
@@ -109,6 +109,11 @@ test("public routes get their own title, description, canonical and h1 in the sh
   assert.ok(pages.every((page) => page !== shell));
   assert.equal(shellForRoute(shell, "/"), shell);
   assert.match(shellForRoute(shell, "/ideas/abc"), /<meta name="robots" content="noindex" \/>/);
+  // Aliases show their page's text and canonical URL, and are never noindex.
+  assert.equal(shellForRoute(shell, "/home"), shell);
+  assert.equal(shellForRoute(shell, "/auth"), shellForRoute(shell, "/login"));
+  assert.match(shellForRoute(shell, "/auth"), /<link rel="canonical" href="https:\/\/manifeststartup.com\/login"/);
+  assert.equal(shellForRoute(shell, "/shorts"), shellForRoute(shell, "/pitch-reels"));
 });
 
 test("serves security.txt from static assets and redirects /terms to the terms page", async () => {
@@ -168,4 +173,16 @@ test("every page in the app opens directly, not only by clicking inside the app"
     const response = await worker.fetch(new Request(`https://manifeststartup.com${path}`), env, ctx);
     assert.notEqual(response.status, 404, `${path} is a page in App.tsx but the Worker answers 404`);
   }
+});
+
+test("adds security headers to edge-served pages without overriding the backend's", async () => {
+  const { withSecurityHeaders, EDGE_SECURITY_HEADERS } = await import("../src/edge.mjs");
+  const page = withSecurityHeaders(new Response("<!doctype html>", { headers: { "content-type": "text/html" } }));
+  for (const [name, value] of Object.entries(EDGE_SECURITY_HEADERS)) assert.equal(page.headers.get(name), value, name);
+  assert.match(page.headers.get("content-security-policy"), /frame-ancestors 'none'/);
+
+  const strict = "default-src 'self'; frame-ancestors 'none'";
+  const api = withSecurityHeaders(new Response("{}", { headers: { "content-security-policy": strict } }));
+  assert.equal(api.headers.get("content-security-policy"), strict);
+  assert.equal(api.headers.get("x-frame-options"), "DENY");
 });

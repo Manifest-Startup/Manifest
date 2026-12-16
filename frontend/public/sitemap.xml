@@ -6,9 +6,19 @@
     <priority>1.0</priority>
   </url>
   <url>
-    <loc>https://manifeststartup.com/index.md</loc>
-    <changefreq>weekly</changefreq>
-    <priority>0.8</priority>
+    <loc>https://manifeststartup.com/learn-more</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://manifeststartup.com/company</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+  </url>
+  <url>
+    <loc>https://manifeststartup.com/docs/guide</loc>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
   </url>
   <url>
     <loc>https://manifeststartup.com/download</loc>
@@ -39,11 +49,6 @@
     <loc>https://manifeststartup.com/docs/api</loc>
     <changefreq>weekly</changefreq>
     <priority>0.8</priority>
-  </url>
-  <url>
-    <loc>https://manifeststartup.com/pitch-reels</loc>
-    <changefreq>hourly</changefreq>
-    <priority>0.6</priority>
   </url>
   <url>
     <loc>https://manifeststartup.com/login</loc>

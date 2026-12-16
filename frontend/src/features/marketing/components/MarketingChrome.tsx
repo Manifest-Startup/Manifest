@@ -10,7 +10,7 @@ import { userVar } from "features/core/apollo/localState";
 import { BRAND, CTA } from "../brand";
 import { GITHUB_URL } from "./marketingUi";
 
-const navLink = "mf-nav-link rounded-full px-3 py-1.5 text-neutral600 hover:bg-black/[0.04] hover:text-neutral900 dark:text-gray300 dark:hover:bg-white/[0.06] dark:hover:text-white";
+const navLink = "manifest-hit-area mf-nav-link rounded-full px-3 py-1.5 text-neutral600 hover:bg-black/[0.04] hover:text-neutral900 dark:text-gray300 dark:hover:bg-white/[0.06] dark:hover:text-white";
 
 const primaryNav = [
   { label: "How it works", to: "/learn-more" },
@@ -68,7 +68,7 @@ export const MarketingHeader: React.FC = () => {
           target="_blank"
           rel="noreferrer"
           aria-label="Free and open source on GitHub"
-          className="hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.82rem] font-medium text-neutral600 hover:bg-black/[0.04] hover:text-neutral900 sm:inline-flex dark:text-gray300 dark:hover:bg-white/[0.06] dark:hover:text-white"
+          className="manifest-hit-area hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.82rem] font-medium text-neutral600 hover:bg-black/[0.04] hover:text-neutral900 sm:inline-flex dark:text-gray300 dark:hover:bg-white/[0.06] dark:hover:text-white"
         >
           <FiGithub aria-hidden="true" className="h-4 w-4" />
           Open source
@@ -76,7 +76,7 @@ export const MarketingHeader: React.FC = () => {
         {pathname === "/login" ? null : (
           <Button
             variant="primary"
-            className="!min-h-0 rounded-full !px-3.5 !py-1 text-[0.8rem]"
+            className="manifest-hit-area !min-h-0 rounded-full !px-3.5 !py-1 text-[0.8rem]"
             onClick={() => navigate(isLoggedIn ? "/ideas" : "/login")}
           >
             {isLoggedIn ? "Your ideas" : CTA.signIn}

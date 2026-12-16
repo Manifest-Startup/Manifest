@@ -105,7 +105,7 @@ describe('FollowButton', () => {
       </MockedProvider>
     );
     
-    expect(screen.getByRole('button')).toHaveClass('px-3', 'py-1', 'text-xs');
+    expect(screen.getByRole('button')).toHaveClass('manifest-control', 'px-3', 'text-xs');
 
     rerender(
       <MockedProvider mocks={[toggleFollowMockFollow]} addTypename={false}>
@@ -113,7 +113,7 @@ describe('FollowButton', () => {
       </MockedProvider>
     );
     
-    expect(screen.getByRole('button')).toHaveClass('px-6', 'py-2', 'text-base');
+    expect(screen.getByRole('button')).toHaveClass('manifest-control', 'px-6', 'text-base');
   });
 
   it('applies outline variant when not following', () => {
@@ -123,7 +123,8 @@ describe('FollowButton', () => {
       </MockedProvider>
     );
     
-    expect(screen.getByRole('button')).toHaveClass('bg-transparent');
+    expect(screen.getByRole('button')).toHaveClass('manifest-control-secondary');
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'false');
   });
 
   it('applies outline variant when following', () => {
@@ -133,7 +134,8 @@ describe('FollowButton', () => {
       </MockedProvider>
     );
     
-    expect(screen.getByRole('button')).toHaveClass('bg-transparent');
+    expect(screen.getByRole('button')).toHaveClass('manifest-control-secondary');
+    expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true');
   });
 
   it('disables following yourself', () => {

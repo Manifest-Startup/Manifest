@@ -23,14 +23,14 @@ def test_resolve_route_shell_login():
     shell = resolve_route_shell("/login")
     assert shell is not None
     assert shell.h1 == "Sign in to Manifest"
-    assert shell.canonical_path == "/auth"
+    assert shell.canonical_path == "/login"  # the real route; /auth points here
 
 
 def test_apply_spa_shell_injects_h1_and_metadata():
     html = apply_spa_shell(SAMPLE_HTML, "/signup")
     assert "<h1>Create your Manifest account</h1>" in html
-    assert "Create a Manifest account" in html
-    assert 'rel="canonical" href="https://manifeststartup.com/auth"' in html
+    assert "Continue with Open Media" in html and "password" not in html
+    assert 'rel="canonical" href="https://manifeststartup.com/login"' in html
     assert "manifest-noscript-fallback" in html
     assert 'id="manifest-static-shell"' in html
 

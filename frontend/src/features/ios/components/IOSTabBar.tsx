@@ -48,7 +48,7 @@ const IOSTabBar: React.FC = () => {
       activeIcon: <IdeasIcon active={true} />,
     },
     {
-      label: "Pitch Reels",
+      label: "Shorts",
       // #25: canonical path matches the user-visible label.
       path: "/pitch-reels",
       icon: <ShortsIcon active={false} />,
@@ -91,10 +91,11 @@ const IOSTabBar: React.FC = () => {
     <div className="ios-tab-bar bg-white/95 dark:bg-neutral800/95 backdrop-blur-xl border-t border-gray-200/50 dark:border-neutral700/50 safe-area-bottom transition-colors">
       <div className="max-w-screen-sm mx-auto px-2 h-16 flex items-center justify-around relative">
         {tabs.map((tab) => (
-          <button
+          <button type="button"
             key={tab.path}
             onClick={() => handleTabClick(tab.path)}
             onTouchStart={() => prefetchTab(tab.path)}
+            aria-current={isActive(tab.path) ? "page" : undefined}
             className={`flex-1 flex flex-col items-center justify-center gap-1 py-2 transition-colors relative ${
               isActive(tab.path)
                 ? 'text-accent-600 dark:text-accent-400'

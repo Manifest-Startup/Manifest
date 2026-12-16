@@ -1,6 +1,6 @@
 # Manifest MCP Server
 
-A professional Model Context Protocol (MCP) server that exposes the Manifest platform's functionality to AI agents. Transform ideas into investor-ready startups through natural language interactions.
+A professional Model Context Protocol (MCP) server that exposes the Manifest platform's functionality to AI agents. Explore whether ideas are worth pursuing through natural language interactions.
 
 ## Overview
 
@@ -145,7 +145,7 @@ A `manifest login` session token also works as `MANIFEST_API_TOKEN` for this MCP
 | Tool | Description |
 |------|-------------|
 | `generate_business_model` | Generate a comprehensive Business Model Canvas |
-| `generate_pitch_deck` | Generate an investor-ready pitch deck |
+| `generate_pitch_deck` | Draft a pitch deck |
 | `generate_prd` | Generate a Product Requirements Document |
 | `generate_patent` | Generate a provisional patent draft |
 

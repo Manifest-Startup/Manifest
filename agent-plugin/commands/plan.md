@@ -1,5 +1,5 @@
 ---
-description: Generate the investable plan for an idea - Business Model Canvas, pitch deck and PRD
+description: Generate the drafts for an idea - Business Model Canvas, pitch deck and PRD
 argument-hint: "[idea title]"
 ---
 

@@ -5,7 +5,8 @@ import {
   legacyFileUrl,
   requireOrigin,
   rewriteLocation,
-  shellForRoute
+  shellForRoute,
+  withSecurityHeaders
 } from "./edge.mjs";
 import { handleManifestMcpRequest } from "./mcp.mjs";
 import { handleManifestDocsMcpRequest } from "./mcp-docs.mjs";
@@ -82,22 +83,6 @@ async function handleRequest(request, env, ctx) {
         "Content-Type",
         pathname === "/schema-map.xml" ? "application/xml; charset=utf-8" : "application/x-jsonlines; charset=utf-8"
       );
-      return new Response(asset.body, { status: asset.status, headers });
-    }
-    if (pathname === "/pricing") {
-      const asset = await env.ASSETS.fetch(request);
-      if (!asset.ok) return asset;
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("Cache-Control", "public, max-age=300");
-      return new Response(asset.body, { status: asset.status, headers });
-    }
-    if (pathname === "/docs/api") {
-      const asset = await env.ASSETS.fetch(new Request(new URL("/docs/api", request.url), request));
-      if (!asset.ok) return asset;
-      const headers = new Headers(asset.headers);
-      headers.set("Content-Type", "text/html; charset=utf-8");
-      headers.set("Cache-Control", "public, max-age=300");
       return new Response(asset.body, { status: asset.status, headers });
     }
     if (pathname === "/" && request.method === "GET" && (wantsMarkdown || isAgentBrowser)) {
@@ -180,7 +165,7 @@ export default {
     const startedAt = Date.now();
     let response;
     try {
-      response = await handleRequest(request, env, ctx);
+      response = withSecurityHeaders(await handleRequest(request, env, ctx));
     } catch (error) {
       console.error("Manifest edge proxy error", error);
       response = Response.json({ error: "Service temporarily unavailable" }, { status: 503 });

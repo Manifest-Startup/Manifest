@@ -15,11 +15,12 @@ import PrivacyControlsPanel from "features/account/components/PrivacyControlsPan
 import SecuritySettingsPanel from "features/account/components/SecuritySettingsPanel";
 import ImportExportModal from "features/ideas/components/ImportExportModal";
 import ProductFeedbackSurveyCard from "features/feedback/ProductFeedbackSurveyCard";
-import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 import { useTheme } from "context/ThemeContext";
 import { Link } from "react-router-dom";
 import { useFormState, useInputHandlers } from "features/common-ui/hooks/formHooks";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const IOSAccountPage: React.FC = () => {
   const { isLoggedIn } = useReactiveVar(userVar);
@@ -82,7 +83,7 @@ const IOSAccountPage: React.FC = () => {
       setUploadMessage('Profile picture saved.');
     } catch (err) {
       console.error('Profile picture upload failed', err);
-      setUploadMessage(err instanceof Error ? err.message : 'Could not upload profile picture.');
+      setUploadMessage(userFacingError(err, "Couldn't upload profile picture."));
     } finally {
       setProfilePictureUploading(false);
       e.target.value = '';
@@ -115,9 +116,7 @@ const IOSAccountPage: React.FC = () => {
   if (loading) {
     return (
       <IOSPageWrapper>
-        <div className="flex items-center justify-center min-h-[60vh]">
-          <div className="animate-spin w-8 h-8 border-4 border-accent-600 dark:border-accent-400 border-t-transparent rounded-full" />
-        </div>
+        <LoadingState variant="page" label="Loading your account…" />
       </IOSPageWrapper>
     );
   }
@@ -157,13 +156,13 @@ const IOSAccountPage: React.FC = () => {
                   ? `${userDetails.firstName} ${userDetails.lastName}` 
                   : visibleEmail(userDetails.email) || (isGuestIdentity(null, userDetails.email) ? GUEST_LABEL : 'User')}
               </h2>
-              <p className="text-sm text-gray-500 dark:text-gray-400">Account Settings</p>
+              <p className="text-sm text-gray-500 dark:text-gray-400">Account settings</p>
             </div>
           </div>
         </div>
 
         <div className="flex bg-gray-100 dark:bg-neutral800 rounded-xl p-1 mb-4">
-          <button
+          <button type="button"
             onClick={() => setActiveTab('portfolio')}
             className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
               activeTab === 'portfolio' 
@@ -173,7 +172,7 @@ const IOSAccountPage: React.FC = () => {
           >
             Portfolio
           </button>
-          <button
+          <button type="button"
             onClick={() => setActiveTab('settings')}
             className={`flex-1 py-2.5 px-4 rounded-lg font-medium text-sm transition-all ${
               activeTab === 'settings' 
@@ -189,16 +188,16 @@ const IOSAccountPage: React.FC = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Investments</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Contributions</p>
                 <p className="manifest-page-title">{investments.length}</p>
               </div>
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Value</p>
-                <p className="text-xl font-bold text-green-600 dark:text-green-400">${totalInvested.toLocaleString()}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Recorded value</p>
+                <p className="text-xl font-bold text-theme-primary">${totalInvested.toLocaleString()}</p>
               </div>
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Equity</p>
-                <p className="text-xl font-bold text-accent-600 dark:text-accent-400">{totalEquity.toFixed(1)}%</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Agreed share</p>
+                <p className="text-xl font-bold text-theme-primary">{totalEquity.toFixed(1)}%</p>
               </div>
             </div>
 
@@ -216,13 +215,13 @@ const IOSAccountPage: React.FC = () => {
                 <svg className="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-2">No investments yet</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Browse pitch reels to spot investable ideas</p>
+                <h3 className="font-semibold text-gray-900 dark:text-white mb-2">No contributions recorded yet</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Browse pitch shorts to follow ideas you care about</p>
                 <Link
                   to="/pitch-reels"
                   className="inline-flex px-5 py-2.5 bg-accent-600 text-white rounded-full font-medium text-sm"
                 >
-                  Open Pitch Reels
+                  Open pitch shorts
                 </Link>
               </div>
             ) : (
@@ -248,7 +247,7 @@ const IOSAccountPage: React.FC = () => {
                         ${(investment.cashAmount + investment.sweatEquityValue).toLocaleString()}
                       </span>
                       <span className="text-accent-600 dark:text-accent-400 font-medium">
-                        {investment.equityPercentage.toFixed(2)}% equity
+                        {investment.equityPercentage.toFixed(2)}% agreed
                       </span>
                     </div>
                   </Link>
@@ -260,13 +259,12 @@ const IOSAccountPage: React.FC = () => {
 
         {activeTab === 'settings' && (
           <div className="space-y-4">
-            <SurveyInsightsPanel variant="ios" />
             <ProductFeedbackSurveyCard variant="ios" />
             <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 transition-colors">
               <h3 className="font-semibold text-gray-900 dark:text-white mb-3">Appearance</h3>
               <div className="grid grid-cols-3 gap-2">
                 {(['light', 'dark', 'system'] as const).map((mode) => (
-                  <button
+                  <button type="button"
                     key={mode}
                     onClick={() => setTheme(mode)}
                     className={`flex flex-col items-center p-3 rounded-xl border-2 transition-all ${
@@ -310,6 +308,7 @@ const IOSAccountPage: React.FC = () => {
                   <input
                     type="file"
                     accept="image/*"
+                    aria-label="Profile photo"
                     ref={fileInputRef}
                     onChange={handleProfilePictureUpload}
                     className="hidden"
@@ -327,8 +326,9 @@ const IOSAccountPage: React.FC = () => {
               </div>
               <div className="space-y-3">
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First Name</label>
+                  <label htmlFor="ios-account-firstName" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">First name</label>
                   <input
+                    id="ios-account-firstName"
                     type="text"
                     value={formData.firstName}
                     name="firstName"
@@ -337,8 +337,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last Name</label>
+                  <label htmlFor="ios-account-lastName" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Last name</label>
                   <input
+                    id="ios-account-lastName"
                     type="text"
                     value={formData.lastName}
                     name="lastName"
@@ -347,8 +348,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Email</label>
+                  <label htmlFor="ios-account-email" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Email</label>
                   <input
+                    id="ios-account-email"
                     type="email"
                     value={formData.email}
                     name="email"
@@ -357,8 +359,9 @@ const IOSAccountPage: React.FC = () => {
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL Or Hash</label>
+                  <label htmlFor="ios-account-gravatar" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL or hash</label>
                   <input
+                    id="ios-account-gravatar"
                     type="text"
                     value={gravatarInput}
                     onChange={(event) => setGravatarInput(event.target.value)}
@@ -366,7 +369,7 @@ const IOSAccountPage: React.FC = () => {
                     className="w-full px-3 py-2.5 bg-gray-50 dark:bg-neutral700 border border-gray-200 dark:border-neutral600 rounded-lg text-gray-900 dark:text-white text-sm"
                   />
                 </div>
-                <button
+                <button type="button"
                   onClick={handleSaveDetails}
                   className="w-full py-2.5 bg-accent-600 text-white rounded-lg font-medium text-sm active:scale-[0.98] transition-transform"
                 >
@@ -398,9 +401,9 @@ const IOSAccountPage: React.FC = () => {
             </div>
 
             <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 transition-colors">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Data Management</h3>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Data management</h3>
               <p className="text-sm text-gray-500 dark:text-gray-400 mb-3">Bring startup ideas in from Apple Notes or Google Keep, or export your workspace for backup.</p>
-              <button
+              <button type="button"
                 onClick={() => setIsImportExportOpen(true)}
                 className="w-full py-2.5 border border-gray-200 dark:border-neutral600 text-gray-700 dark:text-gray-300 rounded-lg font-medium text-sm active:scale-[0.98] transition-transform"
               >

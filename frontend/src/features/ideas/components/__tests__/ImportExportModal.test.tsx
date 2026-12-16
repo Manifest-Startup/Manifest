@@ -112,27 +112,27 @@ describe('ImportExportModal Component', () => {
 
   it('should not render when isOpen is false', () => {
     render(<ImportExportModal isOpen={false} onClose={mockOnClose} />);
-    expect(screen.queryByText('Import & Export Ideas')).not.toBeInTheDocument();
+    expect(screen.queryByText('Import and export ideas')).not.toBeInTheDocument();
   });
 
   it('should render when isOpen is true', () => {
     render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
-    expect(screen.getByText('Import & Export Ideas')).toBeInTheDocument();
+    expect(screen.getByText('Import and export ideas')).toBeInTheDocument();
   });
 
   it('should show export tab by default', () => {
     render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
-    expect(screen.getByText('Export Format')).toBeInTheDocument();
+    expect(screen.getByText('Export format')).toBeInTheDocument();
   });
 
   it('should switch to import tab when clicked', async () => {
     const user = userEvent.setup();
     render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-    const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+    const importTabButton = screen.getByRole('tab', { name: 'Import' });
     await user.click(importTabButton);
 
-    expect(screen.queryByText('Export Format')).not.toBeInTheDocument();
+    expect(screen.queryByText('Export format')).not.toBeInTheDocument();
     expect(screen.getByText(/Bring ideas from your notes/)).toBeInTheDocument();
   });
 
@@ -151,7 +151,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Successfully exported'),
+          expect.stringContaining('Exported your ideas as JSON.'),
           'success'
         );
       });
@@ -235,11 +235,11 @@ describe('ImportExportModal Component', () => {
       const user = userEvent.setup();
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
-      expect(screen.getByText(/Drag and drop a file here/)).toBeInTheDocument();
-      expect(screen.getByText(/browse to upload/)).toBeInTheDocument();
+      expect(screen.getByText(/Drag a file here/)).toBeInTheDocument();
+      expect(screen.getByRole('button', { name: 'Choose a file' })).toBeInTheDocument();
       expect(screen.getAllByText(/Apple Notes/i)).not.toHaveLength(0);
       expect(screen.getAllByText(/Google Keep/i)).not.toHaveLength(0);
     });
@@ -248,7 +248,7 @@ describe('ImportExportModal Component', () => {
       const user = userEvent.setup();
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const file = new File(['{"ideas": []}'], 'test.json', { type: 'application/json' });
@@ -274,7 +274,7 @@ describe('ImportExportModal Component', () => {
 
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const file = new File([jsonContent], 'test.json', { type: 'application/json' });
@@ -297,7 +297,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Successfully imported'),
+          expect.stringContaining('Imported '),
           'success'
         );
       });
@@ -309,7 +309,7 @@ describe('ImportExportModal Component', () => {
       const user = userEvent.setup();
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const file = new File(['invalid'], 'test.exe', { type: 'application/octet-stream' });
@@ -321,7 +321,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('Invalid file type'),
+          expect.stringContaining("That file type isn't supported"),
           'error'
         );
       });
@@ -337,7 +337,7 @@ describe('ImportExportModal Component', () => {
 
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const fileInput = document.querySelector('input[type="file"]') as HTMLInputElement;
@@ -348,7 +348,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('File size too large'),
+          expect.stringContaining('That file is over 25 MB'),
           'error'
         );
       });
@@ -368,7 +368,7 @@ describe('ImportExportModal Component', () => {
 
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const file = new File([jsonContent], 'test.json', { type: 'application/json' });
@@ -421,7 +421,7 @@ describe('ImportExportModal Component', () => {
 
       render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-      const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+      const importTabButton = screen.getByRole('tab', { name: 'Import' });
       await user.click(importTabButton);
 
       const file = new File([jsonContent], 'test.json', { type: 'application/json' });
@@ -440,7 +440,7 @@ describe('ImportExportModal Component', () => {
 
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalledWith(
-          expect.stringContaining('skipped'),
+          expect.stringContaining('Skipped 1 note'),
           'success'
         );
       });
@@ -461,7 +461,7 @@ describe('ImportExportModal Component', () => {
     const user = userEvent.setup();
     render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-    const closeButton = screen.getByLabelText('Close');
+    const closeButton = screen.getByRole('button', { name: 'Close' });
     await user.click(closeButton);
 
     expect(mockOnClose).toHaveBeenCalled();
@@ -471,12 +471,12 @@ describe('ImportExportModal Component', () => {
     const user = userEvent.setup();
     render(<ImportExportModal isOpen={true} onClose={mockOnClose} />);
 
-    const importTabButton = screen.getByRole('button', { name: /^Import$/i });
+    const importTabButton = screen.getByRole('tab', { name: 'Import' });
     await user.click(importTabButton);
 
     expect(screen.getAllByText('Apple Notes')).not.toHaveLength(0);
     expect(screen.getAllByText('Google Keep')).not.toHaveLength(0);
     expect(screen.getAllByText(/Google Takeout/i)).not.toHaveLength(0);
-    expect(screen.getByText(/uses AI to separate startup ideas/i)).toBeInTheDocument();
+    expect(screen.getByText(/picks out the startup ideas/i)).toBeInTheDocument();
   });
 });

@@ -262,7 +262,7 @@ export const parseVoiceCommand = (spokenText: string): VoiceCommandIntent | null
     return { kind: 'shorts', action: 'open_comments' };
   }
 
-  if (/\b(open|show)\b.*\b(invest|investment)\b/i.test(normalized)) {
+  if (/\b(open|show|record)\b.*\b(invest|investment|contribution)\b/i.test(normalized)) {
     return { kind: 'shorts', action: 'open_invest' };
   }
 

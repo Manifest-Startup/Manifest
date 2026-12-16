@@ -48,11 +48,17 @@ export function useReveal(root: React.RefObject<HTMLElement | null>, key?: unkno
     );
     const observeAll = () => pending().forEach((el) => observer.observe(el));
     observeAll();
+    container.classList.add("mf-reveal-ready");
+    // Printing shows everything, including sections not yet scrolled to.
+    const showAll = () => pending().forEach((el) => el.classList.add("is-in"));
+    window.addEventListener("beforeprint", showAll);
     const mutations = typeof MutationObserver === "undefined" ? null : new MutationObserver(observeAll);
     mutations?.observe(container, { childList: true, subtree: true });
     return () => {
       observer.disconnect();
       mutations?.disconnect();
+      window.removeEventListener("beforeprint", showAll);
+      container.classList.remove("mf-reveal-ready");
     };
   }, [root, key]);
 }

@@ -18,6 +18,7 @@ import {
   WikiAnchor,
 } from "../../knowledge/WikiLinkContext";
 import { citedFor } from "../../knowledge/wikiLinks";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 type MarkdownDisplayVariant = "default" | "pitch-deck" | "prd" | "legal";
 interface MarkdownDisplayProps {
@@ -95,7 +96,7 @@ const PitchDeck: React.FC<{ content: string; source: string; title?: string }> =
       );
       await exportPitchDeckPptx(source, parsed.documentTitle);
     } catch {
-      setExportError("Could not download the deck. Please try again.");
+      setExportError("Couldn't download the deck. Try again.");
     } finally {
       setIsExporting(false);
     }
@@ -105,7 +106,7 @@ const PitchDeck: React.FC<{ content: string; source: string; title?: string }> =
       <header className="manifest-document-header">
         <div>
           <h3>{parsed.documentTitle}</h3>
-          <p>{parsed.sections.length} slides · Investor deck</p>
+          <p>{parsed.sections.length} slides · Pitch deck draft</p>
         </div>
         <button
           type="button"
@@ -117,7 +118,7 @@ const PitchDeck: React.FC<{ content: string; source: string; title?: string }> =
           {isExporting ? "Preparing…" : "Download PowerPoint"}
         </button>
       </header>
-      {exportError && <p role="alert">{exportError}</p>}
+      {exportError && <InlineMessage tone="error">{exportError}</InlineMessage>}
       {parsed.sections.map((section, index) => {
         const { slideNumber, slideTitle } = parseSlideTitle(
           section.title,
@@ -212,7 +213,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
           <h3>
             {title ||
               (variant === "prd"
-                ? "Product Requirements Document"
+                ? "Product requirements document"
                 : variant === "legal"
                   ? "Provisional Patent Draft"
                   : "Document")}

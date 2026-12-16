@@ -3,6 +3,8 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import 'react-pdf/dist/Page/AnnotationLayer.css';
 import 'react-pdf/dist/Page/TextLayer.css';
 import { logError } from '../core/logError';
+import LoadingState from "features/common-ui/LoadingState";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 pdfjs.GlobalWorkerOptions.workerSrc = new URL(
   'pdfjs-dist/build/pdf.worker.min.mjs',
@@ -75,23 +77,23 @@ const PatentPdfViewer: React.FC<PatentPdfViewerProps> = ({ fileUrl, height = 600
   }, []);
 
   const onDocumentLoadError = useCallback((e: Error) => {
-    setError('Failed to load PDF.');
+    setError("Couldn't load the PDF. Try again.");
     setUseNativeFallback(true);
     logError('PatentPdfViewer: Failed to load PDF', e);
     setLoading(false);
   }, []);
 
   if (!resolvedUrl) {
-    return <div style={{ minHeight: height, background: '#f5f5f3' }} />;
+    return <div style={{ minHeight: height, background: 'var(--bg-tertiary)' }} />;
   }
 
   if (useNativeFallback) {
     return (
-      <div style={{ minHeight: height, overflow: 'hidden', background: '#f5f5f3' }}>
+      <div style={{ minHeight: height, overflow: 'hidden', background: 'var(--bg-tertiary)' }}>
         <iframe
           src={resolvedUrl}
           title="Patent PDF"
-          style={{ width: '100%', height, border: 0, background: '#ffffff' }}
+          style={{ width: '100%', height, border: 0, background: 'var(--bg-primary)' }}
         />
       </div>
     );
@@ -104,13 +106,13 @@ const PatentPdfViewer: React.FC<PatentPdfViewerProps> = ({ fileUrl, height = 600
         minHeight: height,
         maxHeight: height,
         overflowY: 'auto',
-        background: '#f5f5f3',
+        background: 'var(--bg-tertiary)',
       }}
     >
       <Document
         file={fileSource}
         loading={
-          <div style={{ textAlign: 'center', padding: 16, color: '#4b5563' }}>Loading PDF…</div>
+          <LoadingState variant="block" label="Loading the PDF…" />
         }
         onLoadSuccess={(pdf) => {
           setNumPages(pdf.numPages);
@@ -128,9 +130,9 @@ const PatentPdfViewer: React.FC<PatentPdfViewerProps> = ({ fileUrl, height = 600
           : null}
       </Document>
       {loading && numPages === 0 && (
-        <div style={{ textAlign: 'center', padding: 16, color: '#4b5563' }}>Loading PDF...</div>
+        <LoadingState variant="block" label="Loading the PDF…" />
       )}
-      {error && <div style={{ color: '#b91c1c', textAlign: 'center', padding: 16 }}>{error}</div>}
+      {error && <InlineMessage tone="error" className="m-4">{error}</InlineMessage>}
     </div>
   );
 };

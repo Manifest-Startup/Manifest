@@ -94,7 +94,7 @@ describe("IntegrationsSection", () => {
 
   it("renders search input", async () => {
     renderSection();
-    const searchInput = screen.getByPlaceholderText("Search integrations...");
+    const searchInput = screen.getByPlaceholderText("Search integrations…");
     expect(searchInput).toBeInTheDocument();
   });
 
@@ -110,7 +110,7 @@ describe("IntegrationsSection", () => {
 
     expect(await screen.findByText("Google")).toBeInTheDocument();
 
-    const searchInput = screen.getByPlaceholderText("Search integrations...");
+    const searchInput = screen.getByPlaceholderText("Search integrations…");
     fireEvent.change(searchInput, { target: { value: "GitLab" } });
 
     await waitFor(() => {
@@ -220,7 +220,7 @@ describe("IntegrationsSection", () => {
     renderSection();
     await waitFor(
       () => {
-        expect(screen.getByText("Loading integrations...")).toBeInTheDocument();
+        expect(screen.getByText("Loading integrations…")).toBeInTheDocument();
       },
       { timeout: 1000 }
     );
@@ -229,7 +229,7 @@ describe("IntegrationsSection", () => {
   it("displays empty state when no integrations match search", async () => {
     renderSection();
     await waitFor(() => {
-      const searchInput = screen.getByPlaceholderText("Search integrations...");
+      const searchInput = screen.getByPlaceholderText("Search integrations…");
       fireEvent.change(searchInput, { target: { value: "NonExistentIntegration" } });
     });
     await waitFor(() => {
@@ -280,7 +280,7 @@ describe("IntegrationsSection", () => {
 
   it("applies the focusIntegration query param to search and category state", async () => {
     renderSection(["/account?focusIntegration=stripe"]);
-    const searchInput = await screen.findByPlaceholderText("Search integrations...");
+    const searchInput = await screen.findByPlaceholderText("Search integrations…");
     await waitFor(() => {
       expect(searchInput).toHaveValue("Stripe");
     });

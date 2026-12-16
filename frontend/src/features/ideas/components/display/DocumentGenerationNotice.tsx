@@ -43,7 +43,7 @@ const variantMeta: Record<DocumentGenerationVariant, VariantMeta> = {
   },
   'pitch-deck': {
     badge: 'Deck Refresh',
-    eyebrow: 'Shaping an investor-facing narrative while you keep working',
+    eyebrow: 'Shaping the pitch story while you keep working',
     eta: 'Usually under 3 minutes',
     stages: ['Extract signal', 'Sequence slides', 'Polish language'],
   },
@@ -75,7 +75,7 @@ const stageClassName = (status: 'complete' | 'active' | 'pending') => {
   }
 
   if (status === 'active') {
-    return 'border-amber-200 bg-amber-50 text-amber-900 shadow-[0_16px_32px_-24px_rgba(217,119,6,0.55)] dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100';
+    return 'border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-800 dark:bg-amber-950/30 dark:text-amber-100';
   }
 
   return 'border-stone-200 bg-white/80 text-stone-500 dark:border-neutral700 dark:bg-neutral900/70 dark:text-gray400';
@@ -102,7 +102,7 @@ const StageIndicator: React.FC<{ activeIndex: number; labels: [string, string, s
       const status = index < activeIndex ? 'complete' : index === activeIndex ? 'active' : 'pending';
       return (
         <div
-          className={`rounded-2xl border px-4 py-3 transition-colors ${stageClassName(status)}`}
+          className={`rounded-xl border px-4 py-3 transition-colors ${stageClassName(status)}`}
           key={label}
         >
           <div className="mb-2 flex items-center gap-2">
@@ -135,7 +135,7 @@ const StageIndicator: React.FC<{ activeIndex: number; labels: [string, string, s
 
 const StandardSkeleton: React.FC = () => (
   <div className="mt-6 gap-6 lg:grid lg:grid-cols-[220px_minmax(0,1fr)]">
-    <div className="rounded-[24px] border border-stone-200 bg-white/90 p-4">
+    <div className="rounded-xl border border-theme-primary bg-theme-primary/90 p-4">
       <div className={`${pulseBlock} h-3 w-24`} />
       <div className="mt-4 space-y-3">
         {Array.from({ length: 5 }).map((_, index) => (
@@ -146,7 +146,7 @@ const StandardSkeleton: React.FC = () => (
         ))}
       </div>
     </div>
-    <div className="rounded-[30px] border border-stone-200 bg-white px-6 py-8 shadow-soft sm:px-10">
+    <div className="rounded-xl border border-theme-primary bg-theme-primary px-6 py-8 sm:px-10">
       <div className={`${pulseBlock} h-4 w-32`} />
       <div className="mt-4 space-y-3">
         <div className={`${pulseBlock} h-8 w-3/4`} />
@@ -174,7 +174,7 @@ const PitchDeckSkeleton: React.FC = () => (
   <div className="mx-auto mt-6 flex max-w-4xl flex-col gap-6">
     {Array.from({ length: 3 }).map((_, index) => (
       <div
-        className="overflow-hidden rounded-[24px] border border-[#d6d1c4] bg-white shadow-soft"
+        className="overflow-hidden rounded-xl border border-theme-primary bg-theme-primary"
         key={index}
       >
         <div className="flex aspect-video flex-col p-5 sm:p-7">
@@ -195,7 +195,7 @@ const CanvasSkeleton: React.FC = () => (
   <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(220px,1fr))]">
     {Array.from({ length: 6 }).map((_, index) => (
       <div
-        className="rounded-2xl border border-stone-200 bg-white p-4 shadow-soft dark:border-neutral700 dark:bg-neutral900"
+        className="rounded-xl border border-theme-primary bg-theme-primary p-4 dark:border-neutral700 dark:bg-neutral900"
         key={index}
       >
         <div className="mb-3 flex items-center gap-3">
@@ -216,7 +216,7 @@ const CostStructureSkeleton: React.FC = () => (
   <div className="mt-6 grid gap-4 [grid-template-columns:repeat(auto-fit,minmax(240px,1fr))]">
     {Array.from({ length: 4 }).map((_, index) => (
       <div
-        className="rounded-[24px] border border-stone-200 bg-white p-5 shadow-soft dark:border-neutral700 dark:bg-neutral900"
+        className="rounded-xl border border-theme-primary bg-theme-primary p-5 dark:border-neutral700 dark:bg-neutral900"
         key={index}
       >
         <div className="flex items-center justify-between gap-3">
@@ -240,7 +240,7 @@ const PacketSkeleton: React.FC = () => (
       <div className={`${pulseBlock} h-10 w-40`} />
       <div className={`${pulseBlock} h-10 w-36`} />
     </div>
-    <div className="rounded-[28px] border border-stone-200 bg-white p-5 shadow-soft dark:border-neutral700 dark:bg-neutral900">
+    <div className="rounded-xl border border-theme-primary bg-theme-primary p-5 dark:border-neutral700 dark:bg-neutral900">
       <div className="mb-4 flex items-center justify-between">
         <div>
           <div className={`${pulseBlock} h-6 w-44`} />
@@ -249,10 +249,10 @@ const PacketSkeleton: React.FC = () => (
         <div className={`${pulseBlock} h-9 w-32`} />
       </div>
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fit,minmax(180px,1fr))]">
-        <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-neutral700 dark:bg-neutral800">
+        <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-neutral700 dark:bg-neutral800">
           <div className={`${pulseBlock} h-28 w-full`} />
         </div>
-        <div className="rounded-2xl border border-stone-200 bg-stone-50 p-4 dark:border-neutral700 dark:bg-neutral800 md:col-span-2">
+        <div className="rounded-xl border border-stone-200 bg-stone-50 p-4 dark:border-neutral700 dark:bg-neutral800 md:col-span-2">
           <div className={`${pulseBlock} h-28 w-full`} />
         </div>
       </div>
@@ -313,7 +313,7 @@ export const DocumentGenerationNotice: React.FC<DocumentGenerationNoticeProps> =
       <section
         aria-busy="true"
         aria-live="polite"
-        className="rounded-[24px] border border-[#d9d2c4] bg-[linear-gradient(145deg,#fbf8f2,white_60%)] p-4 shadow-soft dark:border-neutral700 dark:bg-[linear-gradient(145deg,#111827,#0f172a_68%)]"
+        className="manifest-panel p-4"
         role="status"
       >
         <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -348,7 +348,7 @@ export const DocumentGenerationNotice: React.FC<DocumentGenerationNoticeProps> =
     <section
       aria-busy="true"
       aria-live="polite"
-      className="rounded-[28px] border border-[#d9d2c4] bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.14),transparent_28%),linear-gradient(145deg,#fbf8f2,white_58%)] p-6 shadow-soft dark:border-neutral700 dark:bg-[radial-gradient(circle_at_top_left,rgba(251,191,36,0.12),transparent_24%),linear-gradient(145deg,#111827,#0f172a_62%)] sm:p-8"
+      className="manifest-panel p-6 sm:p-8"
       role="status"
     >
       <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
@@ -363,18 +363,18 @@ export const DocumentGenerationNotice: React.FC<DocumentGenerationNoticeProps> =
             </span>
             <span className="text-xs uppercase tracking-[0.18em] text-stone-500 dark:text-gray400">{waitLabel}</span>
           </div>
-          <h3 className="text-3xl font-semibold tracking-tight text-neutral900 dark:text-white sm:text-4xl">
-            {state.mode === 'refresh' ? `Updating ${title}` : `Generating ${title}`}
+          <h3 className="text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
+            {state.mode === 'refresh' ? `Updating the ${title.toLowerCase()}` : `Generating the ${title.toLowerCase()}`}
           </h3>
           <p className="mt-4 max-w-3xl text-[15px] leading-7 text-stone-600 dark:text-gray300">{summary}</p>
         </div>
 
         <div className="grid gap-3 text-sm text-stone-600 dark:text-gray300 sm:grid-cols-2 lg:min-w-[280px]">
-          <div className="rounded-2xl border border-stone-200 bg-white/90 p-4 dark:border-neutral700 dark:bg-neutral900/90">
+          <div className="rounded-xl border border-theme-primary bg-theme-primary/90 p-4 dark:border-neutral700 dark:bg-neutral900/90">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-gray400">Document status</p>
             <p className="mt-2 text-lg font-semibold text-neutral900 dark:text-white">{pendingCount} updates in motion</p>
           </div>
-          <div className="rounded-2xl border border-stone-200 bg-white/90 p-4 dark:border-neutral700 dark:bg-neutral900/90">
+          <div className="rounded-xl border border-theme-primary bg-theme-primary/90 p-4 dark:border-neutral700 dark:bg-neutral900/90">
             <p className="text-[11px] font-semibold uppercase tracking-[0.18em] text-stone-500 dark:text-gray400">Expectation</p>
             <p className="mt-2 text-lg font-semibold text-neutral900 dark:text-white">{meta.eta}</p>
           </div>

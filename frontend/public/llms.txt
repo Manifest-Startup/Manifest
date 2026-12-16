@@ -46,7 +46,7 @@ Every documented HTML page above also has a `.md` version or answers `Accept: te
 - General and integration questions: hello@manifeststartup.com
 - [Manifest on GitHub](https://github.com/Manifest-Startup)
 - [Coding agent guide](https://github.com/Manifest-Startup/Manifest/blob/main/AGENTS.md)
-- [Portable agent plugin manifest](https://github.com/Manifest-Startup/Manifest/blob/main/plugin.json)
+- [Portable agent plugin manifest](https://github.com/Manifest-Startup/Manifest/blob/main/agent-plugin/plugin.json)
 
 ## License
 

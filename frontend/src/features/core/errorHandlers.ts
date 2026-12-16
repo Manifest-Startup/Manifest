@@ -1,4 +1,5 @@
 import { createLogger } from 'features/core/logError';
+import { userFacingError } from 'features/core/userFacingError';
 
 const logger = createLogger('errorHandlers');
 
@@ -7,21 +8,10 @@ export const handleApiError = (
   error: any, 
   context: string, 
   setMessage: (message: string, type: 'error' | 'success' | 'info') => void,
-  fallbackMessage = "An error occurred. Please try again."
+  fallbackMessage = "Something went wrong. Try again."
 ) => {
   logger.error(`${context} failed:`, error);
-  
-  // Extract error message from different error formats
-  let errorMessage = fallbackMessage;
-  
-  if (error?.data?.detail) {
-    errorMessage = error.data.detail;
-  } else if (error?.message) {
-    errorMessage = error.message;
-  } else if (typeof error === 'string') {
-    errorMessage = error;
-  }
-  
+  const errorMessage = userFacingError(error, fallbackMessage);
   setMessage(errorMessage, "error");
   return errorMessage;
 };
@@ -33,7 +23,7 @@ export const handleNavigationError = (
   setMessage: (message: string, type: 'error' | 'success' | 'info') => void
 ) => {
   logger.error(`Navigation failed to ${path}:`, error);
-  setMessage(`Navigation error: Unable to go to ${path}`, "error");
+  setMessage("Couldn't open that page. Try again.", "error");
 };
 
 // Handle form validation errors
@@ -53,14 +43,14 @@ export const handleAuthError = (
 ) => {
   logger.error("Authentication error:", error);
   
-  let message = "Authentication failed. Please try again.";
+  let message = "Couldn't sign you in. Try again.";
   
   if (error?.status === 401) {
-    message = "Your session has ended. Please sign in again.";
+    message = "Your session ended. Sign in again to continue.";
   } else if (error?.status === 403) {
-    message = "Access denied. Please log in again.";
-  } else if (error?.data?.detail) {
-    message = error.data.detail;
+    message = "You don't have access to that. Sign in with the right account.";
+  } else {
+    message = userFacingError(error, message);
   }
   
   setMessage(message, "error");
@@ -73,12 +63,12 @@ export const handleNetworkError = (
 ) => {
   logger.error("Network error:", error);
   
-  let message = "Network error. Please check your connection.";
+  let message = "Couldn't reach Manifest. Check your connection and try again.";
   
   if (error?.status === 0) {
-    message = "Unable to connect to server. Please check your internet connection.";
+    message = "You seem to be offline. Check your connection and try again.";
   } else if (error?.status >= 500) {
-    message = "Server error. Please try again later.";
+    message = "Manifest is having trouble right now. Try again in a minute.";
   }
   
   setMessage(message, "error");

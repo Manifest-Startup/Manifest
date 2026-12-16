@@ -38,7 +38,7 @@ const sections = [
     description:
       "See the user-facing legal documents that cover AI outputs, founder ownership, marketplace risks, optional tracking, retention, and regional privacy concepts.",
     bullets: [
-      "Terms of Service for founders, collaborators, and investors",
+      "The terms that apply when you use Manifest",
       "Privacy Policy aligned with product consent controls",
       "Startup-specific disclaimers for AI, equity, and marketplace risk",
     ],

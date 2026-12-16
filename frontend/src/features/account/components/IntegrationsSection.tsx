@@ -22,6 +22,9 @@ import {
   type IntegrationAvailability,
   type IntegrationCatalogEntry,
 } from 'features/account/lib/integrationsCatalog';
+import { scrollBehavior } from "utils/motion";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 // Placeholder icon component for missing icons
 const PlaceholderIcon: React.FC<{ className?: string; letter: string }> = ({ className, letter }) => (
@@ -112,14 +115,14 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           Coming soon
         </span>
       ) : (
-        <button
+        <button type="button"
           onClick={() => onToggle(integration.id, integration.connected)}
           disabled={isConnecting}
           aria-label={`${integration.connected ? 'Disconnect' : 'Connect'} ${integration.name}`}
           className="manifest-control manifest-control-secondary shrink-0 !min-h-[32px] rounded-full !px-3 !py-1 text-xs font-semibold"
         >
           {isConnecting
-            ? 'Connecting...'
+            ? 'Connecting…'
             : integration.connected
               ? 'Disconnect'
               : 'Connect'
@@ -218,7 +221,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
         return;
       }
 
-      setMessage(`Opening ${integrationId} sign-in...`, 'info');
+      setMessage(`Opening ${integrationId} sign-in…`, 'info');
 
       const response = await fetch(`/auth/${integrationId}/start`, {
         method: 'GET',
@@ -246,7 +249,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
             }
           }
         });
-        setMessage(`${integrationId} added as a partner. Linking its account will be available once its sign-in is set up.`, 'success');
+        setMessage(`${integrationId} added. You can link its account once its sign-in is ready.`, 'success');
         trackEvent('integration_connect_outcome', {
           service: integrationId,
           outcome: 'saved_without_oauth',
@@ -273,7 +276,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
           if (event.data?.type === 'oauth_callback') {
             window.removeEventListener('message', handleMessage);
             if (event.data.status === 'success') {
-              setMessage(`Successfully connected to ${event.data.provider}`, 'success');
+              setMessage(`Connected to ${event.data.provider}.`, 'success');
               trackEvent('integration_connect_outcome', {
                 service: integrationId,
                 outcome: 'success',
@@ -281,7 +284,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
               });
               refetch();
             } else {
-              setMessage(`Failed to connect: ${event.data.message}`, 'error');
+              setMessage(userFacingError(event.data.message, "Couldn't connect. Try again."), 'error');
               trackEvent('integration_connect_outcome', {
                 service: integrationId,
                 outcome: 'failure',
@@ -314,7 +317,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
         outcome: 'failure',
         oauth: false,
       });
-      setMessage(`Failed to connect to ${integrationId}: ${error.message}`, 'error');
+      setMessage(userFacingError(error, `Couldn't connect to ${integrationId}. Try again.`), 'error');
       setConnectingId(null);
     }
   };
@@ -325,7 +328,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
       await disconnectIntegration({
         variables: { serviceId: integrationId }
       });
-      setMessage(`Successfully disconnected from ${integrationId}`, 'success');
+      setMessage(`Disconnected from ${integrationId}.`, 'success');
       trackEvent('integration_disconnect_outcome', {
         service: integrationId,
         outcome: 'success',
@@ -337,7 +340,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
         service: integrationId,
         outcome: 'failure',
       });
-      setMessage(`Failed to disconnect from ${integrationId}: ${error.message}`, 'error');
+      setMessage(userFacingError(error, `Couldn't disconnect from ${integrationId}. Try again.`), 'error');
     } finally {
       setConnectingId(null);
     }
@@ -368,7 +371,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
     }
 
     if (typeof targetCard.scrollIntoView === 'function') {
-      targetCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      targetCard.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
     }
   }, [focusIntegrationId, filteredIntegrations]);
 
@@ -394,7 +397,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
         <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
         <input
           type="text"
-          placeholder="Search integrations..."
+          placeholder="Search integrations…"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="manifest-field pl-12"
@@ -405,7 +408,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
       {/* Category Filter */}
       <div className="mb-5 flex flex-wrap gap-2">
         {integrationCategories.map((category) => (
-          <button
+          <button type="button"
             key={category}
             onClick={() => setSelectedCategory(category)}
             aria-pressed={selectedCategory === category}
@@ -443,10 +446,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
       </div>
 
       {integrationsLoading && (
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-gray-900"></div>
-          <p className="text-theme-secondary mt-4">Loading integrations...</p>
-        </div>
+        <LoadingState variant="block" label="Loading integrations…" />
       )}
 
       {!integrationsLoading && filteredIntegrations.length === 0 && (

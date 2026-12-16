@@ -120,7 +120,7 @@ describe('VersionHistory', () => {
 
   it('displays loading state initially', () => {
     renderVersionHistory();
-    expect(screen.getByText('Loading...')).toBeInTheDocument();
+    expect(screen.getByText('Loading versions…')).toBeInTheDocument();
   });
 
   it('displays versions after loading', async () => {

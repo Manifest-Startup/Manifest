@@ -48,7 +48,6 @@ const outcomes = [
   "Someone else builds it",
   "A product",
   "A company",
-  "Investor interest",
   "A good reason to stop",
 ];
 
@@ -221,7 +220,7 @@ const PitchPageContent = () => {
       {/* The ecosystem. */}
       <section aria-labelledby="people-heading" className="mt-40">
         <div className="mf-reveal mx-auto max-w-3xl text-center">
-          <p className="mf-eyebrow">Ideas, skills and capital, in one place</p>
+          <p className="mf-eyebrow">Ideas and the people who can build them</p>
           <h2 id="people-heading" className="mf-display mt-4 text-[clamp(2.25rem,5vw,3.75rem)] text-balance">
             You don’t have to be a founder to be an innovator.
           </h2>
@@ -232,7 +231,7 @@ const PitchPageContent = () => {
           ))}
         </div>
         <p className="mf-reveal mf-muted mx-auto mt-10 max-w-2xl text-center text-[1rem] leading-7">
-          Every idea keeps its own record: the original thought, the research, the drafts, the decisions and who contributed.
+          Every idea keeps its own record: the original thought, the research, the drafts, the decisions and who contributed. Recognition is not ownership.
           <span className="text-[var(--mf-text)]"> Innovation you can follow, not just a pitch.</span>
         </p>
       </section>

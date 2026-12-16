@@ -104,7 +104,7 @@ const TextArea: React.FC<TextAreaProps> = ({
         // Collaboration brings its own shared undo history.
         live ? StarterKit.configure({ undoRedo: false }) : StarterKit,
         Placeholder.configure({
-          placeholder: placeholder || "Write something...",
+          placeholder: placeholder || "Write something…",
         }),
         SourceHighlight.configure({ getTargets: () => highlightsRef.current }),
         DictationHighlight,

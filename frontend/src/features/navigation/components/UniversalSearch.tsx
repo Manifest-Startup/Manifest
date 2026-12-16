@@ -153,7 +153,7 @@ const isEditableTarget = (target: EventTarget | null) => {
   return tagName === "input" || tagName === "textarea" || tagName === "select";
 };
 
-const buildIdeaTitle = (value: string, fallback = "Brand New Idea") => {
+const buildIdeaTitle = (value: string, fallback = "Untitled idea") => {
   const normalized = value.replace(/\s+/g, " ").trim();
   return normalized ? normalized.slice(0, 80) : fallback;
 };
@@ -408,7 +408,7 @@ const UniversalSearch: React.FC = () => {
     } catch (error) {
       console.error("Failed to create idea from search:", error);
       setMessage(
-        "Failed to start an idea from search. Please try again.",
+        "Couldn't start an idea from search. Try again.",
         "error",
       );
     }
@@ -717,9 +717,9 @@ const UniversalSearch: React.FC = () => {
           id: `recent-${idea.ideaId}`,
           section: "Recent",
           icon: "idea" as const,
-          title: idea.title || "Brand New Idea",
+          title: idea.title || "Untitled idea",
           subtitle: distinctSubtitle(
-            idea.title || "Brand New Idea",
+            idea.title || "Untitled idea",
             idea.description,
           ),
           onSelect: () => handleOpenIdea(idea.ideaId),
@@ -729,7 +729,7 @@ const UniversalSearch: React.FC = () => {
           section: "Recent",
           icon: "plus",
           title: "New blank idea",
-          onSelect: () => handleCreateIdea("Brand New Idea"),
+          onSelect: () => handleCreateIdea("Untitled idea"),
         },
       ];
     }
@@ -1121,7 +1121,7 @@ const UniversalSearch: React.FC = () => {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone200 bg-white/80 shadow-soft transition-all hover:-translate-y-0.5 hover:border-stone300 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20 md:hidden"
+        className="inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-stone200 bg-white/80 transition-all hover:-translate-y-0.5 hover:border-stone300 dark:border-white/10 dark:bg-white/5 dark:hover:border-white/20 md:hidden"
         aria-label="Open universal search"
       >
         <Glyph

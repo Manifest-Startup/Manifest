@@ -1,5 +1,6 @@
 import React from "react";
 import { Link } from "react-router-dom";
+import { BRAND } from "features/marketing/brand";
 
 /**
  * Minimal global footer rendered on non-immersive routes (i.e. routes that
@@ -27,7 +28,7 @@ const AppFooter: React.FC = () => {
     >
       <div className="mx-auto flex max-w-[1200px] flex-wrap items-center justify-between gap-x-6 gap-y-2">
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-          <span>© {year} anyfound, Inc.</span>
+          <span>© {year} {BRAND.companyLegal}</span>
           <span data-testid="app-footer-attribution">
             Based on{" "}
             <a

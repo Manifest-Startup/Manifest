@@ -3,6 +3,7 @@ Social Graph Service
 Handles following, followers, idea votes, and social feed
 """
 
+import asyncio
 from datetime import datetime
 from typing import Any
 
@@ -228,8 +229,28 @@ class SocialGraphService:
         except Exception:
             return 0
 
+    def _can_vote_on(self, idea_id: str, user_id: str) -> bool:
+        """You can vote on a published idea, or on one you can already see."""
+        rows = (
+            self.db.table("ideas")
+            .select("user_id, is_published")
+            .eq("idea_id", idea_id)
+            .limit(1)
+            .execute()
+        ).data or []
+        idea = rows[0] if isinstance(rows, list) and rows else (rows or None)
+        if not idea:
+            return False
+        if idea.get("is_published"):
+            return True
+        from app.services.ideas.collaboration import CollaborationService
+
+        return CollaborationService(self.db)._access(idea_id, user_id, "view")
+
     async def upvote_idea(self, idea_id: str, user_id: str) -> dict[str, Any]:
-        """Upvote an idea"""
+        """Upvote a published idea (or one you can see)."""
+        if not await asyncio.to_thread(self._can_vote_on, idea_id, user_id):
+            raise PermissionError("Idea not found.")
         vote_data = {
             "idea_id": idea_id,
             "user_id": user_id,

@@ -9,9 +9,9 @@ struct SignInView: View {
     @State private var page = 0
 
     private let pages: [(symbol: String, title: String, body: String)] = [
-        ("lightbulb.max", "Start with a rough idea", "Write it the way you'd say it out loud. Manifest asks the questions an investor would."),
+        ("lightbulb.max", "Start with a rough idea", "Write it the way you'd say it out loud. Manifest asks the questions that show whether it's worth pursuing."),
         ("square.grid.3x3", "Watch it become a plan", "A business model canvas, pitch deck, PRD and patent draft, generated from your words."),
-        ("person.2.wave.2", "Build it with people", "Share pitch shorts, find collaborators and track every stake on a clean cap table."),
+        ("person.2.wave.2", "Build it with people", "Share pitch shorts, invite collaborators and keep a record of who contributed."),
     ]
 
     var body: some View {
@@ -31,7 +31,7 @@ struct SignInView: View {
                     .opacity(revealed ? 1 : 0)
                     .offset(y: revealed ? 0 : 8)
 
-                Text("From a rough idea to an investable plan.")
+                Text("Start with a thought. See where it takes you.")
                     .font(.title3)
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)

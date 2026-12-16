@@ -23,14 +23,14 @@ export function useStartGuestSession(source: string): { start: () => Promise<voi
     try {
       const { data } = await startGuestSession();
       if (!applyGuestSessionPayload(data?.startGuestSession ?? undefined)) {
-        setMessage("The demo could not be opened. Please try again later.", "error");
+        setMessage("Couldn't open a workspace. Try again in a moment.", "error");
         return;
       }
       trackEvent("demo_session_started", { session_type: "guest", source });
       navigate("/ideas");
     } catch (error) {
       console.error(error);
-      setMessage("The demo could not be opened. Please try again later.", "error");
+      setMessage("Couldn't open a workspace. Try again in a moment.", "error");
     } finally {
       inFlight.current = false;
     }

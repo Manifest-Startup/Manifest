@@ -20,7 +20,7 @@ export const useCreateIdea = () => {
   const createAndOpen = useCallback(
     async (surface: string): Promise<string | null> => {
       try {
-        const { data } = await createIdea({ variables: { title: "Brand New Idea" } });
+        const { data } = await createIdea({ variables: { title: "Untitled idea" } });
         const ideaId = data?.createIdea?.ideaId;
         if (!ideaId) {
           return null;
@@ -29,7 +29,7 @@ export const useCreateIdea = () => {
         navigate(`/ideas/${ideaId}/description`);
         return ideaId;
       } catch (creationError) {
-        setMessage("Failed to create new idea. Please try again.", "error");
+        setMessage("Couldn't create the idea. Try again.", "error");
         logger.error("Error saving new idea:", creationError);
         return null;
       }

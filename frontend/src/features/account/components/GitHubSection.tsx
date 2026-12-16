@@ -11,6 +11,9 @@ import {
   GET_GITHUB_RECENT_REPOS,
   GET_INTEGRATIONS,
 } from "features/core/apollo/queries";
+import { scrollBehavior } from "utils/motion";
+import { userFacingError } from "features/core/userFacingError";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 export type GithubAccount = {
   connected: boolean;
@@ -77,7 +80,7 @@ const GitHubSection: React.FC = () => {
   const [waiting, setWaiting] = useState(false);
 
   useEffect(() => {
-    if (focused) sectionRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" });
+    if (focused) sectionRef.current?.scrollIntoView?.({ behavior: scrollBehavior(), block: "center" });
   }, [focused]);
 
   useEffect(() => {
@@ -151,14 +154,14 @@ const GitHubSection: React.FC = () => {
       const result = await connectGithub({ variables: { token: token.trim() } });
       const saved = result?.data?.connectGithub;
       if (result?.error || !saved?.connected) {
-        setError(result?.error?.message || "Could not connect GitHub. Try again.");
+        setError(result?.error?.message || "Couldn't connect GitHub. Try again.");
         return;
       }
       setToken("");
       setTokenStep(false);
       setNotice(`Connected as ${saved.login}.`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not connect GitHub. Try again.");
+      setError(userFacingError(err, "Couldn't connect GitHub. Try again."));
     }
   };
 
@@ -248,7 +251,7 @@ const GitHubSection: React.FC = () => {
             label="GitHub token"
             type="password"
             autoComplete="off"
-            placeholder="ghp_... or github_pat_..."
+            placeholder="ghp_… or github_pat_…"
             value={token}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setToken(e.target.value)}
           />
@@ -269,12 +272,8 @@ const GitHubSection: React.FC = () => {
         </p>
       ) : null}
 
-      {error ? (
-        <p role="alert" className="text-sm text-red-600 dark:text-red-400">
-          {error}
-        </p>
-      ) : null}
-      {notice ? <p className="text-sm text-green-700 dark:text-green-400">{notice}</p> : null}
+      {error ? <InlineMessage tone="error">{error}</InlineMessage> : null}
+      {notice ? <InlineMessage tone="success">{notice}</InlineMessage> : null}
     </div>
   );
 };

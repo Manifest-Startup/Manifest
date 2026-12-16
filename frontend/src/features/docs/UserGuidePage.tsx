@@ -36,14 +36,14 @@ const sections: GuideSection[] = [
       "If you are evaluating the product, use the public marketing and learn-more pages to understand the main value before you commit to a workspace.",
     ],
     details: [
-      "The top navigation stays intentionally light. Once you are authenticated, the primary destinations become the ideas workspace and pitch reels.",
+      "The top navigation stays intentionally light. Once you are authenticated, the primary destinations become the ideas workspace and pitch shorts.",
       "Docs live separately so they do not compete with the product's main working surfaces.",
     ],
     tip: "If the app is running in demo mode, the backend can auto-enable a sample identity when the database is not configured. That is useful for exploration, but it should not be treated like a production account.",
     screenshot: {
       src: "/docs/images/guide/landing-overview.png",
       alt: "Manifest landing page with primary calls to action and product overview sections.",
-      caption: "The landing page introduces the founder workflow and provides the fastest path into the app.",
+      caption: "The landing page introduces Manifest and provides the fastest path into the app.",
     },
   },
   {
@@ -59,7 +59,7 @@ const sections: GuideSection[] = [
       "When you later continue with Open Media from the guest workspace, it is merged into your account so you keep the work you already created.",
     ],
     details: [
-      "Guest accounts are intentionally limited. They can explore the workspace but cannot publish, message founders, invest, follow users, or invite collaborators until they upgrade to a full account.",
+      "Guest accounts are intentionally limited. They can explore the workspace but cannot publish, message people, record contributions, follow users, or invite collaborators until they upgrade to a full account.",
       "The merge happens once, on the server, during sign-in; your guest session in this browser proves the workspace is yours.",
     ],
     tip: "Use a full account as soon as you are ready to publish, collaborate, or use messaging. Guest mode is best for evaluation and early note capture.",
@@ -145,13 +145,13 @@ const sections: GuideSection[] = [
   },
   {
     id: "pitch-reels-and-messages",
-    label: "Pitch reels and messages",
+    label: "Pitch shorts and messages",
     kicker: "Discovery",
     title: "Use reels for discovery and messages for direct founder communication.",
     intro:
-      "Pitch reels provide an immersive browsing experience for published ideas, while messaging supports direct conversations between users. These two surfaces work together: discovery happens in the feed, and deeper follow-up happens in conversations.",
+      "Pitch shorts provide an immersive browsing experience for published ideas, while messaging supports direct conversations between users. These two surfaces work together: discovery happens in the feed, and deeper follow-up happens in conversations.",
     steps: [
-      "Open Pitch Reels to browse published ideas in the immersive feed.",
+      "Open Pitch shorts to browse published ideas in the immersive feed.",
       "Use the feed to explore ideas, react to what stands out, and move deeper into a founder or idea when you want more context.",
       "Open Messages to review existing conversations, unread counts, and discussion history.",
       "Start a new conversation about an idea only when that idea is published and the platform allows founder messaging for it.",
@@ -163,8 +163,8 @@ const sections: GuideSection[] = [
     tip: "Use reels to discover broadly, then messages to narrow into specific founder conversations once interest is real.",
     screenshot: {
       src: "/docs/images/guide/pitch-reels-feed.png",
-      alt: "Pitch reels feed showing published idea cards in the immersive shorts interface.",
-      caption: "Pitch Reels turn published ideas into a lightweight discovery surface for browsing and follow-up.",
+      alt: "Pitch shorts feed showing published idea cards in the immersive shorts interface.",
+      caption: "Pitch shorts turn published ideas into a lightweight discovery surface for browsing and follow-up.",
     },
   },
   {
@@ -215,7 +215,7 @@ const UserGuidePage: React.FC = () => {
                 <a
                   key={section.id}
                   href={`#${section.id}`}
-                  className="rounded-2xl px-3 py-2.5 text-sm font-semibold text-neutral700 hover:bg-white/70 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
+                  className="rounded-xl px-3 py-2.5 text-sm font-semibold text-neutral700 hover:bg-white/70 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
                 >
                   {section.label}
                 </a>
@@ -223,7 +223,7 @@ const UserGuidePage: React.FC = () => {
             </nav>
           </aside>
 
-          <main className="min-w-0 space-y-6">
+          <div className="min-w-0 space-y-6">
             {sections.map((section) => (
               <section key={section.id} id={section.id} className="manifest-reading-surface border-b border-theme-primary">
                 <p className="manifest-kicker">{section.kicker}</p>
@@ -274,7 +274,7 @@ const UserGuidePage: React.FC = () => {
                 </Link>
               </div>
             </section>
-          </main>
+          </div>
         </div>
       </div>
     </div>

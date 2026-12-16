@@ -85,7 +85,7 @@ describe('ApiAccessSection', () => {
       render(<ApiAccessSection />);
 
       await waitFor(() => {
-        expect(screen.getByText('API Access')).toBeInTheDocument();
+        expect(screen.getByText('API access')).toBeInTheDocument();
       });
     });
 
@@ -185,7 +185,7 @@ describe('ApiAccessSection', () => {
       render(<ApiAccessSection />);
 
       await waitFor(() => {
-        expect(screen.getByText('Monthly Usage')).toBeInTheDocument();
+        expect(screen.getByText('Monthly usage')).toBeInTheDocument();
         expect(screen.getByText(/500/)).toBeInTheDocument();
       });
     });
@@ -225,7 +225,7 @@ describe('ApiAccessSection', () => {
 
       await waitFor(() => {
         expect(screen.getByText('Create API Key')).toBeInTheDocument();
-        expect(screen.getByText('Key Name')).toBeInTheDocument();
+        expect(screen.getByText('Key name')).toBeInTheDocument();
       });
     });
   });

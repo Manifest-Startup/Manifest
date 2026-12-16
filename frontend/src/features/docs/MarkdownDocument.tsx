@@ -1,6 +1,9 @@
 import React, { useEffect, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
+import InlineMessage from "features/common-ui/InlineMessage";
 
 // The backend's /*.md twins start with YAML front matter (title, canonical) for
 // agents; it is metadata, not page copy.
@@ -28,7 +31,7 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
       try {
         const response = await fetch(path, { signal: controller.signal });
         if (!response.ok) {
-          throw new Error(`Failed to load ${title.toLowerCase()}.`);
+          throw new Error(`Couldn't load the ${title.toLowerCase()}. Try again.`);
         }
 
         const text = await response.text();
@@ -38,7 +41,7 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
           return;
         }
 
-        setError(loadError instanceof Error ? loadError.message : `Failed to load ${title.toLowerCase()}.`);
+        setError(userFacingError(loadError, `Couldn't load the ${title.toLowerCase()}. Try again.`));
       } finally {
         if (!controller.signal.aborted) {
           setIsLoading(false);
@@ -55,7 +58,7 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
     return (
       <div className="manifest-reading-surface">
         <p className="manifest-kicker">{title}</p>
-        <p className="mt-4 text-sm text-gray500 dark:text-gray400">Loading documentation...</p>
+        <LoadingState className="mt-4" label={`Loading the ${title.toLowerCase()}…`} />
       </div>
     );
   }
@@ -64,7 +67,9 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
     return (
       <div className="manifest-reading-surface">
         <p className="manifest-kicker">{title}</p>
-        <p className="mt-4 text-sm text-danger">{error}</p>
+        <InlineMessage tone="error" className="mt-4">
+          {error}
+        </InlineMessage>
       </div>
     );
   }
@@ -75,6 +80,8 @@ const MarkdownDocument: React.FC<MarkdownDocumentProps> = ({ path, title }) => {
         <ReactMarkdown
           remarkPlugins={[remarkGfm]}
           components={{
+            // The page around the document already has the one <h1> (PageHeader).
+            h1: ({ children }) => <h2>{children}</h2>,
             a: ({ children, href }) => (
               <a
                 href={href}

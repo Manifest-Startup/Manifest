@@ -80,7 +80,7 @@ export const ProvisionalPatentDisplay: React.FC<
           <DocumentGenerationNotice
             layout="inline"
             state={generationState as DocumentGenerationState}
-            title="Provisional Patent Packet"
+            title="Provisional patent packet"
             variant="pdf-packet"
           />
         ) : null}
@@ -88,7 +88,7 @@ export const ProvisionalPatentDisplay: React.FC<
           content={patent?.provisionalPatent}
           fallbackMessage={fallbackMessage}
           generationState={generationState}
-          title="Provisional Patent Application"
+          title="Provisional patent application"
           variant="legal"
           documentType="provisional_patent"
         />
@@ -102,13 +102,13 @@ export const ProvisionalPatentDisplay: React.FC<
         <DocumentGenerationNotice
           layout="inline"
           state={generationState}
-          title="Provisional Patent Packet"
+          title="Provisional patent packet"
           variant="pdf-packet"
         />
       ) : null}
       <header className="manifest-document-header">
         <div>
-          <h3>Provisional Patent Draft</h3>
+          <h3>Provisional patent draft</h3>
           <p>
             U.S. provisional · Review the specification, inventor details and
             required drawings before filing.
@@ -151,7 +151,7 @@ export const ProvisionalPatentDisplay: React.FC<
             className="pt-2"
             content={patent.provisionalPatent}
             fallbackMessage={fallbackMessage}
-            title="Draft Text"
+            title="Draft text"
             variant="legal"
             documentType="provisional_patent"
           />

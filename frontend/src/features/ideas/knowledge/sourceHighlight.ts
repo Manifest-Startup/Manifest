@@ -10,6 +10,7 @@ import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
+import { scrollBehavior } from "utils/motion";
 
 export const sourceHighlightKey = new PluginKey<DecorationSet>("manifestSourceHighlight");
 
@@ -99,7 +100,7 @@ export const SourceHighlight = Extension.create<{ getTargets: () => HighlightTar
             const first = view.dom.querySelector(".manifest-source-mark");
             if (!first) return;
             scrolled = true;
-            first.scrollIntoView({ block: "center", behavior: "smooth" });
+            first.scrollIntoView({ block: "center", behavior: scrollBehavior() });
           };
           window.setTimeout(scroll, 60);
           return { update: scroll };

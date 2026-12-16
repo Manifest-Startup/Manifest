@@ -729,7 +729,7 @@ class IdeasMutation:
     @strawberry.mutation
     async def upvote_idea(self, info: strawberry.Info, idea_id: str) -> VoteResult:
         """Upvote an idea"""
-        user_id = get_current_user_id(info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.social.graph import create_social_graph_service
 
         service = create_social_graph_service(info.context["db"])
@@ -753,7 +753,7 @@ class IdeasMutation:
     @strawberry.mutation
     async def toggle_upvote(self, info: strawberry.Info, idea_id: str) -> VoteResult:
         """Toggle upvote on an idea"""
-        user_id = get_current_user_id(info.context["request"])
+        user_id = _require_full_account(info.context["db"], info.context["request"])
         from app.services.social.graph import create_social_graph_service
 
         service = create_social_graph_service(info.context["db"])

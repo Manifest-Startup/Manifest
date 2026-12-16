@@ -148,7 +148,7 @@ class PitchReelService:
     async def list_feed(
         self, viewer_id: str, limit: int = 20, blocked: frozenset[str] = frozenset()
     ) -> list[dict[str, Any]]:
-        """Startup and investing shorts for this viewer (ADR 0028).
+        """Startup and pitch shorts for this viewer (ADR 0028).
 
         Candidates are Manifest founders' pitch clips (joined with their Open Media posts) and
         Open Media's shorts about startups, fundraising and investing from every network it

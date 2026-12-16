@@ -42,6 +42,7 @@ OPENAI_KEY = "openai_key"
 APOLLO_KEY = "apollo_key"
 STANDING_APPROVAL = "standing_approval"
 PROFILE_PICTURE = "profile_picture"
+API_KEY = "api_key"
 
 
 @dataclass(frozen=True)
@@ -89,6 +90,16 @@ ACTIONS: dict[str, Action] = {
             "weekly limit and dates, and choose Allow if they're right. Tell me when it's done."
         ),
         check_with="standing_authorizations",
+        fresh_sign_in=True,
+    ),
+    API_KEY: Action(
+        title="Create an API key",
+        tell_person=(
+            "Open the link, check the details and choose Create. The key is shown only to you, "
+            "once, on that page (never in this chat): copy it where your script needs it. Tell "
+            "me when it's done."
+        ),
+        check_with="keys_clients",
         fresh_sign_in=True,
     ),
     PROFILE_PICTURE: Action(

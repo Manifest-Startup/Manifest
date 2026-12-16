@@ -74,9 +74,18 @@ import { makeResolver } from '../knowledge/wikiLinks';
 import { InterviewQuote, sourceTargets } from '../knowledge/sources';
 import { hasMod } from '../utils/noteFocus';
 import { isVaultMode } from 'features/vault/mode';
+import { usePageTitle } from 'features/common-ui/hooks/usePageTitle';
+import { htmlToPlainText } from 'features/pitch-reels/htmlToPlainText';
 
 const logger = createLogger('IdeaComponent');
-const IDEA_TITLE_FALLBACK = 'Brand New Idea';
+const IDEA_TITLE_FALLBACK = 'Untitled idea';
+
+/** The title shares the column of the view below it, so their first letters line up (ADR 0010). */
+const titleColumnFor = (aspect: string | undefined) => {
+  if (aspect === 'pitch-deck') return 'deck';
+  if (aspect === 'business-model-canvas' || aspect === 'cost-structure' || aspect === 'knowledge-graph') return 'wide';
+  return 'reading';
+};
 
 // For dynamic aspect access, use a type-safe mapping
 const aspectMap: Record<string, keyof IdeaType> = {
@@ -349,6 +358,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         : ideaCoreData,
     [ideaCoreData, ideaDocumentsData]
   );
+  usePageTitle(htmlToPlainText(ideaData?.idea?.title) || 'Untitled idea');
   const refetchRef = useRef(refetch);
   const ideaSnapshotRef = useRef<IdeaType | null>(null);
 
@@ -537,7 +547,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             scheduleDocumentRefetches();
           } catch (error) {
             logError('Failed to start document generation', error, { ideaId: currentIdeaId });
-            setMessage("Couldn't start drafting. Please try again.", 'error');
+            setMessage("Couldn't start drafting. Try again.", 'error');
           }
         }
       : undefined;
@@ -578,7 +588,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       
       if (!ideaId) {
         logger.warn("[Idea] Skipping patchIdea — no ideaId provided.");
-        setMessage("Cannot save idea: No idea selected.", "info");
+        setMessage("Open an idea before you write.", "info");
         return;
       }
 
@@ -613,7 +623,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         scheduleDocumentRefetches();
       } catch (error) {
         logError("Failed to patch idea content", error, { content: contentRef.current, ideaId: currentIdeaId });
-        setMessage("Failed to save idea content. Please try again.", "error");
+        setMessage("Couldn't save your changes. Try again.", "error");
       }
       editorStatusVar('idle');
     }, 1200)
@@ -753,7 +763,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       logIdea('throttledTitleSave called', { title, ideaId });
       if (!ideaId || typeof ideaId !== "string") {
         logger.warn("[Idea] Invalid ideaId for title patchIdea:", ideaId);
-        setMessage("Cannot save title: Invalid idea ID.", "error");
+        setMessage("Couldn't save the title. Reload the idea and try again.", "error");
         return;
       }
 
@@ -793,7 +803,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         pendingTitleSaveRef.current = null;
       } catch (error) {
         logError("Failed to patch idea title", error);
-        setMessage("Failed to save idea title. Please try again.", "error");
+        setMessage("Couldn't save the title. Try again.", "error");
         // Clear pending save ref on error so we can retry
         pendingTitleSaveRef.current = null;
       } finally {
@@ -1080,7 +1090,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               hidden={awaitingIdea}
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
-              className={`manifest-note-title${ideaAspect === 'description' ? ' manifest-note-title--column' : ''}`}
+              className="manifest-note-title manifest-note-title--column"
+              data-column={titleColumnFor(ideaAspect)}
               id="idea-title-input"
               onBlur={handleTitleBlur}
               onChange={handleTitleInputChange}
@@ -1120,8 +1131,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
-                fallbackMessage="Start typing your idea to generate the Business Model Canvas automatically."
-                emptyState={emptyStateFor("Business Model Canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
+                fallbackMessage="Start typing your idea to generate the business model canvas automatically."
+                emptyState={emptyStateFor("Business model canvas", "Start typing your idea to generate the business model canvas automatically.")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>
@@ -1140,9 +1151,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
               fallbackMessage="Start typing your idea to generate the Pitch Deck automatically."
-                emptyState={emptyStateFor("Pitch Deck", "Start typing your idea to generate the Pitch Deck automatically.")}
+                emptyState={emptyStateFor("Pitch deck", "Start typing your idea to generate the Pitch Deck automatically.")}
               generationState={getDocumentGenerationState('pitch-deck')}
-              title="Pitch Deck"
+              title="Pitch deck"
               variant="pitch-deck"
               documentType="pitch_deck"
             />
@@ -1150,9 +1161,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
               fallbackMessage="Start typing your idea to generate the Product Requirements Document automatically."
-                emptyState={emptyStateFor("Product Requirements Document", "Start typing your idea to generate the Product Requirements Document automatically.")}
+                emptyState={emptyStateFor("Product requirements document", "Start typing your idea to generate the Product Requirements Document automatically.")}
               generationState={getDocumentGenerationState('product-requirements-document')}
-              title="Product Requirements Document"
+              title="Product requirements document"
               variant="prd"
               documentType="product_requirements_document"
             />
@@ -1196,30 +1207,33 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         </WikiLinksProvider>
         {/* Status footer is only meaningful on the editable Note (description)
             view. Read-only generated aspects (BMC, Pitch Deck, PRD, Patent,
-            etc.) shouldn't display "Typing..." or "Saving..." since the user
+            etc.) shouldn't display "Typing…" or "Saving…" since the user
             isn't editing them — this caused regression #16 where the
             indicator persisted across asset tabs. */}
         {ideaAspect === "description" ? (
-          <div className="manifest-note-status shrink-0 border-t border-stone200/80 px-4 py-2 dark:border-neutral700">
+          <div className="manifest-note-status shrink-0 border-t border-theme-primary px-4 py-2">
+            {/* Left-aligned: the voice button floats at the bottom right. */}
             <div
-              className="text-right text-xs font-medium text-gray500 dark:text-gray400"
+              className="text-left text-xs font-medium text-theme-secondary"
               data-testid="idea-status-footer"
+              role="status"
+              aria-live="polite"
             >
               {status === "saving" && (
-                <span className="flex items-center justify-end gap-2">
-                  <svg className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                <span className="flex items-center gap-2">
+                  <svg aria-hidden="true" className="animate-spin h-3 w-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4"></circle>
                     <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
                   </svg>
-                  Saving...
+                  Saving…
                 </span>
               )}
               {status === "typing" && (
-                <span className="text-gray400 dark:text-gray500">Typing...</span>
+                <span>Typing…</span>
               )}
               {status === "idle" && (
-                <span className="text-success-600 dark:text-success-400 flex items-center justify-end gap-1.5">
-                  <svg className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
+                <span className="text-success-600 dark:text-success-400 flex items-center gap-1.5">
+                  <svg aria-hidden="true" className="h-3 w-3" fill="currentColor" viewBox="0 0 20 20">
                     <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
                   </svg>
                   All changes saved

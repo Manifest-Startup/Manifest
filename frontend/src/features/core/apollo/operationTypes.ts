@@ -6,7 +6,13 @@
  * `data` / `variables` without per-call-site generics. Keep a shape in sync
  * when you change the selection set of its document.
  */
-import type { GuestSessionPayload } from "features/auth/guestSessionBootstrap";
+/** What startGuestSession returns: the guest's session token and identity. */
+export interface GuestSessionPayload {
+  token: string;
+  userId: string;
+  mergeSecret: string;
+  email: string;
+}
 import type { PitchReelFeedRow } from "features/pitch-reels/mapPitchReelToShortClip";
 
 // ------------------------------ Ideas ------------------------------------

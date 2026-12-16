@@ -395,15 +395,15 @@ def revoke_session(session_id: str, user_id: str) -> bool:
                     (session_id, user_id),
                 )
                 updated = cur.rowcount > 0
+                if updated:
+                    # A revoked session keeps no step-up grant; same transaction, so both or neither.
+                    cur.execute(
+                        "UPDATE step_up_verifications SET revoked_at = NOW() "
+                        "WHERE session_id::text = %s AND revoked_at IS NULL",
+                        (session_id,),
+                    )
             conn.commit()
         invalidate_session_auth(session_id=session_id)
-        if updated:
-            try:
-                from app.security.step_up import revoke_step_up_for_session
-
-                revoke_step_up_for_session(session_id)
-            except Exception:
-                pass
         return updated
     except Exception as exc:
         logger.warning("[session_service] Failed to revoke session %s: %s", session_id, exc)

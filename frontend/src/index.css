@@ -119,6 +119,90 @@ select {
     opacity 0.18s ease;
 }
 
+/* Status colour lives on the icon only; surfaces stay neutral (WEBSITE_CONSISTENCY). */
+.manifest-status-icon { color: var(--text-secondary); }
+.manifest-status-icon[data-tone="error"] { color: var(--danger); }
+.manifest-status-icon[data-tone="success"] { color: var(--success); }
+.manifest-status-icon[data-tone="warning"] { color: #b25000; }
+.dark .manifest-status-icon[data-tone="warning"] { color: #ffb340; }
+
+/* The one loading indicator (LoadingState): neutral spinner, secondary text, no flash. */
+.manifest-spinner {
+  display: inline-block; flex-shrink: 0; width: 16px; height: 16px; border-radius: 9999px;
+  border: 2px solid color-mix(in srgb, currentColor 22%, transparent); border-top-color: currentColor;
+  animation: manifest-spin 0.8s linear infinite;
+}
+@keyframes manifest-spin { to { transform: rotate(360deg); } }
+.manifest-loading {
+  display: flex; align-items: center; gap: 10px;
+  color: var(--text-secondary); font-size: 0.875rem; line-height: 1.4;
+}
+.manifest-loading[data-variant="block"] { justify-content: center; padding: 40px 20px; }
+.manifest-loading[data-variant="page"] { justify-content: center; min-height: 42vh; padding: 40px 20px; }
+.manifest-loading[data-variant="block"],
+.manifest-loading[data-variant="page"] { animation: manifest-loading-in 200ms ease-out 300ms both; }
+@keyframes manifest-loading-in { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .manifest-spinner { animation-duration: 2.4s; }
+  .manifest-loading[data-variant] { animation: none; }
+}
+
+/* Messages in place (InlineMessage): icon + one or two sentences. */
+.manifest-inline-message {
+  display: flex; align-items: flex-start; gap: 8px;
+  color: var(--text-secondary); font-size: 0.875rem; line-height: 1.45;
+}
+.manifest-inline-message .manifest-status-icon { width: 16px; height: 16px; margin-top: 1px; }
+.manifest-inline-message[data-tone="error"] { color: var(--danger); }
+.manifest-inline-message[data-tone="success"] { color: var(--text-primary); }
+.manifest-inline-message a, .manifest-inline-message button { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
+
+/* Confirm dialogs (useConfirm) are small and carry no body padding of their own. */
+.manifest-confirm { max-width: 26rem; }
+
+/* The toast: one floating card, top right on desktop, top centre on phones. */
+.manifest-toast {
+  position: fixed; z-index: 60; left: 50%; transform: translateX(-50%);
+  top: max(4.25rem, calc(env(safe-area-inset-top, 0px) + 4rem));
+  width: min(calc(100% - 1.5rem), 26rem);
+  display: flex; align-items: flex-start; gap: 10px;
+  padding: 12px 6px 12px 14px; border-radius: 12px;
+  border: 1px solid var(--border-secondary);
+  background: color-mix(in srgb, var(--surface-raised) 92%, transparent);
+  -webkit-backdrop-filter: saturate(180%) blur(20px); backdrop-filter: saturate(180%) blur(20px);
+  box-shadow: 0 12px 32px -12px var(--shadow-color);
+  color: var(--text-primary);
+  animation: manifest-toast-in 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+@media (min-width: 768px) {
+  .manifest-toast { left: auto; right: max(1.25rem, env(safe-area-inset-right, 0px)); transform: none; top: 4.5rem; }
+}
+.manifest-toast-icon { margin-top: 1px; }
+.manifest-toast-text { font-size: 0.875rem; line-height: 1.45; font-weight: 500; letter-spacing: -0.006em; overflow-wrap: anywhere; }
+.manifest-toast-link {
+  display: inline-flex; align-items: center; gap: 4px; margin-top: 4px;
+  font-size: 0.8125rem; font-weight: 600; color: var(--accent);
+}
+.manifest-toast-link:hover { text-decoration: underline; text-underline-offset: 2px; }
+.manifest-toast-close {
+  display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 28px; height: 28px; margin: -4px 0 -4px; border-radius: 8px; color: var(--text-secondary);
+  position: relative;
+}
+.manifest-toast-close::after { content: ""; position: absolute; inset: -8px; }
+.manifest-toast-close:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+@keyframes manifest-toast-in { from { opacity: 0; translate: 0 -6px; } to { opacity: 1; translate: 0 0; } }
+@media (prefers-reduced-motion: reduce) { .manifest-toast { animation: none; } }
+
+/* Keyboard users can jump past the navigation; the link shows only when focused. */
+.manifest-skip-link {
+  position: fixed; left: 12px; top: 8px; z-index: 100;
+  min-height: 44px; padding: 10px 16px; border-radius: 8px;
+  background: var(--text-primary); color: var(--bg-primary); font-size: 0.875rem; font-weight: 600;
+  transform: translateY(-200%);
+}
+.manifest-skip-link:focus { transform: none; }
+
 /* One visible keyboard focus outline for shared and custom controls. */
 button:focus-visible,
 input:focus-visible,
@@ -130,7 +214,6 @@ summary:focus-visible,
 [tabindex]:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 3px;
-  border-radius: 0.5rem;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -201,7 +284,7 @@ summary:focus-visible,
   min-width: 0;
   border: 1px solid transparent;
   background: var(--bg-tertiary);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: none;
 }
 
@@ -349,7 +432,7 @@ summary:focus-visible,
   min-height: 100%;
   border: 0;
   background: var(--bg-tertiary);
-  border-radius: 1.25rem;
+  border-radius: 0.75rem;
   box-shadow: none;
   padding: 1.5rem 1.55rem;
 }
@@ -696,7 +779,7 @@ summary:focus-visible,
 
 .ios-card {
   background: var(--card-bg);
-  border-radius: 1rem;
+  border-radius: 0.75rem;
   box-shadow: none;
   transition: transform 0.2s ease, box-shadow 0.2s ease, background-color 0.2s ease;
   border: 1px solid var(--border-primary);
@@ -1182,7 +1265,7 @@ summary:focus-visible,
 .voice-mode-details-panel {
   margin: 0 0 0.85rem;
   padding: 1rem 1.1rem;
-  border-radius: 1.35rem;
+  border-radius: 0.75rem;
   border: 1px solid var(--border-primary);
   background: rgba(255, 255, 255, 0.52);
   box-shadow: var(--shadow-soft);
@@ -1601,7 +1684,7 @@ summary:focus-visible,
 .voice-mode-alert {
   margin: 1rem 0 0;
   max-width: 42rem;
-  border-radius: 1.3rem;
+  border-radius: 0.75rem;
   border: 1px solid transparent;
   padding: 0.85rem 1rem;
   font-size: 0.95rem;
@@ -1719,7 +1802,7 @@ summary:focus-visible,
 .voice-mode-notes__panel {
   margin-top: 0.8rem;
   border: 1px solid var(--border-primary);
-  border-radius: 1.55rem;
+  border-radius: 0.75rem;
   background: rgba(255, 255, 255, 0.64);
   box-shadow: var(--shadow-soft);
   padding: 1.15rem 1.15rem 1.05rem;
@@ -2288,6 +2371,36 @@ summary:focus-visible,
   background: var(--bg-primary);
 }
 
+.manifest-nav-link {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  min-height: 44px;
+  border-radius: 8px;
+  padding: 0 12px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+}
+.manifest-nav-link:hover { background: var(--bg-tertiary); color: var(--text-primary); }
+.manifest-nav-link.is-active { background: var(--bg-tertiary); color: var(--text-primary); font-weight: 600; }
+.manifest-nav-link-compact { padding: 0 8px; font-size: 0.75rem; font-weight: 600; }
+.manifest-nav-badge {
+  display: inline-flex;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 6px;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+  padding: 0 4px;
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  font-size: 0.65rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
 .manifest-workspace-grid {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -2346,6 +2459,8 @@ summary:focus-visible,
   margin-inline: auto;
   font-family: var(--read-display);
 }
+.manifest-note-title--column[data-column="deck"] { max-width: 980px; }
+.manifest-note-title--column[data-column="wide"] { max-width: none; }
 .manifest-note-title:focus-visible {
   outline: none;
   box-shadow: 0 2px 0 var(--accent);
@@ -2378,6 +2493,14 @@ summary:focus-visible,
     min-height: 0;
     max-height: none;
   }
+}
+
+/* In the fixed app frame the workspace fills the space under the navigation and banners. */
+.manifest-app-frame-fixed .manifest-page-workspace,
+.manifest-app-frame-fixed .manifest-workspace-shell { height: 100%; }
+.manifest-app-frame-fixed .manifest-workspace-grid { height: 100%; min-height: 0; }
+@media (min-width: 1024px) {
+  .manifest-app-frame-fixed .manifest-workspace-grid > * { height: 100%; }
 }
 
 @media (max-width: 640px) {
@@ -2429,7 +2552,7 @@ summary:focus-visible,
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 40px;
+  min-height: 44px;
   border: 1px solid transparent;
   border-radius: 8px;
   padding: 8px 12px;
@@ -2442,6 +2565,8 @@ summary:focus-visible,
 .manifest-control-primary:hover { opacity: 0.9; }
 .manifest-control-secondary { background: var(--border-primary); color: var(--text-primary); border-color: transparent; }
 .manifest-control-secondary:hover { background: var(--border-secondary); border-color: transparent; }
+.manifest-control-danger { background: var(--danger); color: #fff; }
+.manifest-control-danger:hover { opacity: 0.9; }
 .manifest-control-ghost { color: var(--text-secondary); }
 .manifest-control-ghost:hover { background: var(--bg-tertiary); color: var(--text-primary); }
 .manifest-control:disabled { cursor: not-allowed; opacity: 0.5; }
@@ -2473,7 +2598,7 @@ summary:focus-visible,
   align-items: center;
   padding: 40px 32px 28px;
   border: 1px solid var(--border-primary);
-  border-radius: 24px;
+  border-radius: 0.75rem;
   background: var(--bg-primary);
   box-shadow: 0 1px 2px rgba(0, 0, 0, 0.03), 0 12px 32px rgba(0, 0, 0, 0.05);
   text-align: center;
@@ -2616,7 +2741,7 @@ summary:focus-visible,
   .manifest-note-header { position: sticky; top: 0; background: var(--bg-primary); z-index: 1; }
 }
 
-/* Pitch Reels follows the same compact, content-first workspace theme. */
+/* Pitch shorts follow the same compact, content-first workspace theme. */
 .manifest-reels { position: relative; display: flex; flex-direction: column; height: calc(100dvh - 58px); min-height: 0; color: var(--text-primary); background: var(--bg-primary); }
 .manifest-reels-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 20px; border-bottom: 1px solid var(--border-primary); }
 .manifest-reels-header h1 { font-size: 0.9375rem; font-weight: 600; }
@@ -2762,9 +2887,14 @@ summary:focus-visible,
   transition: background-color 160ms var(--sb-ease), color 160ms var(--sb-ease), transform 160ms var(--sb-ease), opacity 200ms var(--sb-ease);
 }
 .manifest-sidebar-icon:hover { background: var(--sb-active); color: var(--text-primary); }
+/* Small controls keep a 44px hit area (centred), so dense lists stay easy to hit. */
+.manifest-hit-area,
+.manifest-sidebar-icon { position: relative; }
+.manifest-hit-area::after,
+.manifest-sidebar-icon::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
 .manifest-sidebar-icon:active { transform: scale(0.9); }
 .manifest-sidebar-icon:focus-visible,
-.manifest-sidebar-row:focus-visible,
+.manifest-sidebar-open:focus-visible,
 .manifest-sidebar-aspect:focus-visible,
 .manifest-sidebar-sort select:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 
@@ -2792,6 +2922,10 @@ summary:focus-visible,
   transition: background-color 180ms var(--sb-ease);
 }
 .manifest-sidebar-row:hover { background: var(--sb-hover); }
+.manifest-sidebar-open {
+  display: flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 4px;
+  border: 0; border-radius: 8px; background: transparent; padding: 0; color: inherit; text-align: left; cursor: pointer;
+}
 .manifest-sidebar-row[data-selected="true"] { background: var(--sb-active); }
 .manifest-sidebar-row:active { background: var(--sb-active); }
 
@@ -2805,6 +2939,11 @@ summary:focus-visible,
   font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.008em;
 }
 .manifest-sidebar-row[data-selected="true"] .manifest-sidebar-label { font-weight: 600; }
+@media (pointer: coarse) {
+  .manifest-sidebar-row { min-height: 44px; }
+  .manifest-sidebar-icon, .manifest-sidebar-delete { width: 44px; height: 44px; }
+  .manifest-sidebar-icon::after { content: none; }
+}
 
 /* Row actions stay out of the way until the row is hovered, focused or open. */
 .manifest-sidebar-actions { display: flex; align-items: center; gap: 2px; }
@@ -2814,7 +2953,7 @@ summary:focus-visible,
 .manifest-sidebar-row[data-selected="true"] .manifest-sidebar-actions > *,
 .manifest-sidebar-actions[data-published="true"] > [data-testid="idea-publish-badge"] { opacity: 1; }
 .manifest-sidebar-delete { width: 26px; height: 26px; color: var(--text-tertiary); }
-.manifest-sidebar-delete:hover { color: #e5484d; background: rgba(229, 72, 77, 0.1); }
+.manifest-sidebar-delete:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 @media (hover: none), (pointer: coarse) {
   .manifest-sidebar-actions > * { opacity: 1; }
 }
@@ -3272,7 +3411,7 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-sync-state span[data-state="signed-out"] { background: #a3a3a3; }
 .manifest-sync-state span[data-state="error"] { background: #dc2626; }
 .manifest-sync-report { font-size: 13px; }
-.manifest-sync-error { color: #dc2626; font-size: 13px; }
+.manifest-sync-error { color: var(--danger); font-size: 0.875rem; }
 
 /* After a voice conversation: what Manifest remembered (features/memory/RememberedToast.tsx). */
 .manifest-remembered {
@@ -3351,7 +3490,7 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-memory-edit { display: flex; flex: 1 1 100%; gap: 8px; }
 .manifest-memory-edit input { flex: 1; padding: 6px 8px; border-radius: 8px; border: 1px solid rgb(0 0 0 / 0.15); background: transparent; }
 .manifest-memory-empty { font-size: 14px; opacity: 0.7; }
-.manifest-memory-error { color: #dc2626; font-size: 13px; flex-basis: 100%; }
+.manifest-memory-error { color: var(--danger); font-size: 0.875rem; flex-basis: 100%; }
 
 @media (min-width: 1280px) {
   .manifest-workspace-grid[data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: minmax(0, 1fr) 380px; }
@@ -3360,7 +3499,8 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 /* Similar ideas: part of the note. Same canvas, same reading type (17px SF Pro), no cards or colour. */
 .manifest-workspace-context:has(.manifest-similar-panel) {
   background: var(--bg-primary);
-  box-shadow: inset 1px 0 0 var(--read-rule);
+  /* A border, not an inset shadow: the panel's own header would paint over a shadow. */
+  border-inline-start: 1px solid var(--read-rule);
 }
 .manifest-related.manifest-similar-panel { height: 100%; background: var(--bg-primary); }
 .manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 20px; }
@@ -3966,14 +4106,20 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   user-select: none;
 }
 
-/* Scroll reveal: content rises in once as it enters the viewport. */
+/* Scroll reveal: content rises in once as it enters the viewport. Content is hidden only
+   once useReveal is watching (.mf-reveal-ready), so it stays visible without script, in print
+   and in full-page captures. */
 .mf-reveal {
-  opacity: 0;
-  transform: translate3d(0, 28px, 0);
   transition: opacity 1s var(--mf-ease), transform 1.1s var(--mf-ease);
   transition-delay: calc(var(--d, 0) * 90ms);
 }
-.mf-reveal.is-in { opacity: 1; transform: none; }
+.mf-reveal-ready .mf-reveal:not(.is-in) {
+  opacity: 0;
+  transform: translate3d(0, 28px, 0);
+}
+@media print {
+  .mf-reveal, .mf-fade-up, .mf-next { opacity: 1 !important; transform: none !important; animation: none !important; }
+}
 
 /* Marketing header: clear at the top of the page, frosted once you scroll. */
 .mf-navbar {
@@ -3996,7 +4142,7 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
     transition-duration: 0.01ms !important;
     transition-delay: 0s !important;
   }
-  .mf-reveal { opacity: 1; transform: none; }
+  .mf-reveal, .mf-reveal-ready .mf-reveal:not(.is-in) { opacity: 1; transform: none; }
   /* Show the drafting sequence's finished state. */
   .mf-status { background: var(--mf-green); }
   .mf-swap-out { opacity: 0; }

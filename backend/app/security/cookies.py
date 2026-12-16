@@ -75,3 +75,34 @@ def clear_sign_in_nonce_cookie(response: Response, request: Request | None = Non
         secure=secure_cookies_enabled(request),
         samesite="lax",
     )
+
+
+def set_cookie(
+    response: Response,
+    key: str,
+    value: str,
+    request: Request | None = None,
+    *,
+    max_age: int,
+    httponly: bool = True,
+    path: str = "/",
+) -> None:
+    """Every other cookie Manifest sets goes through here: SameSite=Lax, Secure
+    whenever the deployment is secure (``secure_cookies_enabled``)."""
+    response.set_cookie(
+        key=key,
+        value=value,
+        max_age=max_age,
+        httponly=httponly,
+        secure=secure_cookies_enabled(request),
+        samesite="lax",
+        path=path,
+    )
+
+
+def delete_cookie(
+    response: Response, key: str, request: Request | None = None, *, path: str = "/"
+) -> None:
+    response.delete_cookie(
+        key=key, path=path, secure=secure_cookies_enabled(request), samesite="lax"
+    )

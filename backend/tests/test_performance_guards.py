@@ -95,14 +95,17 @@ async def test_investments_batch_investor_profiles():
         }
         for idx in range(1, 51)
     ]
+    store["ideas"] = [{"idea_id": "idea-1", "user_id": "owner-1", "is_published": True}]
     service = InvestmentService(InMemoryDatabaseClient(store))
 
     token = _measure_queries()
-    investments = await service.get_idea_investments("idea-1")
+    investments = await service.get_idea_investments("idea-1", "owner-1")
     metrics = _finish_queries(token)
 
     assert len(investments) == 50
-    assert metrics["query_count"] <= 2
+    # One query for the viewer's access (owner), one for the records, one for all
+    # investor profiles together: never one per investor.
+    assert metrics["query_count"] <= 3
 
 
 @pytest.mark.asyncio

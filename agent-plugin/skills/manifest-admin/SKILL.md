@@ -8,6 +8,7 @@ description: "Manifest platform administration for admins only: platform AI cost
 Everyone else gets a permission error from these tools; say so plainly instead of retrying.
 
 - `admin_cost_overview`: platform AI cost over a window.
+- `survey_insights`: company-wide survey results (NPS, product-market fit, themes) over a window.
 - `admin_agent_runs`: recent agent runs across users (filter by kind and status).
 - `admin_production_test_stats`: production smoke-test pass rates.
 - `admin_voice_test_runs`, `admin_voice_test_stats`, `admin_run_voice_test_case`: voice-agent quality.

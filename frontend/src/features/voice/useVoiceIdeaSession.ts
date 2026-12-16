@@ -18,7 +18,9 @@ import {
 } from './voiceAgentApi';
 import { buildDraftIdeaTitle, buildMinimalVoiceNoteHtml, mergeVoiceNoteSection } from './voiceNote';
 import { startVoiceBargeInMonitor } from './voiceBargeInMonitor';
-import { acquireVoiceMic, releaseVoiceMic } from './voiceMicStream';
+import { acquireVoiceMic, releaseVoiceMic, VOICE_AUDIO_CONSTRAINTS } from './voiceMicStream';
+
+export { VOICE_AUDIO_CONSTRAINTS };
 import { extractSpeakableChunks } from './sentenceChunker';
 import { coalesceSpeechSegments } from './speechPlaybackMerge';
 import { useVoiceAppCommands } from './useVoiceAppCommands';
@@ -44,15 +46,9 @@ function withFastFirstSegment(chunks: string[]): string[] {
 
 const logger = createLogger('useVoiceIdeaSession');
 
-/** Shared mic constraints for voice capture and barge-in (browser AEC). */
-export const VOICE_AUDIO_CONSTRAINTS: MediaTrackConstraints = {
-  echoCancellation: true,
-  noiseSuppression: true,
-  autoGainControl: true,
-};
 
 const VOICE_NOTE_SAVE_WARNING =
-  'Could not save your voice note to the idea. You can keep talking — try again from the workspace.';
+  "Couldn't save your voice note to the idea. You can keep talking — try again from the workspace.";
 
 const BROWSER_FALLBACK_WARNING =
   'Natural AI voice is unavailable in this environment. Using the browser voice fallback.';
@@ -127,11 +123,11 @@ function blobToBase64(blob: Blob): Promise<string> {
         return;
       }
 
-      reject(new Error('Unable to encode recorded audio.'));
+      reject(new Error("Couldn't read the recording. Try again."));
     };
 
     reader.onerror = () => {
-      reject(reader.error || new Error('Unable to read recorded audio.'));
+      reject(reader.error || new Error("Couldn't read the recording. Try again."));
     };
 
     reader.readAsDataURL(blob);

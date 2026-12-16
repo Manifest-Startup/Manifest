@@ -1,5 +1,5 @@
 """
-Manifest MCP Server - Transform ideas into investor-ready startups via AI agents.
+Manifest MCP Server - explore startup ideas through AI agents.
 
 This MCP server exposes Manifest's functionality to AI agents, enabling them to:
 - Create and manage startup ideas

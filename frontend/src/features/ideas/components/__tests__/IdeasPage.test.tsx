@@ -61,6 +61,16 @@ describe('Workspace panels', () => {
     expect(screen.getByRole('button', { name: 'Show ideas', exact: true })).toHaveAttribute('aria-expanded', 'false');
   });
 
+  it('opens on the note on a phone even when a wider screen left the panels open', async () => {
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+    localStorage.setItem('manifest:workspace-layout', JSON.stringify({ libraryCollapsed: false, contextCollapsed: false, focusMode: false }));
+    render(<IdeasPage />);
+    await screen.findByLabelText('Draft');
+    expect(screen.getByText('Library content')).not.toBeVisible();
+    expect(screen.queryByText('Related content')).not.toBeInTheDocument();
+    expect(screen.getByLabelText('Draft')).toBeVisible();
+  });
+
   it('honors a previously saved panel preference', async () => {
     localStorage.setItem('manifest:workspace-layout', JSON.stringify({ libraryCollapsed: true, contextCollapsed: false, focusMode: false }));
     render(<IdeasPage />);

@@ -1,4 +1,4 @@
-"""Startup and investing shorts from Open Media, ranked for each person (ADR 0028).
+"""Startup and pitch shorts from Open Media, ranked for each person (ADR 0028).
 
 Pitch Shorts shows Open Media's short videos (Open Media's own posts and the open networks
 it reads: Lens, Farcaster, Bluesky, Mastodon, Nostr, Hive, DeSo) next to Manifest founders'

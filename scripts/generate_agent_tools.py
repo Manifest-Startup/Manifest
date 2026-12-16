@@ -91,6 +91,16 @@ REPLACED_BY: dict[str, tuple[str, str]] = {
         "Only the person can give standing permission (ADR 0022): request_standing_authorization "
         "prepares it and returns the link where they choose Allow.",
     ),
+    "rest:keys-create": (
+        "request_api_key",
+        "A new key's secret never goes through chat: request_api_key returns the link where the "
+        "person creates it and sees it once.",
+    ),
+    "rest:keys-rotate": (
+        "request_api_key",
+        "A replacement key's secret never goes through chat: request_api_key with rotateKeyId "
+        "returns the link where the person replaces it and sees the new key once.",
+    ),
     "rest:upload-profile-picture": (
         "set_profile_picture_from_url",
         "Takes a multipart file: use set_profile_picture_from_url for an image link, or "

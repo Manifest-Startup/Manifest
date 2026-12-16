@@ -81,6 +81,29 @@ def test_relevance_matches_word_starts_only():
     assert landscape.relevance(planned, ["meal plan"])[0] >= 2
 
 
+def test_results_that_only_share_a_word_are_dropped():
+    terms = landscape.extract_terms(
+        "A neighborhood tool library: neighbors lend drills and ladders from a shared shed.",
+        "Neighborhood tool library",
+    )
+    item = lambda title, snippet="": landscape.LandscapeItem(  # noqa: E731
+        kind="product", title=title, snippet=snippet, source="GitHub"
+    )
+    kept = landscape._relevant(
+        [
+            item("shed: a shared editor", "Collaborative library for editors"),
+            item("Human genome reference", "A shared library of neighborhood variants"),
+            item("Tool library for neighbors", "Lend and borrow drills in your neighborhood"),
+        ],
+        terms,
+    )
+    assert [i.title for i in kept] == ["Tool library for neighbors"]
+
+
+def test_quoted_titles_are_not_quoted_twice():
+    assert landscape._quoted('"Shared libraries for towns"') == "“Shared libraries for towns”"
+
+
 @pytest.mark.asyncio
 async def test_search_landscape_keeps_relevant_cited_results():
     async with _fake_client() as client:

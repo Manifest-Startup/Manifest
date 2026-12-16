@@ -30,7 +30,7 @@ export const useAuthSync = () => {
     url.searchParams.delete('merged');
     window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`);
     if (merged > 0) {
-      setMessage(`Welcome! We moved ${merged} idea${merged === 1 ? '' : 's'} from your guest workspace.`, 'success');
+      setMessage(`Welcome back. ${merged} idea${merged === 1 ? '' : 's'} from your guest workspace ${merged === 1 ? 'is' : 'are'} now in your account.`, 'success');
     }
   }, [setMessage]);
 
@@ -47,7 +47,7 @@ export const useAuthSync = () => {
     clearPersistedCache();
     userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
     if (isUnauthenticated && !isLogoutRedirectInProgress()) {
-      setMessage('Your session has expired. Please log in again.', 'error');
+      setMessage('Your session ended. Sign in again to continue.', 'error');
       navigate('/login');
     }
   };

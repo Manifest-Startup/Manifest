@@ -58,7 +58,7 @@ const UpvoteButton: React.FC<UpvoteButtonProps> = ({
 
   return (
     <div className="flex flex-col items-center">
-      <button
+      <button type="button"
         onClick={handleClick}
         disabled={loading}
         className={`

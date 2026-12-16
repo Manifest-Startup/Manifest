@@ -21,6 +21,7 @@ import { useCreateIdea } from "features/ideas/hooks/useCreateIdea";
 import { safeNavigate } from "utils/safeNavigate";
 import { toSlug } from "utils/toSlug";
 import { ChevronRightIcon, PlusIcon, SidebarLeftIcon } from "features/common-ui/icons";
+import { userFacingError } from "features/core/userFacingError";
 
 const logger = createLogger("IdeasList");
 
@@ -45,6 +46,9 @@ const ideaAspects: string[] = [
 
 // Short sidebar labels; the full title still drives the route slug and tooltip.
 const aspectLabels: Record<string, string> = {
+  "Business Model Canvas": "Business model canvas",
+  "Cost Structure": "Cost structure",
+  "Pitch Deck": "Pitch deck",
   "Product Requirements Document": "Requirements (PRD)",
 };
 
@@ -65,7 +69,7 @@ const readStoredIdeasSort = (): IdeasSort => {
 
 const getIdeaDisplayTitle = (idea?: IdeaType) => {
   const trimmedTitle = idea?.title?.trim();
-  return trimmedTitle ? trimmedTitle : "Brand New Idea";
+  return trimmedTitle ? trimmedTitle : "Untitled idea";
 };
 
 const sortIdeaIds = (
@@ -186,7 +190,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
     if (ideas.length === 0 && claimAutoCreate(accountKey)) {
       setAutoCreateError(false);
 
-      createIdea({ variables: { title: "Brand New Idea" } })
+      createIdea({ variables: { title: "Untitled idea" } })
         .then(({ data }) => {
           const createdIdeaId = data?.createIdea?.ideaId || uuidv4();
           sidebarVar({ ...sidebarVar(), allIdeaIds: [createdIdeaId], currentIdeaId: createdIdeaId });
@@ -196,7 +200,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
         })
         .catch((err) => {
           setAutoCreateError(true);
-          setMessage("Failed to auto-create idea. Please try again.", "error");
+          setMessage("Couldn't create your first idea. Try again.", "error");
           logError("[IdeasList] Error auto-creating idea", err);
         });
     }
@@ -208,7 +212,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
     }
 
     logError("[IdeasList] Failed to load ideas", error);
-    setMessage("Failed to load ideas. Please try again.", "error");
+    setMessage("Couldn't load your ideas. Try again.", "error");
   }, [error, setMessage]);
 
   useEffect(() => {
@@ -385,42 +389,16 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
         // Server reached but returned a falsy payload (no row deleted) —
         // surface a clear error and roll back the optimistic UI change.
         sidebarVar({ ...originalSidebar, allIdeaIds: originalIdeaIds });
-        setMessage("Failed to delete idea. Please try again.", "error");
+        setMessage("Couldn't delete the idea. Try again.", "error");
         return;
       }
 
-      setMessage("Idea deleted successfully", "info");
+      setMessage("Idea deleted.", "success");
     } catch (deleteError) {
       sidebarVar({ ...originalSidebar, allIdeaIds: originalIdeaIds });
-      // Surface the underlying GraphQL message when present so users
-      // can distinguish "not found" from "permission denied" from
-      // generic failures, instead of always seeing the same toast.
-      //
-      // Apollo Client v4 wraps server-side GraphQL errors in a
-      // `CombinedGraphQLErrors` instance whose individual errors live
-      // on `.errors` (NOT the legacy v3 `.graphQLErrors`). We check
-      // both shapes — `CombinedGraphQLErrors.is(...)` first for the
-      // canonical v4 path, then a defensive `.errors[0].message`
-      // duck-type, then the legacy `.graphQLErrors[0].message` — so
-      // resolver-classified messages ("related records prevent…",
-      // "not found or you do not have permission…") always reach the
-      // toast instead of being swallowed by the generic fallback.
-      // For network/Apollo errors we keep the generic toast so we don't
-      // dump cryptic "Failed to fetch" / "Network error" strings on users.
-      const apolloErr = deleteError as {
-        errors?: ReadonlyArray<{ message?: string }>;
-        graphQLErrors?: ReadonlyArray<{ message?: string }>;
-      };
-      let graphQLMessage: string | undefined;
-      if (CombinedGraphQLErrors.is(deleteError)) {
-        graphQLMessage = deleteError.errors?.[0]?.message;
-      } else if (apolloErr?.errors?.[0]?.message) {
-        graphQLMessage = apolloErr.errors[0].message;
-      } else if (apolloErr?.graphQLErrors?.[0]?.message) {
-        graphQLMessage = apolloErr.graphQLErrors[0].message;
-      }
-      const friendlyMessage =
-        graphQLMessage || "Failed to delete idea. Please try again.";
+      // The server's own message ("not found", "permission denied") when it is written for
+      // people; otherwise the fallback (userFacingError).
+      const friendlyMessage = userFacingError(deleteError, "Couldn't delete the idea. Try again.");
       setMessage(friendlyMessage, "error");
       logError("[IdeasList] Error deleting idea", deleteError, { ideaId });
     }
@@ -573,7 +551,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             <Button
               aria-expanded={false}
               aria-label="Expand ideas"
-              className="h-12 w-12 rounded-[1.35rem] p-0"
+              className="h-12 w-12 rounded-xl p-0"
               onClick={onToggleCollapse}
               title="Expand ideas"
               type="button"
@@ -583,7 +561,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             </Button>
             <Button
               aria-label="Create new idea"
-              className="h-12 w-12 rounded-[1.35rem] p-0"
+              className="h-12 w-12 rounded-xl p-0"
               data-testid="new-idea-button"
               onClick={handleNewIdeaClick}
               title="Create new idea"
@@ -618,11 +596,11 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                   ref={(node) => {
                     ideaItemRefs.current[ideaId] = node;
                   }}
-                  aria-current={isSelected}
+                  aria-current={isSelected ? "page" : undefined}
                   aria-label={`Open idea ${displayIndex + 1}: ${displayTitle}`}
-                  className={`flex h-12 items-center justify-center rounded-2xl border text-sm font-bold transition-all ${
+                  className={`flex h-12 items-center justify-center rounded-xl border text-sm font-bold transition-all ${
                     isSelected
-                      ? "border-accent-200 bg-accent-50 text-accent-700 shadow-soft dark:border-accent-800 dark:bg-accent-900/25 dark:text-accent-200"
+                      ? "border-accent-200 bg-accent-50 text-accent-700 dark:border-accent-800 dark:bg-accent-900/25 dark:text-accent-200"
                       : "border-stone200 bg-white/80 text-gray500 hover:border-stone300 hover:text-neutral900 dark:border-neutral700 dark:bg-neutral900/84 dark:text-gray400 dark:hover:border-neutral600 dark:hover:text-white"
                   }`}
                   onClick={() => handleIdeaSelect(ideaId)}
@@ -654,7 +632,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
           </span>
           <div className="ml-auto flex items-center">
             <button type="button" className="manifest-sidebar-icon" onClick={handleNewIdeaClick}
-              aria-label="New Idea" title="New idea" data-testid="new-idea-button">
+              aria-label="New idea" title="New idea" data-testid="new-idea-button">
               <PlusIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
             </button>
             {onToggleCollapse && <button type="button" className="manifest-sidebar-icon" onClick={onToggleCollapse}
@@ -675,7 +653,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
       <div className="manifest-sidebar-scroll flex-1 overflow-y-auto" onScroll={handleIdeasScroll}>
         {loading && !ideas ? (
           <div className="manifest-sidebar-skeleton" data-testid="ideas-loading-state" role="status">
-            <span className="sr-only">Loading your ideas...</span>
+            <span className="sr-only">Loading your ideas…</span>
             <i /><i /><i />
           </div>
         ) : null}
@@ -694,7 +672,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             {autoCreateError ? (
               <Button variant="primary" onClick={handleNewIdeaClick} className="mt-3 justify-center" data-testid="new-idea-button">
                 <PlusIcon className="h-4 w-4" />
-                New Idea
+                New idea
               </Button>
             ) : null}
           </div>
@@ -713,29 +691,32 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                 <div
                   className="manifest-sidebar-row"
                   data-selected={isSelected}
-                  onClick={() => handleIdeaSelect(ideaId)}
                   onPointerEnter={() => prefetchIdea(ideaId)}
-                  onFocus={() => prefetchIdea(ideaId)}
-                  onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
-                  ref={(node) => {
-                    ideaItemRefs.current[ideaId] = node;
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-current={isSelected ? "true" : undefined}
-                  aria-expanded={isExpanded}
-                  aria-label={`Open idea ${displayTitle}`}
                 >
-                  <svg className="manifest-sidebar-disclosure" data-open={isExpanded} aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
-                    <path d="m4.5 3 3 3-3 3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                  </svg>
-                  {/* #10: full title on hover disambiguates similar prefixes in a narrow sidebar. */}
-                  <span className="manifest-sidebar-label" title={displayTitle}>{displayTitle}</span>
+                  {/* One real button opens the idea; the row's other controls sit beside it, never inside. */}
+                  <button
+                    type="button"
+                    className="manifest-sidebar-open"
+                    onClick={() => handleIdeaSelect(ideaId)}
+                    onFocus={() => prefetchIdea(ideaId)}
+                    onKeyDown={(event) => handleIdeaKeyDown(event, ideaId)}
+                    ref={(node) => {
+                      ideaItemRefs.current[ideaId] = node;
+                    }}
+                    aria-current={isSelected ? "page" : undefined}
+                    aria-expanded={isExpanded}
+                    aria-label={`Open idea ${displayTitle}`}
+                  >
+                    <svg className="manifest-sidebar-disclosure" data-open={isExpanded} aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
+                      <path d="m4.5 3 3 3-3 3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    {/* #10: full title on hover disambiguates similar prefixes in a narrow sidebar. */}
+                    <span className="manifest-sidebar-label" title={displayTitle}>{displayTitle}</span>
+                  </button>
                   <span className="manifest-sidebar-actions" data-published={isPublished}>
                     {isVaultMode() ? null : <IdeaPublishBadge ideaId={ideaId} isPublished={isPublished} size="sm" />}
                     <button
                       onClick={(event) => handleDeleteIdea(ideaId, event)}
-                      onKeyDown={(event) => event.stopPropagation()}
                       className="manifest-sidebar-icon manifest-sidebar-delete"
                       aria-label={`Delete idea: ${displayTitle}`}
                       title="Delete idea"

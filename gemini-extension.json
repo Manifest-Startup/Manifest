@@ -1,7 +1,7 @@
 {
   "name": "manifest",
-  "version": "2.13.0",
-  "description": "Manifest for Gemini CLI: turn a startup idea into an investable plan, with your Manifest account over OAuth.",
+  "version": "2.14.1",
+  "description": "Manifest for Gemini CLI: find out whether an idea is worth pursuing, with your Manifest account over OAuth.",
   "contextFileName": "agent-plugin/CONTEXT.md",
   "mcpServers": {
     "manifest": {

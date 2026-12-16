@@ -6,7 +6,9 @@ import { SUBMIT_SURVEY } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { useSurveyAnalytics } from "features/feedback/useSurveyAnalytics";
 
-import SurveyShell from "./SurveyShell";
+import SurveyShell, { SURVEY_QUESTION_ID } from "./SurveyShell";
+
+import { optionLabel } from "./optionLabels";
 
 const OUTPUT_OPTIONS = [
   "Idea description / editor",
@@ -195,7 +197,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       setDone(true);
     } catch (e) {
       console.error(e);
-      setMessage("Could not save feedback. Try again or use Account if the problem persists.", "error");
+      setMessage("Couldn't save your feedback. Try again in a moment.", "error");
     }
   };
 
@@ -205,7 +207,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-12 text-center ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))] sm:px-6 sm:py-16">
           <div className="manifest-panel w-full rounded-lg border border-stone200 px-8 py-12 dark:border-neutral700">
             <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Thank you</p>
-            <h1 className="mt-4 text-2xl font-semibold text-neutral900 dark:text-white">Feedback received</h1>
+            <h1 className="manifest-page-title mt-4">Feedback received</h1>
             <p className="mt-4 text-sm leading-7 text-gray500 dark:text-gray400">
               This directly shapes what we ship next. The visitor discovery survey at /research covers different questions — thank you if you
               contributed to both.
@@ -213,7 +215,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/ideas")}
-              className="mt-8 inline-flex rounded-2xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
+              className="mt-8 inline-flex rounded-xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
             >
               Back to workspace
             </button>
@@ -314,8 +316,8 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {SESSION_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.usage_sessions === opt)} onClick={() => patch({ usage_sessions: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.usage_sessions === opt)} aria-pressed={answers.usage_sessions === opt} onClick={() => patch({ usage_sessions: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -331,8 +333,8 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {PRIMARY_TASK_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.primary_task === opt)} onClick={() => patch({ primary_task: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.primary_task === opt)} aria-pressed={answers.primary_task === opt} onClick={() => patch({ primary_task: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -349,7 +351,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="space-y-6">
           <div className="flex flex-wrap gap-2">
             {[1, 2, 3, 4, 5].map((n) => (
-              <button key={n} type="button" className={choiceClass(answers.progress_score === n)} onClick={() => patch({ progress_score: n })}>
+              <button key={n} type="button" className={choiceClass(answers.progress_score === n)} aria-pressed={answers.progress_score === n} onClick={() => patch({ progress_score: n })}>
                 {n}
               </button>
             ))}
@@ -377,8 +379,8 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {MAIN_BENEFIT_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.main_benefit === opt)} onClick={() => patch({ main_benefit: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.main_benefit === opt)} aria-pressed={answers.main_benefit === opt} onClick={() => patch({ main_benefit: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -394,8 +396,8 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="grid max-h-[min(55dvh,24rem)] gap-2 overflow-y-auto overscroll-y-contain pr-1 [-webkit-overflow-scrolling:touch] sm:max-h-[min(50dvh,28rem)] sm:gap-3">
           {OUTPUT_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass((answers.outputs || []).includes(opt))} onClick={() => toggleOutput(opt)}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass((answers.outputs || []).includes(opt))} aria-pressed={(answers.outputs || []).includes(opt)} onClick={() => toggleOutput(opt)}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -412,7 +414,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
         <div className="space-y-4">
           <button
             type="button"
-            className={choiceClass(!!answers.ai_quality_na)}
+            className={choiceClass(!!answers.ai_quality_na)} aria-pressed={!!answers.ai_quality_na}
             onClick={() => patch({ ai_quality_na: true, ai_quality: undefined })}
           >
             N/A — I have not generated documents yet
@@ -422,7 +424,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
               <button
                 key={n}
                 type="button"
-                className={choiceClass(!answers.ai_quality_na && answers.ai_quality === n)}
+                className={choiceClass(!answers.ai_quality_na && answers.ai_quality === n)} aria-pressed={!answers.ai_quality_na && answers.ai_quality === n}
                 onClick={() => patch({ ai_quality: n, ai_quality_na: false })}
               >
                 {n}
@@ -442,7 +444,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" className={choiceClass(answers.deliverable_score === n)} onClick={() => patch({ deliverable_score: n })}>
+            <button key={n} type="button" className={choiceClass(answers.deliverable_score === n)} aria-pressed={answers.deliverable_score === n} onClick={() => patch({ deliverable_score: n })}>
               {n}
               <span className="mt-0.5 block text-xs font-normal text-gray500 dark:text-gray400">
                 {n === 1 ? "Nowhere close" : n === 5 ? "Nearly ready" : ""}
@@ -462,7 +464,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="flex flex-wrap gap-2">
           {[1, 2, 3, 4, 5].map((n) => (
-            <button key={n} type="button" className={choiceClass(answers.ease_score === n)} onClick={() => patch({ ease_score: n })}>
+            <button key={n} type="button" className={choiceClass(answers.ease_score === n)} aria-pressed={answers.ease_score === n} onClick={() => patch({ ease_score: n })}>
               {n}
               <span className="mt-0.5 block text-xs font-normal text-gray500 dark:text-gray400">
                 {n === 1 ? "Very hard" : n === 5 ? "Very easy" : ""}
@@ -482,8 +484,8 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {PMF_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.pmf_disappointment === opt)} onClick={() => patch({ pmf_disappointment: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.pmf_disappointment === opt)} aria-pressed={answers.pmf_disappointment === opt} onClick={() => patch({ pmf_disappointment: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -524,14 +526,14 @@ const ProductFeedbackSurveyPage: React.FC = () => {
   if (current === "reels") {
     return shell({
       eyebrow: "Discovery",
-      title: "Aside from what you already selected, have you used Pitch Reels (the immersive feed)?",
+      title: "Aside from what you already selected, have you used pitch shorts (the immersive feed)?",
       description: "We ask because some people browse reels without publishing.",
       children: (
         <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" className={choiceClass(answers.used_reels === "yes")} onClick={() => patch({ used_reels: "yes" })}>
+          <button type="button" className={choiceClass(answers.used_reels === "yes")} aria-pressed={answers.used_reels === "yes"} onClick={() => patch({ used_reels: "yes" })}>
             Yes
           </button>
-          <button type="button" className={choiceClass(answers.used_reels === "no")} onClick={() => patch({ used_reels: "no" })}>
+          <button type="button" className={choiceClass(answers.used_reels === "no")} aria-pressed={answers.used_reels === "no"} onClick={() => patch({ used_reels: "no" })}>
             No
           </button>
         </div>
@@ -543,7 +545,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
     const implied = outputsImplyReels(answers.outputs);
     return shell({
       eyebrow: "Discovery",
-      title: "Did Pitch Reels help you discover or understand ideas?",
+      title: "Did pitch shorts help you discover or understand ideas?",
       description: implied
         ? "You said you used reels or publishing — we would love specifics."
         : "Share how the feed landed for you.",
@@ -554,7 +556,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
               <button
                 key={n}
                 type="button"
-                className={choiceClass(answers.reels_helpful === n)}
+                className={choiceClass(answers.reels_helpful === n)} aria-pressed={answers.reels_helpful === n}
                 onClick={() => patch({ reels_helpful: n })}
               >
                 {n}
@@ -583,10 +585,10 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       children: (
         <div className="space-y-4">
           <div className="grid gap-3 sm:grid-cols-2">
-            <button type="button" className={choiceClass(answers.tried_collab === "yes")} onClick={() => patch({ tried_collab: "yes" })}>
+            <button type="button" className={choiceClass(answers.tried_collab === "yes")} aria-pressed={answers.tried_collab === "yes"} onClick={() => patch({ tried_collab: "yes" })}>
               Yes
             </button>
-            <button type="button" className={choiceClass(answers.tried_collab === "no")} onClick={() => patch({ tried_collab: "no" })}>
+            <button type="button" className={choiceClass(answers.tried_collab === "no")} aria-pressed={answers.tried_collab === "no"} onClick={() => patch({ tried_collab: "no" })}>
               No
             </button>
           </div>
@@ -628,7 +630,7 @@ const ProductFeedbackSurveyPage: React.FC = () => {
       eyebrow: "Priorities",
       title: "What is the one thing we should build or fix first to help you move an idea forward?",
       children: (
-        <textarea
+        <textarea aria-labelledby={SURVEY_QUESTION_ID}
           value={answers.top_fix || ""}
           onChange={(e) => patch({ top_fix: e.target.value })}
           rows={6}

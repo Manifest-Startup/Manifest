@@ -168,3 +168,26 @@ test("instructions tell agents nothing is out of reach and how to connect what's
   assert.match(result.instructions, /connectors/);
   assert.match(result.instructions, /start_integration_connection/);
 });
+
+test("API-key mode asks before deleting an idea and reports the plugin version", async () => {
+  const { readFileSync } = await import("node:fs");
+  const version = JSON.parse(readFileSync(new URL("../../../agent-plugin/plugin.json", import.meta.url))).version;
+  const calls = [];
+  const proxy = async (req) => {
+    calls.push(`${req.method} ${new URL(req.url).pathname}`);
+    return Response.json({ deleted: true, id: "i1" });
+  };
+  const keyRpc = (method, params) =>
+    new Request("https://manifeststartup.com/mcp", {
+      method: "POST",
+      headers: { authorization: "Bearer manifest_sk_test", "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+    });
+  const first = await (await handleManifestMcpRequest(keyRpc("tools/call", { name: "delete_idea", arguments: { idea_id: "i1" } }), proxy)).json();
+  assert.match(first.result.content[0].text, /needs_confirmation/);
+  assert.deepEqual(calls, []);
+  await handleManifestMcpRequest(keyRpc("tools/call", { name: "delete_idea", arguments: { idea_id: "i1", confirm: true } }), proxy);
+  assert.deepEqual(calls, ["DELETE /api/v1/ideas/i1"]);
+  const init = await (await handleManifestMcpRequest(keyRpc("initialize", { protocolVersion: "2025-06-18" }), proxy)).json();
+  assert.equal(init.result.serverInfo.version, version);
+});

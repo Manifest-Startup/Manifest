@@ -11,22 +11,17 @@ import threading
 from typing import Any
 from urllib.parse import quote
 
-from app.services.integrations.open_media import identity, settings
+from app.services.integrations.open_media import identity, inbox, settings
 from app.services.integrations.open_media.client import get_client, idempotency_key, person, pick
-from app.services.shared.cache import cache_delete, cache_get, cache_set
+from app.services.integrations.open_media.unread import (  # noqa: F401  invalidate_unread is part of this module's API
+    UNREAD_TTL_SECONDS,
+    UNREAD_WINDOW,
+    invalidate_unread,
+    unread_key,
+)
+from app.services.shared.cache import cache_get, cache_set
 
-UNREAD_TTL_SECONDS = 300
 MAX_BODY_CHARS = 4000
-
-
-def _unread_key(om_user_id: str) -> str:
-    return f"open_media:unread:{om_user_id}"
-
-
-def invalidate_unread(om_user_ids: list[str]) -> None:
-    for om_user_id in om_user_ids:
-        if om_user_id:
-            cache_delete(_unread_key(str(om_user_id)))
 
 
 def idea_context(idea_id: str, title: str | None = None) -> dict[str, Any]:
@@ -176,27 +171,8 @@ def mark_read(user_id: str, conversation_id: str) -> bool:
     return True
 
 
-# The badge counts unread messages over the newest UNREAD_WINDOW conversations.
-UNREAD_WINDOW = 200
 _unread_locks: dict[str, threading.Lock] = {}
 _unread_locks_guard = threading.Lock()
-
-
-def remember_unread_from_inbox(
-    user_id: str, conversations: list[dict[str, Any]], limit: int
-) -> None:
-    """Cache the unread count from an inbox page that already covers the badge's window.
-
-    The app loads the inbox and the badge together; when that page holds the newest
-    UNREAD_WINDOW conversations (or the whole inbox), the badge needs no fetch of its own.
-    """
-    if limit < UNREAD_WINDOW and len(conversations) >= limit:
-        return  # a partial page: the sum would undercount
-    om_user_id = identity.om_user_id_for(user_id)
-    if not om_user_id:
-        return
-    total = sum(int(c.get("unread_count") or 0) for c in conversations[:UNREAD_WINDOW])
-    cache_set(_unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
 
 
 def unread_count(user_id: str) -> int:
@@ -207,7 +183,7 @@ def unread_count(user_id: str) -> int:
     om_user_id = identity.om_user_id_for(user_id)
     if not om_user_id:
         return 0
-    cached = cache_get(_unread_key(om_user_id))
+    cached = cache_get(unread_key(om_user_id))
     if isinstance(cached, int):
         return cached
     with _unread_locks_guard:
@@ -215,15 +191,13 @@ def unread_count(user_id: str) -> int:
             _unread_locks.clear()
         lock = _unread_locks.setdefault(om_user_id, threading.Lock())
     with lock:
-        cached = cache_get(_unread_key(om_user_id))
+        cached = cache_get(unread_key(om_user_id))
         if isinstance(cached, int):
             return cached
-        from app.services.integrations.open_media import inbox
-
         # list_inbox caches the count (remember_unread_from_inbox).
         rows = inbox.list_inbox(user_id, limit=UNREAD_WINDOW)
         total = sum(int(c.get("unread_count") or 0) for c in rows[:UNREAD_WINDOW])
-        cache_set(_unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
+        cache_set(unread_key(om_user_id), total, UNREAD_TTL_SECONDS)
         return total
 
 

@@ -40,7 +40,7 @@ const IOSViewToggle: React.FC<IOSViewToggleProps> = ({ onToggle }) => {
   const isIOSMode = currentMode === 'ios' || (currentMode === 'auto' && device.isIOS);
 
   return (
-    <button
+    <button type="button"
       onClick={handleToggle}
       className={`fixed ${isIOSMode ? 'bottom-20' : 'bottom-4'} right-4 z-50 px-4 py-2 bg-accent-600 text-white rounded-full shadow-lg hover:bg-accent-700 active:scale-95 transition-all text-sm font-medium`}
       title={`Switch to ${isIOSMode ? 'Desktop' : 'iOS'} view`}

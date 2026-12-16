@@ -21,8 +21,7 @@ from typing import Any
 
 from app.auth.current_user import create_session_token
 from app.routes.dependencies import require_admin
-from app.security.config import secure_cookies_enabled
-from app.security.cookies import set_auth_cookies
+from app.security.cookies import delete_cookie, set_auth_cookies, set_cookie
 from app.security.oidc_verification import verify_id_token
 from app.services.compliance.admin_audit import record_admin_event
 from app.services.compliance.security_audit import record_security_event
@@ -53,7 +52,7 @@ def _sso_login_redirect(
     session_token = create_session_token(user_id, email=email, request=request)
     response = RedirectResponse(url=os.getenv("OIDC_SUCCESS_REDIRECT", "/"), status_code=302)
     set_auth_cookies(response, session_token, request)
-    response.delete_cookie(binding_cookie, path=binding_path)
+    delete_cookie(response, binding_cookie, request, path=binding_path)
     return response
 
 
@@ -311,12 +310,11 @@ async def sso_start(slug: str, request: Request):
         resp = JSONResponse({"authorize_url": url})
         # Browser-bound, single-use state. HttpOnly so JS can't read; SameSite=Lax
         # so it survives the IdP redirect back; Secure off only in dev.
-        resp.set_cookie(
+        set_cookie(
+            resp,
             _OIDC_STATE_COOKIE,
             cookie_val,
-            httponly=True,
-            secure=secure_cookies_enabled(request),
-            samesite="lax",
+            request,
             max_age=_OIDC_STATE_TTL_SECONDS,
             path=f"/api/sso/callback/{slug}",
         )
@@ -359,14 +357,8 @@ async def sso_start(slug: str, request: Request):
     sig = hmac.new(session_secret().encode(), payload.encode(), hashlib.sha256).hexdigest()
     cookie_val = base64.urlsafe_b64encode(f"{payload}|{sig}".encode()).decode().rstrip("=")
     resp = JSONResponse({"authorize_url": url})
-    resp.set_cookie(
-        _SAML_REQID_COOKIE,
-        cookie_val,
-        httponly=True,
-        secure=secure_cookies_enabled(request),
-        samesite="lax",
-        max_age=600,
-        path=f"/api/sso/saml/{slug}/acs",
+    set_cookie(
+        resp, _SAML_REQID_COOKIE, cookie_val, request, max_age=600, path=f"/api/sso/saml/{slug}/acs"
     )
     return resp
 

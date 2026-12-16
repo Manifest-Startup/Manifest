@@ -215,32 +215,36 @@ def set_privacy_cookies(
     *,
     privacy_visitor_id: str | None = None,
     analytics_visitor_id: str | None = None,
+    request: Request | None = None,
 ) -> None:
-    response.set_cookie(
-        key=PRIVACY_CONSENT_COOKIE,
-        value=serialize_privacy_preferences(preferences),
+    from app.security.cookies import delete_cookie, set_cookie
+
+    set_cookie(
+        response,
+        PRIVACY_CONSENT_COOKIE,
+        serialize_privacy_preferences(preferences),
+        request,
         max_age=PRIVACY_COOKIE_MAX_AGE_SECONDS,
         httponly=False,
-        samesite="Lax",
     )
     if privacy_visitor_id:
-        response.set_cookie(
-            key=PRIVACY_VISITOR_COOKIE,
-            value=privacy_visitor_id,
+        set_cookie(
+            response,
+            PRIVACY_VISITOR_COOKIE,
+            privacy_visitor_id,
+            request,
             max_age=PRIVACY_COOKIE_MAX_AGE_SECONDS,
-            httponly=True,
-            samesite="Lax",
         )
     if analytics_visitor_id:
-        response.set_cookie(
-            key=ANALYTICS_VISITOR_COOKIE,
-            value=analytics_visitor_id,
+        set_cookie(
+            response,
+            ANALYTICS_VISITOR_COOKIE,
+            analytics_visitor_id,
+            request,
             max_age=60 * 60 * 24 * 365,
-            httponly=True,
-            samesite="Lax",
         )
     else:
-        response.delete_cookie(ANALYTICS_VISITOR_COOKIE, samesite="Lax")
+        delete_cookie(response, ANALYTICS_VISITOR_COOKIE, request)
 
 
 def get_effective_privacy_preferences(request: Request) -> dict[str, Any]:
@@ -321,5 +325,6 @@ def persist_privacy_preferences(
         normalized,
         privacy_visitor_id=privacy_visitor_id,
         analytics_visitor_id=analytics_visitor_id,
+        request=request,
     )
     return normalized

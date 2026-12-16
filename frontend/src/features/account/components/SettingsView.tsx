@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 
 import "./settings.css";
+import { scrollBehavior } from "utils/motion";
 
 /**
  * Settings shell: a sidebar of a few categories, one focused page per
@@ -161,7 +162,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ sections, activeId, onSelec
     const nav = navRef.current;
     const item = nav?.querySelector<HTMLElement>(".settings-nav-item.is-active");
     if (!nav || !item || nav.scrollWidth <= nav.clientWidth) return;
-    nav.scrollTo?.({ left: item.offsetLeft - (nav.clientWidth - item.offsetWidth) / 2, behavior: "smooth" });
+    nav.scrollTo?.({ left: item.offsetLeft - (nav.clientWidth - item.offsetWidth) / 2, behavior: scrollBehavior() });
   }, [active.id]);
 
   // Scroll to and briefly highlight the requested card once it is rendered.
@@ -170,7 +171,7 @@ const SettingsView: React.FC<SettingsViewProps> = ({ sections, activeId, onSelec
     const timer = window.setTimeout(() => {
       const node = document.getElementById(pendingAnchor);
       if (node) {
-        node.scrollIntoView?.({ behavior: "smooth", block: "start" });
+        node.scrollIntoView?.({ behavior: scrollBehavior(), block: "start" });
         node.classList.remove("settings-flash");
         void node.offsetWidth;
         node.classList.add("settings-flash");

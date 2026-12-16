@@ -14,7 +14,6 @@ import { createLogger } from "features/core/logError";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import ImportExportModal from "features/ideas/components/ImportExportModal";
 import ProductFeedbackSurveyCard from "features/feedback/ProductFeedbackSurveyCard";
-import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 
 import ApiAccessSection from "./ApiAccessSection";
 import AiKeySection from "./AiKeySection";
@@ -33,6 +32,8 @@ import { getAvatarUrl, isPersistedProfilePictureUrl, normalizeGravatarInput } fr
 import { SkillsPicker } from "features/common-ui/SkillsPicker";
 import { GET_AVAILABLE_SKILLS } from "features/core/apollo/queries";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 export interface Account {
   userId: string;
@@ -244,7 +245,7 @@ const AccountPage: React.FC = () => {
       setUploadMessage("Profile picture saved.");
     } catch (uploadError) {
       logger.error("Profile picture upload failed", uploadError);
-      setUploadMessage(uploadError instanceof Error ? uploadError.message : "Could not upload profile picture.");
+      setUploadMessage(userFacingError(uploadError, "Couldn't upload profile picture."));
     } finally {
       setProfilePictureUploading(false);
       event.target.value = "";
@@ -293,8 +294,7 @@ const AccountPage: React.FC = () => {
         <div className="manifest-shell">
           <div className="manifest-panel flex min-h-[50vh] items-center justify-center">
             <div className="flex max-w-md flex-col items-center gap-3 text-center text-sm text-gray500 dark:text-gray400">
-              <div className="h-6 w-6 animate-spin rounded-full border-2 border-accent-500 border-t-transparent" />
-              <p className="font-semibold">Loading account workspace...</p>
+              <LoadingState label="Loading your account…" />
               {accountLoadStalled ? (
                 <>
                   <p>This is taking longer than expected.</p>
@@ -362,7 +362,7 @@ const AccountPage: React.FC = () => {
     {
       id: "profile",
       label: "Profile",
-      summary: "How you appear to collaborators, founders and investors across Manifest.",
+      summary: "How you appear to other people across Manifest.",
       icon: "user",
       items: [
         { anchor: "profile-photo", label: "Profile photo", keywords: "picture avatar image upload gravatar" },
@@ -405,7 +405,7 @@ const AccountPage: React.FC = () => {
                   </div>
                 </details>
               </div>
-              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleProfilePictureUpload} className="hidden" />
+              <input type="file" accept="image/*" ref={fileInputRef} onChange={handleProfilePictureUpload} className="hidden" aria-label="Profile photo" />
             </div>
           </SettingsCard>
 
@@ -640,7 +640,6 @@ const AccountPage: React.FC = () => {
           <div id="feedback-survey">
             <ProductFeedbackSurveyCard variant="desktop" />
           </div>
-          <SurveyInsightsPanel variant="desktop" />
         </>
       ),
     },
@@ -663,7 +662,7 @@ const AccountPage: React.FC = () => {
                 {shownEmail ? <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">{shownEmail}</p> : null}
                 {isRefreshingAccount ? (
                   <p className="mt-2 text-xs font-semibold uppercase tracking-[0.14em] text-gray400 dark:text-gray500">
-                    Refreshing account data...
+                    Refreshing account data…
                   </p>
                 ) : null}
 
@@ -673,15 +672,15 @@ const AccountPage: React.FC = () => {
             {activeTab === "portfolio" ? (
             <div className="grid gap-3 grid-cols-3">
               <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Investments</p>
+                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Contributions</p>
                 <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">{investments.length}</p>
               </div>
               <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Committed capital</p>
+                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Recorded value</p>
                 <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">${totalInvested.toLocaleString()}</p>
               </div>
               <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Equity stake</p>
+                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Agreed share</p>
                 <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">{totalEquity.toFixed(2)}%</p>
               </div>
             </div>
@@ -690,7 +689,7 @@ const AccountPage: React.FC = () => {
         </section>
 
         <div className="flex gap-2 border-b border-theme-primary pb-2">
-          <button
+          <button type="button"
             aria-pressed={activeTab === "portfolio"}
             onClick={() => setActiveTab("portfolio")}
             className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
@@ -699,9 +698,9 @@ const AccountPage: React.FC = () => {
                 : "text-neutral700 hover:bg-stone50 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
             }`}
           >
-            My Investments
+            My contributions
           </button>
-          <button
+          <button type="button"
             aria-pressed={activeTab === "settings"}
             onClick={() => setActiveTab("settings")}
             className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
@@ -717,14 +716,14 @@ const AccountPage: React.FC = () => {
         {activeTab === "portfolio" ? (
           <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
             <SectionCard
-              eyebrow="Portfolio"
-              title="Investment activity"
-              description="Review startup positions, equity exposure, and recent investment records."
+              eyebrow="Contributions"
+              title="Your contributions"
+              description="Cash and time you've recorded on other people's ideas. Records only: not investments, agreements or payments. Recognition is not ownership."
             >
               {portfolioError ? (
                 <div className="manifest-card px-5 py-8 text-center">
-                  <p className="text-base font-semibold text-red-600 dark:text-red-300">Failed to load portfolio</p>
-                  <p className="mt-2 text-sm text-gray500 dark:text-gray400">We couldn&apos;t retrieve your investment data.</p>
+                  <p className="text-base font-semibold text-red-600 dark:text-red-300">Your contributions couldn&apos;t be loaded</p>
+                  <p className="mt-2 text-sm text-gray500 dark:text-gray400">Check your connection and try again.</p>
                   <Button type="button" variant="secondary" className="mt-4" onClick={() => window.location.reload()}>
                     Retry
                   </Button>
@@ -744,13 +743,13 @@ const AccountPage: React.FC = () => {
                   <svg className="mx-auto h-14 w-14 text-gray400 dark:text-gray500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5m-4 0h4" />
                   </svg>
-                  <h2 className="mt-4 text-xl font-semibold text-neutral900 dark:text-white">No investments yet</h2>
-                  <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">Start investing in ideas to build your founder portfolio.</p>
+                  <h2 className="mt-4 text-xl font-semibold text-neutral900 dark:text-white">No contributions recorded yet</h2>
+                  <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">When you help with someone&apos;s idea, record it from their pitch short so you both have a history.</p>
                   <Link
                     to="/pitch-reels"
-                    className="mt-5 inline-flex items-center rounded-2xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
+                    className="mt-5 inline-flex items-center rounded-xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
                   >
-                    Open Pitch Reels
+                    Open pitch shorts
                   </Link>
                 </div>
               ) : (
@@ -789,17 +788,17 @@ const AccountPage: React.FC = () => {
                             <p className="mt-2 font-semibold text-neutral900 dark:text-white">${investment.cashAmount.toLocaleString()}</p>
                           </div>
                           <div>
-                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Sweat Equity</p>
+                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Time, valued</p>
                             <p className="mt-2 font-semibold text-neutral900 dark:text-white">${investment.sweatEquityValue.toLocaleString()}</p>
                           </div>
                           <div>
-                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Stake</p>
+                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Agreed share</p>
                             <p className="mt-2 font-semibold text-neutral900 dark:text-white">{investment.equityPercentage.toFixed(2)}%</p>
                           </div>
                         </div>
                       </div>
                       <p className="mt-4 text-xs font-medium uppercase tracking-[0.14em] text-gray400 dark:text-gray500">
-                        Invested on {new Date(investment.createdAt).toLocaleDateString()}
+                        Recorded {new Date(investment.createdAt).toLocaleDateString()}
                       </p>
                     </Link>
                   ))}
@@ -810,7 +809,7 @@ const AccountPage: React.FC = () => {
             <div className="space-y-6">
               <SectionCard
                 eyebrow="Summary"
-                title="Portfolio overview"
+                title="Summary"
                 description="A quick view of your exposure across the ideas you have backed."
               >
                 {portfolioLoading ? (
@@ -822,15 +821,15 @@ const AccountPage: React.FC = () => {
                 ) : (
                   <div className="grid gap-3">
                     <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Total investments</p>
+                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Contributions</p>
                       <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">{investments.length}</p>
                     </div>
                     <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Total value invested</p>
+                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Recorded value</p>
                       <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">${totalInvested.toLocaleString()}</p>
                     </div>
                     <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Total equity owned</p>
+                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Share agreed separately</p>
                       <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">{totalEquity.toFixed(2)}%</p>
                     </div>
                   </div>
@@ -848,7 +847,7 @@ const AccountPage: React.FC = () => {
                     className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
                   >
                     <div>
-                      <p className="text-sm font-semibold">Open Pitch Reels</p>
+                      <p className="text-sm font-semibold">Open pitch shorts</p>
                       <p className="mt-1 text-sm text-gray500 dark:text-gray400">Browse startup pitches in a faster, more immersive view.</p>
                     </div>
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -860,7 +859,7 @@ const AccountPage: React.FC = () => {
                     className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
                   >
                     <div>
-                      <p className="text-sm font-semibold">Open founder workspace</p>
+                      <p className="text-sm font-semibold">Open your ideas</p>
                       <p className="mt-1 text-sm text-gray500 dark:text-gray400">Return to your notes, documents, and collaboration tools.</p>
                     </div>
                     <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">

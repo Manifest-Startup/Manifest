@@ -123,7 +123,7 @@ describe('Idea Component - Title Editing', () => {
       data: {
         idea: {
           ideaId: options?.variables?.ideaId || 'idea-1',
-          title: 'Brand New Idea',
+          title: 'Untitled idea',
           description: 'Initial description',
         },
       },
@@ -297,7 +297,7 @@ describe('Idea Component - Title Editing', () => {
     fireEvent.keyDown(titleInput, { key: 'Escape', code: 'Escape' });
 
     await waitFor(() => {
-      expect(titleInput.value).toBe('Brand New Idea');
+      expect(titleInput.value).toBe('Untitled idea');
     });
 
     expect(mockPatchIdea).not.toHaveBeenCalled();

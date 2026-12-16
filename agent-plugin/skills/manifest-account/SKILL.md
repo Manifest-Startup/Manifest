@@ -25,8 +25,8 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 - `dsar_erase` and `request_account_deletion` permanently delete the account. Explain that it cannot be undone, suggest `dsar_export` first, and only proceed with `confirm: true` after an explicit yes. Some of these need a fresh confirmation that it's really them (step-up): the tool then answers with `step_up_required` and an `action_required` link. Give them the link (or call `request_step_up` for one); when they've confirmed, call the same tool again within five minutes.
 
 ## API keys (for scripts)
-- `keys_clients`, `keys_create_client`, `keys_delete_client`, `keys_create`, `keys_rotate`, `keys_revoke`, `keys_tiers`, `keys_usage`.
-- A new key's secret is shown once: tell the person to copy it into their secret store, and don't repeat it later in the conversation.
+- `keys_clients`, `keys_create_client`, `keys_delete_client`, `keys_revoke`, `keys_tiers`, `keys_usage`.
+- New and replacement keys: `request_api_key` with `clientId` (new key) or `rotateKeyId` (replace a key; the old one works for 24 hours). It returns a link: give it to the person with its message. They confirm with a fresh sign-in and see the key once, on that page; it never comes back to you. Check `keys_clients` when they say it's done.
 
 ## Integrations and connectors
 - `connectors` lists everything Manifest can connect to (Open Media, OpenAI key, GitHub, Gmail, Apollo.io key, Google, partners): whether it's connected, what it unlocks, which tools need it, and how to connect it. Check it whenever a task needs something the person hasn't connected, and offer to connect it instead of stopping.
@@ -37,7 +37,7 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 - GitHub (connect it, repos, issues, pull requests, CI, releases): see the manifest-github skill. `github_bootstrap` still creates a repository for an idea.
 
 ## Feedback and trust
-- `submit_survey`, `survey_insights`, `submit_contact_form` (show the message before sending).
+- `submit_survey`, `submit_contact_form` (show the message before sending).
 - `trust_center`: Manifest's security posture. `voice_capabilities`: what Manifest's voice assistant can do.
 
 `integration_health` says whether each connection works right now (Open Media is checked live). Use it when something that sends or reads through a connection fails, and say its `detail`.

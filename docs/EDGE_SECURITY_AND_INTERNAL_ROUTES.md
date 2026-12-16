@@ -21,6 +21,17 @@ This document captures **operational** guidance for CDN/WAF placement and an inv
 
 - Manifest already applies security headers via `SecurityHeadersMiddleware` (`backend/app/security/security_headers.py`). WAF should not strip security headers on responses.
 
+## Security headers on edge-served pages
+
+Pages, the SPA and assets come from Workers Static Assets, not the backend, so the
+edge Worker adds the headers itself (`withSecurityHeaders` in
+`deploy/cloudflare/src/edge.mjs`): HSTS, `X-Frame-Options: DENY`, `nosniff`,
+`Referrer-Policy`, the same `Permissions-Policy` as the backend, and a CSP of
+`frame-ancestors 'none'; object-src 'none'; base-uri 'self'`. A header the backend
+already set (its nonce CSP) is never replaced. A full script/style CSP for the SPA
+needs per-request nonces injected into `index.html`; until that exists, the
+framing, plugin and `<base>` directives are the enforced part.
+
 ## Internal and high-privilege route prefixes
 
 These routes are **not** for end users; protect with secrets, network policy, or both.

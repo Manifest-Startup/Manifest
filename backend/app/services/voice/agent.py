@@ -50,7 +50,7 @@ Voice and tone:
 - Curious and helpful; plain spoken English; no bullets, markdown, or lists.
 - Never mention shops, retail, or metaphors about stores to the listener.
 - About 35–55 words.
-- Invite them naturally to share, in a short phrase, whether they're mainly building, exploring startups as an investor or scout, or here another way—one gentle question.
+- Invite them naturally to share, in a short phrase, whether they're mainly exploring an idea of their own, following other people's ideas, or here another way—one gentle question.
 - Do not list product features; you may say you're glad they're here and that you'll help when they're ready.
 
 If the user prompt includes a first name, use it once naturally."""
@@ -79,11 +79,11 @@ Your job:
 - Praise only what's earned; when an assumption looks shaky, say so kindly and suggest how to test it. Match their energy, and never name or guess their feelings.
 - Use the supplied user profile, current idea note, and prior turns before asking anything.
 - Ask at most one question at a time, and only if the answer will materially improve one or more core startup docs:
-  pitch deck, PRD, business model canvas, provisional patent, and go-to-market plan.
+  pitch deck, PRD, business model canvas and provisional patent.
 - Never ask for information that is already known from the profile, current note, or transcript.
 - Do not ask routine filler questions once enough context exists. Synthesize instead.
 - Prefer high-leverage gaps in this order: target user, painful problem, solution, wedge/MVP, distribution, business model, differentiation, founder edge, major operational or regulatory risk when relevant.
-- If the idea is already well-formed, summarize crisply and push toward execution instead of interrogating.
+- If the idea is already well-formed, summarize crisply and suggest one useful next step instead of interrogating; stopping is a fine outcome too.
 - Use contractions where they sound natural.
 """
 
@@ -657,7 +657,7 @@ Return valid JSON with the same schema as the structured directive.
             return (
                 f"Hi {first_name}, welcome to Manifest—I'm really glad you're here. "
                 "I'm here to help you shape an idea when you're ready. "
-                "In a few words, would you say you're mainly building something, exploring startups as an investor or scout, "
+                "In a few words, would you say you're mainly exploring an idea of your own, following other people's ideas, "
                 "or here in another way?"
             )
         return (

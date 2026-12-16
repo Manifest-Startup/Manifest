@@ -10,7 +10,7 @@ const AiKeyRequiredNotice: React.FC = () => {
   useEffect(() => {
     const show = () =>
       setMessage(
-        "AI features use your own OpenAI API key. Add it once in Account settings to continue.",
+        "AI drafting uses your own OpenAI key. Add it once in Account to continue.",
         "info",
         12000,
         { url: AI_KEY_SETTINGS_PATH, label: "Add your key" },

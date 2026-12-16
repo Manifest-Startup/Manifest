@@ -37,6 +37,15 @@ interface DropdownItem {
 /** The unread badge's poll while live updates are down (they refetch it on every message). */
 const UNREAD_POLL_MS = 120_000;
 
+/** Unread count: shown as a number, read as "3 unread" (not hidden by the link's name). */
+const UnreadBadge: React.FC<{ count?: number }> = ({ count }) =>
+  count ? (
+    <span className="manifest-nav-badge">
+      <span aria-hidden="true">{count > 99 ? "99+" : count}</span>
+      <span className="sr-only">, {count} unread</span>
+    </span>
+  ) : null;
+
 const NavigationBar: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -45,6 +54,7 @@ const NavigationBar: React.FC = () => {
   const { accountData } = useReactiveVar(accountVar);
   const [showDropdown, setShowDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
+  const profileButtonRef = useRef<HTMLButtonElement>(null);
 
   const openMedia = useOpenMediaLink();
   const unreadEnabled = isLoggedIn && openMedia.ready;
@@ -66,14 +76,14 @@ const NavigationBar: React.FC = () => {
   const navLinks: NavItem[] = useMemo(
     () => [
       { label: "Ideas", path: "/ideas", matchStartsWith: true },
-      // #25: canonical URL aligned with the user-visible label ("Pitch Reels").
+      // #25: canonical URL aligned with the user-visible label ("Pitch shorts").
       // Legacy /shorts redirects to this path so old bookmarks keep working.
       // Hidden when this server runs without Open Media (pitch shorts live there).
-      // Pitch Reels live in the account: not shown for a local vault (ADR 0011).
+      // Pitch shorts live in the account: not shown for a local vault (ADR 0011).
       ...(openMedia.enabled && !isVaultMode()
-        ? [{ label: "Pitch Reels", path: "/pitch-reels", matchStartsWith: true }]
+        ? [{ label: "Pitch shorts", path: "/pitch-reels", matchStartsWith: true }]
         : []),
-      // Messages sits beside Ideas and Reels, with its unread count, instead of inside the profile menu.
+      // Messages sits beside Ideas and Pitch shorts, with its unread count, instead of inside the profile menu.
       ...(openMedia.enabled && !isVaultMode()
         ? [{ label: "Messages", path: "/messages", matchStartsWith: true, badgeCount: unreadTotal > 0 ? unreadTotal : undefined }]
         : []),
@@ -118,13 +128,35 @@ const NavigationBar: React.FC = () => {
       navigate("/login", { replace: true });
     } catch (error) {
       console.error("Logout failed:", error);
-      setMessage("Logout failed. Please try again.", "error");
+      setMessage("Couldn't sign you out. Try again.", "error");
     }
   }, [clearMessage, navigate, setMessage]);
 
-  const handleLogoClick = useCallback(() => {
-    safeNavigate(navigate, setMessage, isLoggedIn ? "/ideas" : "/");
-  }, [isLoggedIn, navigate, setMessage]);
+  const homePath = isLoggedIn ? "/ideas" : "/";
+  /** Links stay real links (new tab, copy address); a plain click goes through safeNavigate. */
+  const linkClick = useCallback(
+    (path: string) => (event: React.MouseEvent<HTMLAnchorElement>) => {
+      if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) {
+        return;
+      }
+      event.preventDefault();
+      setShowDropdown(false);
+      safeNavigate(navigate, setMessage, path);
+    },
+    [navigate, setMessage],
+  );
+
+  useEffect(() => {
+    if (!showDropdown) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setShowDropdown(false);
+        profileButtonRef.current?.focus();
+      }
+    };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [showDropdown]);
 
   const avatarSrc = getAvatarUrl({
     profilePictureUrl: accountData?.account?.profilePictureUrl || accountData?.profilePictureUrl,
@@ -134,7 +166,7 @@ const NavigationBar: React.FC = () => {
 
   // #43: avoid the "Workspace / Workspace" duplicate label by falling back to
   // a name the user can actually recognise (full name → first name → username
-  // → email → "Founder"), rather than echoing the eyebrow back at them.
+  // → email → "Your account"), rather than echoing the eyebrow back at them.
   const accountFullName = [
     accountData?.account?.firstName,
     accountData?.account?.lastName,
@@ -154,13 +186,13 @@ const NavigationBar: React.FC = () => {
     accountData?.account?.username ||
     accountData?.username ||
     shownEmail ||
-    (guest ? GUEST_LABEL : "Founder");
+    (guest ? GUEST_LABEL : "Your account");
 
   const dropdownItems: DropdownItem[] = useMemo(
     () => [
       { label: "Account", path: "/account" },
       { label: "Docs", path: "/docs" },
-      { label: "Logout", action: handleLogout },
+      { label: "Sign out", action: handleLogout },
     ],
     [handleLogout],
   );
@@ -172,71 +204,54 @@ const NavigationBar: React.FC = () => {
     <header className="manifest-navigation sticky top-0 z-50">
       <nav
         className="manifest-shell flex min-h-14 min-w-0 items-center justify-between gap-2 px-3 py-1.5 sm:gap-3 sm:px-4"
-        role="navigation"
-        aria-label="Main Navigation"
+        aria-label="Main"
       >
-        <div
-          className="flex min-w-0 cursor-pointer items-center gap-2 sm:gap-3"
-          onClick={handleLogoClick}
-          role="button"
-          aria-label="Navigate to Home"
-          tabIndex={0}
+        <a
+          href={homePath}
+          onClick={linkClick(homePath)}
+          className="flex min-h-11 min-w-0 items-center gap-2 rounded-lg sm:gap-3"
+          aria-label={isLoggedIn ? "Manifest, your ideas" : "Manifest home"}
         >
           <ManifestLogo size={32} />
-          <span className="hidden text-sm font-semibold text-neutral900 dark:text-white sm:block">Manifest</span>
-        </div>
+          <span className="hidden text-sm font-semibold text-theme-primary sm:block" aria-hidden="true">
+            Manifest
+          </span>
+        </a>
 
-        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3" role="menubar" aria-label="Navigation Area">
+        <div className="flex min-w-0 flex-1 items-center gap-1 sm:gap-3">
           {isLoggedIn ? (
             <>
               <div className="hidden shrink-0 items-center gap-1 md:flex">
                 {navLinks.map((item) => (
-                  <button
+                  <a
                     key={item.label}
-                    type="button"
-                    onClick={createNavigateHandler(item.path)}
+                    href={item.path}
+                    onClick={linkClick(item.path)}
                     onMouseEnter={() => prefetchRoute(item.path)}
                     onFocus={() => prefetchRoute(item.path)}
-                    className={`inline-flex items-center rounded-md px-3 py-2.5 text-sm font-medium transition-colors ${
-                      isActive(item)
-                        ? "bg-stone100 text-neutral900 dark:bg-neutral800 dark:text-white"
-                        : "text-neutral700 hover:bg-stone50 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
-                    }`}
-                    role="menuitem"
-                    aria-label={`Navigate to ${item.label}`}
+                    aria-current={isActive(item) ? "page" : undefined}
+                    className={`manifest-nav-link ${isActive(item) ? "is-active" : ""}`}
                   >
                     {item.label}
-                    {item.badgeCount ? (
-                      <span className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-600 px-1 text-[0.65rem] font-bold leading-none text-white" aria-label={`${item.badgeCount} unread`}>
-                        {item.badgeCount > 99 ? "99+" : item.badgeCount}
-                      </span>
-                    ) : null}
-                  </button>
+                    <UnreadBadge count={item.badgeCount} />
+                  </a>
                 ))}
               </div>
 
               {/* Phone tabs shrink and scroll sideways instead of sliding under the search button. */}
-              <div className="manifest-nav-tabs flex min-w-0 items-center gap-0.5 overflow-x-auto md:hidden" aria-label="Primary navigation">
+              <div className="manifest-nav-tabs flex min-w-0 items-center gap-0.5 overflow-x-auto md:hidden">
                 {navLinks.map((item) => (
-                  <button
+                  <a
                     key={item.label}
-                    type="button"
-                    onClick={createNavigateHandler(item.path)}
+                    href={item.path}
+                    onClick={linkClick(item.path)}
                     onTouchStart={() => prefetchRoute(item.path)}
-                    className={`inline-flex shrink-0 items-center rounded-md px-2 py-2 text-[0.7rem] font-semibold leading-tight transition-all sm:px-3 sm:text-xs ${
-                      isActive(item)
-                        ? "bg-stone100 text-neutral900 dark:bg-neutral800 dark:text-white"
-                        : "text-neutral700 hover:bg-stone50 hover:text-neutral900 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
-                    }`}
-                    role="menuitem"
+                    aria-current={isActive(item) ? "page" : undefined}
+                    className={`manifest-nav-link manifest-nav-link-compact ${isActive(item) ? "is-active" : ""}`}
                   >
-                    {item.label === "Pitch Reels" ? "Reels" : item.label}
-                    {item.badgeCount ? (
-                      <span className="ml-1.5 inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-600 px-1 text-[0.65rem] font-bold leading-none text-white" aria-label={`${item.badgeCount} unread`}>
-                        {item.badgeCount > 99 ? "99+" : item.badgeCount}
-                      </span>
-                    ) : null}
-                  </button>
+                    {item.label === "Pitch shorts" ? "Shorts" : item.label}
+                    <UnreadBadge count={item.badgeCount} />
+                  </a>
                 ))}
               </div>
 
@@ -247,18 +262,20 @@ const NavigationBar: React.FC = () => {
               <div
                 ref={dropdownRef}
                 className="relative shrink-0"
-                role="region"
-                aria-label="Profile Section"
               >
                 <button
+                  ref={profileButtonRef}
                   type="button"
                   onClick={() => setShowDropdown((value) => !value)}
-                  className="flex h-11 items-center gap-2 rounded-md px-1 hover:bg-stone50 sm:px-2 dark:hover:bg-neutral800"
-                  aria-label="Toggle Profile Dropdown Menu"
+                  className="flex h-11 items-center gap-2 rounded-lg px-1 hover:bg-theme-tertiary sm:px-2"
+                  aria-label={`Account menu, ${profileName}`}
+                  aria-haspopup="menu"
+                  aria-expanded={showDropdown}
+                  aria-controls="manifest-account-menu"
                 >
                   <img
                     src={avatarSrc}
-                    alt="User Profile Icon"
+                    alt=""
                     className="h-9 w-9 rounded-full object-cover"
                   />
                   <div className="hidden text-left lg:block">
@@ -269,7 +286,7 @@ const NavigationBar: React.FC = () => {
                       {profileName}
                     </p>
                   </div>
-                  <svg className="hidden h-4 w-4 text-gray500 lg:block dark:text-gray400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                  <svg aria-hidden="true" className="hidden h-4 w-4 text-gray500 lg:block dark:text-gray400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m6 9 6 6 6-6" />
                   </svg>
                 </button>
@@ -277,8 +294,9 @@ const NavigationBar: React.FC = () => {
                 {showDropdown ? (
                   <div
                     className="absolute right-0 z-[60] mt-3 w-[min(16rem,calc(100vw-1.5rem))] max-w-[calc(100vw-1.5rem)] rounded-xl border border-stone200 bg-white/95 p-3 shadow-panel backdrop-blur-xl dark:border-neutral700 dark:bg-neutral900/95"
+                    id="manifest-account-menu"
                     role="menu"
-                    aria-label="Dropdown Menu"
+                    aria-label="Account"
                   >
                     {guest ? (
                       <div className="rounded-lg border border-stone200 bg-stone50 px-4 py-3 dark:border-neutral700 dark:bg-neutral800">
@@ -312,7 +330,6 @@ const NavigationBar: React.FC = () => {
                           onClick={item.action ?? (item.path ? createNavigateHandler(item.path) : undefined)}
                           variant="dropdown"
                           role="menuitem"
-                          aria-label={item.label === "Logout" ? "Logout" : `Go to ${item.label}`}
                           className="flex w-full items-center justify-between gap-3"
                         >
                           <span>{item.label}</span>
@@ -331,16 +348,14 @@ const NavigationBar: React.FC = () => {
           ) : (
             <>
               <div className="hidden flex-1 text-sm text-theme-secondary sm:block">
-                Research. Model. Launch.
+                Start with a thought. See where it takes you.
               </div>
               {location.pathname === "/login" ? null : <Button
                 onClick={createNavigateHandler("/login")}
                 variant="primary"
-                role="menuitem"
-                aria-label="Sign In"
-                className="ml-auto px-5 py-2.5"
+                className="ml-auto px-5"
               >
-                Sign In
+                Sign in
               </Button>}
             </>
           )}

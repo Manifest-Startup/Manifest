@@ -6,7 +6,9 @@ import { SUBMIT_SURVEY } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { useSurveyAnalytics } from "features/feedback/useSurveyAnalytics";
 
-import SurveyShell from "./SurveyShell";
+import SurveyShell, { SURVEY_QUESTION_ID } from "./SurveyShell";
+
+import { optionLabel } from "./optionLabels";
 
 const INVESTOR_ROLES = new Set(["Investor", "Advisor or mentor"]);
 
@@ -250,7 +252,7 @@ const ResearchSurveyPage: React.FC = () => {
 
   const handleSubmit = async () => {
     if (!answers.consent_required) {
-      setMessage("Please accept the consent checkbox to continue.", "error");
+      setMessage("Tick the consent box to continue.", "error");
       return;
     }
     const payload = {
@@ -271,7 +273,7 @@ const ResearchSurveyPage: React.FC = () => {
       setDone(true);
     } catch (e) {
       console.error(e);
-      setMessage("We could not save your responses. Please try again.", "error");
+      setMessage("Couldn't save your answers. Try again.", "error");
     }
   };
 
@@ -281,7 +283,7 @@ const ResearchSurveyPage: React.FC = () => {
         <div className="mx-auto flex min-h-screen max-w-2xl flex-col items-center justify-center px-4 py-12 text-center ps-[max(1rem,env(safe-area-inset-left,0px))] pe-[max(1rem,env(safe-area-inset-right,0px))] pb-[max(2rem,env(safe-area-inset-bottom,0px))] pt-[max(1rem,env(safe-area-inset-top,0px))] sm:px-6 sm:py-16">
           <div className="manifest-panel w-full rounded-lg border border-stone200 px-8 py-12 dark:border-neutral700">
             <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Thank you</p>
-            <h1 className="mt-4 text-2xl font-semibold text-neutral900 dark:text-white">Your perspective helps us build Manifest</h1>
+            <h1 className="manifest-page-title mt-4">Your perspective helps us build Manifest</h1>
             <p className="mt-4 text-sm leading-7 text-gray500 dark:text-gray400">
               If you shared an email for a research call, we may reach out. After you have used the workspace, you can also share{" "}
               <span className="font-semibold text-neutral800 dark:text-gray200">product experience feedback</span> from your account settings — that
@@ -290,7 +292,7 @@ const ResearchSurveyPage: React.FC = () => {
             <button
               type="button"
               onClick={() => navigate("/")}
-              className="mt-8 inline-flex rounded-2xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
+              className="mt-8 inline-flex rounded-xl bg-neutral900 px-8 py-3 text-sm font-semibold text-white dark:bg-white dark:text-neutral900"
             >
               Back to Manifest
             </button>
@@ -394,8 +396,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {ROLE_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.role === opt)} onClick={() => patch({ role: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.role === opt)} aria-pressed={answers.role === opt} onClick={() => patch({ role: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -409,11 +411,11 @@ const ResearchSurveyPage: React.FC = () => {
       title: "Tell us more",
       description: "How would you describe your role in one short phrase?",
       children: (
-        <input
+        <input aria-labelledby={SURVEY_QUESTION_ID}
           type="text"
           value={answers.role_other || ""}
           onChange={(e) => patch({ role_other: e.target.value })}
-          className="w-full rounded-lg border border-stone200 bg-white px-4 py-3.5 text-neutral900 shadow-inner outline-none focus:border-accent-400 dark:border-neutral700 dark:bg-neutral900 dark:text-white"
+          className="w-full rounded-lg border border-stone200 bg-white px-4 py-3.5 text-neutral900 outline-none focus:border-accent-400 dark:border-neutral700 dark:bg-neutral900 dark:text-white"
           placeholder="e.g. Corporate innovation lead"
         />
       ),
@@ -427,8 +429,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {STAGE_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.stage === opt)} onClick={() => patch({ stage: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.stage === opt)} aria-pressed={answers.stage === opt} onClick={() => patch({ stage: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -443,8 +445,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {GOAL_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.goal === opt)} onClick={() => patch({ goal: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.goal === opt)} aria-pressed={answers.goal === opt} onClick={() => patch({ goal: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -457,7 +459,7 @@ const ResearchSurveyPage: React.FC = () => {
       eyebrow: "Goals",
       title: "In a few words, what is your goal?",
       children: (
-        <input
+        <input aria-labelledby={SURVEY_QUESTION_ID}
           type="text"
           value={answers.goal_other || ""}
           onChange={(e) => patch({ goal_other: e.target.value })}
@@ -475,8 +477,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {FAMILIARITY_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.familiarity === opt)} onClick={() => patch({ familiarity: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.familiarity === opt)} aria-pressed={answers.familiarity === opt} onClick={() => patch({ familiarity: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -491,8 +493,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {INVESTOR_FOCUS_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.investor_focus === opt)} onClick={() => patch({ investor_focus: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.investor_focus === opt)} aria-pressed={answers.investor_focus === opt} onClick={() => patch({ investor_focus: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -510,10 +512,10 @@ const ResearchSurveyPage: React.FC = () => {
             <button
               key={opt}
               type="button"
-              className={choiceClass(answers.investor_dealflow === opt)}
+              className={choiceClass(answers.investor_dealflow === opt)} aria-pressed={answers.investor_dealflow === opt}
               onClick={() => patch({ investor_dealflow: opt })}
             >
-              {opt}
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -527,7 +529,7 @@ const ResearchSurveyPage: React.FC = () => {
       title: "What is usually missing or weak in first-pass founder materials?",
       description: "Optional — a sentence or two is enough.",
       children: (
-        <textarea
+        <textarea aria-labelledby={SURVEY_QUESTION_ID}
           value={answers.investor_gap || ""}
           onChange={(e) => patch({ investor_gap: e.target.value })}
           placeholder="e.g. Clear ICP, believable milestones, comparable landscape…"
@@ -546,8 +548,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {TOOL_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass((answers.tools || []).includes(opt))} onClick={() => toggleTool(opt)}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass((answers.tools || []).includes(opt))} aria-pressed={(answers.tools || []).includes(opt)} onClick={() => toggleTool(opt)}>
+              {optionLabel(opt)}
             </button>
           ))}
           <label className="mt-2 block text-xs font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">
@@ -571,7 +573,7 @@ const ResearchSurveyPage: React.FC = () => {
       title: "What is the biggest friction in how you develop or capture ideas today?",
       description: "Optional — one or two sentences. Think tools, handoffs, or mental load.",
       children: (
-        <textarea
+        <textarea aria-labelledby={SURVEY_QUESTION_ID}
           value={answers.friction || ""}
           onChange={(e) => patch({ friction: e.target.value })}
           placeholder="Where does the process break down for you?"
@@ -590,8 +592,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {BIGGEST_BARRIER_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.biggest_barrier === opt)} onClick={() => patch({ biggest_barrier: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.biggest_barrier === opt)} aria-pressed={answers.biggest_barrier === opt} onClick={() => patch({ biggest_barrier: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -607,8 +609,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {FIRST_OUTPUT_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.first_output === opt)} onClick={() => patch({ first_output: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.first_output === opt)} aria-pressed={answers.first_output === opt} onClick={() => patch({ first_output: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -622,7 +624,7 @@ const ResearchSurveyPage: React.FC = () => {
       title: "If Manifest worked perfectly for you, what would be true a month from now?",
       description: "Optional — one short sentence is enough. Concrete outcomes beat vague praise.",
       children: (
-        <textarea
+        <textarea aria-labelledby={SURVEY_QUESTION_ID}
           value={answers.job_success || ""}
           onChange={(e) => patch({ job_success: e.target.value })}
           placeholder="e.g. I could share a one-pager and deck without starting from scratch…"
@@ -640,8 +642,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {VALUE_PROP_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.value_prop === opt)} onClick={() => patch({ value_prop: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.value_prop === opt)} aria-pressed={answers.value_prop === opt} onClick={() => patch({ value_prop: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -657,8 +659,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {TRUST_SIGNAL_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.trust_signal === opt)} onClick={() => patch({ trust_signal: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.trust_signal === opt)} aria-pressed={answers.trust_signal === opt} onClick={() => patch({ trust_signal: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -672,7 +674,7 @@ const ResearchSurveyPage: React.FC = () => {
       title: "What felt unclear, overstated, or hard to believe about Manifest?",
       description: "Optional. We use this to tighten messaging, not to debate you.",
       children: (
-        <textarea
+        <textarea aria-labelledby={SURVEY_QUESTION_ID}
           value={answers.clarity || ""}
           onChange={(e) => patch({ clarity: e.target.value })}
           placeholder="Optional"
@@ -691,8 +693,8 @@ const ResearchSurveyPage: React.FC = () => {
       children: (
         <div className="grid gap-2 sm:gap-3">
           {BETTER_MEANS_OPTIONS.map((opt) => (
-            <button key={opt} type="button" className={choiceClass(answers.better_means === opt)} onClick={() => patch({ better_means: opt })}>
-              {opt}
+            <button key={opt} type="button" className={choiceClass(answers.better_means === opt)} aria-pressed={answers.better_means === opt} onClick={() => patch({ better_means: opt })}>
+              {optionLabel(opt)}
             </button>
           ))}
         </div>
@@ -703,7 +705,7 @@ const ResearchSurveyPage: React.FC = () => {
   if (current === "signup") {
     const investorSide = answers.role ? INVESTOR_ROLES.has(answers.role) : false;
     const signupTitle = investorSide
-      ? "How likely are you to create a free account this week to browse ideas, reels, or founder workspaces?"
+      ? "How likely are you to create a free account this week to browse ideas, pitch shorts, or the idea workspace?"
       : "How likely are you to create a free account this week?";
     return shell({
       eyebrow: "Intent",
@@ -714,7 +716,7 @@ const ResearchSurveyPage: React.FC = () => {
             <button
               key={n}
               type="button"
-              className={choiceClass(answers.signup_intent === n)}
+              className={choiceClass(answers.signup_intent === n)} aria-pressed={answers.signup_intent === n}
               onClick={() => patch({ signup_intent: n })}
             >
               {n}
@@ -734,10 +736,10 @@ const ResearchSurveyPage: React.FC = () => {
       title: "Open to a 20-minute research video call?",
       children: (
         <div className="grid gap-3 sm:grid-cols-2">
-          <button type="button" className={choiceClass(answers.wants_call === "yes")} onClick={() => patch({ wants_call: "yes" })}>
+          <button type="button" className={choiceClass(answers.wants_call === "yes")} aria-pressed={answers.wants_call === "yes"} onClick={() => patch({ wants_call: "yes" })}>
             Yes
           </button>
-          <button type="button" className={choiceClass(answers.wants_call === "no")} onClick={() => patch({ wants_call: "no", call_email: "" })}>
+          <button type="button" className={choiceClass(answers.wants_call === "no")} aria-pressed={answers.wants_call === "no"} onClick={() => patch({ wants_call: "no", call_email: "" })}>
             No
           </button>
         </div>
@@ -751,7 +753,7 @@ const ResearchSurveyPage: React.FC = () => {
       title: "Where should we reach you?",
       description: "Email for scheduling a short conversation.",
       children: (
-        <input
+        <input aria-labelledby={SURVEY_QUESTION_ID}
           type="email"
           value={answers.call_email || ""}
           onChange={(e) => patch({ call_email: e.target.value })}

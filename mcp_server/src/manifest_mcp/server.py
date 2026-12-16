@@ -49,7 +49,7 @@ logger = logging.getLogger("manifest-mcp")
 mcp = FastMCP(
     "manifest",
     instructions="""
-    Manifest MCP Server - Transform ideas into investor-ready startups.
+    Manifest MCP Server - explore whether an idea is worth pursuing.
     
     This server provides tools to:
     - Create and manage startup ideas
@@ -174,7 +174,7 @@ async def create_idea(title: str, description: str | None = None) -> str:
         if description:
             result += "Next steps:\n"
             result += "1. Use `generate_business_model` to create a Business Model Canvas\n"
-            result += "2. Use `generate_pitch_deck` to create investor-ready slides\n"
+            result += "2. Use `generate_pitch_deck` to draft pitch slides\n"
             result += "3. Use `generate_prd` to create a Product Requirements Document\n"
         else:
             result += "Tip: Update the description using `update_idea` to enable better AI document generation.\n"
@@ -267,7 +267,7 @@ async def generate_business_model(idea_id: str) -> str:
 @mcp.tool()
 async def generate_pitch_deck(idea_id: str) -> str:
     """
-    Generate an investor-ready pitch deck for an idea using AI.
+    Draft a pitch deck for an idea using AI.
 
     Args:
         idea_id: The unique identifier of the idea.

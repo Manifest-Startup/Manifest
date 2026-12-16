@@ -61,22 +61,6 @@ def has_recent_step_up(
         return False
 
 
-def revoke_step_up_for_session(session_id: str) -> None:
-    if not session_id:
-        return
-    try:
-        with get_db_connection() as conn:
-            with conn.cursor() as cur:
-                cur.execute(
-                    "UPDATE step_up_verifications SET revoked_at = NOW() "
-                    "WHERE session_id::text = %s AND revoked_at IS NULL",
-                    (session_id,),
-                )
-            conn.commit()
-    except Exception as exc:
-        logger.debug("[step_up] revoke failed for session %s: %s", session_id, exc)
-
-
 def _recent_login_satisfies(request: Request, max_age_seconds: int) -> bool:
     """Return True if the active session JWT was minted within the window.
 

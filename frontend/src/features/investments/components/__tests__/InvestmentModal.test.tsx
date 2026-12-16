@@ -92,89 +92,56 @@ describe('InvestmentModal', () => {
 
   it('renders nothing when closed', () => {
     renderModal(false);
-    expect(screen.queryByText('Invest in Idea')).not.toBeInTheDocument();
+    expect(screen.queryByText('Record a contribution')).not.toBeInTheDocument();
   });
 
-  it('renders the modal when open', () => {
+  it('is a labelled dialog that says it is only a record', () => {
     renderModal();
-    expect(screen.getByText('Invest in Idea')).toBeInTheDocument();
+    const dialog = screen.getByRole('dialog', { name: 'Record a contribution' });
+    expect(dialog).toHaveAttribute('aria-modal', 'true');
     expect(screen.getByText('Test Startup Idea')).toBeInTheDocument();
+    expect(screen.getByText(/not an investment, an agreement or\s+a payment/)).toBeInTheDocument();
+    expect(screen.getByText(/recognition is not ownership/)).toBeInTheDocument();
   });
 
-  it('shows investment type buttons', () => {
+  it('marks the selected kind with aria-pressed', () => {
     renderModal();
-    expect(screen.getByText('Cash')).toBeInTheDocument();
-    expect(screen.getByText('Sweat Equity')).toBeInTheDocument();
-    expect(screen.getByText('Both')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Cash' })).toHaveAttribute('aria-pressed', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Time' }));
+    expect(screen.getByRole('button', { name: 'Time' })).toHaveAttribute('aria-pressed', 'true');
+    expect(screen.getByLabelText('Hours contributed')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hourly rate ($)')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Cash amount ($)')).not.toBeInTheDocument();
   });
 
-  it('shows cash amount input by default', () => {
+  it('shows cash and time fields for Both', () => {
     renderModal();
-    expect(screen.getByPlaceholderText('10000')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Both' }));
+    expect(screen.getByLabelText('Cash amount ($)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Hours contributed')).toBeInTheDocument();
   });
 
-  it('switches to sweat equity fields when selected', () => {
-    renderModal();
-    fireEvent.click(screen.getByText('Sweat Equity'));
-    expect(screen.getByPlaceholderText('100')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('50')).toBeInTheDocument();
-  });
-
-  it('shows both cash and sweat fields when Both is selected', () => {
-    renderModal();
-    fireEvent.click(screen.getByText('Both'));
-    expect(screen.getByPlaceholderText('10000')).toBeInTheDocument();
-    expect(screen.getByPlaceholderText('100')).toBeInTheDocument();
-  });
-
-  it('closes when cancel is clicked', () => {
+  it('closes on Cancel, the close button and Escape', () => {
     renderModal();
     fireEvent.click(screen.getByText('Cancel'));
-    expect(mockOnClose).toHaveBeenCalled();
-  });
-
-  it('closes when X button is clicked', () => {
-    renderModal();
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
-    expect(mockOnClose).toHaveBeenCalled();
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(mockOnClose).toHaveBeenCalledTimes(3);
   });
 
-  it('uses dark surface classes when tone is dark', () => {
-    renderModal(true, [createInvestmentMock, calculateSweatEquityMock], 'dark');
-    const panel = screen.getByRole('dialog');
-    expect(panel.className).toMatch(/#0f1419/);
-  });
-
-  it('submits cash investment', async () => {
+  it('saves a cash record', async () => {
     renderModal();
-    
-    fireEvent.change(screen.getByPlaceholderText('10000'), {
-      target: { value: '10000' }
-    });
-    
-    fireEvent.change(screen.getByPlaceholderText('5'), {
-      target: { value: '5' }
-    });
-
-    fireEvent.click(screen.getByText('Invest'));
-
+    fireEvent.change(screen.getByLabelText('Cash amount ($)'), { target: { value: '10000' } });
+    fireEvent.change(screen.getByLabelText(/Share already agreed/), { target: { value: '5' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Save record' }));
     await waitFor(() => {
       expect(mockOnSuccess).toHaveBeenCalled();
     });
   });
 
-  it('shows equity percentage field', () => {
+  it('labels the optional fields', () => {
     renderModal();
-    expect(screen.getByPlaceholderText('5')).toBeInTheDocument();
-  });
-
-  it('shows optional role field', () => {
-    renderModal();
-    expect(screen.getByPlaceholderText('Advisor, Developer, Marketing...')).toBeInTheDocument();
-  });
-
-  it('shows optional notes field', () => {
-    renderModal();
-    expect(screen.getByPlaceholderText('Additional terms or notes...')).toBeInTheDocument();
+    expect(screen.getByLabelText('Role (optional)')).toBeInTheDocument();
+    expect(screen.getByLabelText('Notes (optional)')).toBeInTheDocument();
   });
 });

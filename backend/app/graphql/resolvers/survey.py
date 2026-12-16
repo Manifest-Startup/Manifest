@@ -27,7 +27,7 @@ from app.utils.logger import logger
 class SurveyQuery:
     @strawberry.field
     async def survey_insights(self, info: strawberry.Info, window_days: int = 90) -> SurveyInsights:
-        """Aggregated survey results (research and product feedback) over the last windowDays days."""
+        """Admins only: aggregated survey results (research and product feedback) over the last windowDays days."""
         get_current_user_id(info.context["request"])
         summary = survey_ops_service.get_summary(info.context["db"], window_days=window_days)
         return _build_survey_insights(summary)
@@ -37,16 +37,21 @@ class SurveyQuery:
 class SurveyMutation:
     @strawberry.mutation
     async def submit_contact_form(self, info: strawberry.Info, input: ContactFormInput) -> bool:
-        """Send a message to the Manifest team."""
-        data = {
-            "first_name": input.first_name,
-            "last_name": input.last_name,
-            "email": input.email,
-            "summary": input.message,
-            "source": "contact_form",
-            "created_at": datetime.utcnow().isoformat(),
-        }
-        info.context["db"].table("customers").insert(data).execute()
+        """Send a message to the Manifest team (up to 5 an hour)."""
+        from app.security.rate_limit_policies import client_ip
+        from app.services.operations.contact import ContactError, submit_contact
+
+        try:
+            submit_contact(
+                info.context["db"],
+                first_name=input.first_name,
+                last_name=input.last_name,
+                email=input.email,
+                message=input.message,
+                sender_key=client_ip(info.context["request"]),
+            )
+        except ContactError as exc:
+            raise Exception(str(exc)) from None
         return True
 
     @strawberry.mutation

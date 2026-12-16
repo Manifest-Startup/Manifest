@@ -29,7 +29,7 @@ describe('document generation loading states', () => {
       />
     );
 
-    expect(screen.getByText('Generating Pitch Deck')).toBeInTheDocument();
+    expect(screen.getByText('Generating the pitch deck')).toBeInTheDocument();
     expect(screen.getByText(/You can keep editing/i)).toBeInTheDocument();
   });
 
@@ -61,7 +61,7 @@ describe('document generation loading states', () => {
       />
     );
 
-    expect(screen.getByText('Generating Business Model Canvas')).toBeInTheDocument();
+    expect(screen.getByText('Generating the business model canvas')).toBeInTheDocument();
     expect(screen.getByText(/Canvas Build/i)).toBeInTheDocument();
   });
 
@@ -77,7 +77,7 @@ describe('document generation loading states', () => {
       />
     );
 
-    expect(screen.getByText('Generating Cost Structure')).toBeInTheDocument();
+    expect(screen.getByText('Generating the cost structure')).toBeInTheDocument();
     expect(screen.getByText(/Cost Model/i)).toBeInTheDocument();
   });
 });

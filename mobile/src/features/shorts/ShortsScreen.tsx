@@ -237,7 +237,7 @@ export function ShortsScreen() {
     return (
       <View style={{ flex: 1, justifyContent: 'center', padding: space.gutter, paddingTop: insets.top, backgroundColor: colors.background }}>
         {reels.error ? <ErrorBanner message={messageFor(reels.error)} onRetry={() => void reels.refetch()} /> : null}
-        <EmptyState symbol="play.rectangle.fill" title="No shorts yet" message="Startup and investing shorts will appear here." />
+        <EmptyState symbol="play.rectangle.fill" title="No shorts yet" message="Pitch shorts will appear here." />
       </View>
     );
   }

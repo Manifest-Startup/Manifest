@@ -1,6 +1,7 @@
 import { isVaultMode } from "features/vault/mode";
 import React, { Suspense, lazy, useEffect, useState } from "react";
 import { Navigate, Route, Routes, useLocation, useParams } from "react-router-dom";
+import { routeTitle } from "features/common-ui/hooks/usePageTitle";
 import { useReactiveVar } from "@apollo/client/react";
 
 import { ThemeProvider } from "context/ThemeContext";
@@ -16,6 +17,7 @@ import NavigationBar from "features/navigation/components/NavigationBar";
 import MessageBanner from "features/notifications/components/MessageBanner";
 import AiKeyRequiredNotice from "features/ai/AiKeyRequiredNotice";
 import { MessageProvider } from "features/notifications/context/MessageContext";
+import { ConfirmProvider } from "features/common-ui/ConfirmDialog";
 import { detectDevice } from "features/ios/utils/deviceDetection";
 import { getViewMode, shouldShowIOSView } from "features/ios/utils/viewMode";
 import { loadPitchReelsPage } from "features/pitch-reels/loadPitchReelsPage";
@@ -26,12 +28,14 @@ import PitchPage from "features/marketing/components/PitchPage";
 import PrivateRoute from "features/auth/components/PrivateRoute";
 import { usePrivacyConsent } from "features/privacy/PrivacyConsentContext";
 import ManifestLogo from "features/common-ui/ManifestLogo";
+import LoadingState from "features/common-ui/LoadingState";
 
 /** Public pages rendered inside MarketingShell (besides home and download). */
 const PUBLIC_MARKETING_PATHS = new Set([
-  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/legal/terms", "/legal/privacy", "/about", "/contact",
+  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
 ]);
 
+const PricingPage = lazy(() => import("features/marketing/components/PricingPage"));
 const LoginPage = lazy(() => import("features/auth/components/LoginPage"));
 const VaultSettingsPage = lazy(() => import("features/vault/StorageSection"));
 const GuestSessionBanner = lazy(() => import("features/auth/components/GuestSessionBanner"));
@@ -70,23 +74,7 @@ const CompanyInfoPage = lazy(() => import("features/docs/CompanyInfoPage"));
 
 const logger = createLogger("App");
 
-const RouteFallback: React.FC = () => (
-  <div className="manifest-page">
-    <div className="manifest-shell">
-      <div className="manifest-panel flex min-h-[42vh] flex-col items-center justify-center gap-4 px-6 text-center">
-        <ManifestLogo size={56} />
-        <div>
-          <p className="text-[0.72rem] font-bold uppercase tracking-[0.18em] text-gray500 dark:text-gray400">
-            Manifest
-          </p>
-          <p className="mt-1 text-lg font-semibold text-neutral900 dark:text-white">
-            Loading workspace...
-          </p>
-        </div>
-      </div>
-    </div>
-  </div>
-);
+const RouteFallback: React.FC = () => <LoadingState variant="page" label="Loading…" />;
 
 const IdeaDetailRedirect: React.FC = () => {
   const { idea_id } = useParams();
@@ -102,6 +90,10 @@ const App = () => {
   useAuthSync();
   useAccountSync();
   const location = useLocation();
+  useEffect(() => {
+    const title = routeTitle(location.pathname);
+    if (title) document.title = title;
+  }, [location.pathname]);
   // A new release came out while this window was open: load it as the person changes pages.
   const firstPath = React.useRef(location.pathname);
   useEffect(() => {
@@ -112,12 +104,15 @@ const App = () => {
   const { consent: privacyConsent, loading: privacyLoading } = usePrivacyConsent();
 
   const { isLoggedIn, isGuest } = useReactiveVar(userVar);
-  // Reels share the standard navigation, with their own scrolling content.
+  // Pitch shorts share the standard navigation, with their own scrolling content.
   const isImmersiveShorts =
     location.pathname.startsWith("/pitch-reels") ||
     location.pathname.startsWith("/shorts");
   // Messages is an app surface like Mail: it fills the window and scrolls its own panes.
   const isMessages = location.pathname === "/messages" || location.pathname.startsWith("/messages/");
+  // The ideas workspace too: its panes scroll themselves, so the page never does.
+  const isWorkspace = /^\/ideas\/(?!qualify(\/|$))[^/]+/.test(location.pathname);
+  const isFixedFrame = isMessages || isWorkspace;
   const isSurveyFlow = location.pathname === "/research" || location.pathname === "/feedback/survey";
   const isLandingPage = location.pathname === "/" || location.pathname === "/home" || location.pathname === "/download";
   // Public pages bring their own marketing header and footer (MarketingShell).
@@ -179,7 +174,9 @@ const App = () => {
   return (
     <ThemeProvider>
       <MessageProvider>
-        <div className={`manifest-app-frame flex flex-col${isMessages ? " manifest-app-frame-fixed" : ""}`}>
+      <ConfirmProvider>
+        <div className={`manifest-app-frame flex flex-col${isFixedFrame ? " manifest-app-frame-fixed" : ""}`}>
+          <a href="#main-content" className="manifest-skip-link">Skip to content</a>
           {hideTopChrome ? null : <NavigationBar />}
           <MessageBanner />
           <AiKeyRequiredNotice />
@@ -189,7 +186,7 @@ const App = () => {
             </Suspense>
           )}
           {isSurveyFlow || isLandingPage ? null : <PrivacyConsentBanner />}
-          <main className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <main id="main-content" tabIndex={-1} className="flex min-h-0 flex-1 flex-col overflow-hidden focus:outline-none">
             <div
               className={`min-h-0 flex-1 ${isImmersiveShorts || isMessages ? "overflow-hidden" : "overflow-y-auto overflow-x-hidden"} [-webkit-overflow-scrolling:touch]`}
               // Exactly the room the privacy banner takes, measured by the banner itself.
@@ -223,7 +220,7 @@ const App = () => {
                     <Route path="/download" element={<DownloadPage />} />
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
-                    {/* Pitch Reels: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
+                    {/* Pitch shorts: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
                     <Route path="/notes" element={<PrivateRoute><NotesPage /></PrivateRoute>} />
                     <Route path="/pitch-reels" element={<PrivateRoute><PitchReelsPage /></PrivateRoute>} />
                     <Route path="/shorts" element={<Navigate to="/pitch-reels" replace />} />
@@ -232,6 +229,7 @@ const App = () => {
                     <Route path="/portfolio" element={<Navigate to="/account" replace />} />
                     <Route path="/docs" element={<DocsHubPage />} />
                     <Route path="/docs/guide" element={<UserGuidePage />} />
+                    <Route path="/pricing" element={<PricingPage />} />
                     <Route path="/docs/api" element={<ApiDocsPage />} />
                     <Route path="/legal/terms" element={<LegalDocumentPage />} />
                     <Route path="/legal/privacy" element={<LegalDocumentPage />} />
@@ -245,7 +243,7 @@ const App = () => {
               </ErrorBoundary>
             </div>
           </main>
-          {hideTopChrome || isMessages ? null : <AppFooter />}
+          {hideTopChrome || isFixedFrame ? null : <AppFooter />}
           <AppShortcuts signedIn={Boolean(isLoggedIn)} />
           {isLoggedIn ? (
             <Suspense fallback={null}>
@@ -264,6 +262,7 @@ const App = () => {
             </Suspense>
           ) : null}
         </div>
+      </ConfirmProvider>
       </MessageProvider>
     </ThemeProvider>
   );

@@ -291,7 +291,7 @@ describe("PitchReelsPage", () => {
         result: { data: { pitchReelsFeed: [] } },
       },
     ]);
-    expect(screen.getByRole("status")).toHaveTextContent("Loading pitch reels");
+    expect(screen.getByRole("status")).toHaveTextContent("Loading pitch shorts");
     expect(
       screen.queryByTestId("short-clip-aqua-chain"),
     ).not.toBeInTheDocument();
@@ -338,7 +338,7 @@ describe("PitchReelsPage", () => {
       </MockedProvider>,
     );
     expect(screen.getByText("Previously loaded pitch")).toBeInTheDocument();
-    expect(screen.queryByText("Loading pitch reels…")).not.toBeInTheDocument();
+    expect(screen.queryByText("Loading pitch shorts…")).not.toBeInTheDocument();
     expect(await screen.findByText("Updated pitch")).toBeInTheDocument();
   });
 
@@ -469,22 +469,22 @@ describe("PitchReelsPage", () => {
     ).toBeInTheDocument();
   });
 
-  it("opens invest modal from the rail", async () => {
+  it("opens the contribution dialog from the rail", async () => {
     renderShorts();
 
     await waitFor(() => {
       expect(
-        screen.getByRole("button", { name: /Invest in AquaChain/i }),
+        screen.getByRole("button", { name: /Record a contribution to AquaChain/i }),
       ).toBeInTheDocument();
     });
 
     fireEvent.click(
-      screen.getByRole("button", { name: /Invest in AquaChain/i }),
+      screen.getByRole("button", { name: /Record a contribution to AquaChain/i }),
     );
 
     await waitFor(() => {
       expect(
-        screen.getByRole("dialog", { name: "Invest in Idea" }),
+        screen.getByRole("dialog", { name: "Record a contribution" }),
       ).toBeInTheDocument();
     });
   });
@@ -526,7 +526,7 @@ describe("PitchReelsPage", () => {
     });
 
     expect(
-      screen.queryByRole("button", { name: /Invest in AquaChain/i }),
+      screen.queryByRole("button", { name: /Record a contribution to AquaChain/i }),
     ).not.toBeInTheDocument();
   });
 
@@ -562,7 +562,7 @@ describe("PitchReelsPage", () => {
     });
 
     expect(
-      screen.queryByRole("button", { name: /Invest in AquaChain/i }),
+      screen.queryByRole("button", { name: /Record a contribution to AquaChain/i }),
     ).not.toBeInTheDocument();
   });
 

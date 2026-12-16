@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 
 import type { VoiceConversationMessage } from './voiceAgentApi';
 import { buildTranscriptTurns } from './voiceConversationDisplay';
+import { prefersReducedMotion } from "utils/motion";
 
 export interface VoiceLiveTranscriptProps {
   conversationMessages: VoiceConversationMessage[];
@@ -11,13 +12,6 @@ export interface VoiceLiveTranscriptProps {
   isProcessing: boolean;
   /** Assistant reply still streaming (before structured history replaces it). */
   streamingAssistantText?: string;
-}
-
-function prefersReducedMotion(): boolean {
-  if (typeof window === 'undefined' || !window.matchMedia) {
-    return false;
-  }
-  return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 }
 
 const VoiceLiveTranscript: React.FC<VoiceLiveTranscriptProps> = ({

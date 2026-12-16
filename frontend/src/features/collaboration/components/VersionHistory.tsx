@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import Button from "features/common-ui/Button";
@@ -6,6 +7,9 @@ import Input from "features/common-ui/Input";
 import { CREATE_IDEA_VERSION, GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { IdeaVersion as Version } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
+import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 function versionKindLabel(kind: string | null | undefined): string | null {
   const k = (kind || "manual").toLowerCase();
@@ -25,6 +29,7 @@ interface VersionHistoryProps {
 export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, onClose, onVersionRestored }) => {
   const [changeSummary, setChangeSummary] = useState("");
   const { setMessage } = useMessage();
+  const confirm = useConfirm();
 
   const { data, loading, refetch } = useQuery(GET_IDEA_VERSIONS, {
     variables: { ideaId },
@@ -41,16 +46,22 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
       await createVersion({
         variables: { ideaId, changeSummary: changeSummary || undefined },
       });
-      setMessage("Version saved", "success");
+      setMessage("Version saved.", "success");
       setChangeSummary("");
       refetch();
     } catch (error: any) {
-      setMessage(error.message || "Failed to create version", "error");
+      setMessage(userFacingError(error, "Couldn't save a version. Try again."), "error");
     }
   };
 
   const handleRestore = async (version: Version) => {
-    if (!confirm(`Restore to version ${version.versionNumber}? This will create a backup of the current version first.`)) {
+    if (
+      !(await confirm({
+        title: `Restore version ${version.versionNumber}?`,
+        description: "Manifest saves the current version first, so you can come back to it.",
+        confirmLabel: "Restore",
+      }))
+    ) {
       return;
     }
 
@@ -58,11 +69,11 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
       await restoreVersion({
         variables: { ideaId, versionId: version.versionId },
       });
-      setMessage(`Restored to version ${version.versionNumber}`, "success");
+      setMessage(`Restored version ${version.versionNumber}.`, "success");
       refetch();
       onVersionRestored?.();
     } catch (error: any) {
-      setMessage(error.message || "Failed to restore version", "error");
+      setMessage(userFacingError(error, "Couldn't restore that version. Try again."), "error");
     }
   };
 
@@ -82,25 +93,35 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
     return date.toLocaleDateString();
   };
 
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
+
   if (!isOpen) {
     return null;
   }
 
   return (
-    <div className="manifest-modal-backdrop">
-      <div className="manifest-modal" role="dialog" aria-modal="true" aria-labelledby="version-history-modal-title">
+    <div className="manifest-modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="manifest-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="version-history-modal-title"
+      >
         <div className="manifest-modal-header">
           <div>
-            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Version Control</p>
+            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Version control</p>
             <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="version-history-modal-title">
               Version History
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"
-            className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+            className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -123,16 +144,16 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
                 className="flex-1"
               />
               <Button variant="primary" onClick={handleCreateVersion} disabled={creating} className="md:h-12 md:self-end">
-                {creating ? "Saving..." : "Save Version"}
+                {creating ? "Saving…" : "Save Version"}
               </Button>
             </div>
           </div>
 
           <section>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved Versions</h3>
+            <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved versions</h3>
 
             {loading ? (
-              <div className="manifest-empty px-5 py-8 text-center text-sm">Loading...</div>
+              <LoadingState variant="block" label="Loading versions…" />
             ) : versions.length === 0 ? (
               <div className="manifest-empty px-5 py-8 text-center">
                 <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-lg bg-white/85 shadow-none dark:bg-neutral800">

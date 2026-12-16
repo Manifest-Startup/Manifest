@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import Button from "features/common-ui/Button";
@@ -12,6 +13,9 @@ import {
 import { resolveBackendAssetUrl } from "features/core/network/urls";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { Collaborator } from "features/core/apollo/operationTypes";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
+import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 interface ShareModalProps {
   ideaId: string;
@@ -29,6 +33,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("viewer");
   const { setMessage } = useMessage();
+  const confirm = useConfirm();
 
   const { data, loading, refetch } = useQuery(GET_IDEA_COLLABORATORS, {
     variables: { ideaId },
@@ -59,10 +64,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
         setEmail("");
         refetch();
       } else {
-        setMessage(result.data?.inviteCollaborator?.message || "Failed to invite", "error");
+        setMessage(userFacingError(result.data?.inviteCollaborator?.message, "Couldn't send the invitation. Try again."), "error");
       }
     } catch (error: any) {
-      setMessage(error.message || "Failed to invite collaborator", "error");
+      setMessage(userFacingError(error, "Couldn't send the invitation. Try again."), "error");
     }
   };
 
@@ -71,15 +76,22 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
       await updateRole({
         variables: { ideaId, targetUserId: userId, newRole },
       });
-      setMessage("Role updated", "success");
+      setMessage("Role updated.", "success");
       refetch();
     } catch (error: any) {
-      setMessage(error.message || "Failed to update role", "error");
+      setMessage(userFacingError(error, "Couldn't change the role. Try again."), "error");
     }
   };
 
   const handleRemove = async (userId: string, userName: string) => {
-    if (!window.confirm(`Remove ${userName || "this collaborator"} from this idea?`)) {
+    if (
+      !(await confirm({
+        title: `Remove ${userName || "this collaborator"}?`,
+        description: "They lose access to this idea straight away. You can invite them again later.",
+        confirmLabel: "Remove",
+        destructive: true,
+      }))
+    ) {
       return;
     }
 
@@ -87,20 +99,30 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
       await removeCollaborator({
         variables: { ideaId, targetUserId: userId },
       });
-      setMessage("Collaborator removed", "success");
+      setMessage("Collaborator removed.", "success");
       refetch();
     } catch (error: any) {
-      setMessage(error.message || "Failed to remove collaborator", "error");
+      setMessage(userFacingError(error, "Couldn't remove the collaborator. Try again."), "error");
     }
   };
+
+  const dialogRef = useDialog<HTMLDivElement>(isOpen, onClose);
 
   if (!isOpen) {
     return null;
   }
 
   return (
-    <div className="manifest-modal-backdrop">
-      <div className="manifest-modal" role="dialog" aria-modal="true" aria-labelledby="share-idea-modal-title">
+    <div className="manifest-modal-backdrop" role="presentation" onClick={onClose}>
+      <div
+        ref={dialogRef}
+        tabIndex={-1}
+        onClick={(event) => event.stopPropagation()}
+        className="manifest-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="share-idea-modal-title"
+      >
         <div className="manifest-modal-header">
           <div>
             <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Collaboration</p>
@@ -108,11 +130,11 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
               Share Idea
             </h2>
           </div>
-          <button
+          <button type="button"
             onClick={onClose}
             data-testid="close-modal"
             aria-label="Close"
-            className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+            className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
           >
             <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
@@ -131,9 +153,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
                 className="flex-1"
               />
               <select
+                aria-label="Role for the person you invite"
                 value={role}
                 onChange={(event) => setRole(event.target.value)}
-                className="h-12 rounded-2xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
+                className="h-12 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
               >
                 {ROLE_OPTIONS.map((option) => (
                   <option key={option.value} value={option.value}>
@@ -153,7 +176,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
             </div>
 
             <Button type="submit" variant="primary" className="w-full" disabled={inviting || !email.trim()}>
-              {inviting ? "Sending..." : "Send Invite"}
+              {inviting ? "Sending…" : "Send Invite"}
             </Button>
           </form>
 
@@ -165,7 +188,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
             </div>
 
             {loading ? (
-              <div className="manifest-empty px-5 py-8 text-center text-sm">Loading...</div>
+              <LoadingState variant="block" label="Loading collaborators…" />
             ) : (
               <div className="space-y-3">
                 {collaborators.map((collaborator) => (
@@ -200,9 +223,10 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
                       {collaborator.role !== "owner" ? (
                         <div className="flex flex-col gap-2 sm:flex-row">
                           <select
+                            aria-label={`Role for ${collaborator.userName || collaborator.userEmail || "this collaborator"}`}
                             value={collaborator.role}
                             onChange={(event) => handleRoleChange(collaborator.userId, event.target.value)}
-                            className="h-11 rounded-2xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
+                            className="h-11 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
                           >
                             {ROLE_OPTIONS.map((option) => (
                               <option key={option.value} value={option.value}>

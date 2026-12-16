@@ -221,7 +221,7 @@ FIRST_OUTPUT_ISSUES = {
         "Shorten the path from idea capture to a credible first pitch deck",
         "feature",
         "Pitch decks remain one of the highest-value outputs for early founder evaluation and sharing.",
-        "Surface a deck-ready path earlier and make the first draft feel closer to investor-ready.",
+        "Surface a deck-ready path earlier and make the first draft feel closer to something you can share.",
         ["survey-feedback", "research", "theme:documents", "theme:marketability"],
     ),
 }

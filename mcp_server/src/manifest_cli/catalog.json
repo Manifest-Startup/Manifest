@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "a1b73087aaf7999e9aa147c7d3d0ba71a1cd0090f9740b2b17f0e74e874d449d",
+ "schema_sha256": "87866510f7ff5062dafc2211bcc6fd405328fb289112dd4418cdecc2bb468bf6",
  "operations": [
   {
    "name": "me",
@@ -97,7 +97,7 @@
    "name": "patents",
    "command": "patents",
    "kind": "query",
-   "description": "List your provisional patent drafts.",
+   "description": "List your provisional patent drafts: one per idea that has one, newest first.",
    "destructive": false,
    "returns": "[Patent!]!",
    "selection": "{ patentId title description createdAt }",
@@ -274,7 +274,7 @@
    "name": "surveyInsights",
    "command": "survey-insights",
    "kind": "query",
-   "description": "Aggregated survey results (research and product feedback) over the last windowDays days.",
+   "description": "Admins only: aggregated survey results (research and product feedback) over the last windowDays days.",
    "destructive": false,
    "returns": "SurveyInsights!",
    "selection": "{ generatedAt windowDays totalResponses researchResponses productFeedbackResponses researchSignupIntentAvg researchFollowUpRate productPmfVeryDisappointedPct productNpsScore productProgressAvg productDeliverableAvg productSatisfactionAvg productEaseAvg productSatisfactionTopboxPct productAiQualityAvg topResearchRoles { label count percentage } topResearchValueProps { label count percentage } topResearchBarriers { label count percentage } topResearchFirstOutputs { label count percentage } topResearchTrustSignals { label count percentage } topProductBenefits { label count percentage } topProductTasks { label count percentage } topActionThemes { theme count } }",
@@ -1017,7 +1017,7 @@
    "name": "pitchReelsFeed",
    "command": "pitch-reels-feed",
    "kind": "query",
-   "description": "Startup and investing shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a ``reason`` (empty when Open Media is off).",
+   "description": "Startup and pitch shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a ``reason`` (empty when Open Media is off).",
    "destructive": false,
    "returns": "[PitchReel!]!",
    "selection": "{ reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing verified } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact }",
@@ -3302,7 +3302,7 @@
    "name": "submitContactForm",
    "command": "submit-contact-form",
    "kind": "mutation",
-   "description": "Send a message to the Manifest team.",
+   "description": "Send a message to the Manifest team (up to 5 an hour).",
    "destructive": false,
    "returns": "Boolean!",
    "selection": "",
@@ -5289,6 +5289,62 @@
    "returns": "HandoffLink!",
    "selection": "{ action url message checkWith expiresAt }",
    "args": []
+  },
+  {
+   "name": "requestApiKey",
+   "command": "request-api-key",
+   "kind": "mutation",
+   "description": "Get a link where the person creates an API key for one of their API clients (clientId), or replaces one (rotateKeyId; the old key keeps working for a day). The key is shown only to them, once, on that page; it never comes back to you. Check keys_clients afterwards.",
+   "destructive": false,
+   "returns": "HandoffLink!",
+   "selection": "{ action url message checkWith expiresAt }",
+   "args": [
+    {
+     "name": "clientId",
+     "flag": "--client-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "rotateKeyId",
+     "flag": "--rotate-key-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "flag": "--name",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "expiresDays",
+     "flag": "--expires-days",
+     "type": "Int",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "scopes",
+     "flag": "--scopes",
+     "type": "[String!]",
+     "kind": "list",
+     "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
   },
   {
    "name": "setProfilePictureFromUrl",

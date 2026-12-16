@@ -23,10 +23,10 @@ export const SIGN_IN_ERRORS: Record<string, string> = {
   no_email: "Your Open Media account has no email address yet. Add one in Open Media, then continue again.",
   linked_elsewhere: "That Open Media account is linked to a different Manifest account.",
   account_disabled: "This Manifest account is disabled. Contact support if you think that's a mistake.",
-  invalid_state: "That sign-in link was started in another browser or tab. Please try again.",
-  expired: "That sign-in took too long. Please try again.",
-  replayed: "That sign-in link was already used. Please try again.",
-  failed: "Open Media sign-in didn't finish. Please try again.",
+  invalid_state: "That sign-in link was started in another browser or tab. Try again.",
+  expired: "That sign-in took too long. Try again.",
+  replayed: "That sign-in link was already used. Try again.",
+  failed: "Open Media sign-in didn't finish. Try again.",
 };
 
 export function signInErrorMessage(code: string | null | undefined): string | null {

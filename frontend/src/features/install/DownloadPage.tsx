@@ -149,12 +149,12 @@ const DownloadPage: React.FC = () => {
         </h2>
         <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4" onPointerMove={onSpotlight}>
           {platforms.map(({ name, note, icon: Icon, href, action }) => (
-            <div key={name} className="mf-card flex flex-col !rounded-2xl p-5">
+            <div key={name} className="mf-card flex flex-col !rounded-xl p-5">
               <Icon aria-hidden="true" className="mf-muted h-5 w-5" />
               <p className="mt-4 text-[0.95rem] font-semibold">{name}</p>
               <p className="mf-muted mt-1 text-[0.8rem] leading-5">{note}</p>
               {href ? (
-                <a className="mt-4 text-[0.8rem] font-semibold text-[var(--mf-blue)] underline-offset-4 hover:underline" href={href} target="_blank" rel="noreferrer">
+                <a className="manifest-hit-area mt-4 self-start text-[0.8rem] font-semibold text-[var(--mf-blue)] underline-offset-4 hover:underline" href={href} target="_blank" rel="noreferrer">
                   {action} →
                 </a>
               ) : null}

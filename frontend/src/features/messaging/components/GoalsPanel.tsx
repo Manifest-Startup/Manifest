@@ -14,6 +14,8 @@ import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpda
 
 import InboxAvatar from "./InboxAvatar";
 import { draftContext, draftName, draftStatus, initialsOf, pendingApproval } from "./OutreachDraft";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const GOALS_POLL_MS = 30_000;
 // The standing approval the card offers: small on purpose, and revocable below.
@@ -36,7 +38,7 @@ function Approval({ approval, onDecided }: { approval: GoalApproval; onDecided: 
       await decide({ variables: { approvalId: approval.id, approve, scopeSha256: approval.scopeSha256 } });
       onDecided();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "That didn't go through. Try again.");
+      setError(userFacingError(err, "That didn't go through. Try again."));
     }
   };
   return (
@@ -75,7 +77,7 @@ const KIND_LABEL: Record<string, string> = {
 
 function Timeline({ goalId }: { goalId: string }) {
   const { data, loading, error } = useQuery(GET_GOAL_TIMELINE, { variables: { goalId }, fetchPolicy: "network-only" });
-  if (loading && !data) return <p className="om-goal-note">Loading…</p>;
+  if (loading && !data) return <LoadingState className="om-goal-note" label="Loading goals…" />;
   if (error || !data) return <p className="om-goal-error">Couldn&apos;t load what happened.</p>;
   const facts = data.goal.facts.filter((f) => f.status === "current");
   return (

@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { useDialog } from "features/common-ui/hooks/useDialog";
 
 import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import { buildSessionHeaders } from "features/auth/session";
 import Button from "features/common-ui/Button";
 import Input from "features/common-ui/Input";
+import InlineMessage from "features/common-ui/InlineMessage";
+import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 interface ApiKey {
   id: string;
@@ -52,6 +55,7 @@ const formatDate = (value: string | null) => {
 };
 
 const ApiAccessSection: React.FC = () => {
+  const confirm = useConfirm();
   const [clients, setClients] = useState<ApiClient[]>([]);
   const [usage, setUsage] = useState<UsageStats | null>(null);
   const [tiers, setTiers] = useState<Tier[]>([]);
@@ -60,7 +64,7 @@ const ApiAccessSection: React.FC = () => {
   // Creating, rotating and revoking keys needs a sign-in from the last few minutes.
   const [needsFreshSignIn, setNeedsFreshSignIn] = useState(false);
   const [showNewKeyModal, setShowNewKeyModal] = useState(false);
-  const [newKeyName, setNewKeyName] = useState("My API Key");
+  const [newKeyName, setNewKeyName] = useState("My API key");
   const [createdKey, setCreatedKey] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [creating, setCreating] = useState(false);
@@ -97,7 +101,7 @@ const ApiAccessSection: React.FC = () => {
         setTiers(data.tiers || []);
       }
     } catch (err) {
-      setError("Failed to load API data");
+      setError("Couldn't load your API access. Try again.");
     } finally {
       setLoading(false);
     }
@@ -106,6 +110,13 @@ const ApiAccessSection: React.FC = () => {
   useEffect(() => {
     fetchData();
   }, [fetchData]);
+
+  const closeKeyModal = useCallback(() => {
+    setShowNewKeyModal(false);
+    setCreatedKey(null);
+    setNewKeyName("My API key");
+  }, []);
+  const keyDialogRef = useDialog<HTMLDivElement>(showNewKeyModal, closeKeyModal);
 
   const createApiKey = async () => {
     try {
@@ -149,14 +160,21 @@ const ApiAccessSection: React.FC = () => {
       setCreatedKey(data.key.full_key);
       await fetchData();
     } catch (err) {
-      setError("Failed to create API key");
+      setError("Couldn't create the key. Try again.");
     } finally {
       setCreating(false);
     }
   };
 
   const revokeKey = async (keyId: string) => {
-    if (!window.confirm("Are you sure you want to revoke this key? This cannot be undone.")) {
+    if (
+      !(await confirm({
+        title: "Revoke this key?",
+        description: "Anything using it stops working straight away. You can't undo this.",
+        confirmLabel: "Revoke",
+        destructive: true,
+      }))
+    ) {
       return;
     }
 
@@ -178,7 +196,7 @@ const ApiAccessSection: React.FC = () => {
 
       await fetchData();
     } catch (err) {
-      setError("Failed to revoke key");
+      setError("Couldn't revoke the key. Try again.");
     }
   };
 
@@ -231,8 +249,8 @@ const ApiAccessSection: React.FC = () => {
       <section className="manifest-panel p-4 sm:p-5">
         <div className="flex flex-col gap-5 lg:flex-row lg:items-start lg:justify-between">
           <div>
-            <span className="manifest-kicker">Developer Access</span>
-            <h2 className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">API Access</h2>
+            <span className="manifest-kicker">Developer access</span>
+            <h2 className="mt-4 text-xl font-semibold tracking-[-0.02em] text-neutral900 dark:text-white">API access</h2>
             <p className="manifest-subtitle mt-3 max-w-3xl text-sm sm:text-base">
               Access Manifest programmatically through the GraphQL API and supporting key-management endpoints. Keep integrations,
               automations, and external tools aligned to the same backend capability used by the product.
@@ -255,16 +273,13 @@ const ApiAccessSection: React.FC = () => {
         </div>
 
         {needsFreshSignIn ? (
-          <div
-            role="alert"
-            className="mt-5 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900 dark:border-amber-800/60 dark:bg-amber-950/30 dark:text-amber-100"
-          >
+          <InlineMessage tone="warning" className="mt-5">
             For your security, managing API keys needs a recent sign-in.{" "}
-            <a className="font-semibold underline" href={openMediaSignInUrl("/account")} data-testid="api-keys-sign-in-again">
+            <a href={openMediaSignInUrl("/account")} data-testid="api-keys-sign-in-again">
               Continue with Open Media
             </a>{" "}
             and try again.
-          </div>
+          </InlineMessage>
         ) : null}
 
         {error ? (
@@ -289,7 +304,7 @@ const ApiAccessSection: React.FC = () => {
               <div className="manifest-panel-muted p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-sm font-semibold text-neutral900 dark:text-white">Monthly Usage</p>
+                    <p className="text-sm font-semibold text-neutral900 dark:text-white">Monthly usage</p>
                     <p className="mt-1 text-sm text-gray500 dark:text-gray400">
                       {usage.requests_used.toLocaleString()} /{" "}
                       {usage.requests_limit === -1 ? "Unlimited" : usage.requests_limit.toLocaleString()} requests
@@ -311,7 +326,7 @@ const ApiAccessSection: React.FC = () => {
                     <p className="mt-2 text-sm font-semibold text-neutral900 dark:text-white">{formatTierName(usage.tier)}</p>
                   </div>
                   <div className="manifest-card px-4 py-4">
-                    <p className="text-xs font-medium text-gray500 dark:text-gray400">Tokens Used</p>
+                    <p className="text-xs font-medium text-gray500 dark:text-gray400">Tokens used</p>
                     <p className="mt-2 text-sm font-semibold text-neutral900 dark:text-white">{usage.tokens_used.toLocaleString()}</p>
                   </div>
                 </div>
@@ -322,7 +337,7 @@ const ApiAccessSection: React.FC = () => {
           <div className="manifest-panel-muted p-5">
             <div className="flex items-center justify-between gap-4">
               <div>
-                <p className="text-sm font-semibold text-neutral900 dark:text-white">Active API Keys</p>
+                <p className="text-sm font-semibold text-neutral900 dark:text-white">Active API keys</p>
                 <p className="mt-1 text-sm text-gray500 dark:text-gray400">Create, audit, and revoke keys without leaving the workspace.</p>
               </div>
             </div>
@@ -330,7 +345,7 @@ const ApiAccessSection: React.FC = () => {
             <div className="mt-4 space-y-3">
               {allKeys.length === 0 ? (
                 <div className="manifest-empty px-5 py-8 text-center">
-                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-white/80 shadow-none dark:bg-neutral800">
+                  <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/80 shadow-none dark:bg-neutral800">
                     <svg className="h-6 w-6 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                       <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
                     </svg>
@@ -365,7 +380,7 @@ const ApiAccessSection: React.FC = () => {
           <div className="mt-6 border-t border-gray200 pt-6 dark:border-neutral700">
             <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
               <div>
-                <p className="text-sm font-semibold text-neutral900 dark:text-white">Upgrade Your Plan</p>
+                <p className="text-sm font-semibold text-neutral900 dark:text-white">Upgrade your plan</p>
                 <p className="mt-1 text-sm text-gray500 dark:text-gray400">Select the capacity profile that matches your integration volume.</p>
               </div>
             </div>
@@ -402,13 +417,20 @@ const ApiAccessSection: React.FC = () => {
       </section>
 
       {showNewKeyModal ? (
-        <div className="manifest-modal-backdrop">
-          <div className="manifest-modal manifest-modal-compact" role="dialog" aria-modal="true" aria-labelledby="api-key-modal-title">
+        <div className="manifest-modal-backdrop" role="presentation">
+          <div
+            ref={keyDialogRef}
+            tabIndex={-1}
+            className="manifest-modal manifest-modal-compact"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="api-key-modal-title"
+          >
             {createdKey ? (
               <>
                 <div className="manifest-modal-header">
                   <div>
-                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">API Key Created</p>
+                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">API key created</p>
                     <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="api-key-modal-title">
                       Store this key securely
                     </h3>
@@ -418,10 +440,10 @@ const ApiAccessSection: React.FC = () => {
                   <p className="text-sm leading-6 text-gray500 dark:text-gray300">Copy this key now. You won't be able to see it again.</p>
                   <div className="manifest-code-block relative">
                     <code className="block break-all pr-10">{createdKey}</code>
-                    <button
+                    <button type="button"
                       onClick={() => copyToClipboard(createdKey)}
                       aria-label="Copy API key"
-                      className="absolute right-3 top-3 flex h-8 w-8 items-center justify-center rounded-xl bg-white/10 text-white hover:bg-white/20"
+                      className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
                     >
                       {copied ? (
                         <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -440,7 +462,7 @@ const ApiAccessSection: React.FC = () => {
                     onClick={() => {
                       setShowNewKeyModal(false);
                       setCreatedKey(null);
-                      setNewKeyName("My API Key");
+                      setNewKeyName("My API key");
                     }}
                   >
                     Done
@@ -451,17 +473,17 @@ const ApiAccessSection: React.FC = () => {
               <>
                 <div className="manifest-modal-header">
                   <div>
-                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Provision Key</p>
+                    <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Provision key</p>
                     <h3 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="api-key-modal-title">
                       Create API Key
                     </h3>
                   </div>
-                  <button
+                  <button type="button"
                     aria-label="Close"
-                    className="rounded-2xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white"
+                    className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
                     onClick={() => {
                       setShowNewKeyModal(false);
-                      setNewKeyName("My API Key");
+                      setNewKeyName("My API key");
                     }}
                   >
                     <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -471,7 +493,7 @@ const ApiAccessSection: React.FC = () => {
                 </div>
                 <div className="manifest-modal-body space-y-5">
                   <div>
-                    <label className="mb-2 block text-sm font-semibold text-neutral900 dark:text-white">Key Name</label>
+                    <label className="mb-2 block text-sm font-semibold text-neutral900 dark:text-white">Key name</label>
                     <Input
                       type="text"
                       value={newKeyName}
@@ -481,7 +503,7 @@ const ApiAccessSection: React.FC = () => {
                     />
                   </div>
                   <div className="manifest-empty px-4 py-4 text-sm leading-6">
-                    Use descriptive names like <strong>Production Backend</strong> or <strong>Zapier Automation</strong> so keys remain auditable later.
+                    Use descriptive names like <strong>Production backend</strong> or <strong>Zapier automation</strong> so keys remain auditable later.
                   </div>
                   <div className="flex gap-3">
                     <Button
@@ -489,13 +511,13 @@ const ApiAccessSection: React.FC = () => {
                       className="flex-1"
                       onClick={() => {
                         setShowNewKeyModal(false);
-                        setNewKeyName("My API Key");
+                        setNewKeyName("My API key");
                       }}
                     >
                       Cancel
                     </Button>
                     <Button variant="primary" className="flex-1" onClick={createApiKey} disabled={creating || !newKeyName.trim()}>
-                      {creating ? "Creating..." : "Create"}
+                      {creating ? "Creating…" : "Create"}
                     </Button>
                   </div>
                 </div>

@@ -7,6 +7,15 @@ import pytest
 from app.db.database import InMemoryDatabaseClient
 
 
+def _db(**owners):
+    db = InMemoryDatabaseClient()
+    for idea_id, user_id in owners.items():
+        db.table("ideas").insert(
+            {"idea_id": idea_id.replace("_", "-"), "user_id": user_id}
+        ).execute()
+    return db
+
+
 def _info(db):
     info = MagicMock()
     info.context = {"db": db, "request": MagicMock()}
@@ -15,7 +24,7 @@ def _info(db):
 
 @pytest.mark.asyncio
 async def test_enqueue_then_poll_status():
-    db = InMemoryDatabaseClient()
+    db = _db(idea_1="user-1")
     info = _info(db)
     with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="user-1"):
         from app.graphql.schema import Mutation, Query
@@ -35,7 +44,7 @@ async def test_enqueue_then_poll_status():
 
 @pytest.mark.asyncio
 async def test_enqueue_is_idempotent():
-    db = InMemoryDatabaseClient()
+    db = _db(i1="user-1")
     info = _info(db)
     with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="user-1"):
         from app.graphql.schema import Mutation
@@ -51,7 +60,7 @@ async def test_enqueue_is_idempotent():
 
 @pytest.mark.asyncio
 async def test_generation_job_ownership_enforced():
-    db = InMemoryDatabaseClient()
+    db = _db(i1="owner")
     info = _info(db)
     with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="owner"):
         from app.graphql.schema import Mutation
@@ -73,3 +82,23 @@ async def test_generation_job_missing_returns_none():
         from app.graphql.schema import Query
 
         assert await Query().generation_job(info, job_id="does-not-exist") is None
+
+
+@pytest.mark.asyncio
+async def test_only_owners_and_editors_can_generate():
+    db = _db(i1="owner")
+    info = _info(db)
+    from app.graphql.schema import Mutation
+
+    with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="intruder"):
+        for call in (
+            lambda: Mutation().enqueue_background_tasks(info, idea_id="i1", document_types=["prd"]),
+            lambda: Mutation().run_background_tasks(info, idea_id="i1", description="x"),
+            lambda: Mutation().generate_pitch_deck(info, idea_id="i1", description="x"),
+            lambda: Mutation().generate_product_requirements_document(
+                info, idea_id="i1", description="x"
+            ),
+            lambda: Mutation().generate_provisional_patent(info, idea_id="i1", description="x"),
+        ):
+            with pytest.raises(Exception, match="permission"):
+                await call()

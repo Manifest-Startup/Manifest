@@ -42,7 +42,7 @@ function htmlToPlainDescription(html: string | null | undefined): string {
   return stripped || '';
 }
 
-const IDEA_TITLE_FALLBACK = 'Brand New Idea';
+const IDEA_TITLE_FALLBACK = 'Untitled idea';
 
 const IDEA_ASPECT_LABELS: Record<VoiceIdeaAspect, string> = {
   description: 'note',
@@ -212,12 +212,12 @@ export function useVoiceAppCommands() {
             };
           }
           return {
-            response: data.detail || 'Could not create the GitHub repository. Connect GitHub under integrations and try again.',
+            response: data.detail || "Couldn't create the GitHub repository. Connect GitHub under integrations and try again.",
           };
         } catch {
           return {
             response:
-              'Could not create the GitHub repository. Connect GitHub in account integrations, then say the bootstrap command again with confirm bootstrap at the end.',
+              "Couldn't create the GitHub repository. Connect GitHub in account integrations, then say the bootstrap command again with confirm bootstrap at the end.",
           };
         }
       }
@@ -472,7 +472,7 @@ export function useVoiceAppCommands() {
         ) {
           return {
             response:
-              'Guest tryouts cannot invest or use social actions on reels yet. Say claim my account to continue with Open Media.',
+              'Guest tryouts cannot record contributions or use social actions on shorts yet. Say claim my account to continue with Open Media.',
           };
         }
 
@@ -487,7 +487,7 @@ export function useVoiceAppCommands() {
           mute: 'Muting the reel.',
           next: 'Moving to the next reel.',
           open_comments: 'Opening comments.',
-          open_invest: 'Opening invest.',
+          open_invest: 'Opening the contribution record.',
           open_workspace: 'Opening the current reel workspace.',
           previous: 'Moving to the previous reel.',
           share: 'Sharing the current reel.',

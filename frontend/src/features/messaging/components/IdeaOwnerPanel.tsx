@@ -14,6 +14,8 @@ import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 
 import { useLiveMessages } from "../hooks/useLiveMessages";
 import InboxThread from "./InboxThread";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const logger = createLogger("IdeaOwnerPanel");
 
@@ -150,7 +152,7 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
     } catch (err) {
       logger.error("Failed to start conversation:", err);
       setMessage(
-        err instanceof Error && err.message ? err.message : "Unable to start a conversation right now.",
+        userFacingError(err, "Couldn't start the conversation. Try again."),
         "error",
       );
     }
@@ -172,16 +174,10 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
         <SimilarIdeas headerAction={collapseAction} ideaId={ideaId} similarIdeas={similarIdeas} />
         <div className="manifest-panel flex h-full flex-col overflow-hidden">
           <div className="border-b border-gray200 px-5 py-4 dark:border-neutral700">
-            <h3 className="text-base font-semibold text-neutral900 dark:text-white">Founder</h3>
+            <h3 className="text-base font-semibold text-neutral900 dark:text-white">Idea owner</h3>
           </div>
           <div className="flex flex-1 items-center justify-center px-5 py-8">
-            <div className="flex items-center gap-3 text-gray500 dark:text-gray400">
-              <svg className="h-5 w-5 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
-              </svg>
-              <span className="text-sm font-medium">Loading founder...</span>
-            </div>
+            <LoadingState label="Loading the idea's owner…" />
           </div>
         </div>
       </>
@@ -214,7 +210,7 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
       <div className="manifest-panel overflow-hidden">
         <div className="border-b border-gray200 px-5 py-4 dark:border-neutral700">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-base font-semibold text-neutral900 dark:text-white">Founder</h3>
+            <h3 className="text-base font-semibold text-neutral900 dark:text-white">Idea owner</h3>
             <span className="manifest-pill">Founder</span>
           </div>
         </div>
@@ -267,19 +263,19 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
                   />
                 </div>
               ) : (
-                <button
-                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-2xl bg-neutral900 px-4 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral900"
+                <button type="button"
+                  className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-neutral900 px-4 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 disabled:cursor-not-allowed disabled:opacity-50 dark:bg-white dark:text-neutral900"
                   disabled={startingConversation || !canMessageFounder}
                   onClick={handleStartChat}
                   data-testid="message-founder-button"
                 >
                   {startingConversation ? (
                     <>
-                      <svg className="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                      <svg aria-hidden="true" className="h-4 w-4 animate-spin" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                         <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
                         <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
                       </svg>
-                      <span>Starting chat...</span>
+                      <span>Starting chat…</span>
                     </>
                   ) : (
                     <>

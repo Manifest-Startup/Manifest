@@ -81,6 +81,7 @@ async def get_privacy_consent(request: Request, response: Response):
             preferences,
             privacy_visitor_id=request.cookies.get("manifest_privacy_visitor"),
             analytics_visitor_id=analytics_visitor_id,
+            request=request,
         )
     return preferences
 

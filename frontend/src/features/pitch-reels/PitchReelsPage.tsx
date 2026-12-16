@@ -36,6 +36,8 @@ import { htmlToPlainText } from "./htmlToPlainText";
 import { mapPitchReelToShortClip } from "./mapPitchReelToShortClip";
 import PitchReelVideo from "./PitchReelVideo";
 import type { ShortClip } from "./types";
+import { userFacingError } from "features/core/userFacingError";
+import LoadingState from "features/common-ui/LoadingState";
 
 const REELS_POLL_MS = 8000;
 const REELS_LIVE_SAFETY_POLL_MS = 60_000;
@@ -217,7 +219,7 @@ const CloseIcon = () => (
 interface ActionButtonProps {
   icon: React.ReactNode;
   ariaLabel: string;
-  /** Shown under the icon when `count` is omitted (e.g. "Invest"). */
+  /** Shown under the icon when `count` is omitted (e.g. "Contributed"). */
   caption?: string;
   count?: number;
   onClick: () => void;
@@ -446,7 +448,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(next.liked ? "Liked reel." : "Removed like.");
       } catch (error) {
         setLikeOverrides((current) => ({ ...current, [clip.id]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update the like.");
+        showFeedback(userFacingError(error, "Couldn't update the like."));
       }
     },
     [canInteract, likeReel, likeState, showFeedback],
@@ -470,7 +472,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(next.reshared ? "Reposted to Open Media." : "Repost removed.");
       } catch (error) {
         setReshareOverrides((current) => ({ ...current, [clip.id]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update the repost.");
+        showFeedback(userFacingError(error, "Couldn't update the repost."));
       }
     },
     [canInteract, reshareReel, reshareState, showFeedback],
@@ -487,7 +489,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback(following ? `Following ${clip.creatorName}.` : `Unfollowed ${clip.creatorName}.`);
       } catch (error) {
         setFollowOverrides((current) => ({ ...current, [clip.creatorId]: before }));
-        showFeedback(error instanceof Error ? error.message : "Couldn't update follow.");
+        showFeedback(userFacingError(error, "Couldn't update who you follow."));
       }
     },
     [isFollowing, showFeedback, toggleFollowMutation],
@@ -504,7 +506,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback("Comment added.");
         return true;
       } catch (error) {
-        showFeedback(error instanceof Error ? error.message : "Couldn't post the comment.");
+        showFeedback(userFacingError(error, "Couldn't post the comment."));
         return false;
       }
     },
@@ -675,7 +677,7 @@ const PitchReelsPage: React.FC = () => {
         showFeedback("Sharing is not available here.");
       } catch (error) {
         logger.log("share failed", error);
-        showFeedback("Unable to share right now.");
+        showFeedback("Couldn't share it. Try again.");
       }
     },
     [clipTextById, clips, showFeedback],
@@ -751,8 +753,8 @@ const PitchReelsPage: React.FC = () => {
         }
         showFeedback(
           activeClip.ideaId
-            ? "You can't invest in your own reel."
-            : "Invest isn't available for this reel.",
+            ? "This is your own idea, so there's nothing to record."
+            : "Contributions can't be recorded for this short.",
         );
         return;
       }
@@ -811,7 +813,7 @@ const PitchReelsPage: React.FC = () => {
     <div className="manifest-reels" data-testid="shorts-page">
       <header className="manifest-reels-header">
         <div className="flex items-center gap-3">
-          <h1>Pitch Reels</h1>
+          <h1>Pitch shorts</h1>
           {clips.length > 0 && (
             <span className="manifest-reels-count">
               {activeIndex + 1} / {clips.length}
@@ -862,8 +864,8 @@ const PitchReelsPage: React.FC = () => {
       )}
       <div ref={containerRef} className="manifest-reels-scroll">
         {initialFeedLoading && (
-          <div role="status" className="manifest-reels-empty">
-            <p>Loading pitch reels…</p>
+          <div className="manifest-reels-empty">
+            <LoadingState label="Loading pitch shorts…" />
           </div>
         )}
         {clips.length === 0 && (feedError || feedLoadStalled) && (
@@ -893,7 +895,7 @@ const PitchReelsPage: React.FC = () => {
         {openMedia.enabled && clips.length === 0 && !feedLoading && !feedError && (
           <div className="manifest-reels-empty">
             <h2>No shorts yet</h2>
-            <p>Startup and investing shorts will appear here.</p>
+            <p>Pitch shorts will appear here.</p>
             <Button variant="secondary" onClick={() => navigate("/ideas")}>
               Your ideas
             </Button>
@@ -1078,10 +1080,10 @@ const PitchReelsPage: React.FC = () => {
                           setOpenCommentsClipId(null);
                           setOpenInvestClipId(clip.id);
                         }}
-                        aria-label={`Invest in ${titlePlain}`}
+                        aria-label={`Record a contribution to ${titlePlain}`}
                         data-testid={`short-invest-${clip.id}`}
                       >
-                        Invest
+                        Record a contribution
                       </Button>
                     )}
                   </div>
@@ -1124,9 +1126,7 @@ const PitchReelsPage: React.FC = () => {
 
             <div className="max-h-[42vh] space-y-3 overflow-y-auto pr-1">
               {commentsLoading && commentsForOpenClip.length === 0 ? (
-                <p role="status" className="py-8 text-center text-sm text-gray500">
-                  Loading comments…
-                </p>
+                <LoadingState variant="block" label="Loading comments…" />
               ) : commentsForOpenClip.length ? (
                 commentsForOpenClip.map((comment) => (
                   <div key={comment.commentId} className="manifest-reels-comment">
@@ -1134,14 +1134,14 @@ const PitchReelsPage: React.FC = () => {
                       <p className="text-sm font-semibold">
                         {comment.isMine ? "You" : comment.authorName}
                         {comment.authorHandle ? (
-                          <span className="ml-1 font-normal text-gray500">@{comment.authorHandle}</span>
+                          <span className="ml-1 font-normal text-gray500 dark:text-gray400">@{comment.authorHandle}</span>
                         ) : null}
                       </p>
-                      <span className="text-xs font-medium text-gray500">
+                      <span className="text-xs font-medium text-gray500 dark:text-gray400">
                         {timeAgoLabel(comment.createdAt)}
                       </span>
                     </div>
-                    <p className="mt-2 text-sm leading-7 text-gray500">
+                    <p className="mt-2 text-sm leading-7 text-gray500 dark:text-gray400">
                       {comment.body}
                     </p>
                   </div>
@@ -1149,7 +1149,7 @@ const PitchReelsPage: React.FC = () => {
               ) : (
                 <div className="py-8 text-center">
                   <p className="text-lg font-semibold">No comments yet</p>
-                  <p className="mt-2 text-sm leading-7 text-gray500">
+                  <p className="mt-2 text-sm leading-7 text-gray500 dark:text-gray400">
                     Start the conversation.
                   </p>
                 </div>
@@ -1183,7 +1183,7 @@ const PitchReelsPage: React.FC = () => {
         <Suspense
           fallback={
             <div role="status" className="manifest-reels-feedback">
-              Opening investment…
+              Opening…
             </div>
           }
         >
@@ -1193,7 +1193,7 @@ const PitchReelsPage: React.FC = () => {
             isOpen
             tone="light"
             onClose={() => setOpenInvestClipId(null)}
-            onSuccess={() => showFeedback("Investment submitted.")}
+            onSuccess={() => showFeedback("Contribution recorded. The idea's owner will confirm it.")}
           />
         </Suspense>
       ) : null}

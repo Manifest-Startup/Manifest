@@ -2,6 +2,7 @@ import React, { Suspense, useEffect, useMemo } from "react";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { resolveBackendAssetUrl } from "features/core/network/urls";
 import { DocumentGenerationNotice } from "./DocumentGenerationNotice";
+import LoadingState from "features/common-ui/LoadingState";
 
 const PatentPdfViewer = React.lazy(
   () => import("features/common-ui/PatentPdfViewer"),
@@ -37,7 +38,7 @@ export const PdfViewerWrapper: React.FC<PdfViewerWrapperProps> = ({
 
   useEffect(() => {
     if (error) {
-      setMessage(`Failed to load ${title.toLowerCase()}.`, "error");
+      setMessage(`Couldn't load the ${title.toLowerCase()}. Try again.`, "error");
     }
   }, [error, title, setMessage]);
 
@@ -102,9 +103,7 @@ export const PdfViewerWrapper: React.FC<PdfViewerWrapperProps> = ({
       <div className="overflow-hidden rounded-md border border-gray200 bg-white dark:border-neutral700 dark:bg-neutral900">
         <Suspense
           fallback={
-            <div className="p-6 text-center text-sm text-gray500">
-              Loading PDF viewer...
-            </div>
+            <LoadingState variant="block" label="Loading the PDF…" />
           }
         >
           <PatentPdfViewer fileUrl={fileUrl} height={height} />

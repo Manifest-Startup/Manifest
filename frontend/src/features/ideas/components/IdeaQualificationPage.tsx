@@ -9,6 +9,8 @@ import {
   GET_IDEA_QUALIFICATION_SESSION,
   START_IDEA_QUALIFICATION,
 } from "features/core/apollo/queries";
+import { scrollBehavior } from "utils/motion";
+import LoadingState from "features/common-ui/LoadingState";
 
 type Role = "assistant" | "user" | string;
 
@@ -55,7 +57,7 @@ const IdeaQualificationPage: React.FC = () => {
       ?.ideaQualificationSession;
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    transcriptEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
   }, [session?.transcript?.length, session?.status]);
 
   const onStart = async () => {
@@ -124,11 +126,12 @@ const IdeaQualificationPage: React.FC = () => {
           </p>
         </header>
         <textarea
+          aria-label="Your idea"
           value={seedText}
           onChange={(e) => setSeedText(e.target.value)}
           placeholder="Describe your idea in a sentence or two…"
           rows={5}
-          className="w-full resize-none rounded-2xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
+          className="w-full resize-none rounded-xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
         />
         <div className="flex items-center justify-end gap-3">
           <Button
@@ -149,8 +152,8 @@ const IdeaQualificationPage: React.FC = () => {
 
   if (loadingSession && !session) {
     return (
-      <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-5 text-sm text-neutral600 dark:text-gray300">
-        Loading session…
+      <section className="mx-auto w-full max-w-2xl px-4 py-6 sm:px-5">
+        <LoadingState variant="page" label="Loading your conversation…" />
       </section>
     );
   }
@@ -175,7 +178,7 @@ const IdeaQualificationPage: React.FC = () => {
   return (
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8">
       <header className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
+        <h1 className="manifest-page-title">
           Qualification — turn {session.turnCount}
         </h1>
         <span
@@ -189,7 +192,7 @@ const IdeaQualificationPage: React.FC = () => {
         </span>
       </header>
 
-      <div className="flex flex-col gap-3 rounded-3xl border border-stone200 bg-white/70 p-4 shadow-none dark:border-neutral700 dark:bg-neutral900/70">
+      <div className="flex flex-col gap-3 rounded-xl border border-stone200 bg-white/70 p-4 shadow-none dark:border-neutral700 dark:bg-neutral900/70">
         {session.transcript.map((item, idx) => (
           <TranscriptBubble key={`${item.role}-${idx}`} item={item} />
         ))}
@@ -206,6 +209,7 @@ const IdeaQualificationPage: React.FC = () => {
       ) : (
         <div className="flex flex-col gap-3">
           <textarea
+            aria-label="Your answer"
             value={reply}
             onChange={(e) => setReply(e.target.value)}
             onKeyDown={(e) => {
@@ -217,7 +221,7 @@ const IdeaQualificationPage: React.FC = () => {
             placeholder="Type your reply… (⌘+Enter to send)"
             rows={3}
             disabled={continuing}
-            className="w-full resize-none rounded-2xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
+            className="w-full resize-none rounded-xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
           />
           <div className="flex items-center justify-between gap-3">
             <Button variant="ghost" onClick={onAbandon} disabled={continuing}>
@@ -246,10 +250,10 @@ const TranscriptBubble: React.FC<{ item: TranscriptItem }> = ({ item }) => {
   return (
     <div className={`flex ${isUser ? "justify-end" : "justify-start"}`}>
       <div
-        className={`max-w-[85%] whitespace-pre-wrap rounded-2xl px-4 py-3 text-sm leading-relaxed ${
+        className={`max-w-[85%] whitespace-pre-wrap rounded-xl px-4 py-3 text-sm leading-relaxed ${
           isUser
-            ? "bg-blue500 text-white"
-            : "border border-stone200 bg-white text-neutral900 dark:border-neutral700 dark:bg-neutral800 dark:text-white"
+            ? "bg-neutral900 text-white dark:bg-white dark:text-neutral900"
+            : "border border-theme-primary bg-theme-tertiary text-theme-primary"
         }`}
       >
         {item.content}
@@ -273,7 +277,7 @@ const CompletionPanel: React.FC<{
   }, [score]);
 
   return (
-    <div className="flex flex-col gap-4 rounded-3xl border border-stone200 bg-white/90 p-5 shadow-none dark:border-neutral700 dark:bg-neutral900/85">
+    <div className="flex flex-col gap-4 rounded-xl border border-stone200 bg-white/90 p-5 shadow-none dark:border-neutral700 dark:bg-neutral900/85">
       <div className="flex items-baseline justify-between gap-4">
         <div>
           <p className="text-xs font-semibold normal-case text-gray500 dark:text-gray400">

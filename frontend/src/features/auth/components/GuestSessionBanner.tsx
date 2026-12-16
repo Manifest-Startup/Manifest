@@ -41,30 +41,31 @@ const GuestSessionBanner: React.FC = () => {
     return null;
   }
 
+  // Pages with their own "Continue with Open Media" prompt keep a single call to action.
+  const pageHasOwnPrompt = location.pathname.startsWith("/messages");
+
   return (
-    <div
-      className="border-b border-amber-200/90 bg-amber-50/95 px-4 py-3 text-sm text-amber-950 shadow-sm backdrop-blur-sm dark:border-amber-800/80 dark:bg-amber-950/50 dark:text-amber-100"
-      role="status"
-    >
-      <div className="mx-auto flex max-w-5xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-        <p className="font-medium leading-6">
-          You&apos;re trying Manifest without an account. Your work is saved on our servers for this browser session.
-          <span className="font-semibold"> Continue with Open Media</span> to keep it forever and unlock publishing,
-          messages, and investing.
+    <div className="border-b border-theme-primary bg-theme-secondary px-4 py-2 text-sm text-theme-primary" role="status">
+      <div className="mx-auto flex max-w-[1200px] flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <p className="leading-6">
+          You&apos;re trying Manifest without an account; your work is saved for this browser session. Continue with
+          Open Media to keep it and to publish and message people.
         </p>
         <div className="flex shrink-0 items-center gap-2">
-          {/* A full-page navigation: the sign-in callback merges this guest workspace into the account. */}
-          <a
-            href={openMediaSignInUrl(`${location.pathname}${location.search}`)}
-            data-testid="guest-continue-with-open-media"
-            className="rounded-full bg-amber-600 px-4 py-2 text-center text-xs font-bold uppercase tracking-wide text-white hover:bg-amber-700 dark:bg-amber-500 dark:hover:bg-amber-400"
-          >
-            Continue with Open Media
-          </a>
+          {pageHasOwnPrompt ? null : (
+            /* A full-page navigation: the sign-in callback merges this guest workspace into the account. */
+            <a
+              href={openMediaSignInUrl(`${location.pathname}${location.search}`)}
+              data-testid="guest-continue-with-open-media"
+              className="manifest-control manifest-control-primary"
+            >
+              Continue with Open Media
+            </a>
+          )}
           <button
             type="button"
             onClick={() => setDismissed(true)}
-            className="rounded-full border border-amber-300/80 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100/80 dark:border-amber-700 dark:text-amber-50 dark:hover:bg-amber-900/40"
+            className="manifest-control manifest-control-ghost"
           >
             Dismiss
           </button>

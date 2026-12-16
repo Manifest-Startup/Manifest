@@ -118,6 +118,8 @@ export const ROUTE_SHELLS = {
   "/legal/terms": ["Manifest Terms of Service", "The terms that apply when you use Manifest."],
   "/legal/privacy": ["Manifest Privacy Policy", "What Manifest collects, why, how long it keeps it and how to exercise your rights."],
   "/privacy": ["Manifest privacy", "Your privacy controls, consent and data requests in Manifest."],
+  "/pricing": ["Pricing", "Manifest is free to use: AI drafts run on your own OpenAI key with no markup. API tiers and rate limits for the public REST API."],
+  "/docs/api": ["Manifest API reference", "The Manifest REST and GraphQL API, API keys, the MCP server and the agent plugin."],
   "/developers": ["Build with Manifest", "API keys, the REST and GraphQL API, the MCP server and the agent plugin for building on Manifest."],
   "/research": ["Idea research survey", "Tell us how you take an idea forward; it shapes what Manifest builds next."],
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],
@@ -125,20 +127,27 @@ export const ROUTE_SHELLS = {
   "/learn-more": ["How Manifest works", "You don't need to become an entrepreneur to be an innovator. Explore an idea, see what exists, and decide what to do next."],
   "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux or Android, or join the iPhone beta. It's the same Manifest as the website, in its own window."],
   "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
-  "/pitch-shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
-  "/shorts": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
   "/discover": ["Discover ideas on Manifest", "Ideas and pitch shorts people have chosen to share on Manifest."],
-  "/auth": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
   "/login": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
   "/signup": ["Create your Manifest account", "Start with a thought. See where it takes you."],
 };
-const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin|home)(\/|$)/;
+const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin)(\/|$)/;
 
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-export function shellForRoute(html, pathname) {
+// Routes that show the same page as another: they take that page's text and canonical URL,
+// as the backend shells do, so search engines see one page.
+const CANONICAL_ALIASES = {
+  "/home": "/",
+  "/auth": "/login",
+  "/pitch-shorts": "/pitch-reels",
+  "/shorts": "/pitch-reels",
+};
+
+export function shellForRoute(html, requestedPath) {
+  const pathname = CANONICAL_ALIASES[requestedPath] ?? requestedPath;
   const meta = ROUTE_SHELLS[pathname];
   if (!meta) {
     if (!PRIVATE_SHELL_ROUTES.test(pathname)) return html;
@@ -147,7 +156,7 @@ export function shellForRoute(html, pathname) {
   const [title, description] = meta.map(escapeHtml);
   const url = `${SITE}${pathname}`;
   return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title} · Manifest</title>`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${/\bManifest\b/.test(title) ? title : `${title} · Manifest`}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${description}`)
     .replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${description}`)
@@ -157,4 +166,33 @@ export function shellForRoute(html, pathname) {
       /(<main id="manifest-static-shell"[^>]*>\s*)<h1>[^<]*<\/h1>\s*<p>[^<]*<\/p>/,
       `$1<h1>${title}</h1>\n        <p>${description}</p>`
     );
+}
+
+// Security headers for everything the edge serves itself (static pages, the SPA,
+// assets). Backend responses already carry their own (app/security/security_headers.py,
+// including a nonce CSP); a header that is already present is never overwritten.
+// The CSP here is the part that cannot break the SPA: no framing (clickjacking), no
+// plugins, no <base> hijacking. Keep the Permissions-Policy in step with the backend.
+export const EDGE_SECURITY_HEADERS = Object.freeze({
+  "Strict-Transport-Security": "max-age=63072000; includeSubDomains; preload",
+  "X-Frame-Options": "DENY",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "strict-origin-when-cross-origin",
+  "Content-Security-Policy": "frame-ancestors 'none'; object-src 'none'; base-uri 'self'",
+  "Permissions-Policy": [
+    "accelerometer=()", "autoplay=(self)", "camera=(self)", "clipboard-read=(self)",
+    "clipboard-write=(self)", "display-capture=()", "encrypted-media=(self)", "fullscreen=(self)",
+    "geolocation=()", "gyroscope=()", "magnetometer=()", "microphone=(self)", "midi=()",
+    "payment=()", "picture-in-picture=(self)", "publickey-credentials-get=(self)",
+    "screen-wake-lock=()", "sync-xhr=()", "usb=()", "xr-spatial-tracking=()"
+  ].join(", ")
+});
+
+export function withSecurityHeaders(response) {
+  if (!response || response.status === 101 || response.webSocket) return response;
+  const missing = Object.entries(EDGE_SECURITY_HEADERS).filter(([name]) => !response.headers.has(name));
+  if (!missing.length) return response;
+  const secured = new Response(response.body, response);
+  for (const [name, value] of missing) secured.headers.set(name, value);
+  return secured;
 }

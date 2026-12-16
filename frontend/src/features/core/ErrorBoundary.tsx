@@ -30,9 +30,14 @@ class ErrorBoundary extends Component<Props, State> {
       // Render fallback UI
       return (
         this.props.fallback ?? (
-          <div className="flex flex-col items-center justify-center h-full text-center p-4">
-            <h1 className="text-2xl font-semibold mb-2">Something went wrong.</h1>
-            <p className="text-gray-600">Please refresh the page or try again later.</p>
+          <div role="alert" className="flex h-full flex-col items-center justify-center gap-3 p-6 text-center">
+            <h1 className="manifest-page-title">Something went wrong</h1>
+            <p className="max-w-sm text-sm leading-6 text-theme-secondary">
+              This page stopped working. Reload it to carry on; your saved work is safe.
+            </p>
+            <button type="button" className="manifest-control manifest-control-primary" onClick={() => window.location.reload()}>
+              Reload
+            </button>
           </div>
         )
       );

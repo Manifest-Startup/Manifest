@@ -53,7 +53,7 @@ export const SkillsPicker: React.FC<SkillsPickerProps> = ({
               {!disabled ? (
                 <button
                   aria-label={`Remove ${skill}`}
-                  className="ml-0.5 flex h-3.5 w-3.5 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
+                  className="manifest-hit-area ml-0.5 flex h-5 w-5 items-center justify-center rounded-full opacity-70 transition-opacity hover:opacity-100"
                   onClick={() => toggle(skill)}
                   type="button"
                 >
@@ -66,6 +66,7 @@ export const SkillsPicker: React.FC<SkillsPickerProps> = ({
       ) : null}
 
       <input
+        aria-label="Add a skill"
         className="w-full rounded-xl border border-gray200 bg-white px-3.5 py-2 text-sm text-neutral900 placeholder-gray400 outline-none transition focus:border-neutral400 focus:ring-2 focus:ring-neutral900/10 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900 dark:text-white dark:placeholder-gray500"
         disabled={disabled}
         onChange={(e) => setQuery(e.target.value)}

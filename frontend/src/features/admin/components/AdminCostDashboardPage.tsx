@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from "react";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
+import SurveyInsightsPanel from "features/feedback/SurveyInsightsPanel";
 import {
   GET_ADMIN_AGENT_RUNS,
   GET_ADMIN_COST_OVERVIEW,
   GET_ADMIN_PRODUCTION_TEST_STATS,
 } from "features/core/apollo/queries";
+import LoadingState from "features/common-ui/LoadingState";
 
 /**
  * Internal admin cost + production-health dashboard.
@@ -138,19 +140,23 @@ const AdminCostDashboardPage: React.FC = () => {
 
   if (overviewError) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10">
+      <section className="manifest-page">
+        <div className="manifest-page-shell">
         <p className="text-sm text-red-600 dark:text-red-400">
           Couldn't load admin dashboard: {overviewError.message}. Make sure
           your account has the <code>admin.cost.read</code> permission.
         </p>
+        </div>
       </section>
     );
   }
 
   if (overviewLoading && !overview) {
     return (
-      <section className="mx-auto w-full max-w-[1200px] px-4 py-10 text-sm text-neutral600 dark:text-gray300">
-        Loading admin dashboard…
+      <section className="manifest-page">
+        <div className="manifest-page-shell">
+          <LoadingState variant="page" label="Loading the cost dashboard…" />
+        </div>
       </section>
     );
   }
@@ -158,7 +164,8 @@ const AdminCostDashboardPage: React.FC = () => {
   if (!overview) return null;
 
   return (
-    <section className="mx-auto flex w-full max-w-[1200px] flex-col gap-5 px-4 py-6 sm:px-5">
+    <section className="manifest-page">
+      <div className="manifest-page-shell gap-5">
       <header className="flex flex-wrap items-baseline justify-between gap-3">
         <div>
           <h1 className="manifest-page-title">
@@ -196,11 +203,14 @@ const AdminCostDashboardPage: React.FC = () => {
 
       {testStats ? <ProductionTestCard stats={testStats} /> : null}
 
+      <SurveyInsightsPanel variant="desktop" />
+
       <p className="text-[10px] text-neutral400 dark:text-gray600">
         Internal page · do not share. The dashboard is read-only — to
         change a user's cap or pause their agents, ask them to do it from
         /account/billing.
       </p>
+      </div>
     </section>
   );
 };
@@ -209,14 +219,16 @@ const WindowSwitch: React.FC<{
   active: WindowDays;
   onChange: (days: WindowDays) => void;
 }> = ({ active, onChange }) => (
-  <div className="flex items-center gap-1 rounded-full border border-stone200 bg-white/80 p-1 text-xs font-semibold dark:border-neutral700 dark:bg-neutral900/70">
+  <div role="group" aria-label="Time range" className="flex items-center gap-1 rounded-full border border-theme-primary bg-theme-primary p-1 text-xs font-semibold">
     {[7, 30, 90].map((d) => (
-      <button
+      <button type="button"
         key={d}
         onClick={() => onChange(d as WindowDays)}
-        className={`rounded-full px-3 py-1 transition-colors ${
+        aria-pressed={active === d}
+        aria-label={`Last ${d} days`}
+        className={`manifest-hit-area rounded-full px-3 py-1 transition-colors ${
           active === d
-            ? "bg-blue500 text-white"
+            ? "bg-neutral900 text-white dark:bg-white dark:text-neutral900"
             : "text-neutral600 hover:bg-stone100 dark:text-gray300 dark:hover:bg-neutral800"
         }`}
       >
@@ -270,7 +282,7 @@ const Stat: React.FC<{
   <div
     className={`flex flex-col gap-1 rounded-xl border p-4 shadow-none ${
       emphasis
-        ? "border-blue500/60 bg-blue500/5 dark:border-blue500/40"
+        ? "border-neutral900/40 bg-theme-tertiary dark:border-white/30"
         : "border-stone200 bg-white/80 dark:border-neutral700 dark:bg-neutral900/70"
     }`}
   >
@@ -452,6 +464,7 @@ const RecentRunsCard: React.FC<{
       </p>
       <div className="flex items-center gap-2 text-xs">
         <select
+          aria-label="Filter runs by status"
           value={statusFilter}
           onChange={(e) => onStatusFilterChange(e.target.value)}
           className="rounded-xl border border-stone200 bg-white/95 px-2 py-1 text-xs dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
@@ -462,7 +475,7 @@ const RecentRunsCard: React.FC<{
           <option value="failed">Failed</option>
           <option value="cancelled">Cancelled</option>
         </select>
-        <button
+        <button type="button"
           onClick={onRefresh}
           className="rounded-xl border border-stone200 px-2 py-1 hover:bg-stone50 dark:border-neutral700 dark:hover:bg-neutral800"
         >

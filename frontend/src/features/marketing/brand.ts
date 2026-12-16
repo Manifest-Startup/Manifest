@@ -50,7 +50,7 @@ export const PERSONAS = [
     id: "innovators",
     prompt: "Have an idea?",
     title: "Explore its potential.",
-    copy: "See what already exists, what's missing and what you're assuming, before you bet your time or money on it.",
+    copy: "See what already exists, what's missing and what to do next, before you bet your time or money on it.",
     status: "available",
   },
   {

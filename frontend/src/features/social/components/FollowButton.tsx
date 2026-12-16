@@ -39,32 +39,22 @@ const FollowButton: React.FC<FollowButtonProps> = ({
       onFollowChange?.(newFollowing);
     } catch (error) {
       console.error('Failed to toggle follow:', error);
-      setMessage('Unable to update follow status right now.', 'error');
+      setMessage("Couldn't update who you follow. Try again.", 'error');
     }
   };
 
-  const sizeClasses = {
-    sm: 'px-3 py-1 text-xs',
-    md: 'px-4 py-1.5 text-sm',
-    lg: 'px-6 py-2 text-base'
-  };
-
-  const getButtonStyles = () => {
-    if (isFollowing) {
-      if (isHovering) {
-        return 'bg-red-50 text-red-600 border-red-300 hover:bg-red-100';
-      }
-      return variant === 'outline'
-        ? 'bg-transparent text-gray-700 border-gray-300 hover:bg-gray-50'
-        : 'bg-gray-100 text-gray-700 border-gray-300 hover:bg-gray-200';
-    }
-    return variant === 'outline'
-      ? 'bg-transparent text-blue-600 border-blue-600 hover:bg-blue-50'
-      : 'bg-blue-600 text-white border-blue-600 hover:bg-blue-700';
-  };
+  // Following is the quiet state; the hover state says what a click will do.
+  const variantClass = isFollowing
+    ? isHovering
+      ? 'manifest-control-secondary text-danger'
+      : 'manifest-control-secondary'
+    : variant === 'outline'
+      ? 'manifest-control-secondary'
+      : 'manifest-control-primary';
+  const sizeClass = size === 'sm' ? 'px-3 text-xs' : size === 'lg' ? 'px-6 text-base' : 'px-4 text-sm';
 
   const getButtonText = () => {
-    if (loading) return 'Loading...';
+    if (loading) return 'Loading…';
     if (isSelf) return 'You';
     if (isFollowing) {
       return isHovering ? 'Unfollow' : 'Following';
@@ -73,17 +63,13 @@ const FollowButton: React.FC<FollowButtonProps> = ({
   };
 
   return (
-    <button
+    <button type="button"
       onClick={handleClick}
       disabled={loading || isSelf}
       onMouseEnter={() => setIsHovering(true)}
       onMouseLeave={() => setIsHovering(false)}
-      className={`
-        ${sizeClasses[size]}
-        ${getButtonStyles()}
-        font-semibold rounded-full border-2 transition-all duration-200
-        disabled:opacity-50 disabled:cursor-not-allowed
-      `}
+      aria-pressed={isSelf ? undefined : isFollowing}
+      className={`manifest-control ${variantClass} ${sizeClass} disabled:cursor-not-allowed disabled:opacity-50`}
       title={isSelf ? 'You cannot follow yourself' : undefined}
     >
       {getButtonText()}

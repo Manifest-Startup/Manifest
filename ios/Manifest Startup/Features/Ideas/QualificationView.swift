@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A short interview: the questions an investor would ask, one at a time,
+/// A short interview: the hard questions about an idea, one at a time,
 /// ending with a score and the reasons behind it.
 struct QualificationView: View {
     let ideaText: String

@@ -133,7 +133,7 @@ def _first_valid_ip(value: str) -> str | None:
     return None
 
 
-def _client_ip(request: Request) -> str:
+def client_ip(request: Request) -> str:
     peer = (request.client.host if request.client else "") or ""
     trusted = _parse_trusted_proxies()
 
@@ -174,7 +174,7 @@ def enforce_rate_limit(
     weight = max(int(weight or 1), 1)
 
     # Per-IP bucket (always applied).
-    ip = _client_ip(request)
+    ip = client_ip(request)
     ip_key = _bucket_key(f"rl:{tier.name}:ip", scope, ip)
     for _ in range(weight):
         if not rate_limit_service.allow(

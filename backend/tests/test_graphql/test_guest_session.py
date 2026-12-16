@@ -67,11 +67,13 @@ async def test_start_guest_session_retries_transient_insert_failure():
     )
     cm_ok, cur_ok = _mock_db_connection_cm()
 
-    with patch("app.graphql.resolvers.account.DEMO_MODE", False), patch(
-        "app.db.database.get_db_connection", side_effect=[cm_fail, cm_ok]
-    ), patch("app.auth.current_user.create_session_token", return_value="jwt-token"), patch(
-        "app.graphql.resolvers.account._set_browser_auth_session"
-    ), patch("app.graphql.resolvers.account.record_security_event"):
+    with (
+        patch("app.graphql.resolvers.account.DEMO_MODE", False),
+        patch("app.db.database.get_db_connection", side_effect=[cm_fail, cm_ok]),
+        patch("app.auth.current_user.create_session_token", return_value="jwt-token"),
+        patch("app.graphql.resolvers.account._set_browser_auth_session"),
+        patch("app.graphql.resolvers.account.record_security_event"),
+    ):
         result = await mutation.start_guest_session(info)
 
     assert result.token == "jwt-token"
@@ -92,10 +94,32 @@ async def test_start_guest_session_fails_after_both_attempts():
     cm1, _ = _mock_db_connection_cm(cursor_side_effect=Exception("still down"))
     cm2, _ = _mock_db_connection_cm(cursor_side_effect=Exception("still down"))
 
-    with patch("app.graphql.resolvers.account.DEMO_MODE", False), patch(
-        "app.db.database.get_db_connection", side_effect=[cm1, cm2]
-    ), patch("app.graphql.resolvers.account._set_browser_auth_session"), patch(
-        "app.graphql.resolvers.account.record_security_event"
+    with (
+        patch("app.graphql.resolvers.account.DEMO_MODE", False),
+        patch("app.db.database.get_db_connection", side_effect=[cm1, cm2]),
+        patch("app.graphql.resolvers.account._set_browser_auth_session"),
+        patch("app.graphql.resolvers.account.record_security_event"),
     ):
         with pytest.raises(Exception, match="Could not start guest session"):
             await mutation.start_guest_session(info)
+
+
+@pytest.mark.asyncio
+async def test_guests_cannot_like_reshare_or_comment_on_pitch_reels():
+    from unittest.mock import MagicMock, patch
+
+    from app.graphql.schema import Mutation
+
+    info = MagicMock()
+    info.context = {"db": MagicMock(), "request": MagicMock()}
+    with (
+        patch("app.graphql.resolvers.shared.get_current_user_id", return_value="guest-1"),
+        patch("app.services.identity.guest_workspace.fetch_user_is_guest", return_value=True),
+    ):
+        for call in (
+            Mutation().toggle_pitch_reel_like(info, reel_id="r1", liked=True),
+            Mutation().reshare_pitch_reel(info, reel_id="r1", reshared=True),
+            Mutation().create_pitch_reel_comment(info, reel_id="r1", body="hi"),
+        ):
+            with pytest.raises(Exception, match="Create an account"):
+                await call
