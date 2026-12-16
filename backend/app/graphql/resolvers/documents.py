@@ -20,6 +20,7 @@ from app.graphql.types.documents import (
 from app.services.ai.credentials import MissingOpenAIKeyError, start_thread_with_current_key
 from app.services.documents import authored
 from app.services.documents.legacy_templates import without_template
+from app.services.documents.patents import list_patent_drafts
 from app.services.ideas import generation_jobs as job_service
 from app.utils.logger import logger
 
@@ -191,9 +192,18 @@ class DocumentsQuery:
 
     @strawberry.field
     async def patents(self, info: strawberry.Info) -> list[Patent]:
-        # Placeholder: Replace with actual DB logic
-        """List your provisional patent drafts."""
-        return []
+        """List your provisional patent drafts: one per idea that has one, newest first."""
+        user_id = get_current_user_id(info.context["request"])
+        drafts = await asyncio.to_thread(list_patent_drafts, info.context["db"], user_id)
+        return [
+            Patent(
+                patent_id=draft.patent_id,
+                title=draft.title,
+                description=draft.description,
+                created_at=draft.created_at,
+            )
+            for draft in drafts
+        ]
 
     @strawberry.field
     async def pitch_deck(self, info: strawberry.Info, idea_id: str) -> PitchDeckOutput:

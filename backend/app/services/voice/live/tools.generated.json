@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "4d671e0d7f6b27b798506524ad75d537e1784be5d7535a7a03e11cc6a2d40092",
+ "catalog_sha256": "48b68d570b7532050f0732967a3f3d599bfe21a2b2b906d3925c5bd7c254f162",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -5030,7 +5030,7 @@
   {
    "name": "patents",
    "title": "Patents",
-   "description": "List your provisional patent drafts.",
+   "description": "List your provisional patent drafts: one per idea that has one, newest first.",
    "inputSchema": {
     "type": "object",
     "properties": {},
