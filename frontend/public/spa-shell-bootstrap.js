@@ -8,57 +8,52 @@
       title: "Manifest — Start with a thought. See where it takes you.",
       description:
         "Manifest helps you explore an idea before committing to it: see what already exists, get first drafts of how it could work, and decide your next step.",
-      h1: "Turn your idea into a plan.",
+      h1: "Start with a thought. See where it takes you.",
       body:
         '<p>Manifest helps you explore an idea before committing real time or money to it. You don’t need to start a company to use it.</p><p><a href="/auth">Sign in</a>, read the <a href="/docs/api">API docs</a> or the <a href="/agents.md">agent guide</a>.</p>',
       canonical: "/",
     },
     "/home": {
-      title: "How Manifest works",
+      title: "Manifest — Start with a thought. See where it takes you.",
       description:
-        "You don’t need to become an entrepreneur to be an innovator. See how Manifest helps you explore an idea and decide what to do next.",
-      h1: "Build your startup with AI",
-      body:
-        "<p>Generate pitch decks, business model canvas, and legal-oriented drafts from one workspace.</p>",
-      canonical: "/home",
+        "Manifest helps you explore an idea before committing to it: see what already exists, get first drafts of how it could work, and decide your next step.",
+      h1: "Start with a thought. See where it takes you.",
+      body: "<p>Explore an idea before committing real time or money to it.</p>",
+      canonical: "/",
     },
     "/login": {
       title: "Sign in to Manifest",
-      description:
-        "Sign in to your Manifest workspace to continue building startup ideas and generated artifacts.",
+      description: "Sign in to Manifest with Open Media to keep exploring your ideas.",
       h1: "Sign in to Manifest",
-      body:
-        '<p>Use your email and password to access your ideas and documents.</p><p>New here? <a href="/signup">Create an account</a>.</p>',
-      canonical: "/auth",
+      body: "<p>Sign in with Open Media to open your ideas, research and drafts.</p>",
+      canonical: "/login",
     },
     "/signup": {
       title: "Create your Manifest account",
-      description:
-        "Create a Manifest account to save your startup ideas, generated documents, and collaboration workspace.",
+      description: "Start with a thought. See where it takes you.",
       h1: "Create your Manifest account",
-      body:
-        '<p>Start a workspace to turn raw ideas into structured startup artifacts.</p><p>Already have an account? <a href="/login">Sign in</a>.</p>',
-      canonical: "/auth",
+      body: '<p>Continue with Open Media to create your account. Already have one? <a href="/login">Sign in</a>.</p>',
+      canonical: "/login",
     },
     "/auth": {
       title: "Sign in to Manifest",
-      description: "Sign in or create a Manifest account to access your startup workspace.",
+      description: "Sign in to Manifest with Open Media to keep exploring your ideas.",
       h1: "Sign in to Manifest",
-      body: "<p>Access your ideas, pitch decks, and investor-ready documents.</p>",
-      canonical: "/auth",
+      body: "<p>Sign in with Open Media to open your ideas, research and drafts.</p>",
+      canonical: "/login",
     },
     "/shorts": {
-      title: "Pitch Reels — Discover startup ideas",
-      description: "Browse short pitch reels from published startup ideas on Manifest.",
-      h1: "Pitch Reels",
-      body: '<p>Discover founder pitch clips. Canonical route: <a href="/pitch-reels">/pitch-reels</a>.</p>',
+      title: "Pitch shorts · Manifest",
+      description: "Short video pitches for ideas shared on Manifest.",
+      h1: "Pitch shorts",
+      body: '<p>Short video pitches for ideas people chose to share. <a href="/pitch-reels">Open pitch shorts</a>.</p>',
       canonical: "/pitch-reels",
     },
     "/pitch-reels": {
-      title: "Pitch Reels — Discover startup ideas",
-      description: "Browse short pitch reels from published startup ideas on Manifest.",
-      h1: "Pitch Reels",
-      body: "<p>Watch founder pitch clips and explore published ideas.</p>",
+      title: "Pitch shorts · Manifest",
+      description: "Short video pitches for ideas shared on Manifest.",
+      h1: "Pitch shorts",
+      body: "<p>Short video pitches for ideas people chose to share.</p>",
       canonical: "/pitch-reels",
     },
   };

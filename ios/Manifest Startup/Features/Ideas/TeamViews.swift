@@ -251,7 +251,7 @@ struct CapTableView: View {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Ownership").eyebrowStyle()
                     if entries.isEmpty {
-                        Text(loading ? "Loading…" : "No equity recorded yet. Investments and sweat equity appear here.")
+                        Text(loading ? "Loading…" : "No contributions recorded yet. Cash and time people record appear here.")
                             .font(.subheadline).foregroundStyle(Theme.secondaryText)
                     } else {
                         OwnershipBar(entries: entries, palette: palette)
@@ -290,7 +290,7 @@ struct CapTableView: View {
             .frame(maxWidth: .infinity)
         }
         .screenBackground()
-        .navigationTitle("Cap table")
+        .navigationTitle("Contributions")
         .toast($toast)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
@@ -348,9 +348,9 @@ private struct InvestmentRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Avatar(name: investment.investorName ?? "Investor", url: investment.investorAvatar, size: 38)
+            Avatar(name: investment.investorName ?? "Contributor", url: investment.investorAvatar, size: 38)
             VStack(alignment: .leading, spacing: 3) {
-                Text(investment.investorName ?? "Investor").font(.subheadline.weight(.semibold))
+                Text(investment.investorName ?? "Contributor").font(.subheadline.weight(.semibold))
                 Text(detail).font(.caption).foregroundStyle(Theme.secondaryText)
             }
             Spacer()
@@ -415,7 +415,7 @@ struct InvestSheet: View {
                 Section {
                     Picker("Kind", selection: $type) {
                         Text("Cash").tag("cash")
-                        Text("Sweat equity").tag("sweat_equity")
+                        Text("Time").tag("sweat_equity")
                     }
                     .pickerStyle(.segmented)
                 }
@@ -441,17 +441,17 @@ struct InvestSheet: View {
                     }
                 }
                 Section {
-                    LabeledContent("Equity") {
+                    LabeledContent("Share agreed separately") {
                         TextField("%", value: $equity, format: .number.precision(.fractionLength(0...2)))
                             .multilineTextAlignment(.trailing)
                     }
                     TextField("Notes", text: $notes, axis: .vertical)
                 } footer: {
-                    Text("Recorded on \(ideaTitle)'s cap table. This is a record, not a legal agreement or a payment.")
+                    Text("A record on \(ideaTitle) for its owner to confirm. It is not an investment, an agreement or a payment, and recognition is not ownership.")
                 }
                 if let error { Section { Text(error).foregroundStyle(Theme.danger) } }
             }
-            .navigationTitle("Contribute")
+            .navigationTitle("Record a contribution")
             #if os(iOS)
             .navigationBarTitleDisplayMode(.inline)
             #endif

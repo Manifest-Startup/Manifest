@@ -98,7 +98,7 @@ test("live voice can be routed to its own origin; everything else stays on the b
 test("public routes get their own title, description, canonical and h1 in the shell (#6)", () => {
   const shell = readFileSync(new URL("../../../frontend/index.html", import.meta.url), "utf8");
   const about = shellForRoute(shell, "/about");
-  assert.match(about, /<title>About Manifest · Manifest<\/title>/);
+  assert.match(about, /<title>About Manifest<\/title>/); // never "About Manifest · Manifest"
   assert.match(about, /<link rel="canonical" href="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<meta property="og:url" content="https:\/\/manifeststartup.com\/about"/);
   assert.match(about, /<h1>About Manifest<\/h1>/);

@@ -77,7 +77,7 @@ export const VOICE_COMMAND_CATALOG: VoiceCommandDescriptor[] = [
       'Repost this reel',
       'Follow this creator',
       'Open comments',
-      'Open invest',
+      'Record a contribution',
       'Comment on this reel This is sharp',
       'Open workspace for this reel',
     ],

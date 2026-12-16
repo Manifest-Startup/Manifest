@@ -444,8 +444,8 @@ See the [API reference](/docs/api) for how to authenticate.
 AGENTS_MARKDOWN = f"""\
 # Manifest agent guide
 
-Manifest ({SITE_ORIGIN}) turns a founder's raw startup idea into structured, investor-ready
-documents. This file tells AI agents when Manifest is the right tool and how to call it.
+Manifest ({SITE_ORIGIN}) helps a person find out whether an idea is worth pursuing: research,
+structured drafts and next steps. This file tells AI agents when Manifest is the right tool and how to call it.
 
 **Status:** {_STATUS_NOTICE} Tell users their documents are drafts to review.
 

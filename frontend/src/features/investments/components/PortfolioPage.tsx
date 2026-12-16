@@ -4,139 +4,90 @@ import { Link } from "react-router-dom";
 
 import { GET_MY_PORTFOLIO } from "features/core/apollo/queries";
 import type { PortfolioItem } from "features/core/apollo/operationTypes";
+import PageHeader from "features/common-ui/PageHeader";
+import { usePageTitle } from "features/common-ui/hooks/usePageTitle";
 
+const money = (value: number) => `$${value.toLocaleString()}`;
+
+/** Contributions you've recorded to other people's ideas. Records only, never investments. */
 const PortfolioPage: React.FC = () => {
-  const { data, loading, error } = useQuery(GET_MY_PORTFOLIO);
-
-  const investments: PortfolioItem[] = data?.myPortfolio || [];
-  const totalInvested = investments.reduce((sum, investment) => sum + investment.cashAmount + investment.sweatEquityValue, 0);
-  const totalEquity = investments.reduce((sum, investment) => sum + investment.equityPercentage, 0);
-
-  if (loading) {
-    return (
-      <div className="manifest-page">
-        <div className="manifest-page-shell">
-          <section className="manifest-panel px-6 py-6 sm:px-7">
-            <div className="animate-pulse space-y-4">
-              <div className="h-6 w-40 rounded-full bg-gray200 dark:bg-neutral700" />
-              <div className="grid gap-4 md:grid-cols-3">
-                {[1, 2, 3].map((item) => (
-                  <div className="h-28 rounded-[1.5rem] bg-gray100 dark:bg-neutral800" key={item} />
-                ))}
-              </div>
-              <div className="h-40 rounded-[1.75rem] bg-gray100 dark:bg-neutral800" />
-            </div>
-          </section>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="manifest-page">
-        <div className="manifest-page-shell">
-          <section className="manifest-panel px-6 py-10 text-center sm:px-8">
-            <p className="text-sm font-semibold text-red-600 dark:text-red-400">Failed to load portfolio</p>
-            <button
-              onClick={() => window.location.reload()}
-              className="mt-4 inline-flex items-center justify-center rounded-2xl bg-gradient-to-br from-neutral900 via-neutral800 to-blue500 px-5 py-3 text-sm font-semibold text-white shadow-professional hover:-translate-y-0.5 dark:from-white dark:via-gray100 dark:to-stone100 dark:text-neutral900"
-            >
-              Retry
-            </button>
-          </section>
-        </div>
-      </div>
-    );
-  }
-
-  const summaryCards = [
-    { label: "Total Investments", value: investments.length.toString(), helper: "Active portfolio positions" },
-    { label: "Capital Deployed", value: `$${totalInvested.toLocaleString()}`, helper: "Cash plus sweat equity value" },
-    { label: "Equity Exposure", value: `${totalEquity.toFixed(2)}%`, helper: "Combined ownership across ideas" },
-  ];
+  usePageTitle("Your contributions");
+  const { data, loading, error, refetch } = useQuery(GET_MY_PORTFOLIO);
+  const records: PortfolioItem[] = data?.myPortfolio || [];
 
   return (
     <div className="manifest-page">
-      <div className="manifest-page-shell gap-8">
-        <section className="manifest-page-header overflow-hidden">
-          <div className="grid gap-6 px-6 py-8 sm:px-8 sm:py-10 lg:grid-cols-[minmax(0,1fr)_24rem]">
-            <div>
-              <span className="manifest-kicker">Investor Workspace</span>
-              <h1 className="manifest-title mt-5 text-4xl text-neutral900 dark:text-white sm:text-5xl">My Portfolio</h1>
-              <p className="manifest-subtitle mt-5 max-w-3xl text-base sm:text-lg">
-                Track the ideas you have backed, the capital you have deployed, and the ownership exposure you are building across the Manifest ecosystem.
-              </p>
-            </div>
-            <div className="manifest-panel-muted p-5 sm:p-6">
-              <p className="text-[0.72rem] font-bold uppercase tracking-[0.16em] text-gray500 dark:text-gray400">Portfolio Snapshot</p>
-              <div className="mt-4 space-y-3">
-                {summaryCards.map((card) => (
-                  <div className="manifest-card px-4 py-4" key={card.label}>
-                    <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">{card.label}</p>
-                    <p className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">{card.value}</p>
-                    <p className="mt-1 text-sm text-gray500 dark:text-gray400">{card.helper}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+      <div className="manifest-page-shell gap-6">
+        <PageHeader
+          title="Your contributions"
+          description="The cash and time you've recorded on other people's ideas. These are records for you and the idea's owner, not investments, agreements or payments. Recognition is not ownership."
+        />
 
-        {investments.length === 0 ? (
-          <section className="manifest-panel px-6 py-10 text-center sm:px-8">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-[1.5rem] bg-white/85 shadow-soft dark:bg-neutral800">
-              <svg className="h-8 w-8 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-              </svg>
+        {loading ? (
+          <section className="manifest-panel p-6" role="status" aria-label="Loading your contributions">
+            <div className="animate-pulse space-y-3">
+              <div className="h-5 w-40 rounded-lg bg-theme-tertiary" />
+              <div className="h-24 rounded-lg bg-theme-tertiary" />
             </div>
-            <h2 className="mt-5 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">No investments yet</h2>
-            <p className="mt-2 text-sm text-gray500 dark:text-gray400">Start investing in ideas to build your portfolio.</p>
-            <Link
-              to="/pitch-reels"
-              className="mt-5 inline-flex items-center justify-center rounded-2xl bg-gradient-to-br from-neutral900 via-neutral800 to-blue500 px-5 py-3 text-sm font-semibold text-white shadow-professional hover:-translate-y-0.5 dark:from-white dark:via-gray100 dark:to-stone100 dark:text-neutral900"
-            >
-              Open Pitch Reels
+          </section>
+        ) : error ? (
+          <section className="manifest-panel p-6 text-center">
+            <p className="text-sm font-semibold text-danger" role="alert">
+              Your contributions couldn&apos;t be loaded.
+            </p>
+            <button type="button" onClick={() => refetch()} className="manifest-control manifest-control-secondary mt-4">
+              Try again
+            </button>
+          </section>
+        ) : records.length === 0 ? (
+          <section className="manifest-empty">
+            <h2 className="text-lg font-semibold text-theme-primary">No contributions recorded yet</h2>
+            <p className="mt-2 text-sm text-theme-secondary">
+              When you help with someone&apos;s idea, record it from their pitch short so you both have a history.
+            </p>
+            <Link to="/pitch-reels" className="manifest-control manifest-control-secondary mt-4">
+              Open pitch shorts
             </Link>
           </section>
         ) : (
-          <section className="space-y-4">
-            {investments.map((investment) => (
-              <Link key={investment.investmentId} to={`/ideas/${investment.ideaId}`} className="block">
-                <article className="manifest-panel px-6 py-6 transition-transform hover:-translate-y-0.5 sm:px-7">
-                  <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                    <div className="min-w-0 flex-1">
+          <ul className="space-y-3">
+            {records.map((record) => (
+              <li key={record.investmentId}>
+                <Link to={`/ideas/${record.ideaId}`} className="manifest-panel block p-5 hover:bg-theme-secondary">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="min-w-0">
                       <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">{investment.ideaTitle}</h3>
-                        <span className="manifest-pill">{investment.status}</span>
+                        <h2 className="text-lg font-semibold text-theme-primary">{record.ideaTitle}</h2>
+                        <span className="manifest-pill">{record.status}</span>
                       </div>
-                      {investment.ideaDescription ? (
-                        <p className="mt-3 max-w-3xl text-sm leading-6 text-gray500 dark:text-gray400">{investment.ideaDescription}</p>
+                      {record.ideaDescription ? (
+                        <p className="mt-2 max-w-3xl text-sm leading-6 text-theme-secondary">{record.ideaDescription}</p>
                       ) : null}
                     </div>
-                    <p className="text-sm font-medium text-gray500 dark:text-gray400">
-                      Invested on {new Date(investment.createdAt).toLocaleDateString()}
+                    <p className="text-sm text-theme-secondary">
+                      Recorded {new Date(record.createdAt).toLocaleDateString()}
                     </p>
                   </div>
-
-                  <div className="mt-5 grid gap-3 md:grid-cols-3">
-                    <div className="manifest-card px-4 py-4">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Cash Invested</p>
-                      <p className="mt-2 text-lg font-semibold text-neutral900 dark:text-white">${investment.cashAmount.toLocaleString()}</p>
+                  <dl className="mt-4 grid gap-3 text-sm sm:grid-cols-3">
+                    <div>
+                      <dt className="text-theme-secondary">Cash</dt>
+                      <dd className="font-semibold text-theme-primary">{money(record.cashAmount)}</dd>
                     </div>
-                    <div className="manifest-card px-4 py-4">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Sweat Equity</p>
-                      <p className="mt-2 text-lg font-semibold text-neutral900 dark:text-white">${investment.sweatEquityValue.toLocaleString()}</p>
+                    <div>
+                      <dt className="text-theme-secondary">Time, valued</dt>
+                      <dd className="font-semibold text-theme-primary">{money(record.sweatEquityValue)}</dd>
                     </div>
-                    <div className="manifest-card px-4 py-4">
-                      <p className="text-xs font-bold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Equity Stake</p>
-                      <p className="mt-2 text-lg font-semibold text-accent-600 dark:text-accent-300">{investment.equityPercentage.toFixed(2)}%</p>
-                    </div>
-                  </div>
-                </article>
-              </Link>
+                    {record.equityPercentage > 0 ? (
+                      <div>
+                        <dt className="text-theme-secondary">Share agreed separately</dt>
+                        <dd className="font-semibold text-theme-primary">{record.equityPercentage.toFixed(2)}%</dd>
+                      </div>
+                    ) : null}
+                  </dl>
+                </Link>
+              </li>
             ))}
-          </section>
+          </ul>
         )}
       </div>
     </div>

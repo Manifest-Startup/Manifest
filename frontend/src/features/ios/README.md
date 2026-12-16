@@ -13,7 +13,7 @@ The iOS app includes all features available in the web version:
 - **Publish Tick Indicators**: Grey/blue tick to toggle publish status (visible in ideas list)
 - **Voice Agent**: Floating voice button for AI-powered ideation
 - **Shorts**: Full-screen startup discovery with comments, follows, and sharing
-- **Portfolio**: Investment tracking and management
+- **Contributions**: records of cash and time you've put into other people's ideas
 
 ### Account Features
 - **Portfolio Tab**: View investments with statistics (total investments, value, equity)

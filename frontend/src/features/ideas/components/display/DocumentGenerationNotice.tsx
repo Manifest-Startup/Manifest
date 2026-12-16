@@ -43,7 +43,7 @@ const variantMeta: Record<DocumentGenerationVariant, VariantMeta> = {
   },
   'pitch-deck': {
     badge: 'Deck Refresh',
-    eyebrow: 'Shaping an investor-facing narrative while you keep working',
+    eyebrow: 'Shaping the pitch story while you keep working',
     eta: 'Usually under 3 minutes',
     stages: ['Extract signal', 'Sequence slides', 'Polish language'],
   },

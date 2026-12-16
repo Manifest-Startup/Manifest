@@ -105,7 +105,7 @@ const PitchDeck: React.FC<{ content: string; source: string; title?: string }> =
       <header className="manifest-document-header">
         <div>
           <h3>{parsed.documentTitle}</h3>
-          <p>{parsed.sections.length} slides · Investor deck</p>
+          <p>{parsed.sections.length} slides · Pitch deck draft</p>
         </div>
         <button
           type="button"

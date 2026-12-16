@@ -11,7 +11,7 @@
       "manifest"
     ],
     "userInterfaceStyle": "automatic",
-    "description": "From a rough idea to an investable plan: pressure-test an idea, draft the canvas, pitch deck and spec, build a team and message founders.",
+    "description": "Find out whether an idea is worth pursuing: pressure-test an idea, draft the canvas, pitch deck and spec, build a team and message founders.",
     "backgroundColor": "#050507",
     "ios": {
       "bundleIdentifier": "com.manifeststartup.app",

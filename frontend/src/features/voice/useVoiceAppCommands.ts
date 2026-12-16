@@ -472,7 +472,7 @@ export function useVoiceAppCommands() {
         ) {
           return {
             response:
-              'Guest tryouts cannot invest or use social actions on reels yet. Say claim my account to continue with Open Media.',
+              'Guest tryouts cannot record contributions or use social actions on shorts yet. Say claim my account to continue with Open Media.',
           };
         }
 
@@ -487,7 +487,7 @@ export function useVoiceAppCommands() {
           mute: 'Muting the reel.',
           next: 'Moving to the next reel.',
           open_comments: 'Opening comments.',
-          open_invest: 'Opening invest.',
+          open_invest: 'Opening the contribution record.',
           open_workspace: 'Opening the current reel workspace.',
           previous: 'Moving to the previous reel.',
           share: 'Sharing the current reel.',

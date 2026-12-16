@@ -71,7 +71,7 @@ struct IdeaDetailView: View {
                         NavigationLink {
                             CapTableView(ideaID: ideaID, ideaTitle: title, isOwner: isOwner)
                         } label: {
-                            LinkRow(symbol: "chart.pie", title: "Cap table & investments", subtitle: "Who owns what, and every contribution")
+                            LinkRow(symbol: "chart.pie", title: "Contributions", subtitle: "Who contributed cash or time, as a record")
                         }
                         NavigationLink {
                             VersionsView(ideaID: ideaID, canRestore: isOwner) { await load() }
@@ -131,7 +131,7 @@ struct IdeaDetailView: View {
             QualificationView(ideaText: [title, idea?.description].compactMap { $0 }.joined(separator: "\n\n"))
         }
         .sheet(isPresented: $showInvest) {
-            InvestSheet(ideaID: ideaID, ideaTitle: title) { toast = Toast(message: "Investment recorded") }
+            InvestSheet(ideaID: ideaID, ideaTitle: title) { toast = Toast(message: "Contribution recorded") }
         }
         .confirmationDialog("Delete “\(title)”?", isPresented: $confirmDelete, titleVisibility: .visible) {
             Button("Delete idea", role: .destructive) {
@@ -211,7 +211,7 @@ struct IdeaDetailView: View {
                     Button {
                         showInvest = true
                     } label: {
-                        Label("Invest or contribute", systemImage: "plus.circle").fontWeight(.semibold)
+                        Label("Record a contribution", systemImage: "plus.circle").fontWeight(.semibold)
                     }
                     .glassButtonStyle(prominent: true)
                 }
@@ -232,7 +232,7 @@ struct IdeaDetailView: View {
             ToolbarItem(placement: .primaryAction) {
                 Menu {
                     Button { editing = true } label: { Label("Edit", systemImage: "pencil") }
-                    Button { showInvest = true } label: { Label("Record investment", systemImage: "dollarsign.circle") }
+                    Button { showInvest = true } label: { Label("Record a contribution", systemImage: "dollarsign.circle") }
                     Divider()
                     Button(role: .destructive) { confirmDelete = true } label: { Label("Delete", systemImage: "trash") }
                 } label: {
@@ -280,7 +280,7 @@ private struct SharpenCard: View {
                     .background(LinearGradient(colors: [Color(hex: 0x5E5CE6), Color(hex: 0x0A84FF)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 14))
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Pressure-test it").font(.headline).foregroundStyle(Theme.ink)
-                    Text("Answer the questions an investor would ask. Get a score.")
+                    Text("Answer the hard questions about it. Get a score.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.leading)

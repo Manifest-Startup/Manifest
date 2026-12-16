@@ -39,50 +39,54 @@ def _shell(
     )
 
 
+_SIGN_IN_DESCRIPTION = "Sign in to Manifest with Open Media to keep exploring your ideas."
+_SIGN_IN_BODY = "<p>Sign in with Open Media to open your ideas, research and drafts.</p>"
+_SHORTS_DESCRIPTION = "Short video pitches for ideas shared on Manifest."
+
 ROUTE_SHELLS: dict[str, SpaRouteShell] = {
     "/login": _shell(
         "/login",
         title="Sign in to Manifest",
-        description="Sign in to your Manifest workspace to continue building startup ideas and generated artifacts.",
+        description=_SIGN_IN_DESCRIPTION,
         h1="Sign in to Manifest",
-        body=(
-            "<p>Use your email and password to access your ideas and documents.</p>"
-            '<p>New here? <a href="/signup">Create an account</a>.</p>'
-        ),
-        canonical_path="/auth",
+        body=_SIGN_IN_BODY,
     ),
     "/signup": _shell(
         "/signup",
         title="Create your Manifest account",
-        description="Create a Manifest account to save your startup ideas, generated documents, and collaboration workspace.",
+        description="Start with a thought. See where it takes you.",
         h1="Create your Manifest account",
         body=(
-            "<p>Start a workspace to turn raw ideas into structured startup artifacts.</p>"
-            '<p>Already have an account? <a href="/login">Sign in</a>.</p>'
+            "<p>Continue with Open Media to create your account. "
+            'Already have one? <a href="/login">Sign in</a>.</p>'
         ),
-        canonical_path="/auth",
+        canonical_path="/login",
     ),
     "/auth": _shell(
         "/auth",
         title="Sign in to Manifest",
-        description="Sign in or create a Manifest account to access your startup workspace.",
+        description=_SIGN_IN_DESCRIPTION,
         h1="Sign in to Manifest",
-        body="<p>Access your ideas, pitch decks, and investor-ready documents.</p>",
+        body=_SIGN_IN_BODY,
+        canonical_path="/login",
     ),
     "/shorts": _shell(
         "/shorts",
-        title="Pitch Reels — Discover startup ideas",
-        description="Browse short pitch reels from published startup ideas on Manifest.",
-        h1="Pitch Reels",
-        body='<p>Discover founder pitch clips. Canonical route: <a href="/pitch-reels">/pitch-reels</a>.</p>',
+        title="Pitch shorts · Manifest",
+        description=_SHORTS_DESCRIPTION,
+        h1="Pitch shorts",
+        body=(
+            "<p>Short video pitches for ideas people chose to share. "
+            '<a href="/pitch-reels">Open pitch shorts</a>.</p>'
+        ),
         canonical_path="/pitch-reels",
     ),
     "/pitch-reels": _shell(
         "/pitch-reels",
-        title="Pitch Reels — Discover startup ideas",
-        description="Browse short pitch reels from published startup ideas on Manifest.",
-        h1="Pitch Reels",
-        body="<p>Watch founder pitch clips and explore published ideas.</p>",
+        title="Pitch shorts · Manifest",
+        description=_SHORTS_DESCRIPTION,
+        h1="Pitch shorts",
+        body="<p>Short video pitches for ideas people chose to share.</p>",
     ),
 }
 

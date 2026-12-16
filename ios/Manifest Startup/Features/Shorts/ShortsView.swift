@@ -99,7 +99,7 @@ struct ShortsView: View {
                 Task { await store.refresh() }
             }
         case .loaded:
-            EmptyStateView(symbol: "play.rectangle", title: "No shorts yet", message: "Startup and investing shorts show up here.")
+            EmptyStateView(symbol: "play.rectangle", title: "No shorts yet", message: "Pitch shorts show up here.")
         default:
             ProgressView().tint(.white).controlSize(.large)
         }

@@ -21,7 +21,7 @@ from app.services.social import moderation
 class PitchReelsQuery:
     @strawberry.field
     async def pitch_reels_feed(self, info: strawberry.Info, limit: int = 20) -> list[PitchReel]:
-        """Startup and investing shorts for you: founders' pitch clips and Open Media shorts
+        """Startup and pitch shorts for you: founders' pitch clips and Open Media shorts
         from every network, ranked by topic, freshness and your own ideas, each with a
         ``reason`` (empty when Open Media is off)."""
         user_id = get_current_user_id(info.context["request"])

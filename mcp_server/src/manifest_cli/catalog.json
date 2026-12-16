@@ -1017,7 +1017,7 @@
    "name": "pitchReelsFeed",
    "command": "pitch-reels-feed",
    "kind": "query",
-   "description": "Startup and investing shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a ``reason`` (empty when Open Media is off).",
+   "description": "Startup and pitch shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a ``reason`` (empty when Open Media is off).",
    "destructive": false,
    "returns": "[PitchReel!]!",
    "selection": "{ reelId slug title subtitle thesis description tags videoUrl posterUrl videoStatus workspacePath accentFrom accentTo createdAt creator { userId handle name role initials avatar followerCount isFollowing verified } stats { likeCount commentCount shareCount } viewerState { liked reshared } ideaId source sourceUrl reason canReact }",

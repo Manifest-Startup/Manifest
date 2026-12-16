@@ -99,7 +99,7 @@ nonisolated enum DocumentKind: String, CaseIterable, Identifiable, Sendable, Cod
 
     var subtitle: String {
         switch self {
-        case .pitchDeck: "The story investors read in three minutes"
+        case .pitchDeck: "The story of the idea, in a few slides"
         case .prd: "What to build first, and why"
         case .patent: "A draft to protect what's novel"
         case .similar: "Comparable companies and open questions"

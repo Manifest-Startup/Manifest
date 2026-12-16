@@ -188,16 +188,16 @@ const IOSAccountPage: React.FC = () => {
           <div className="space-y-4">
             <div className="grid grid-cols-3 gap-3">
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Investments</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Contributions</p>
                 <p className="manifest-page-title">{investments.length}</p>
               </div>
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Total Value</p>
-                <p className="text-xl font-bold text-green-600 dark:text-green-400">${totalInvested.toLocaleString()}</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Recorded value</p>
+                <p className="text-xl font-bold text-theme-primary">${totalInvested.toLocaleString()}</p>
               </div>
               <div className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Equity</p>
-                <p className="text-xl font-bold text-accent-600 dark:text-accent-400">{totalEquity.toFixed(1)}%</p>
+                <p className="text-xs text-gray-500 dark:text-gray-400 mb-1">Agreed share</p>
+                <p className="text-xl font-bold text-theme-primary">{totalEquity.toFixed(1)}%</p>
               </div>
             </div>
 
@@ -215,8 +215,8 @@ const IOSAccountPage: React.FC = () => {
                 <svg className="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
                 </svg>
-                <h3 className="font-semibold text-gray-900 dark:text-white mb-2">No investments yet</h3>
-                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Browse pitch reels to spot investable ideas</p>
+                <h3 className="font-semibold text-gray-900 dark:text-white mb-2">No contributions recorded yet</h3>
+                <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Browse pitch shorts to follow ideas you care about</p>
                 <Link
                   to="/pitch-reels"
                   className="inline-flex px-5 py-2.5 bg-accent-600 text-white rounded-full font-medium text-sm"
@@ -247,7 +247,7 @@ const IOSAccountPage: React.FC = () => {
                         ${(investment.cashAmount + investment.sweatEquityValue).toLocaleString()}
                       </span>
                       <span className="text-accent-600 dark:text-accent-400 font-medium">
-                        {investment.equityPercentage.toFixed(2)}% equity
+                        {investment.equityPercentage.toFixed(2)}% agreed
                       </span>
                     </div>
                   </Link>

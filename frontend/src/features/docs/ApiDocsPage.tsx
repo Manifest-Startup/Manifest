@@ -20,7 +20,7 @@ const surfaces = [
     name: "POST /graphql",
     auth: "Session JWT or auth cookies",
     audience: "Main web app and authenticated clients",
-    summary: "Primary application API for ideas, messaging, collaboration, social features, investing, guest flows, and pitch reels.",
+    summary: "Primary application API for ideas, messaging, collaboration, social features, contribution records, guest sessions and pitch shorts.",
   },
   {
     name: "REST /api/v1/*",

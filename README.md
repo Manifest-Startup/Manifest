@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <strong>From a rough idea to an investable plan, in one workspace.</strong><br>
+  <strong>Start with a thought. See where it takes you.</strong><br>
   Write your idea as a note. Manifest turns it into a business model canvas, research and startup documents, and keeps them in step as the idea changes.
 </p>
 
@@ -38,7 +38,7 @@
 
 Most ideas die between the note and the first real step. Founders juggle a canvas in one tool, research in another, a pitch deck in a third, and legal and HR templates somewhere else. Nothing stays in sync, and money often goes on incorporation before anyone has checked whether the idea holds up.
 
-**Manifest is an IDE for startups.** You capture the idea once. AI turns it into linked, structured work (canvas, research, documents and a pitch) that updates when the idea changes. Teammates and investors can join the same workspace, and you decide what gets published.
+**Manifest is an IDE for startups.** You capture the idea once. AI turns it into linked, structured work (canvas, research, documents and a pitch) that updates when the idea changes. Collaborators you invite can join the same workspace, and you decide what gets published.
 
 <table>
   <tr>
@@ -52,7 +52,7 @@ Most ideas die between the note and the first real step. Founders juggle a canva
     </td>
     <td width="33%" valign="top">
       <h3>03 · Founders stay in control</h3>
-      AI drafts, you decide. Ideas stay private until you publish them, and only published ideas can be messaged about by others.
+      AI drafts, you decide. Ideas stay private until you publish them, and only published ideas can be messaged about by others; contribution records are shown only to the person who made them and the idea's team.
     </td>
   </tr>
 </table>
@@ -68,7 +68,7 @@ Most ideas die between the note and the first real step. Founders juggle a canva
 | **Similar ideas**: related concepts and references surfaced early | Idea workspace |
 | **Pitch Reels**: a short-form feed of pitch clips for published ideas, with optional AI video when configured | `/pitch-reels` |
 | **Messages**: direct conversations; messaging about an idea requires it to be published | `/messages` |
-| **Follow and invest flows** for full accounts; guests are kept out of sensitive actions | GraphQL |
+| **Follow and contribution records** for full accounts; guests are kept out of sensitive actions | GraphQL |
 | **Manifest Voice**: hands-free navigation and commands when signed in | Everywhere |
 | **One sign-in with Open Media**: "Continue with Open Media" (passkey, email link or password, optional two-step verification, all managed in Open Media); existing accounts link by verified email | `/login` |
 | **Guest sessions**: explore the workspace without an account, then continue with Open Media to keep it | Landing page, `/login` |

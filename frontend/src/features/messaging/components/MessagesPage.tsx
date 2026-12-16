@@ -118,7 +118,7 @@ const MessagesPage: React.FC = () => {
             </div>
           ) : (
             <OpenMediaConnectPrompt
-              purpose="see your chats and email, and message founders and investors"
+              purpose="see your chats and email, and message the people behind ideas"
               reconnect={Boolean(openMedia.status?.needsReconnect)}
               connectUrl={openMedia.connectUrl}
             />

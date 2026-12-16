@@ -147,7 +147,7 @@ export function shellForRoute(html, pathname) {
   const [title, description] = meta.map(escapeHtml);
   const url = `${SITE}${pathname}`;
   return html
-    .replace(/<title>[^<]*<\/title>/, `<title>${title} · Manifest</title>`)
+    .replace(/<title>[^<]*<\/title>/, `<title>${/\bManifest\b/.test(title) ? title : `${title} · Manifest`}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, `$1${description}`)
     .replace(/(<meta property="og:title" content=")[^"]*/, `$1${title}`)
     .replace(/(<meta property="og:description" content=")[^"]*/, `$1${description}`)

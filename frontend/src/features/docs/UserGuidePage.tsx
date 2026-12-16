@@ -59,7 +59,7 @@ const sections: GuideSection[] = [
       "When you later continue with Open Media from the guest workspace, it is merged into your account so you keep the work you already created.",
     ],
     details: [
-      "Guest accounts are intentionally limited. They can explore the workspace but cannot publish, message founders, invest, follow users, or invite collaborators until they upgrade to a full account.",
+      "Guest accounts are intentionally limited. They can explore the workspace but cannot publish, message people, record contributions, follow users, or invite collaborators until they upgrade to a full account.",
       "The merge happens once, on the server, during sign-in; your guest session in this browser proves the workspace is yours.",
     ],
     tip: "Use a full account as soon as you are ready to publish, collaborate, or use messaging. Guest mode is best for evaluation and early note capture.",

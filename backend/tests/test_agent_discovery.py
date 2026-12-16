@@ -23,7 +23,7 @@ def _markdown_body(text: str) -> str:
 
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
-INDEX_HTML = (REPO_ROOT / "frontend" / "public" / "index.html").read_text(encoding="utf-8")
+INDEX_HTML = (REPO_ROOT / "frontend" / "index.html").read_text(encoding="utf-8")
 ROUTER_FILES = (
     REPO_ROOT / "frontend" / "src" / "App.tsx",
     REPO_ROOT / "frontend" / "src" / "features" / "ios" / "AppIOS.tsx",

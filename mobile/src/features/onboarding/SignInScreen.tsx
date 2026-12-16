@@ -51,10 +51,10 @@ export function SignInScreen() {
           <DrawnMark size={84} />
           <Animated.View entering={FadeInDown.delay(500).duration(700)} style={{ gap: space.m }}>
             <T variant="hero" tone="inverse" style={{ fontSize: 46, lineHeight: 50 }}>
-              From a rough idea to an investable plan.
+              Start with a thought. See where it takes you.
             </T>
             <T variant="body" tone="inverse" style={{ opacity: 0.65 }}>
-              Manifest turns what you’d tell a friend into everything an investor asks for.
+              Write it the way you’d tell a friend, then find out whether it’s worth pursuing.
             </T>
           </Animated.View>
           <Animated.View entering={FadeInDown.delay(800).duration(700)} style={{ gap: space.l }}>

@@ -17,9 +17,9 @@ const STEP_UP_DOCUMENT =
 const MAX_RESULT_CHARS = 200_000;
 
 export const ACCOUNT_INSTRUCTIONS = [
-  "Manifest turns a rough startup idea into an investable plan: ideas, qualification interviews,",
+  "Manifest helps a person find out whether an idea is worth pursuing: ideas, qualification interviews,",
   "Business Model Canvas, pitch deck, PRD, provisional patent drafts, pitch shorts, collaborators,",
-  "investments and cap tables, founder messages (through the person's linked Open Media account).",
+  "contribution records (a record, not an investment), founder messages (through the person's linked Open Media account).",
   "You act as the signed-in person; the server enforces their permissions.",
   "Tools marked destructive need `confirm: true`: first show the person exactly what will change and get a yes.",
   "Say what you will do before any other write. Generated documents are drafts, not legal, financial or investment advice.",

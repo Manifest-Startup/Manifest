@@ -217,7 +217,7 @@ const CloseIcon = () => (
 interface ActionButtonProps {
   icon: React.ReactNode;
   ariaLabel: string;
-  /** Shown under the icon when `count` is omitted (e.g. "Invest"). */
+  /** Shown under the icon when `count` is omitted (e.g. "Contributed"). */
   caption?: string;
   count?: number;
   onClick: () => void;
@@ -751,8 +751,8 @@ const PitchReelsPage: React.FC = () => {
         }
         showFeedback(
           activeClip.ideaId
-            ? "You can't invest in your own reel."
-            : "Invest isn't available for this reel.",
+            ? "This is your own idea, so there's nothing to record."
+            : "Contributions can't be recorded for this short.",
         );
         return;
       }
@@ -893,7 +893,7 @@ const PitchReelsPage: React.FC = () => {
         {openMedia.enabled && clips.length === 0 && !feedLoading && !feedError && (
           <div className="manifest-reels-empty">
             <h2>No shorts yet</h2>
-            <p>Startup and investing shorts will appear here.</p>
+            <p>Pitch shorts will appear here.</p>
             <Button variant="secondary" onClick={() => navigate("/ideas")}>
               Your ideas
             </Button>
@@ -1078,10 +1078,10 @@ const PitchReelsPage: React.FC = () => {
                           setOpenCommentsClipId(null);
                           setOpenInvestClipId(clip.id);
                         }}
-                        aria-label={`Invest in ${titlePlain}`}
+                        aria-label={`Record a contribution to ${titlePlain}`}
                         data-testid={`short-invest-${clip.id}`}
                       >
-                        Invest
+                        Record a contribution
                       </Button>
                     )}
                   </div>
@@ -1183,7 +1183,7 @@ const PitchReelsPage: React.FC = () => {
         <Suspense
           fallback={
             <div role="status" className="manifest-reels-feedback">
-              Opening investment…
+              Opening…
             </div>
           }
         >
@@ -1193,7 +1193,7 @@ const PitchReelsPage: React.FC = () => {
             isOpen
             tone="light"
             onClose={() => setOpenInvestClipId(null)}
-            onSuccess={() => showFeedback("Investment submitted.")}
+            onSuccess={() => showFeedback("Contribution recorded. The idea's owner will confirm it.")}
           />
         </Suspense>
       ) : null}

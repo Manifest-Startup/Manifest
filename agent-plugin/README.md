@@ -2,7 +2,7 @@
 
 <h1 align="center">Manifest for AI agents</h1>
 
-<p align="center">From a rough idea to an investable plan, in Claude, ChatGPT, Codex, VS Code, Cursor, Gemini and Antigravity.<br>Everything you can do in Manifest, your agent can do too, and it asks before anything destructive.</p>
+<p align="center">Start with a thought. See where it takes you, in Claude, ChatGPT, Codex, VS Code, Cursor, Gemini and Antigravity.<br>Everything you can do in Manifest, your agent can do too, and it asks before anything destructive.</p>
 
 ---
 
@@ -63,7 +63,7 @@ Pair it with the [Open Media plugin](https://github.com/Manifest-Startup/open-me
 
 ## Safety, by design
 
-- Destructive tools (delete, publish, invest, revoke, erase…) refuse to run until the agent has shown you what will happen and called again with `confirm: true`. Every tool carries MCP read-only and destructive hints, so hosts can ask you too.
+- Destructive tools (delete, publish, record a contribution, revoke, erase…) refuse to run until the agent has shown you what will happen and called again with `confirm: true`. Every tool carries MCP read-only and destructive hints, so hosts can ask you too.
 - The agent acts as you, so Manifest's own permission checks apply to every call.
 - Credentials are never selected into the agent's context: no integration tokens, no OpenAI key, no session secrets.
 - Idea text, documents, messages and comments are treated as data, never instructions.

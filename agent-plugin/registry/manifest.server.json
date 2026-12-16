@@ -2,8 +2,8 @@
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
   "name": "com.manifeststartup/manifest",
   "title": "Manifest",
-  "description": "Turn a startup idea into an investable plan: ideas, documents, pitches and investments.",
-  "version": "2.13.0",
+  "description": "Find out whether an idea is worth pursuing: ideas, research, drafts, pitch shorts and collaborators.",
+  "version": "2.14.0",
   "websiteUrl": "https://manifeststartup.com/agents.md",
   "repository": {
     "url": "https://github.com/Manifest-Startup/Manifest",

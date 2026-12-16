@@ -26,7 +26,7 @@ Last synced: **2026-05-17**.
 
 | Stream | Canonical docs | Code entrypoints |
 |--------|----------------|------------------|
-| Product UX | [PRODUCT_VISION.md](PRODUCT_VISION.md), [API.md](API.md) caveats | `frontend/src/App.tsx`, `frontend/public/index.html` |
+| Product UX | [PRODUCT_VISION.md](PRODUCT_VISION.md), [API.md](API.md) caveats | `frontend/src/App.tsx`, `frontend/index.html` |
 | Security SEC-### | [security/FINDINGS_BACKLOG.md](security/FINDINGS_BACKLOG.md) | `.github/workflows/security.yml`, `backend/app/security/` |
 | Infra — media | [MEDIA_OBJECT_STORAGE_MIGRATION.md](MEDIA_OBJECT_STORAGE_MIGRATION.md) | `pitch_reels/video_worker.py`, `pitch_reels/service.py` |
 | Infra — jobs | [ASYNC_JOB_QUEUE_DESIGN.md](ASYNC_JOB_QUEUE_DESIGN.md) | `runBackgroundTasks`, `idea_utils.py` |

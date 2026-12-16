@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "30e96b8cef69c96b58609c39ae119f7d39ffad24f23ef5e4a5d74537877769e7",
+ "catalog_sha256": "4d671e0d7f6b27b798506524ad75d537e1784be5d7535a7a03e11cc6a2d40092",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -5145,7 +5145,7 @@
   {
    "name": "pitch_reels_feed",
    "title": "Pitch reels feed",
-   "description": "Startup and investing shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a `reason` (empty when Open Media is off).",
+   "description": "Startup and pitch shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a `reason` (empty when Open Media is off).",
    "inputSchema": {
     "type": "object",
     "properties": {

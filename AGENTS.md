@@ -1,6 +1,6 @@
 # Manifest — agent guide (root)
 
-From a rough idea to an investable plan, in one workspace. This is the **parent** guide: rules here apply everywhere. Each subsystem has a **child** guide with its own commands and gotchas; read the child before editing inside it.
+Find out whether an idea is worth pursuing before committing real time or money, in one workspace. This is the **parent** guide: rules here apply everywhere. Each subsystem has a **child** guide with its own commands and gotchas; read the child before editing inside it.
 
 | Child guide | Owns |
 |---|---|
