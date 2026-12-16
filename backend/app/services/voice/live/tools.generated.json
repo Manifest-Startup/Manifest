@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "49c740d21de7d7d864083fe8c1565e641ee853acb4aabcb39d5273166655107c",
+ "catalog_sha256": "30e96b8cef69c96b58609c39ae119f7d39ffad24f23ef5e4a5d74537877769e7",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -6980,7 +6980,7 @@
   {
    "name": "submit_contact_form",
    "title": "Submit contact form",
-   "description": "Send a message to the Manifest team. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Send a message to the Manifest team (up to 5 an hour). Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

@@ -36,9 +36,8 @@ Manifest exposes multiple interfaces:
 - Prefix: `/api/voice-agent`
 - Auth: app session (`access_token` cookie or bearer JWT)
 
-5. Contact route (currently inactive)
-- Route exists in code (`backend/app/routes/customer_routes.py`) as `POST /api/contact`
-- Current runtime status: router is not mounted in `backend/app/main.py`, so this endpoint is not active
+5. Contact form
+- GraphQL `submitContactForm` (public, up to 5 messages an hour per sender); there is no REST route
 
 6. Privacy preferences REST
 - Prefix: `/api/privacy`
@@ -484,7 +483,6 @@ curl -s -b cookies.txt -X POST http://localhost:8000/graphql \
 
 - `updateIdea` rejects empty title/description updates and only accepts description with meaningful text after HTML stripping.
 - `runBackgroundTasks` is fire-and-forget (threaded) and returns immediately; work is lost on process restart. Prefer `enqueueBackgroundTasks` (durable queue + `generationJob` status) once the generation worker is deployed.
-- `POST /api/contact` is defined in code but currently not mounted in `main.py`.
 - `/api/v1/ideas/{idea_id}/generate` performs generation inline and can be slow for large prompts; failures are returned per document in the `documents` payload.
 - `/api/internal/website-testing/sync-issues` is internal-only and requires `MANIFEST_AGENT_LOOP_SECRET` (or `AGENT_LOOP_SECRET`) plus backend GitHub configuration (`MANIFEST_GITHUB_TOKEN` or `GITHUB_TOKEN`) before it can create issues.
 - `/api/internal/production-signals/event` uses the same agent key; GitHub issue creation is opt-in per request and shares the same GitHub token requirements.

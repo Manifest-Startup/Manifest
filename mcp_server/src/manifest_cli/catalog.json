@@ -3302,7 +3302,7 @@
    "name": "submitContactForm",
    "command": "submit-contact-form",
    "kind": "mutation",
-   "description": "Send a message to the Manifest team.",
+   "description": "Send a message to the Manifest team (up to 5 an hour).",
    "destructive": false,
    "returns": "Boolean!",
    "selection": "",

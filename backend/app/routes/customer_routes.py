@@ -1,17 +1,3 @@
-from app.utils.logger import logger
-from fastapi import APIRouter, HTTPException
-from pydantic import BaseModel
-
-router = APIRouter()
-
-
-class ContactForm(BaseModel):
-    first_name: str
-    last_name: str
-    email: str
-    message: str
-
-
 import asyncio
 import datetime
 import os
@@ -20,6 +6,7 @@ from uuid import uuid4
 from app.db.database import get_database_url, get_db_connection
 from app.security.cookies import delete_cookie, set_cookie
 from app.services.compliance.privacy_consent import analytics_enabled_for_request
+from app.utils.logger import logger
 from fastapi import Request, Response
 
 
@@ -122,27 +109,3 @@ async def track_visitors_middleware(request: Request, call_next):
             task.add_done_callback(_PENDING_VISITOR_LOGS.discard)
 
     return response
-
-
-@router.post("/api/contact")
-async def contact(request: Request, form: ContactForm):
-    """
-    API endpoint to handle contact form submissions.
-    Stores contact information in the database.
-    """
-    try:
-        with get_db_connection() as conn, conn.cursor() as cur:
-            cur.execute(
-                """
-                    INSERT INTO customers (
-                        email, first_name, last_name, source, summary, created_at
-                    ) VALUES (%s, %s, %s, %s, %s, NOW())
-                """,
-                (form.email, form.first_name, form.last_name, "contact_form", form.message),
-            )
-            conn.commit()
-        logger.info("Contact form submitted")
-        return {"success": True, "message": "Thank you for your message!"}
-    except Exception as e:
-        logger.error(f"Failed to store contact form: {e}")
-        raise HTTPException(status_code=500, detail="Failed to store contact form") from e
