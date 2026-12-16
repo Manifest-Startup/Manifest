@@ -1131,8 +1131,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
-                fallbackMessage="Start typing your idea to generate the Business Model Canvas automatically."
-                emptyState={emptyStateFor("Business model canvas", "Start typing your idea to generate the Business Model Canvas automatically.")}
+                fallbackMessage="Start typing your idea to generate the business model canvas automatically."
+                emptyState={emptyStateFor("Business model canvas", "Start typing your idea to generate the business model canvas automatically.")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>

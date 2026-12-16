@@ -7,7 +7,7 @@ import Button from "features/common-ui/Button";
 export type AiKeyState = "missing" | "ready" | "unknown";
 
 interface DocumentEmptyStateProps {
-  /** "Pitch Deck", "Business Model Canvas", … */
+  /** "Pitch deck", "Business model canvas", … */
   title: string;
   fallbackMessage: string;
   aiKey: AiKeyState;

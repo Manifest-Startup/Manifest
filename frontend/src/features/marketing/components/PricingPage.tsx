@@ -43,7 +43,7 @@ const PricingPage: React.FC = () => (
         </h2>
         <p className="mt-1 text-[2.25rem] font-semibold tracking-[-0.03em]">Free</p>
         <ul className="mf-muted mt-4 list-disc space-y-2 pl-5 leading-7">
-          <li>Ideas, pressure-test questions, Business Model Canvas, pitch deck, product requirements and patent notes</li>
+          <li>Ideas, pressure-test questions, business model canvas, pitch deck, product requirements and patent notes</li>
           <li>Collaborators, versions, messages and pitch shorts</li>
           <li>AI drafting on your own OpenAI key (Account, then AI settings)</li>
           <li>Try it as a guest with no sign-up; sign in with Open Media to keep your work</li>
