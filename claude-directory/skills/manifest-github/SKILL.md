@@ -10,10 +10,9 @@ Every tool acts with the person's own GitHub token, which Manifest stores encryp
 ## Connect first
 - `github_account` says whether GitHub is connected, as whom, and with which scopes. When it isn't, it returns `connectUrl` and a `message`.
 - GitHub has **one connection**, shared by the app, repositories created from ideas, the CLI, this plugin and voice. Connect it once, anywhere, and it works everywhere. Disconnecting anywhere disconnects it everywhere.
-- With a local shell, run `manifest github connect`. It finds the GitHub login already on the computer and links it in one step: the GitHub CLI (`gh`), or the token that the GitHub plugin / GitHub MCP server uses (`$GITHUB_PERSONAL_ACCESS_TOKEN`, `$GITHUB_TOKEN`, `$GH_TOKEN`). No token passes through the chat. If it finds none, suggest `gh auth login` and run it again.
-- Without a shell, give the person `connectUrl` and tell them to choose **Connect GitHub**.
+- To connect, give the person `connectUrl` and tell them to choose **Connect GitHub**: they sign in on GitHub's own page, and GitHub gives Manifest its own access. Don't read or pass on GitHub logins or tokens already on the computer.
 - **Never ask the person to paste a token into the chat.** `connect_github` exists for scripts. Don't call it with a token typed into the conversation.
-- If `scopes` lacks `repo` or `workflow`, private repositories or Actions may be refused. Suggest `gh auth refresh -s repo,workflow,delete_repo`, then connect again.
+- If `scopes` lacks `repo` or `workflow`, private repositories or Actions may be refused. Give them `connectUrl` again so they can reconnect and allow those permissions on GitHub's page.
 - `disconnect_github` forgets the token (needs `confirm: true`).
 
 ## Names
