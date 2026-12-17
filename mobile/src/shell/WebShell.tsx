@@ -61,7 +61,7 @@ export function WebShell() {
       const route = routeFor(request.url, config.origin);
       if (route.kind === 'web') return true;
       if (route.kind === 'sign-in') void startSignIn(route.next);
-      else if (request.isTopFrame !== false) void Linking.openURL(request.url);
+      else if (route.kind === 'external' && request.isTopFrame !== false) void Linking.openURL(request.url);
       return false;
     },
     [startSignIn],
@@ -81,9 +81,11 @@ export function WebShell() {
         onShouldStartLoadWithRequest={onShouldStartLoadWithRequest}
         onNavigationStateChange={onNavigationStateChange}
         onOpenWindow={(event: WebViewOpenWindowEvent) => {
-          const route = routeFor(event.nativeEvent.targetUrl, config.origin);
-          if (route.kind === 'external') void Linking.openURL(event.nativeEvent.targetUrl);
-          else web.current?.injectJavaScript(`window.location.assign(${JSON.stringify(event.nativeEvent.targetUrl)});true;`);
+          // window.open / target=_blank: Manifest's pages load here, websites open outside.
+          const target = event.nativeEvent.targetUrl;
+          const route = routeFor(target, config.origin);
+          if (route.kind === 'external') void Linking.openURL(target);
+          else if (route.kind === 'web' && target.startsWith(config.origin)) setSource({ uri: target });
         }}
         onLoadEnd={() => void SplashScreen.hideAsync()}
         // The shell keeps the page clear of the notch and home indicator.

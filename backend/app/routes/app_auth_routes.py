@@ -126,6 +126,25 @@ def app_authorize(
     )
 
 
+APP_USER_AGENT = "ManifestApp/"
+
+
+def _started_by_the_app(request: Request) -> bool:
+    """The app's web view, navigating itself: never a form on another site.
+
+    A cross-site form could otherwise sign someone's browser in to an attacker's account
+    (login CSRF). Three checks, so a browser that omits one header is still covered: the
+    app's user agent, no cross-site ``Sec-Fetch-Site``, and no foreign ``Origin``.
+    """
+    if APP_USER_AGENT not in request.headers.get("user-agent", ""):
+        return False
+    if request.headers.get("sec-fetch-site", "none") not in ("none", "same-origin"):
+        return False
+    origin = request.headers.get("origin")
+    own = f"{request.url.scheme}://{request.url.netloc}"
+    return origin in (None, "null", own)
+
+
 @router.post("/session", include_in_schema=False)
 def app_session(
     request: Request,
@@ -134,9 +153,7 @@ def app_session(
     next: str | None = Form(None, max_length=512),
 ):
     """Redeem the code in the app's web view: set its session cookie, then open the app."""
-    # Only a top-level navigation the app itself started: never a form on another site
-    # (which could sign someone's browser in to an attacker's account).
-    if request.headers.get("sec-fetch-site", "none") not in ("none", "same-origin"):
+    if not _started_by_the_app(request):
         return _error_page(request, "Open the Manifest app to finish signing in.", 403)
     try:
         grant = cli_auth.redeem_code(

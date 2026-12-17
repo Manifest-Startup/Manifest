@@ -4,24 +4,30 @@
  * - `web`: Manifest's own pages stay in the app.
  * - `sign-in`: the web app's "Continue with Open Media" runs in the system sign-in sheet,
  *   where passkeys work, and comes back through `/api/auth/app/*`.
- * - `external`: every other site opens in the browser, never inside Manifest's frame.
+ * - `external`: other websites and email open outside the app, never inside Manifest's frame.
+ * - `block`: anything else (`javascript:`, `data:`, other apps' schemes) goes nowhere.
  */
-export type Route = { kind: 'web' } | { kind: 'sign-in'; next: string } | { kind: 'external' };
+export type Route = { kind: 'web' } | { kind: 'sign-in'; next: string } | { kind: 'external' } | { kind: 'block' };
 
 const SIGN_IN_PATHS = new Set(['/api/auth/open-media/start']);
 
-/** Schemes the web view handles itself (about:blank, inline data, blobs for downloads). */
-const INLINE_SCHEMES = new Set(['about:', 'data:', 'blob:', 'javascript:']);
+/** Schemes the web view handles itself: about:blank and blobs for downloads. */
+const INLINE_SCHEMES = new Set(['about:', 'blob:']);
+
+/** Schemes that may leave the app: websites and email. */
+const EXTERNAL_SCHEMES = new Set(['http:', 'https:', 'mailto:']);
 
 export function routeFor(rawURL: string, origin: string): Route {
   let url: URL;
   try {
     url = new URL(rawURL);
   } catch {
-    return { kind: 'web' };
+    return { kind: 'block' };
   }
   if (INLINE_SCHEMES.has(url.protocol)) return { kind: 'web' };
-  if (url.origin !== new URL(origin).origin) return { kind: 'external' };
+  if (url.origin !== new URL(origin).origin) {
+    return EXTERNAL_SCHEMES.has(url.protocol) ? { kind: 'external' } : { kind: 'block' };
+  }
   if (SIGN_IN_PATHS.has(url.pathname)) {
     return { kind: 'sign-in', next: safeNext(url.searchParams.get('next')) };
   }

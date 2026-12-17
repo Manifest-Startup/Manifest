@@ -13,7 +13,7 @@ Open Media, Manifest's sister product, ships one codebase to web, iOS and Androi
 - **The web app is the only UI.** Every screen, feature and fix ships once and reaches every device at once.
 - **iPhone and Android: one Expo app (`mobile/`) that hosts the web app in a native web view** and adds only what needs native code:
   - Sign-in in the system sheet (`ASWebAuthenticationSession` / Custom Tabs), because Open Media's passkeys (RP ID `openmedia.site`) work there and not in an embedded web view.
-  - Links to other sites open in the browser; Manifest's own pages stay in the app.
+  - Websites and email open outside the app; Manifest's own pages stay in it; `javascript:`, `data:` and other apps' schemes go nowhere.
   - The microphone for voice and dictation (Manifest's own pages only), the Android back button, safe areas, an offline screen.
   - Its user agent ends in `ManifestApp/<version>`, so the web app knows it runs inside the app (`isRunningAsApp`) and hides install prompts.
 - **Mac, Windows, Linux and Chromebook: the installed web app** (`/download`), as before. There is no separate Mac app.
@@ -26,7 +26,7 @@ The system sheet and the web view keep separate cookies, so the sheet's browser 
 1. The shell opens `GET /api/auth/app/authorize?state&code_challenge&code_challenge_method=S256` in the sheet.
 2. Signed out, a guest, or not signed in within the step-up window: Open Media sign-in first, then back.
 3. The person confirms "Sign in to the Manifest app?" (a link bound to the browser session, CSRF). The sheet goes to `manifest://signed-in?code&state`.
-4. The web view posts `code` + `code_verifier` to `POST /api/auth/app/session`, which checks the PKCE verifier, single use, expiry (120 s), that the approving session is still active, and that the request is a top-level navigation the app started (`Sec-Fetch-Site: none`). It sets the session cookie, merges a guest workspace started in the app, and continues.
+4. The web view posts `code` + `code_verifier` to `POST /api/auth/app/session`, which checks the PKCE verifier, single use, expiry (120 s), that the approving session is still active, and that the request is the app's own navigation (its `ManifestApp/` user agent, no cross-site `Sec-Fetch-Site`, no foreign `Origin`), so a form on another site can't sign a browser in to someone else's account. It sets the session cookie, merges a guest workspace started in the app, and continues.
 
 The confirmation step stops a link to the authorize page, opened by another app that claims the `manifest:` scheme, from signing that app in silently. The session still comes from a real Open Media browser sign-in; no bearer token is ever turned into a browser session.
 

@@ -23,6 +23,14 @@ describe('what the web view does with a link', () => {
     expect(routeFor('mailto:hello@example.com', ORIGIN)).toEqual({ kind: 'external' });
   });
 
+  it('blocks script, inline pages and other apps\' schemes', () => {
+    expect(routeFor('javascript:alert(1)', ORIGIN)).toEqual({ kind: 'block' });
+    expect(routeFor('data:text/html,<h1>hi</h1>', ORIGIN)).toEqual({ kind: 'block' });
+    expect(routeFor('tel:+15555550100', ORIGIN)).toEqual({ kind: 'block' });
+    expect(routeFor('intent://scan/#Intent;scheme=zxing;end', ORIGIN)).toEqual({ kind: 'block' });
+    expect(routeFor('not a url', ORIGIN)).toEqual({ kind: 'block' });
+  });
+
   it('never lands anywhere but a same-origin path', () => {
     expect(safeNext('//evil.test')).toBe('/ideas');
     expect(safeNext('https://evil.test')).toBe('/ideas');

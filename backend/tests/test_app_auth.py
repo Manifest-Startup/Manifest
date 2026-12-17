@@ -55,8 +55,12 @@ def approve(client: TestClient, challenge: str) -> str:
     return query["code"][0]
 
 
+APP_UA = "Mozilla/5.0 (iPhone) AppleWebKit/605.1.15 Mobile/15E148 ManifestApp/1.0.0"
+
+
 def web_view(app) -> TestClient:
-    return TestClient(app, follow_redirects=False)
+    """The app's web view: its user agent carries the app's name."""
+    return TestClient(app, follow_redirects=False, headers={"user-agent": APP_UA})
 
 
 def test_signed_out_sheet_signs_in_with_open_media_and_comes_back(app, sessions):  # noqa: F811
@@ -141,3 +145,20 @@ def test_bad_parameters_explain_instead_of_redirecting(browser):
     response = browser.get("/api/auth/app/authorize", params={"state": STATE})
     assert response.status_code == 400
     assert "location" not in response.headers
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"user-agent": "Mozilla/5.0 Safari/605.1.15"},  # an ordinary browser, not the app
+        {"user-agent": APP_UA, "origin": "https://evil.test"},  # old browser, no Sec-Fetch-Site
+    ],
+)
+def test_only_the_apps_own_navigation_can_redeem(app, browser, headers):
+    verifier, challenge = pkce_pair()
+    code = approve(browser, challenge)
+    client = TestClient(app, follow_redirects=False)
+    response = client.post(
+        "/api/auth/app/session", data={"code": code, "code_verifier": verifier}, headers=headers
+    )
+    assert response.status_code == 403
