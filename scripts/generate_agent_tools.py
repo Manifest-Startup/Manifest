@@ -38,9 +38,10 @@ PLUGIN = ROOT / "agent-plugin"
 RELEASE = PLUGIN / "release.json"
 # The Claude directory gets a generated copy of the plugin (see claude_directory_files()).
 CLAUDE_DIRECTORY = ROOT / "claude-directory"
-# "manifest" is another publisher's listing in the Claude directory, so the copy there is
-# published under this name. Every other marketplace keeps the name "manifest".
+# "manifest" is another publisher's listing in the Claude directory (name and display name),
+# so the copy there is published under these. Every other marketplace keeps the name "manifest".
 CLAUDE_DIRECTORY_NAME = "manifest-startup"
+CLAUDE_DIRECTORY_DISPLAY_NAME = "Manifest Startup"
 # Every file that states the plugin's version (tests/tooling/test_agent_plugin.py checks they agree).
 VERSION_FILES = [
     PLUGIN / "plugin.json",
@@ -451,6 +452,7 @@ def claude_directory_files() -> dict[Path, bytes]:
     files: dict[Path, bytes] = {}
     manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
     manifest["name"] = CLAUDE_DIRECTORY_NAME
+    manifest["displayName"] = CLAUDE_DIRECTORY_DISPLAY_NAME
     manifest["icon"] = "./.claude-plugin/icon.png"
     files[Path(".claude-plugin/plugin.json")] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
     files[Path(".claude-plugin/icon.png")] = (PLUGIN / "assets" / "icon.png").read_bytes()
