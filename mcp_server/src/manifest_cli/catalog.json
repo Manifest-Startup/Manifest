@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "f541a65547382763acb6e4fed5565c05bbe9e0cccf75556eb6bb9b8853021cb2",
+ "schema_sha256": "f4b095f7180a4db80d27c9dc10bf32773ce76a12f850c3005e18a47577dd132b",
  "operations": [
   {
    "name": "me",

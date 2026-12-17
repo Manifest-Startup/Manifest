@@ -64,6 +64,30 @@ SEC_HITS = [
 ]
 
 
+AWARDS = [
+    {
+        "Recipient Name": "TRUSTEES OF THE UNIVERSITY OF PENNSYLVANIA, THE",
+        "Award Amount": 2_754_825.0,
+        "Description": "EXPANDED FOOD AND NUTRITION EDUCATION. MEAL PLANNING ON A GROCERY BUDGET.",
+        "Awarding Agency": "Department of Agriculture",
+        "Start Date": "2024-09-01",
+        "generated_internal_id": "ASST_NON_123",
+    }
+]
+NPM = [
+    {
+        "package": {
+            "name": "meal-plan-kit",
+            "description": "Meal plan and grocery list builder",
+            "date": "2025-02-01T00:00:00Z",
+            "links": {"npm": "https://www.npmjs.com/package/meal-plan-kit"},
+        }
+    },
+    {"package": {"name": "meal-toy", "description": "meal plan grocery experiment"}},
+    {"package": {"name": "compatx", "description": "Compatibility helpers for grocery tools"}},
+]
+
+
 def _fake_client(fail: set[str] | None = None) -> httpx.AsyncClient:
     fail = fail or set()
 
@@ -124,6 +148,39 @@ def _fake_client(fail: set[str] | None = None) -> httpx.AsyncClient:
             return httpx.Response(200, json={"results": []})
         if host == "web.archive.org":
             return httpx.Response(200, json=[["timestamp"], ["20170420090945"]])
+        if host == "api.usaspending.gov":
+            return httpx.Response(
+                200, json={"results": AWARDS if b'"02"' in request.content else []}
+            )
+        if host == "clinicaltrials.gov":
+            return httpx.Response(200, json={"studies": []})
+        if host == "api.fda.gov":
+            return httpx.Response(404, json={"error": {"code": "NOT_FOUND"}})
+        if host == "registry.npmjs.org":
+            return httpx.Response(200, json={"objects": NPM})
+        if host == "api.npmjs.org":
+            return httpx.Response(
+                200, json={"meal-plan-kit": {"downloads": 52000}, "meal-toy": {"downloads": 3}}
+            )
+        if (
+            host == "data.sec.gov"
+            and "Revenues" in request.url.path
+            and "Contract" not in request.url.path
+        ):
+            return httpx.Response(
+                200,
+                json={
+                    "units": {
+                        "USD": [
+                            {"frame": "CY2024", "val": 975_000_000},
+                            {"frame": "CY2025", "val": 1_102_000_000},
+                            {"frame": "CY2025Q4", "val": 300_000_000},
+                        ]
+                    }
+                },
+            )
+        if host == "data.sec.gov":
+            return httpx.Response(404)
         return httpx.Response(404)
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -192,6 +249,11 @@ async def test_search_landscape_keeps_relevant_cited_results():
         "Federal Register",
         "App Store reviews",
         "Wayback Machine",
+        "SEC financial data",
+        "USAspending",
+        "ClinicalTrials.gov",
+        "openFDA",
+        "npm",
     }
 
 
@@ -375,7 +437,7 @@ async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeyp
     assert complaints[0].metric == "1★ review · Big Meal Planner"
 
     launch = next(i for i in by_source["Hacker News"] if i.kind == "product")
-    assert launch.snippet.endswith("Online since 2017 (Wayback Machine).")
+    assert launch.snippet.endswith("Domain first archived in 2017 (Wayback Machine).")
     assert {s.name for s in result.sources}.isdisjoint({"US Census", "USPTO"})  # no keys set
 
 
@@ -483,3 +545,129 @@ def test_study_labels_are_dropped_from_findings():
     assert (
         landscape._paper_sentence(1, item).text == "Published research: Families plan meals weekly."
     )
+
+
+@pytest.mark.asyncio
+async def test_public_data_adds_grants_packages_and_revenue():
+    async with _fake_client() as client:
+        result = await landscape.search_landscape(NOTE, "Receipt to meal plan", client=client)
+    by_source = {}
+    for item in result.items:
+        by_source.setdefault(item.source, []).append(item)
+
+    [grant] = by_source["USAspending"]
+    assert grant.title == "The Trustees of the University of Pennsylvania"
+    assert grant.metric == "$2.8M federal grant"
+    assert grant.snippet.startswith(
+        "Federal grant of $2.8M from the Department of Agriculture (2024): Expanded food and"
+    )
+    assert grant.url == "https://www.usaspending.gov/award/ASST_NON_123"
+
+    # Packages nobody downloads are left out.
+    assert [(p.kind, p.title) for p in by_source["npm"]] == [("adoption", "meal-plan-kit")]
+    assert by_source["npm"][0].metric == "52k weekly downloads"
+
+    public = next(i for i in by_source["SEC EDGAR"] if i.kind == "company")
+    assert public.metric == "Revenue $1.1B (2025)"
+    assert public.snippet.endswith("Revenue $1.1B in 2025, up 13% on 2024.")
+    assert next(s for s in result.sources if s.name == "openFDA").ok  # 404 means no matches
+
+
+@pytest.mark.asyncio
+async def test_wikipedia_interest_compares_the_last_year_with_the_one_before():
+    from app.services.ideas import public_data
+
+    def handler(request):
+        views = [100] * 12 + [150] * 12
+        return httpx.Response(200, json={"items": [{"views": v} for v in views]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        [signal] = await public_data.wikipedia_interest(
+            client,
+            [
+                landscape.LandscapeItem(
+                    kind="concept",
+                    title="Meal kit",
+                    source="Wikipedia",
+                    url="https://en.wikipedia.org/wiki/Meal_kit",
+                )
+            ],
+        )
+    assert signal.title == "“Meal kit” on Wikipedia: 150 readers a month"
+    assert signal.snippet == "1.8k views in the last 12 months, up 50% on the 12 months before."
+
+
+def test_idioms_are_not_the_idea():
+    terms = ["dog food", "fresh dog"]
+    item = lambda title: landscape.LandscapeItem(kind="discussion", title=title, source="HN")  # noqa: E731
+    kept = landscape._relevant(
+        [item("Eating our own dog food at Cloud9"), item("Fresh dog food delivery startup")], terms
+    )
+    assert [i.title for i in kept] == ["Fresh dog food delivery startup"]
+
+
+def test_garbled_abstracts_and_short_reviews_are_skipped():
+    L = landscape.LandscapeItem
+    scanned = L(
+        kind="research",
+        title="Feeding",
+        source="OpenAlex",
+        snippet="The ef fect of the fee ding his to ry of dogs and of the ad di ti on",
+    )
+    assert landscape._paper_sentence(1, scanned) is None
+    short = L(
+        kind="complaint", title="Watch Apple", source="App Store reviews", snippet="Watch Apple"
+    )
+    assert landscape._complaint_sentence(1, short) is None
+
+
+def test_sentences_keep_acronyms_and_put_launch_years_with_traction():
+    L = landscape.LandscapeItem
+    filing = L(
+        kind="company",
+        title="Know Labs, Inc.",
+        source="SEC EDGAR",
+        snippet="IPO registration statement (S-1, 2024) referencing “glucose monitor”.",
+    )
+    assert landscape._money_sentence(1, filing).text.startswith(
+        "Know Labs, Inc. — IPO registration"
+    )
+    repo = L(
+        kind="product",
+        title="growthbook/growthbook",
+        source="GitHub",
+        snippet="is an open source feature flags tool. Domain first archived in 2021 (Wayback Machine).",
+        metric="8.7k stars",
+    )
+    assert (
+        landscape._product_sentence(1, repo).text
+        == "growthbook: an open source feature flags tool. (GitHub: 8.7k stars; domain first archived 2021)"
+    )
+
+
+def test_compact_numbers_and_download_traction():
+    from app.services.ideas.landscape_base import _compact
+
+    assert _compact(1_744_100) == "1.7M"
+    pkg = landscape.LandscapeItem(
+        kind="product", title="flags", source="npm", metric="1.7M weekly downloads"
+    )
+    app = landscape.LandscapeItem(
+        kind="product", title="App", source="App Store", metric="4.4★ from 2.2k ratings"
+    )
+    assert landscape.traction(pkg) == 17_000
+    assert landscape.traction(app) == 2_200
+
+
+def test_github_search_uses_the_server_token_when_set(monkeypatch):
+    monkeypatch.setenv("MANIFEST_GITHUB_TOKEN", "test-token")
+    assert landscape._github_headers()["Authorization"] == "Bearer test-token"
+    monkeypatch.delenv("MANIFEST_GITHUB_TOKEN")
+    monkeypatch.delenv("GITHUB_TOKEN", raising=False)
+    assert "Authorization" not in landscape._github_headers()
+
+
+def test_emoji_are_dropped_from_source_text():
+    from app.services.ideas.landscape_base import _clip
+
+    assert _clip("🌴 Gradual feature flags ⛳🧪") == "Gradual feature flags"

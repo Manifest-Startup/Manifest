@@ -10,7 +10,7 @@ from datetime import datetime
 @dataclass
 class LandscapeItem:
     # product | research | discussion | concept | idea | funding | company | complaint |
-    # regulation | patent | market
+    # regulation | patent | market | grant | trial | signal | adoption
     kind: str
     title: str
     source: str
@@ -29,6 +29,8 @@ class SourceStatus:
 
 
 def _compact(value: int) -> str:
+    if value >= 1_000_000:
+        return f"{value / 1_000_000:.1f}M".replace(".0M", "M")
     if value >= 1000:
         return f"{value / 1000:.1f}k".replace(".0k", "k")
     return str(value)
@@ -41,10 +43,14 @@ def _count(value: int, noun: str) -> str | None:
     return f"{_compact(value)} {noun}{'' if value == 1 else 's'}"
 
 
+# Emoji in package and repository descriptions read as noise in a market memo.
+_EMOJI = re.compile("[\U0001f000-\U0001faff\u2600-\u27bf\ufe0f\u200d]")
+
+
 def _clip(value: str | None, length: int = 220) -> str | None:
     if not value:
         return None
-    value = re.sub(r"\s+", " ", re.sub(r"<[^>]+>", "", value)).strip()
+    value = re.sub(r"\s+", " ", _EMOJI.sub("", re.sub(r"<[^>]+>", "", value))).strip()
     return value if len(value) <= length else value[: length - 1].rstrip() + "…"
 
 

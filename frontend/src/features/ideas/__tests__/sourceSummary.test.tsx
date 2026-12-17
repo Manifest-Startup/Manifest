@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from 'features/ideas/components/SimilarSources';
+import { NO_FOCUS, SourceList, SourceSummary, asSentence, quotesBySource, type Focus } from 'features/ideas/components/SimilarSources';
 import type { LandscapeItem, LandscapeParagraph } from 'features/core/apollo/operationTypes';
 
 const items: LandscapeItem[] = [
@@ -39,5 +39,14 @@ describe('SourceSummary', () => {
     const lit = container.querySelectorAll('[data-lit]');
     expect(Array.from(lit).map((el) => el.className)).toEqual(['manifest-summary-sentence', 'manifest-source']);
     expect(screen.getByRole('tooltip')).toHaveTextContent('Food waste study');
+  });
+});
+
+describe('asSentence', () => {
+  it('ends with one full stop, never after an ellipsis, question or quote that already ends one', () => {
+    expect(asSentence('Revenue grew 13%')).toBe('Revenue grew 13%.');
+    expect(asSentence('Already ends.')).toBe('Already ends.');
+    expect(asSentence('Reduce hypoglycemia in older…')).toBe('Reduce hypoglycemia in older…');
+    expect(asSentence('“Is this a waste of time?”')).toBe('“Is this a waste of time?”');
   });
 });

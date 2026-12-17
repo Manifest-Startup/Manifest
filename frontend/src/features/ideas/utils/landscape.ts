@@ -55,7 +55,12 @@ const SOURCE_ORDER = [
   "App Store reviews",
   "US Census",
   "OpenAlex",
+  "USAspending",
+  "Wikipedia page views",
+  "ClinicalTrials.gov",
+  "npm",
   "Federal Register",
+  "openFDA",
   "USPTO",
   "Wikipedia",
 ];

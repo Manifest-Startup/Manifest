@@ -61,8 +61,8 @@ class SimilarIdeas:
 class LandscapeItem:
     kind: str = strawberry.field(
         description=(
-            "product, research, discussion, concept, idea, funding, company, complaint, "
-            "regulation, patent or market."
+            "product, research, discussion, concept, idea, funding, company, grant, complaint, "
+            "regulation, patent, trial, market, signal or adoption."
         )
     )
     title: str

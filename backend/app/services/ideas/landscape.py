@@ -15,13 +15,14 @@ owns database access.
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
-from app.services.ideas import market_sources
+from app.services.ideas import market_sources, public_data
 from app.services.ideas.landscape_base import (
     LandscapeItem,
     SourceStatus,
@@ -467,11 +468,20 @@ async def _hacker_news(client: httpx.AsyncClient, query: str) -> list[LandscapeI
     return items
 
 
+def _github_headers() -> dict[str, str]:
+    """The server's own token, when set, lifts GitHub's anonymous search limit (10 a minute)."""
+    headers = {"Accept": "application/vnd.github+json"}
+    token = os.getenv("MANIFEST_GITHUB_TOKEN") or os.getenv("GITHUB_TOKEN")
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    return headers
+
+
 async def _github(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
     response = await client.get(
         "https://api.github.com/search/repositories",
         params={"q": query, "sort": "stars", "order": "desc", "per_page": PER_SOURCE},
-        headers={"Accept": "application/vnd.github+json"},
+        headers=_github_headers(),
     )
     response.raise_for_status()
     return [
@@ -517,6 +527,10 @@ _SOURCES = (
     ("App Store", market_sources.app_store, 2, "filter"),
     ("SEC EDGAR", market_sources.sec_filings, 1, "exact"),
     ("Federal Register", market_sources.federal_register, 2, "filter"),
+    ("USAspending", public_data.federal_awards, 2, "filter"),
+    ("ClinicalTrials.gov", public_data.clinical_trials, 2, "filter"),
+    ("openFDA", public_data.fda_devices, 1, "exact"),
+    ("npm", public_data.npm_packages, 2, "filter"),
     ("Wikipedia", _wikipedia, 2, "filter"),
 )
 # Sources that need a free key on this server; asked only when the key is set.
@@ -526,6 +540,21 @@ _KEYED_SOURCES = (("USPTO", market_sources.patents, 1, "exact"),)
 def _active_sources():
     keyed = market_sources.keyed_sources()
     return (*_SOURCES, *(s for s in _KEYED_SOURCES if keyed.get(s[0])))
+
+
+# Phrases that are also figures of speech: a result using the idiom is not about the idea.
+_IDIOMS = {
+    "dog food": re.compile(r"\b(eat|eats|eating|ate)\b[^.]{0,20}\bdog ?food|\bdogfood", re.I),
+    "low hanging": re.compile(r"low[- ]hanging fruit", re.I),
+    "silver bullet": re.compile(r"silver bullet", re.I),
+    "moving target": re.compile(r"moving target", re.I),
+}
+
+
+def _idiomatic(item: LandscapeItem, terms: list[str]) -> bool:
+    text = f"{item.title} {item.snippet or ''}"
+    joined = " ".join(terms)
+    return any(phrase in joined and idiom.search(text) for phrase, idiom in _IDIOMS.items())
 
 
 def _relevant(
@@ -559,6 +588,7 @@ def _relevant(
         return hits > floor and any(mentions(word, title) for word in words)
 
     ranked = sorted(items, key=lambda item: relevance(item, terms), reverse=True)
+    ranked = [item for item in ranked if not _idiomatic(item, terms)]
     kept = []
     for item in ranked:
         hits = relevance(item, terms)[0]
@@ -605,10 +635,12 @@ async def _follow_ups(
     async def census():
         return await market_sources.census_market(client, terms)
 
-    found_reviews, archive_ok, market = await asyncio.gather(
+    found_reviews, archive_ok, market, revenue_ok, interest = await asyncio.gather(
         reviews(),
         market_sources.add_launch_years(client, items),
         census(),
+        public_data.add_company_revenue(client, items),
+        public_data.wikipedia_interest(client, items),
         return_exceptions=True,
     )
     extra: list[LandscapeItem] = []
@@ -618,6 +650,13 @@ async def _follow_ups(
         statuses.append(SourceStatus("App Store reviews", ok, len(reviews_list)))
         extra += reviews_list
     statuses.append(SourceStatus("Wayback Machine", archive_ok is True))
+    if any(item.kind == "company" for item in items):
+        statuses.append(SourceStatus("SEC financial data", revenue_ok is True))
+    if any(item.source == "Wikipedia" for item in items):
+        ok = not isinstance(interest, Exception)
+        interest_list = interest if ok else []
+        statuses.append(SourceStatus("Wikipedia page views", ok, len(interest_list)))
+        extra += interest_list
     if market_sources.keyed_sources()["US Census"]:
         ok = not isinstance(market, Exception)
         if not ok:
@@ -698,7 +737,12 @@ SOURCE_ORDER = (
     "App Store reviews",
     "US Census",
     "OpenAlex",
+    "USAspending",
+    "Wikipedia page views",
+    "ClinicalTrials.gov",
+    "npm",
     "Federal Register",
+    "openFDA",
     "USPTO",
     "Wikipedia",
 )
@@ -736,10 +780,14 @@ class SummaryParagraph:
 
 def traction(item: LandscapeItem) -> float:
     """People engaged with a result, read from its metric: ratings, stars or points."""
-    match = re.search(r"([\d.]+)(k?) (?:ratings?|stars?|points?)\b", item.metric or "")
+    match = re.search(
+        r"([\d.]+)([kM]?) (ratings?|stars?|points?|weekly downloads)\b", item.metric or ""
+    )
     if not match:
         return 0
-    return float(match.group(1)) * (1000 if match.group(2) else 1)
+    count = float(match.group(1)) * {"k": 1e3, "M": 1e6}.get(match.group(2), 1)
+    # A weekly download is far weaker evidence than a rating, star or vote.
+    return count / 100 if match.group(3) == "weekly downloads" else count
 
 
 def _first_sentence(text: str | None, limit: int = 180) -> str | None:
@@ -765,6 +813,20 @@ def _quoted(title: str) -> str:
     return f"“{inner}”"
 
 
+def _lower_first(text: str) -> str:
+    """'Equity crowdfunding…' -> 'equity crowdfunding…', but 'IPO registration…' stays."""
+    return text[:1].lower() + text[1:] if text[1:2].islower() else text
+
+
+def _garbled(text: str) -> bool:
+    """Scanned abstracts sometimes break words apart ('the ef fect of the fee ding')."""
+    words = re.findall(r"[A-Za-z]+", text)
+    return len(words) >= 8 and sum(len(w) <= 2 for w in words) / len(words) > 0.4
+
+
+_LAUNCH_NOTE = re.compile(r"Domain first archived in (\d{4}) \(Wayback Machine\)\.")
+
+
 def _product_sentence(n: int, item: LandscapeItem) -> SummarySentence:
     detail = _first_sentence(item.snippet) if item.source == "GitHub" else None
     if item.source == "Hacker News":
@@ -772,17 +834,28 @@ def _product_sentence(n: int, item: LandscapeItem) -> SummarySentence:
     name = _product_name(item)
     if detail and detail.lower().startswith(name.lower()):
         detail = detail[len(name) :].lstrip(" :–—-") or None
+    if detail:
+        detail = _LAUNCH_NOTE.sub("", detail).strip(" ·") or None
+    if detail and re.match(r"(is|are)\s", detail):  # "flagsmith: is an open-source…"
+        detail = re.sub(r"^(is|are)\s+", "", detail)
     text = f"{name}: {detail}" if detail else item.title
-    if item.metric:
-        text = f"{text} ({item.source}: {item.metric})"
+    launched = _LAUNCH_NOTE.search(item.snippet or "")
+    facts = "; ".join(
+        x
+        for x in (item.metric, f"domain first archived {launched.group(1)}" if launched else None)
+        if x
+    )
+    if facts:
+        text = f"{text} ({item.source}: {facts})"
     return SummarySentence(text=text, citations=[n], quote=detail or item.title)
 
 
 def _money_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
     if not item.snippet:
         return None
-    detail = item.snippet[:1].lower() + item.snippet[1:]
-    return SummarySentence(text=f"{item.title} — {detail}", citations=[n], quote=item.snippet)
+    return SummarySentence(
+        text=f"{item.title} — {_lower_first(item.snippet)}", citations=[n], quote=item.snippet
+    )
 
 
 # Words that mark the sentence of a review where the complaint is, not the polite opener.
@@ -801,8 +874,10 @@ def _complaint_words(item: LandscapeItem) -> str:
     return _clip(pick.rstrip("…"), 140) if pick else item.title
 
 
-def _complaint_sentence(n: int, item: LandscapeItem) -> SummarySentence:
+def _complaint_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
     words = _complaint_words(item)
+    if len(words) < 25:  # "Watch Apple" says nothing a founder can use
+        return None
     about = f" ({item.metric})" if item.metric else ""
     return SummarySentence(text=f"{_quoted(words)}{about}", citations=[n], quote=words.rstrip("…"))
 
@@ -813,6 +888,18 @@ def _thread_sentence(n: int, item: LandscapeItem) -> SummarySentence:
 
 
 def _market_sentence(n: int, item: LandscapeItem) -> SummarySentence:
+    if item.kind == "adoption":
+        about = (_first_sentence(item.snippet, 90) or "").rstrip(".")
+        what = f": {about}" if about else ""
+        return SummarySentence(
+            text=f"{item.title} (npm{what}): {item.metric}", citations=[n], quote=item.title
+        )
+    if item.kind == "signal":
+        return SummarySentence(
+            text=f"{item.title}; {_lower_first(item.snippet)}" if item.snippet else item.title,
+            citations=[n],
+            quote=item.snippet,
+        )
     return SummarySentence(text=item.snippet or item.title, citations=[n], quote=item.snippet)
 
 
@@ -824,7 +911,13 @@ _STUDY_LABEL = re.compile(
 
 
 def _paper_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
-    if not item.snippet:
+    if item.kind == "trial":
+        context = ", ".join(str(x) for x in (item.year, item.metric) if x)
+        label = f"Clinical study ({context})" if context else "Clinical study"
+        return SummarySentence(
+            text=f"{label}: {_quoted(item.title)}", citations=[n], quote=item.title
+        )
+    if not item.snippet or _garbled(item.snippet):
         return None
     finding = _first_sentence(_STUDY_LABEL.sub("", item.snippet), 130)
     year = f" ({item.year})" if item.year else ""
@@ -848,11 +941,12 @@ def _rule_sentence(n: int, item: LandscapeItem) -> SummarySentence:
 # (lead, kinds, how many sentences, sentence builder, whether the most-engaged results lead)
 _SOURCE_SECTIONS = (
     ("Competitive landscape", ("product",), 4, _product_sentence, True),
-    ("Funding and market activity", ("funding", "company"), 3, _money_sentence, False),
+    ("Funding and market activity", ("funding", "company", "grant"), 4, _money_sentence, False),
     ("Customer pain points", ("complaint",), 3, _complaint_sentence, False),
     ("Market conversation", ("discussion",), 2, _thread_sentence, False),
     ("Market sizing", ("market",), 1, _market_sentence, False),
-    ("Research evidence", ("research",), 2, _paper_sentence, False),
+    ("Demand signals", ("signal", "adoption"), 3, _market_sentence, True),
+    ("Research evidence", ("research", "trial"), 3, _paper_sentence, False),
     ("Regulatory and IP considerations", ("regulation", "patent"), 2, _rule_sentence, False),
 )
 
@@ -899,11 +993,11 @@ Write these sections in this order, with exactly these leads, skipping any the s
 1. "Executive summary": two sentences: how contested the market is, and the most credible opening for this idea.
 2. "Competitive landscape": the direct competitors, with traction where a source shows it (ratings, stars, points, filings).
 3. "Substitutes and status quo": what customers use or do today instead (manual workarounds, adjacent products).
-4. "Funding and market activity": capital raised and incumbents active in the space (SEC filings), and what it indicates.
+4. "Funding and market activity": capital raised, public incumbents and their revenue and growth (SEC filings), and federal grants or contracts (USAspending), and what they indicate about the market.
 5. "Customer pain points": the unmet needs and complaints in reviews and discussions, quoted briefly.
-6. "Market sizing": industry counts (US Census) or research on how many people have this need. No figures a source does not give.
+6. "Market sizing and demand": industry counts (US Census), incumbents' revenue, public interest over time (Wikipedia readership; read a fall with care, since Wikipedia readership has declined across many topics), developer adoption (npm downloads) and research on how many people have this need. No figures a source does not give.
 7. "Why now": what has changed (technology, behaviour, regulation, cost) that makes this timely, from the sources.
-8. "Regulatory and IP considerations": rules or patents that could slow, block or shape the product.
+8. "Regulatory and IP considerations": rules, FDA clearances, clinical studies or patents that could slow, block or shape the product, and what a newcomer would need to clear.
 9. "White space": the gap the evidence points to. State that it is your assessment.
 10. "Differentiation and defensibility": how this idea could stand apart (the customer segment to start with, the wedge, the pricing or business model, the workflow) and what could make the advantage durable (proprietary data, network effects, distribution, switching costs). Name the competitors it must beat on each point.
 11. "Positioning for the pitch deck": a one-sentence positioning statement ("For [segment] who [need], [idea] is a [category] that [benefit]; unlike [named competitor], it [differentiator].") and the two axes the competition slide should compare on, with where the leading competitors sit.

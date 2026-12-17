@@ -7,7 +7,8 @@ Each fetcher asks one free public source and returns cited ``LandscapeItem``s:
 - SEC EDGAR full-text search: companies that offered shares through equity crowdfunding
   (Form C), filed to go public (S-1) or report on the space as a public company (10-K).
 - Federal Register: final and proposed US rules that mention the idea.
-- Wayback Machine: when a competitor's site first appeared (added to its result).
+- Wayback Machine: when a competitor's web address was first archived (added to its result;
+  a reused domain can predate the product).
 - US Census County Business Patterns: how many US businesses and jobs are in the closest
   industry. Needs ``CENSUS_API_KEY`` (free); skipped without one.
 - USPTO PatentsView: recent patents on the idea. Needs ``PATENTSVIEW_API_KEY`` (free);
@@ -314,8 +315,8 @@ async def add_launch_years(client: httpx.AsyncClient, items: list[LandscapeItem]
             continue
         answered = True
         for item in targets[tasks[task]]:
-            note = f"Online since {year} (Wayback Machine)."
-            item.snippet = f"{item.snippet} · {note}" if item.snippet else note
+            note = f"Domain first archived in {year} (Wayback Machine)."
+            item.snippet = f"{item.snippet.rstrip('. ')}. {note}" if item.snippet else note
     return answered
 
 
