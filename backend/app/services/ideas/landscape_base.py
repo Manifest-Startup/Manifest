@@ -61,3 +61,9 @@ def _year(value: str | None) -> int | None:
         return datetime.fromisoformat(value.replace("Z", "+00:00")).year
     except ValueError:
         return None
+
+
+def title_case(name: str) -> str:
+    """'HILL'S PET NUTRITION LLC' -> "Hill's Pet Nutrition LLC" (str.title() gives "Hill'S")."""
+    name = re.sub(r"(?<![\w'’])([a-z])", lambda m: m.group(1).upper(), name.lower())
+    return re.sub(r"\b(Llc|Lp|Llp|Plc|Pbc|Usa)\b", lambda m: m.group(1).upper(), name)

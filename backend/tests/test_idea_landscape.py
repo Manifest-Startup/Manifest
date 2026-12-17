@@ -671,3 +671,30 @@ def test_emoji_are_dropped_from_source_text():
     from app.services.ideas.landscape_base import _clip
 
     assert _clip("🌴 Gradual feature flags ⛳🧪") == "Gradual feature flags"
+
+
+def test_live_regressions_garbled_idioms_order_numbers_and_apostrophes():
+    from app.services.ideas import public_data
+    from app.services.ideas.landscape_base import title_case
+
+    scanned = (
+        "The ef fect of the fee ding his to ry of dogs and of the ad di ti on of dif fe rent fat "
+        "sour ces (chic ken lard , ra pid har vested sal mon oil)"
+    )
+    assert landscape._garbled(scanned)
+    assert not landscape._garbled(
+        "Fresh-frozen dog diets are becoming increasingly popular, but little is known so far "
+        "of how it is fed or to whom it goes in the US."
+    )
+    terms = ["fresh dog", "dog food"]
+    item = lambda title: landscape.LandscapeItem(kind="discussion", title=title, source="HN")  # noqa: E731
+    for idiom in (
+        "Pay for your own dog food",
+        "No dog food today – the annual report",
+        "Dogfooding at work",
+    ):
+        assert landscape._idiomatic(item(idiom), terms), idiom
+    assert not landscape._idiomatic(item("Fresh dog food delivery startup"), terms)
+
+    assert title_case("HILL'S PET NUTRITION SALES LLC") == "Hill's Pet Nutrition Sales LLC"
+    assert public_data._purpose("8510219502!DOG FOOD.") == "Dog food."
