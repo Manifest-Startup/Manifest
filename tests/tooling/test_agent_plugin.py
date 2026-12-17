@@ -265,6 +265,7 @@ def test_claude_directory_copy_passes_the_directory_rules():
     copy = ROOT / "claude-directory"
     manifest = json.loads((copy / ".claude-plugin/plugin.json").read_text())
     assert manifest["name"] == "manifest-startup"
+    assert manifest["displayName"] == "Manifest Startup"
     assert manifest["version"] == load("agent-plugin/plugin.json")["version"]
     assert manifest["icon"] == "./.claude-plugin/icon.png" and (copy / ".claude-plugin/icon.png").is_file()
     files = [p for p in copy.rglob("*") if p.is_file()]
