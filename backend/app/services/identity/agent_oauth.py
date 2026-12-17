@@ -121,6 +121,9 @@ def authorization_server_metadata() -> dict:
         "revocation_endpoint_auth_methods_supported": ["none"],
         "code_challenge_methods_supported": ["S256"],
         "client_id_metadata_document_supported": True,
+        # Every authorization response carries ``iss`` (RFC 9207); ChatGPT needs this flag to
+        # use its stable redirect URI, https://chatgpt.com/connector_platform_oauth_redirect.
+        "authorization_response_iss_parameter_supported": True,
         "service_documentation": f"{ISSUER}/agents.md",
     }
 

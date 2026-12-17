@@ -9,6 +9,7 @@ const DOCUMENTS = {
 const tools = [
   {
     name: "list_manifest_documents",
+    title: "List Manifest Documents",
     description: "Use when an agent needs to discover available Manifest product documentation. Returns document identifiers, titles, and public URLs for the API, pricing, agent guide, home, and privacy policy.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: {
@@ -17,10 +18,11 @@ const tools = [
       required: ["documents"],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "read_manifest_document",
+    title: "Read Manifest Document",
     description: "Use to answer a question that depends on a specific Manifest document. Returns the full current Markdown text for the selected public page, so cite its links and details directly.",
     inputSchema: {
       type: "object",
@@ -34,7 +36,7 @@ const tools = [
       required: ["id", "title", "url", "markdown"],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
 ];
 

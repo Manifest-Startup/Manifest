@@ -141,6 +141,21 @@ test("serves security.txt from static assets and redirects /terms to the terms p
   assert.equal(terms.headers.get("location"), "https://manifeststartup.com/legal/terms");
 });
 
+test("serves the OpenAI apps challenge token as plain text, and 404 until it is set", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const url = "https://manifeststartup.com/.well-known/openai-apps-challenge";
+
+  const unset = await worker.fetch(new Request(url), { BACKEND_ORIGIN: "https://backend.example.com" }, ctx);
+  assert.equal(unset.status, 404);
+
+  const env = { BACKEND_ORIGIN: "https://backend.example.com", OPENAI_APPS_CHALLENGE_TOKEN: " tok_123\n" };
+  const set = await worker.fetch(new Request(url), env, ctx);
+  assert.equal(set.status, 200);
+  assert.match(set.headers.get("content-type"), /^text\/plain/);
+  assert.equal(await set.text(), "tok_123");
+});
+
 test("every page in the app opens directly, not only by clicking inside the app", async () => {
   const { default: worker } = await import("../src/index.mjs");
   const appRoutes = readFileSync(new URL("../../../frontend/src/App.tsx", import.meta.url), "utf8");

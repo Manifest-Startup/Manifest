@@ -36,13 +36,15 @@ const listOutput = {
 const tools = [
   {
     name: "list_ideas",
+    title: "List Ideas",
     description: "Use this when the user asks to review or find their Manifest startup ideas. It returns the idea IDs, titles, descriptions, timestamps, publication state, and document availability for ideas owned by the authenticated API key.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: listOutput,
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "create_idea",
+    title: "Create Idea",
     description: "Use this after the user asks to save a new startup concept in Manifest. It creates one private idea in the workspace owned by the authenticated API key and returns its ID and document availability flags.",
     inputSchema: {
       type: "object",
@@ -54,17 +56,19 @@ const tools = [
       additionalProperties: false,
     },
     outputSchema: ideaOutput,
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "get_idea",
+    title: "Get Idea",
     description: "Use this when the user asks about one saved Manifest idea or before changing or generating documents for it. It returns that owner's idea details and flags showing which generated documents are available.",
     inputSchema: { type: "object", properties: { idea_id: { type: "string", description: "The Manifest idea ID returned by list_ideas or create_idea." } }, required: ["idea_id"], additionalProperties: false },
     outputSchema: ideaOutput,
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "update_idea",
+    title: "Update Idea",
     description: "Use this when the user asks to revise a saved Manifest idea. It changes only the supplied title or description, keeps all other fields intact, and returns the updated idea summary.",
     inputSchema: {
       type: "object",
@@ -77,10 +81,11 @@ const tools = [
       additionalProperties: false,
     },
     outputSchema: ideaOutput,
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "delete_idea",
+    title: "Delete Idea",
     description: "Use this only after the user explicitly confirms permanent removal of a specific saved idea. It deletes that idea from the owner's workspace and returns a deletion confirmation with the ID.",
     inputSchema: {
       type: "object",
@@ -100,10 +105,11 @@ const tools = [
       required: ["deleted", "id"],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: false, destructiveHint: true },
+    annotations: { readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   },
   {
     name: "generate_documents",
+    title: "Generate Documents",
     description: "Use this when the user requests new startup planning drafts for a saved Manifest idea. It synchronously generates the selected business model canvas, pitch deck, PRD, or provisional patent draft and reports each document's result status.",
     inputSchema: {
       type: "object",
@@ -129,10 +135,11 @@ const tools = [
       required: ["object", "idea_id", "documents", "status"],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: false, destructiveHint: false },
+    annotations: { readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   },
   {
     name: "get_usage",
+    title: "Get Usage",
     description: "Use this when the user asks about API consumption or plan capacity. It returns the account tier, monthly request and token usage, request allowance, and per-minute rate limit for the API key owner.",
     inputSchema: { type: "object", properties: {}, additionalProperties: false },
     outputSchema: {
@@ -148,7 +155,7 @@ const tools = [
       required: ["tier", "requests_used", "requests_limit", "tokens_used", "rate_limit_per_minute"],
       additionalProperties: false,
     },
-    annotations: { readOnlyHint: true, destructiveHint: false },
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
   },
 ];
 

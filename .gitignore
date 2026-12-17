@@ -85,3 +85,7 @@ frontend/cypress/screenshots/
 .dev.vars*
 !.dev.vars.example
 !.env.example
+
+# ChatGPT plugin directory ZIP (scripts/package_openai_plugin.py) and local worktrees
+/build/
+.worktrees/

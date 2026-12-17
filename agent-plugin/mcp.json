@@ -3,7 +3,23 @@
   "mcpServers": {
     "manifest": {
       "type": "streamable-http",
-      "url": "https://manifeststartup.com/mcp"
+      "url": "https://manifeststartup.com/mcp",
+      "extensions": {
+        "com.openai": {
+          "auth": {
+            "type": "oauth",
+            "authorizationUrl": "https://manifeststartup.com/api/oauth/authorize",
+            "tokenUrl": "https://manifeststartup.com/api/oauth/token",
+            "client": {
+              "mode": "cimd"
+            },
+            "resource": "https://manifeststartup.com/mcp",
+            "defaultScopes": [
+              "manifest"
+            ]
+          }
+        }
+      }
     }
   }
 }

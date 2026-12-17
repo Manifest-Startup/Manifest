@@ -102,8 +102,11 @@ def _error_page(request: Request, message: str, status_code: int = 400) -> HTMLR
 
 
 def _redirect(uri: str, params: dict[str, str]) -> RedirectResponse:
+    """Send the browser back to the client. Every answer, success or error, names the issuer
+    (RFC 9207), so a client can tell which server answered it (mix-up attacks)."""
     joiner = "&" if urlsplit(uri).query else "?"
-    return RedirectResponse(f"{uri}{joiner}{urlencode(params)}", status_code=303, headers=_NO_STORE)
+    query = urlencode({**params, "iss": agent_oauth.ISSUER})
+    return RedirectResponse(f"{uri}{joiner}{query}", status_code=303, headers=_NO_STORE)
 
 
 def _signed_in_recently(payload: dict) -> bool:
@@ -232,7 +235,7 @@ def authorize(
             client_id=client.client_id,
             scope=granted_scope,
         )
-        return _redirect(uri, {"code": code, **with_state, "iss": agent_oauth.ISSUER})
+        return _redirect(uri, {"code": code, **with_state})
 
     allow_href = f"{AUTHORIZE_PATH}?{urlencode({**base, 'confirm': expected})}"
     deny_href = f"{AUTHORIZE_PATH}?{urlencode({**base, 'deny': '1'})}"
