@@ -299,6 +299,7 @@ from app.routes.api_v1_routes import router as api_v1_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.bug_fix_routes import router as bug_fix_router
 from app.routes.cli_auth_routes import router as cli_auth_router
+from app.routes.app_auth_routes import router as app_auth_router
 from app.routes.dsar_admin_routes import router as dsar_admin_router
 from app.routes.dsar_routes import router as dsar_router
 from app.routes.handoff_routes import router as handoff_router
@@ -328,6 +329,7 @@ app.include_router(api_v1_router)
 app.include_router(agent_discovery_router)
 app.include_router(api_keys_router)
 app.include_router(cli_auth_router)
+app.include_router(app_auth_router)
 app.include_router(agent_oauth_router)
 app.include_router(handoff_router)
 app.include_router(account_router)

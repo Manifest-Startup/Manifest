@@ -48,7 +48,7 @@ LOGIN_PATH = "/login"
 # The one backend page sign-in may return to: the Manifest CLI approval (ADR 0003).
 CLI_AUTHORIZE_PATH = "/api/cli/authorize"
 # Approval pages people come back to after signing in: the CLI (ADR 0003) and AI agents (ADR 0004).
-APPROVAL_PATHS = frozenset({CLI_AUTHORIZE_PATH, "/api/oauth/authorize"})
+APPROVAL_PATHS = frozenset({CLI_AUTHORIZE_PATH, "/api/oauth/authorize", "/api/auth/app/authorize"})
 APPROVAL_NEXT_MAX = 4096  # agent requests carry a signed client_id
 _EMAIL = re.compile(r"^[^@\s]{1,64}@[^@\s]{1,190}\.[^@\s]{2,63}$")
 
