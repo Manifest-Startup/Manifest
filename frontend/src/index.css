@@ -3624,9 +3624,10 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-orange: #c93400;
   --mf-spot: rgba(0, 113, 227, 0.08);
   --mf-glow-1: rgba(0, 113, 227, 0.16);
-  --mf-glow-2: rgba(88, 86, 214, 0.14);
-  --mf-glow-3: rgba(175, 82, 222, 0.1);
-  --mf-gradient: linear-gradient(92deg, #0071e3 0%, #5856d6 52%, #a63fd6 100%);
+  /* One accent, Apple blue. The gradient is a single-hue tonal shift, never a rainbow. */
+  --mf-glow-2: rgba(0, 113, 227, 0.07);
+  --mf-glow-3: rgba(134, 134, 139, 0.08);
+  --mf-gradient: linear-gradient(92deg, #0071e3 0%, #0058c7 100%);
   --mf-nav-bg: rgba(255, 255, 255, 0.72);
   --mf-shadow-window:
     0 0 0 1px rgba(0, 0, 0, 0.04),
@@ -3656,9 +3657,9 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-orange: #ff9f0a;
   --mf-spot: rgba(41, 151, 255, 0.1);
   --mf-glow-1: rgba(41, 151, 255, 0.22);
-  --mf-glow-2: rgba(125, 122, 255, 0.18);
-  --mf-glow-3: rgba(218, 143, 255, 0.1);
-  --mf-gradient: linear-gradient(92deg, #2997ff 0%, #7d7aff 50%, #da8fff 100%);
+  --mf-glow-2: rgba(41, 151, 255, 0.1);
+  --mf-glow-3: rgba(152, 152, 157, 0.06);
+  --mf-gradient: linear-gradient(92deg, #2997ff 0%, #66b4ff 100%);
   --mf-nav-bg: rgba(0, 0, 0, 0.62);
   --mf-shadow-window:
     0 0 0 1px rgba(255, 255, 255, 0.02),
@@ -3742,10 +3743,7 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   font-size: 0.8125rem;
   font-weight: 600;
   letter-spacing: -0.005em;
-  background-image: var(--mf-gradient);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+  color: var(--mf-blue);
 }
 
 /* Headline: words blur into place one after another. */
@@ -4033,13 +4031,16 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   flex-shrink: 0;
   align-items: center;
   justify-content: center;
-  width: 1.6rem;
-  height: 1.6rem;
+  width: 1.5rem;
+  height: 1.5rem;
+  margin-top: 0.05rem;
   border-radius: 999px;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
-  color: #fff;
-  background-image: var(--mf-gradient);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0;
+  color: var(--mf-bg);
+  background: var(--mf-text);
 }
 .mf-prompt {
   position: relative;
@@ -4119,7 +4120,7 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
 @keyframes mf-draw { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
 
 .mf-mark {
-  background-image: linear-gradient(color-mix(in srgb, var(--mf-purple) 28%, transparent), color-mix(in srgb, var(--mf-purple) 28%, transparent));
+  background-image: linear-gradient(color-mix(in srgb, var(--mf-blue) 18%, transparent), color-mix(in srgb, var(--mf-blue) 18%, transparent));
   background-repeat: no-repeat;
   background-size: 35% 100%;
   transition: background-size 0.8s var(--mf-ease);
@@ -4381,7 +4382,7 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-consent-cta-bg: #1d1d1f;
   --mf-consent-cta-fg: #fff;
   --mf-consent-surface: rgba(255, 255, 255, 0.8);
-  --mf-consent-glow: rgba(88, 86, 214, 0.1);
+  --mf-consent-glow: rgba(0, 113, 227, 0.07);
 }
 .dark .mf-consent,
 .mf-landing .mf-consent {
@@ -4392,7 +4393,7 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-consent-cta-bg: #f5f5f7;
   --mf-consent-cta-fg: #1d1d1f;
   --mf-consent-surface: rgba(24, 24, 28, 0.76);
-  --mf-consent-glow: rgba(110, 100, 255, 0.16);
+  --mf-consent-glow: rgba(41, 151, 255, 0.12);
 }
 html:not(.dark) .mf-landing .mf-consent {
   --mf-consent-ink: #1d1d1f;
@@ -4402,7 +4403,7 @@ html:not(.dark) .mf-landing .mf-consent {
   --mf-consent-cta-bg: #1d1d1f;
   --mf-consent-cta-fg: #fff;
   --mf-consent-surface: rgba(255, 255, 255, 0.8);
-  --mf-consent-glow: rgba(88, 86, 214, 0.1);
+  --mf-consent-glow: rgba(0, 113, 227, 0.07);
 }
 .mf-consent-card {
   position: relative;
@@ -4435,7 +4436,7 @@ html:not(.dark) .mf-landing .mf-consent {
   position: absolute;
   inset: 0 18% auto;
   height: 1px;
-  background: linear-gradient(90deg, transparent, rgba(41, 151, 255, 0.55), rgba(166, 63, 214, 0.45), transparent);
+  background: linear-gradient(90deg, transparent, rgba(41, 151, 255, 0.45), transparent);
   opacity: 0.8;
 }
 .mf-consent-icon {
@@ -4446,10 +4447,10 @@ html:not(.dark) .mf-landing .mf-consent {
   height: 2.15rem;
   border-radius: 0.7rem;
   color: #fff;
-  background: linear-gradient(140deg, #2f7cf6 0%, #5e5ce6 55%, #9b51e0 100%);
+  background: linear-gradient(180deg, #1a86ff 0%, #0071e3 100%);
   box-shadow:
-    0 1px 0 rgba(255, 255, 255, 0.35) inset,
-    0 8px 18px -8px rgba(94, 92, 230, 0.55);
+    0 1px 0 rgba(255, 255, 255, 0.28) inset,
+    0 6px 14px -8px rgba(0, 113, 227, 0.5);
 }
 .mf-consent-btn {
   display: inline-flex;

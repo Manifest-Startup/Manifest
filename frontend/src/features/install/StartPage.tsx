@@ -37,7 +37,7 @@ const steps = [
 ];
 
 const icons = { app: FiMonitor, plugin: FiTerminal } as const;
-const tints = { app: "var(--mf-blue)", plugin: "var(--mf-purple)" } as const;
+const tints = { app: "var(--mf-blue)", plugin: "var(--mf-text)" } as const;
 
 const PromptCard: React.FC<{ item: StartPrompt; index: number }> = ({ item, index }) => {
   const [copied, setCopied] = useState<"idle" | "copied" | "failed">("idle");
