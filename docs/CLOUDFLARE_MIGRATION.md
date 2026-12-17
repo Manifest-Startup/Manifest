@@ -29,6 +29,17 @@ The backend moved from Render to a Cloudflare Container run by the same Worker, 
 - **Rollback.** Set `BACKEND_TARGET` to `render` in `wrangler.jsonc` and deploy. Render keeps the same code (it auto-deploys from `main`) until it is deleted.
 - **Cost.** Workers Paid ($5/month) plus usage: a `basic` instance always on is roughly $7/month above the included allowance, mostly memory.
 
+### Status and next steps (as of 2026-12-17)
+
+Code and the `BACKEND_ENV` secret are in place (commit `d01eece`); production still runs on Render (`BACKEND_TARGET: "render"`).
+
+- [ ] **Owner:** upgrade the Cloudflare account ("Hello@mihirkavishwar.com's Account") to Workers Paid: https://dash.cloudflare.com/?to=/:account/workers/plans. Check: `npx wrangler containers list` no longer says "requires the Workers Paid plan".
+- [ ] **Owner:** connect Workers Builds: Workers & Pages → `manifest-production` → Settings → Build → Connect `Manifest-Startup/Manifest`, branch `main`, root `deploy/cloudflare`, build `npm ci && npm run build:frontend`, deploy `npx wrangler deploy`.
+- [ ] **Agent:** confirm the first build pushed the image and the container starts (`npx wrangler containers list`, Worker logs).
+- [ ] **Agent:** canary with the `x-manifest-backend-canary` header (value: the edge secret): `/ping`, GraphQL, sign-in, Socket.IO, live voice, a file upload.
+- [ ] **Agent:** set `BACKEND_TARGET` to `"container"` in `wrangler.jsonc`, push (Workers Builds deploys), verify production.
+- [ ] **Agent, then owner:** turn off Render auto-deploy and suspend `manifest-backend` as the fallback for 1–2 weeks; the owner decides when to delete it.
+
 
 ## Why this shape
 
