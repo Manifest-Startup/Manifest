@@ -16,6 +16,7 @@ const primaryNav = [
   { label: "How it works", to: "/learn-more" },
   { label: "Pricing", to: "/pricing", external: true },
   { label: "Download", to: "/download" },
+  { label: "Set up with AI", to: "/start" },
   { label: "Docs", to: "/docs" },
 ];
 
@@ -94,6 +95,7 @@ const footerColumns: { title: string; links: { label: string; to: string; extern
       { label: "How it works", to: "/learn-more" },
       { label: "Pricing", to: "/pricing", external: true },
       { label: "Download", to: "/download" },
+      { label: "Set up with AI", to: "/start" },
     ],
   },
   {

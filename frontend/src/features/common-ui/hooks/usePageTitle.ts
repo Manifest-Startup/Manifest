@@ -22,6 +22,7 @@ const ROUTE_TITLES: [RegExp, string][] = [
   [/^\/learn-more$/, "How Manifest works"],
   [/^\/company$/, "Anyfound, Inc."],
   [/^\/download$/, "Download the Manifest app"],
+  [/^\/start$/, "Set up Manifest with your AI"],
   [/^\/docs$/, "Manifest documentation"],
   [/^\/docs\/guide$/, "Manifest user guide"],
   [/^\/docs\/api$/, "Manifest API"],

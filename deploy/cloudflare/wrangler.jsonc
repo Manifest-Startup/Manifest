@@ -30,6 +30,7 @@
       "/auth",
       "/learn-more", "/company",
       "/download",
+      "/start",
       "/messages",
       "/messages/*",
       "/notes",

@@ -125,6 +125,7 @@ export const ROUTE_SHELLS = {
   "/feedback/survey": ["Manifest product feedback", "Tell the Manifest team what works and what doesn't."],
   "/company": ["Anyfound, Inc.", "Anyfound, Inc. is the parent company of Manifest. Our mission is to make bringing an idea to life almost as easy as having one."],
   "/learn-more": ["How Manifest works", "You don't need to become an entrepreneur to be an innovator. Explore an idea, see what exists, and decide what to do next."],
+  "/start": ["Set up Manifest with your AI", "Copy one prompt into ChatGPT, Claude, Codex or Cursor and it sets up the Manifest app or plugin for you, one step at a time."],
   "/download": ["Download the Manifest app", "Install Manifest on Mac, Windows, Linux or Android, or join the iPhone beta. It's the same Manifest as the website, in its own window."],
   "/pitch-reels": ["Pitch shorts on Manifest", "Short video pitches for ideas shared on Manifest."],
   "/discover": ["Discover ideas on Manifest", "Ideas and pitch shorts people have chosen to share on Manifest."],
