@@ -26,7 +26,14 @@ from datetime import date
 from urllib.parse import urlparse
 
 import httpx
-from app.services.ideas.landscape_base import LandscapeItem, _clip, _compact, _count, _year
+from app.services.ideas.landscape_base import (
+    LandscapeItem,
+    _clip,
+    _compact,
+    _count,
+    _year,
+    title_case,
+)
 from app.utils.logger import logger
 
 # SEC asks automated clients to name themselves and give a contact address.
@@ -151,10 +158,7 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
 def _entity_name(display: str) -> str:
     """'MEALTHY, INC.  (CIK 0001769210)' -> 'Mealthy, Inc.'"""
     name = re.sub(r"\s*\((?:CIK|[A-Z.\-]+)[^)]*\)", "", display).strip()
-    if name.isupper():
-        name = name.title()
-        name = re.sub(r"\b(Llc|Lp|Llp|Plc|Pbc)\b", lambda m: m.group(1).upper(), name)
-    return name
+    return title_case(name) if name.isupper() else name
 
 
 async def sec_filings(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:

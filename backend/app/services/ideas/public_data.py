@@ -20,7 +20,7 @@ from datetime import date, timedelta
 from urllib.parse import quote, unquote, urlparse
 
 import httpx
-from app.services.ideas.landscape_base import LandscapeItem, _clip, _compact, _year
+from app.services.ideas.landscape_base import LandscapeItem, _clip, _compact, _year, title_case
 from app.services.ideas.market_sources import SEC_USER_AGENT, _phrase
 from app.utils.logger import logger
 
@@ -47,6 +47,8 @@ def _sentence_case(text: str | None) -> str | None:
 def _purpose(text: str | None, limit: int = 110) -> str:
     """An award's description, cut at a word boundary: what it pays for, not its whole abstract."""
     text = re.sub(r"\s+", " ", _sentence_case(text) or "").strip()
+    text = re.sub(r"^[\w-]*\d[\w-]*!\s*", "", text)  # order numbers: "8510219502!dog food"
+    text = text[:1].upper() + text[1:]
     if len(text) <= limit:
         return text.rstrip(".") + "." if text else "no description given."
     cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:-–— ")
@@ -63,8 +65,7 @@ def _money(value: float) -> str:
 def _organisation(name: str | None) -> str:
     name = (name or "").strip()
     if name.isupper():
-        name = name.title()
-        name = re.sub(r"\b(Llc|Lp|Llp|Usa)\b", lambda m: m.group(1).upper(), name)
+        name = title_case(name)
         name = re.sub(r"(?<!^)\b(Of|The|And|For|In|At)\b", lambda m: m.group(1).lower(), name)
         if name.endswith(", the"):  # "Trustees of the University, The" -> "The Trustees of…"
             name = "The " + name[: -len(", the")]

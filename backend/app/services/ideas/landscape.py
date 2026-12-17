@@ -544,7 +544,10 @@ def _active_sources():
 
 # Phrases that are also figures of speech: a result using the idiom is not about the idea.
 _IDIOMS = {
-    "dog food": re.compile(r"\b(eat|eats|eating|ate)\b[^.]{0,20}\bdog ?food|\bdogfood", re.I),
+    "dog food": re.compile(
+        r"\b(eat|eats|eating|ate|own|no)\b[^.]{0,20}\bdog[- ]?food|\bdog-?food(ing|ed)\b|\bdogfood",
+        re.I,
+    ),
     "low hanging": re.compile(r"low[- ]hanging fruit", re.I),
     "silver bullet": re.compile(r"silver bullet", re.I),
     "moving target": re.compile(r"moving target", re.I),
@@ -818,10 +821,17 @@ def _lower_first(text: str) -> str:
     return text[:1].lower() + text[1:] if text[1:2].islower() else text
 
 
+# Short words real English uses; anything else that short is usually a fragment of a broken word.
+_SHORT_WORDS = frozenset(
+    "a i an as at be by do go he if in is it me my no of on or so to up us we vs".split()
+)
+
+
 def _garbled(text: str) -> bool:
     """Scanned abstracts sometimes break words apart ('the ef fect of the fee ding')."""
     words = re.findall(r"[A-Za-z]+", text)
-    return len(words) >= 8 and sum(len(w) <= 2 for w in words) / len(words) > 0.4
+    fragments = [w for w in words if len(w) <= 2 and w.lower() not in _SHORT_WORDS]
+    return len(fragments) >= 4 and len(fragments) / max(len(words), 1) > 0.12
 
 
 _LAUNCH_NOTE = re.compile(r"Domain first archived in (\d{4}) \(Wayback Machine\)\.")
