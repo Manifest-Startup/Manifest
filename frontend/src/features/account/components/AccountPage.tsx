@@ -28,7 +28,8 @@ import SecuritySettingsPanel from "./SecuritySettingsPanel";
 import SettingsView, { SettingsCard, type SettingsSection } from "./SettingsView";
 import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 import { uploadProfilePicture } from "../api/uploadProfilePicture";
-import { getAvatarUrl, isPersistedProfilePictureUrl, normalizeGravatarInput } from "../utils/gravatar";
+import { avatarFallback, getAvatarUrl, isPersistedProfilePictureUrl } from "../utils/gravatar";
+import { useGravatarChoice } from "../hooks/useGravatarChoice";
 import { SkillsPicker } from "features/common-ui/SkillsPicker";
 import { GET_AVAILABLE_SKILLS } from "features/core/apollo/queries";
 import { userFacingError } from "features/core/userFacingError";
@@ -144,7 +145,6 @@ const AccountPage: React.FC = () => {
     [searchParams, setSearchParams],
   );
   const clearFocusAnchor = useCallback(() => setFocusAnchor(null), []);
-  const [gravatarInput, setGravatarInput] = useState("");
   const [localProfilePreviewUrl, setLocalProfilePreviewUrl] = useState<string | null>(null);
   const [uploadMessage, setUploadMessage] = useState("");
   const [profilePictureUploading, setProfilePictureUploading] = useState(false);
@@ -178,8 +178,6 @@ const AccountPage: React.FC = () => {
 
     const account = data.account;
     accountVar({ accountData: account, loading: false, error: null });
-    const gravatar = account?.gravatarHash || "";
-    setGravatarInput(gravatar);
     updateField("email", account?.email || "");
     updateField("firstName", account?.firstName || "");
     updateField("lastName", account?.lastName || "");
@@ -206,10 +204,6 @@ const AccountPage: React.FC = () => {
       }
     };
   }, [localProfilePreviewUrl]);
-
-  const handleGravatarChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-    setGravatarInput(event.target.value);
-  };
 
   const handleProfilePictureUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
@@ -239,7 +233,6 @@ const AccountPage: React.FC = () => {
   const handleSaveDetails = async () => {
     setSaveState("saving");
     try {
-      const normalizedGravatar = normalizeGravatarInput(gravatarInput);
       const { data: updatedData } = await updateAccount({
         variables: {
           input: {
@@ -247,7 +240,6 @@ const AccountPage: React.FC = () => {
             lastName: formData.lastName,
             // A guest's placeholder address is not theirs to edit (it marks the guest row).
             email: isGuestIdentity(isGuest, data?.account?.email) ? undefined : formData.email,
-            gravatarHash: normalizedGravatar,
             skills,
           },
         },
@@ -255,7 +247,6 @@ const AccountPage: React.FC = () => {
 
       if (updatedData?.updateAccount) {
         accountVar({ accountData: updatedData.updateAccount, loading: false, error: null });
-        setGravatarInput(updatedData.updateAccount.gravatarHash || normalizedGravatar);
         setUploadMessage("");
       }
       setSaveState("saved");
@@ -270,6 +261,7 @@ const AccountPage: React.FC = () => {
   const cachedAccount = accountState.accountData || undefined;
   const queryAccount = data?.account;
   const userDetails: Partial<Account> = queryAccount || cachedAccount || {};
+  const gravatar = useGravatarChoice(userDetails.gravatarHash);
   const hasAccountShellData = Boolean(userDetails.email || userDetails.userId);
 
   if (loading && !hasAccountShellData) {
@@ -318,11 +310,12 @@ const AccountPage: React.FC = () => {
     userDetails.firstName && userDetails.lastName
       ? `${userDetails.firstName} ${userDetails.lastName}`
       : shownEmail || (guest ? GUEST_LABEL : "My Account");
+  const usingGravatar = Boolean(userDetails.gravatarHash) && !isPersistedProfilePictureUrl(userDetails.profilePictureUrl);
   const avatarSrc =
     localProfilePreviewUrl ||
     getAvatarUrl({
       profilePictureUrl: userDetails.profilePictureUrl,
-      gravatarHash: gravatarInput || userDetails.gravatarHash,
+      gravatarHash: userDetails.gravatarHash,
       size: 120,
     });
 
@@ -331,10 +324,9 @@ const AccountPage: React.FC = () => {
     formData.email !== (userDetails.email ?? "") ||
     formData.firstName !== (userDetails.firstName ?? "") ||
     formData.lastName !== (userDetails.lastName ?? "") ||
-    (gravatarInput || "") !== (userDetails.gravatarHash ?? "") ||
     skills.length !== savedSkills.length ||
     skills.some((skill, index) => skill !== savedSkills[index]);
-  profileDirtyRef.current = profileDirty;
+  profileDirtyRef.current = profileDirty || gravatar.dirty;
 
   const aiKey = aiKeyData?.aiKeyStatus;
   const openMediaStatus = openMedia.status;
@@ -363,7 +355,7 @@ const AccountPage: React.FC = () => {
                 disabled={profilePictureUploading}
                 aria-label="Change profile photo"
               >
-                <img src={avatarSrc} alt="" />
+                <img src={avatarSrc} alt="" onError={avatarFallback(userDetails.gravatarHash)} />
                 <span>{profilePictureUploading ? "Uploading…" : "Change"}</span>
               </button>
               <div className="min-w-0 flex-1 space-y-3">
@@ -374,17 +366,35 @@ const AccountPage: React.FC = () => {
                 </div>
                 <p className="text-xs text-theme-secondary">JPG, PNG or GIF. A square image works best.</p>
                 {uploadMessage ? <p className="text-sm text-theme-secondary" role="status">{uploadMessage}</p> : null}
-                <details className="group text-sm">
-                  <summary className="cursor-pointer select-none text-theme-secondary hover:text-theme-primary">Use a Gravatar instead</summary>
-                  <div className="mt-3 max-w-md">
-                    <Input
-                      type="text"
-                      label="Gravatar URL or hash"
-                      value={gravatarInput}
-                      onChange={handleGravatarChange}
-                      placeholder="Paste a Gravatar URL or raw hash"
-                    />
-                  </div>
+                <details className="group text-sm" open={usingGravatar || undefined}>
+                  <summary className="cursor-pointer select-none text-theme-secondary hover:text-theme-primary">
+                    {usingGravatar ? "Using your Gravatar" : "Use a Gravatar instead"}
+                  </summary>
+                  <form
+                    className="mt-3 flex max-w-md flex-col gap-2 sm:flex-row sm:items-end"
+                    onSubmit={(event) => {
+                      event.preventDefault();
+                      void gravatar.apply();
+                    }}
+                  >
+                    <div className="min-w-0 flex-1">
+                      <Input
+                        type="text"
+                        label="Gravatar link, email or hash"
+                        value={gravatar.value}
+                        onChange={(event) => gravatar.setValue(event.target.value)}
+                        placeholder="gravatar.com/yourname or you@example.com"
+                      />
+                    </div>
+                    <Button type="submit" variant="secondary" disabled={gravatar.saving || (!gravatar.dirty && (usingGravatar || !gravatar.value.trim()))}>
+                      {gravatar.saving ? "Saving…" : gravatar.value.trim() ? "Use Gravatar" : "Remove Gravatar"}
+                    </Button>
+                  </form>
+                  {gravatar.message ? (
+                    <p className={`mt-2 text-sm ${gravatar.failed ? "text-red-600 dark:text-red-300" : "text-theme-secondary"}`} role="status">
+                      {gravatar.message}
+                    </p>
+                  ) : null}
                 </details>
               </div>
               <input type="file" accept="image/*" ref={fileInputRef} onChange={handleProfilePictureUpload} className="hidden" aria-label="Profile photo" />
@@ -635,6 +645,7 @@ const AccountPage: React.FC = () => {
             <div className="flex min-w-0 items-start gap-4">
               <img
                 src={avatarSrc}
+                onError={avatarFallback(userDetails.gravatarHash)}
                 alt="Profile"
                 className="h-14 w-14 shrink-0 rounded-lg border border-stone200 object-cover shadow-none dark:border-neutral700"
               />

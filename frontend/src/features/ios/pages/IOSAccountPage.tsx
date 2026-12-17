@@ -5,7 +5,8 @@ import { accountVar, userVar } from "features/core/apollo/localState";
 import { GET_ACCOUNT, UPDATE_ACCOUNT, GET_MY_PORTFOLIO } from "features/core/apollo/queries";
 import { useSafeQuery } from 'features/common-ui/api/useSafeQuery';
 import { uploadProfilePicture } from "features/account/api/uploadProfilePicture";
-import { getAvatarUrl, normalizeGravatarInput } from "features/account/utils/gravatar";
+import { avatarFallback, getAvatarUrl, isPersistedProfilePictureUrl } from "features/account/utils/gravatar";
+import { useGravatarChoice } from "features/account/hooks/useGravatarChoice";
 import IOSPageWrapper from "../components/IOSPageWrapper";
 import AiKeySection from "features/account/components/AiKeySection";
 import IntegrationsSection from "features/account/components/IntegrationsSection";
@@ -35,7 +36,6 @@ const IOSAccountPage: React.FC = () => {
 
   const { theme, setTheme } = useTheme();
   const [activeTab, setActiveTab] = useState<'portfolio' | 'settings'>('portfolio');
-  const [gravatarInput, setGravatarInput] = useState('');
   const [localProfilePreviewUrl, setLocalProfilePreviewUrl] = useState<string | null>(null);
   const [uploadMessage, setUploadMessage] = useState('');
   const [profilePictureUploading, setProfilePictureUploading] = useState(false);
@@ -46,13 +46,12 @@ const IOSAccountPage: React.FC = () => {
 
   const investments: PortfolioItem[] = portfolioData?.myPortfolio || [];
   const { accountData } = useReactiveVar(accountVar);
+  const gravatar = useGravatarChoice((data?.account ?? accountData)?.gravatarHash);
 
   useEffect(() => {
     if (data) {
       const account = data.account;
       accountVar({ accountData: account, loading: false, error: null });
-      const gravatar = account?.gravatarHash || '';
-      setGravatarInput(gravatar);
       updateField('email', account?.email || '');
       updateField('firstName', account?.firstName || '');
       updateField('lastName', account?.lastName || '');
@@ -92,20 +91,17 @@ const IOSAccountPage: React.FC = () => {
 
   const handleSaveDetails = async () => {
     try {
-      const normalizedGravatar = normalizeGravatarInput(gravatarInput);
       const { data: updatedData } = await updateAccount({
         variables: {
           input: {
             firstName: formData.firstName,
             lastName: formData.lastName,
             email: formData.email,
-            gravatarHash: normalizedGravatar
           }
         }
       });
       if (updatedData?.updateAccount) {
         accountVar({ accountData: updatedData.updateAccount, loading: false, error: null });
-        setGravatarInput(updatedData.updateAccount.gravatarHash || normalizedGravatar);
         setUploadMessage('');
       }
     } catch (err) {
@@ -132,11 +128,12 @@ const IOSAccountPage: React.FC = () => {
   const userDetails = accountData || {};
   const totalInvested = investments.reduce((sum, inv) => sum + inv.cashAmount + inv.sweatEquityValue, 0);
   const totalEquity = investments.reduce((sum, inv) => sum + inv.equityPercentage, 0);
+  const usingGravatar = Boolean(userDetails.gravatarHash) && !isPersistedProfilePictureUrl(userDetails.profilePictureUrl);
   const avatarSrc =
     localProfilePreviewUrl ||
     getAvatarUrl({
       profilePictureUrl: userDetails.profilePictureUrl,
-      gravatarHash: gravatarInput || userDetails.gravatarHash,
+      gravatarHash: userDetails.gravatarHash,
       size: 80,
     });
 
@@ -147,6 +144,7 @@ const IOSAccountPage: React.FC = () => {
           <div className="flex items-center gap-4">
             <img
               src={avatarSrc}
+              onError={avatarFallback(userDetails.gravatarHash)}
               alt="Profile"
               className="w-14 h-14 shrink-0 rounded-full border-2 border-gray-200 dark:border-neutral600"
             />
@@ -301,6 +299,7 @@ const IOSAccountPage: React.FC = () => {
               <div className="flex items-center gap-4 mb-4">
                 <img
                   src={avatarSrc}
+                  onError={avatarFallback(userDetails.gravatarHash)}
                   alt="Profile"
                   className="w-16 h-16 rounded-full border-2 border-gray-200 dark:border-neutral600"
                 />
@@ -358,17 +357,38 @@ const IOSAccountPage: React.FC = () => {
                     className="w-full px-3 py-2.5 bg-gray-50 dark:bg-neutral700 border border-gray-200 dark:border-neutral600 rounded-lg text-gray-900 dark:text-white text-sm"
                   />
                 </div>
-                <div>
-                  <label htmlFor="ios-account-gravatar" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">Gravatar URL or hash</label>
-                  <input
-                    id="ios-account-gravatar"
-                    type="text"
-                    value={gravatarInput}
-                    onChange={(event) => setGravatarInput(event.target.value)}
-                    placeholder="Paste a Gravatar URL or raw hash"
-                    className="w-full px-3 py-2.5 bg-gray-50 dark:bg-neutral700 border border-gray-200 dark:border-neutral600 rounded-lg text-gray-900 dark:text-white text-sm"
-                  />
-                </div>
+                <form
+                  onSubmit={(event) => {
+                    event.preventDefault();
+                    void gravatar.apply();
+                  }}
+                >
+                  <label htmlFor="ios-account-gravatar" className="block text-xs font-medium text-gray-500 dark:text-gray-400 mb-1">
+                    {usingGravatar ? "Using your Gravatar" : "Gravatar link, email or hash"}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="ios-account-gravatar"
+                      type="text"
+                      value={gravatar.value}
+                      onChange={(event) => gravatar.setValue(event.target.value)}
+                      placeholder="gravatar.com/yourname or you@example.com"
+                      className="min-w-0 flex-1 px-3 py-2.5 bg-gray-50 dark:bg-neutral700 border border-gray-200 dark:border-neutral600 rounded-lg text-gray-900 dark:text-white text-sm"
+                    />
+                    <button
+                      type="submit"
+                      disabled={gravatar.saving || (!gravatar.dirty && (usingGravatar || !gravatar.value.trim()))}
+                      className="shrink-0 px-3 py-2.5 border border-gray-200 dark:border-neutral600 rounded-lg text-sm font-medium text-gray-900 dark:text-white disabled:opacity-50"
+                    >
+                      {gravatar.saving ? "Saving…" : gravatar.value.trim() ? "Use" : "Remove"}
+                    </button>
+                  </div>
+                  {gravatar.message ? (
+                    <p className={`mt-1 text-xs ${gravatar.failed ? "text-red-600 dark:text-red-300" : "text-gray-500 dark:text-gray-400"}`} role="status">
+                      {gravatar.message}
+                    </p>
+                  ) : null}
+                </form>
                 <button type="button"
                   onClick={handleSaveDetails}
                   className="w-full py-2.5 bg-accent-600 text-white rounded-lg font-medium text-sm active:scale-[0.98] transition-transform"

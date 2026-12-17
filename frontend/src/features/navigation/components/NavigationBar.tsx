@@ -12,7 +12,7 @@ import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 import Button from "features/common-ui/Button";
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { useMessage } from "features/notifications/context/MessageContext";
-import { getAvatarUrl } from "features/account/utils/gravatar";
+import { avatarFallback, getAvatarUrl } from "features/account/utils/gravatar";
 import { loadPitchReelsPage } from "features/pitch-reels/loadPitchReelsPage";
 import { safeNavigate } from "utils/safeNavigate";
 import UniversalSearch from "./UniversalSearch";
@@ -275,6 +275,7 @@ const NavigationBar: React.FC = () => {
                 >
                   <img
                     src={avatarSrc}
+                    onError={avatarFallback(accountData?.account?.gravatarHash || accountData?.gravatarHash, 64)}
                     alt=""
                     className="h-9 w-9 rounded-full object-cover"
                   />

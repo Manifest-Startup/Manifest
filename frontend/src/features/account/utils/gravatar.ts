@@ -71,3 +71,13 @@ export function getAvatarUrl({
 
   return getGravatarUrl(gravatarHash || "", size);
 }
+
+/** `onError` for avatar images: if the picture can't load, show the Gravatar (or the default) instead of a broken image. */
+export function avatarFallback(gravatarHash?: string | null, size = 120) {
+  return (event: { currentTarget: HTMLImageElement }) => {
+    const fallback = getGravatarUrl(gravatarHash || "", size);
+    if (event.currentTarget.src !== fallback) {
+      event.currentTarget.src = fallback;
+    }
+  };
+}

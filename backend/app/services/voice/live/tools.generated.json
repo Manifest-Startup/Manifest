@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "351104b744de9961b2bc1f9b393d78586123709875fd35bccd07fd0445e50dc5",
+ "catalog_sha256": "afc2fac185515687ccc66cdb6471c3422bfe28b18bbb8a302de2dfcbd5870b17",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -7405,7 +7405,7 @@
   {
    "name": "update_account",
    "title": "Update account",
-   "description": "Update your profile: name, username, bio, location, skills or picture URL. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Update your profile: name, username, bio, location, skills, Gravatar or picture URL. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -7437,10 +7437,12 @@
         "type": "string"
        },
        "gravatarHash": {
-        "type": "string"
+        "type": "string",
+        "description": "Your Gravatar: a gravatar.com link, your Gravatar email, profile name or hash (stored as the hash). \"\" removes it. An uploaded picture shows instead while one is set: send profilePictureUrl \"\" with it to show the Gravatar."
        },
        "profilePictureUrl": {
-        "type": "string"
+        "type": "string",
+        "description": "Picture URL. \"\" removes the uploaded picture so your Gravatar shows."
        },
        "skills": {
         "type": "array",

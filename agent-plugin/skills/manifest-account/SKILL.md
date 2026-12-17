@@ -6,7 +6,8 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 # Account, privacy and settings
 
 ## Profile
-- `me`, `account`, `profile` read the person; `update_account` (input object) changes name, username, bio, location, skills or picture URL. Changing email may need re-verification.
+- `me`, `account`, `profile` read the person; `update_account` (input object) changes name, username, bio, location, skills, Gravatar or picture URL. Changing email may need re-verification.
+- Gravatar: `update_account` with `gravatarHash` set to a gravatar.com link, their Gravatar email, profile name or hash (Manifest stores the hash; an unknown profile returns an error that says so). An uploaded picture shows instead while one is set, so to show the Gravatar send `profilePictureUrl: ""` in the same call. `gravatarHash: ""` removes it.
 - Profile picture: `set_profile_picture_from_url` with a public https image link (PNG, JPEG, WebP or GIF, up to 3 MB). For a file on their device, `request_profile_picture_upload` returns a link where they pick it; give them the link and check `me` afterwards.
 
 ## Sessions and security

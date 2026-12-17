@@ -1,6 +1,21 @@
-import { getAvatarUrl, getGravatarUrl, normalizeGravatarInput } from "./gravatar";
+import { avatarFallback, getAvatarUrl, getGravatarUrl, normalizeGravatarInput } from "./gravatar";
 
 describe("gravatar utils", () => {
+  it("shows the Gravatar once the uploaded picture is cleared", () => {
+    expect(getAvatarUrl({ profilePictureUrl: "", gravatarHash: "abc123", size: 64 })).toBe(
+      "https://www.gravatar.com/avatar/abc123?d=mp&s=64",
+    );
+  });
+
+  it("swaps a picture that fails to load for the Gravatar, once", () => {
+    const img = document.createElement("img");
+    img.src = "https://cdn.example.com/missing.png";
+    avatarFallback("abc123", 64)({ currentTarget: img });
+    expect(img.src).toBe("https://www.gravatar.com/avatar/abc123?d=mp&s=64");
+    avatarFallback("abc123", 64)({ currentTarget: img });
+    expect(img.src).toBe("https://www.gravatar.com/avatar/abc123?d=mp&s=64");
+  });
+
   it("returns the default mystery-person avatar when no gravatar is provided", () => {
     expect(getGravatarUrl("", 64)).toBe("https://www.gravatar.com/avatar/?d=mp&s=64");
   });

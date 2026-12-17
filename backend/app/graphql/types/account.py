@@ -32,8 +32,18 @@ class AccountUpdateInput:
     bio: str | None = None
     address: str | None = None
     state: str | None = None
-    gravatar_hash: str | None = None
-    profile_picture_url: str | None = None
+    gravatar_hash: str | None = strawberry.field(
+        default=None,
+        description=(
+            "Your Gravatar: a gravatar.com link, your Gravatar email, profile name or hash "
+            '(stored as the hash). "" removes it. An uploaded picture shows instead while '
+            'one is set: send profilePictureUrl "" with it to show the Gravatar.'
+        ),
+    )
+    profile_picture_url: str | None = strawberry.field(
+        default=None,
+        description='Picture URL. "" removes the uploaded picture so your Gravatar shows.',
+    )
     skills: list[str] | None = None
 
 

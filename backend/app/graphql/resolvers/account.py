@@ -21,6 +21,7 @@ from app.graphql.types.account import (
 )
 from app.security.cookies import clear_auth_cookies, set_auth_cookies
 from app.services.compliance.security_audit import record_security_event
+from app.services.identity.gravatar import resolve_gravatar_hash
 from app.services.identity.sessions import (
     list_user_sessions,
     revoke_all_other_sessions,
@@ -203,7 +204,7 @@ class AccountQuery:
 class AccountMutation:
     @strawberry.mutation
     async def update_account(self, info: strawberry.Info, input: AccountUpdateInput) -> User:
-        """Update your profile: name, username, bio, location, skills or picture URL."""
+        """Update your profile: name, username, bio, location, skills, Gravatar or picture URL."""
         user_id = get_current_user_id(info.context["request"])
         update_data = {k: v for k, v in vars(input).items() if v is not None}
         if not update_data:
@@ -224,6 +225,11 @@ class AccountMutation:
             "skills",
         ]
         filtered_update_data = {k: v for k, v in update_data.items() if k in allowed_fields}
+        if "gravatar_hash" in filtered_update_data:
+            # Links, emails and profile names become the hash Gravatar serves images by.
+            filtered_update_data["gravatar_hash"] = await asyncio.to_thread(
+                resolve_gravatar_hash, filtered_update_data["gravatar_hash"]
+            )
 
         if not filtered_update_data:
             raise Exception("No updatable fields provided")

@@ -7,7 +7,7 @@ import { livePollInterval, useLiveUpdates } from "features/core/live/useLiveUpda
 import { useOpenMediaLink } from 'features/open-media/useOpenMediaLink';
 import { useReactiveVar } from "@apollo/client/react";
 import { userVar, accountVar } from "features/core/apollo/localState";
-import { getAvatarUrl } from "features/account/utils/gravatar";
+import { avatarFallback, getAvatarUrl } from "features/account/utils/gravatar";
 import { performLogout } from "features/auth/logout";
 import { createLogger } from "features/core/logError";
 import { safeNavigate } from 'utils/safeNavigate';
@@ -90,6 +90,7 @@ const IOSNavigationBar: React.FC = () => {
                     size: 32,
                   })}
                   alt="Profile"
+                  onError={avatarFallback(accountData?.account?.gravatarHash || accountData?.gravatarHash, 32)}
                   className="w-full h-full object-cover"
                 />
               </button>
