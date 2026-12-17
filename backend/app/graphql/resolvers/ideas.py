@@ -278,8 +278,8 @@ class IdeasQuery:
         Needs no AI key: searches the App Store (apps and their low-star reviews), SEC
         EDGAR (crowdfunding and public-company filings), Hacker News, GitHub, OpenAlex,
         the Federal Register, Wikipedia and published Manifest ideas, and notes when each
-        competitor's site went online (Wayback Machine). With an OpenAI key, `summary` is a
-        senior founder's brief of it. Pass `query` to search your own words instead of the
+        competitor's site went online (Wayback Machine). With an OpenAI key, `summary` is an
+        incubator-grade market assessment: positioning, differentiation, risks and next steps. Pass `query` to search your own words instead of the
         terms taken from the note.
         """
         from app.graphql.resolvers.search import _search_idea_records

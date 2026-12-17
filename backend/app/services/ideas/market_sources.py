@@ -36,9 +36,9 @@ REVIEW_APPS = 2
 REVIEWS_PER_APP = 2
 
 _SEC_FORMS = {
-    "C": ("funding", "Its equity crowdfunding offering (Form C, {year})"),
-    "S-1": ("company", "Its filing to go public (S-1, {year})"),
-    "10-K": ("company", "A public company whose {year} annual report (10-K)"),
+    "C": ("funding", "Equity crowdfunding offering (Form C, {year}) referencing “{phrase}”."),
+    "S-1": ("company", "IPO registration statement (S-1, {year}) referencing “{phrase}”."),
+    "10-K": ("company", "Public company; its {year} annual report (10-K) references “{phrase}”."),
 }
 
 
@@ -123,7 +123,7 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
                     source="App Store reviews",
                     url=app.url,
                     snippet=_clip(body, 260),
-                    metric=f"{stars}★ review of {app.title}",
+                    metric=f"{stars}★ review · {app.title}",
                 )
             )
             if len(found) >= REVIEWS_PER_APP:
@@ -201,7 +201,7 @@ async def sec_filings(client: httpx.AsyncClient, query: str) -> list[LandscapeIt
                 title=name,
                 source="SEC EDGAR",
                 url=url,
-                snippet=f"{lead.format(year=year or 'recent')} mentions “{phrase}”.",
+                snippet=lead.format(year=year or "recent", phrase=phrase),
                 year=year,
                 metric="Crowdfunding filing" if form == "C" else f"Form {form}",
             )

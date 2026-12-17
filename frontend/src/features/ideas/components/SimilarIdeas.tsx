@@ -432,8 +432,8 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
         {publicData?.terms.length ? (
           <p className="manifest-source-intro">
-            {publicData.summaryBy === 'ai' ? 'Written by AI from ' : 'In the sources’ own words, from '}
-            {sources.length} sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
+            {publicData.summaryBy === 'ai' ? 'Market assessment written by AI from ' : 'Compiled from '}
+            {sources.length} public sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
           </p>
         ) : null}
 

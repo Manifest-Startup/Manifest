@@ -289,9 +289,9 @@ def _items():
 def test_source_summary_cites_every_sentence_with_real_quotes():
     paragraphs = landscape.summarize_from_sources(_items())
     assert [p.lead for p in paragraphs] == [
-        "Already out there",
-        "What people discuss",
-        "What research shows",
+        "Competitive landscape",
+        "Market conversation",
+        "Research evidence",
     ]
     for paragraph in paragraphs:
         for sentence in paragraph.sentences:
@@ -299,7 +299,18 @@ def test_source_summary_cites_every_sentence_with_real_quotes():
             source = _items()[sentence.citations[0] - 1]
             if sentence.quote:
                 assert sentence.quote.lower() in f"{source.title} {source.snippet or ''}".lower()
-    assert paragraphs[2].sentences[0].text == "A 2025 study: Shopping frequency drives food waste."
+    assert (
+        paragraphs[0].sentences[0].text
+        == "Planner: meal plans from your pantry (Hacker News: 747 points)"
+    )
+    assert (
+        paragraphs[1].sentences[0].text
+        == "“AI recipe bot suggests chlorine gas” (Hacker News, 340 points)"
+    )
+    assert (
+        paragraphs[2].sentences[0].text
+        == "Published research (2025): Shopping frequency drives food waste."
+    )
 
 
 def test_ai_summary_drops_invented_citations_and_quotes():
@@ -351,7 +362,7 @@ async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeyp
 
     funding, public = by_source["SEC EDGAR"]
     assert (funding.kind, funding.title) == ("funding", "Mealthy, LLC")
-    assert "crowdfunding" in funding.snippet and "“meal plan”" in funding.snippet
+    assert funding.snippet == "Equity crowdfunding offering (Form C, 2022) referencing “meal plan”."
     assert (
         funding.url
         == "https://www.sec.gov/Archives/edgar/data/1769210/000176921019000001/formc.pdf"
@@ -361,7 +372,7 @@ async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeyp
     # Only low ratings, and from the apps most people rate first.
     complaints = by_source["App Store reviews"]
     assert [c.title for c in complaints] == ["Charged after cancelling"] * 2
-    assert complaints[0].metric == "1★ review of Big Meal Planner"
+    assert complaints[0].metric == "1★ review · Big Meal Planner"
 
     launch = next(i for i in by_source["Hacker News"] if i.kind == "product")
     assert launch.snippet.endswith("Online since 2017 (Wayback Machine).")
@@ -404,14 +415,14 @@ def test_source_summary_covers_money_complaints_market_and_rules():
             kind="funding",
             title="Mealthy, LLC",
             source="SEC EDGAR",
-            snippet="Its equity crowdfunding offering (Form C, 2022) mentions “meal plan”.",
+            snippet="Equity crowdfunding offering (Form C, 2022) referencing “meal plan”.",
         ),
         L(
             kind="complaint",
             title="Charged",
             source="App Store reviews",
             snippet="I was charged after cancelling. Never again.",
-            metric="1★ review of Big app",
+            metric="1★ review · Big app",
         ),
         L(
             kind="market",
@@ -429,18 +440,20 @@ def test_source_summary_covers_money_complaints_market_and_rules():
     ]
     paragraphs = landscape.summarize_from_sources(items)
     assert [p.lead for p in paragraphs] == [
-        "Already out there",
-        "Money in this space",
-        "What customers complain about",
-        "Market size",
-        "Rules and patents to know",
+        "Competitive landscape",
+        "Funding and market activity",
+        "Customer pain points",
+        "Market sizing",
+        "Regulatory and IP considerations",
     ]
     assert paragraphs[0].sentences[0].text.startswith("Big app")  # most traction leads
     assert (
-        paragraphs[2].sentences[0].text
-        == "“I was charged after cancelling.” (1★ review of Big app)"
+        paragraphs[2].sentences[0].text == "“I was charged after cancelling.” (1★ review · Big app)"
     )
-    assert paragraphs[4].sentences[0].text == "Rule (2025): “Food labeling”"
+    assert paragraphs[1].sentences[0].text == (
+        "Mealthy, LLC — equity crowdfunding offering (Form C, 2022) referencing “meal plan”."
+    )
+    assert paragraphs[4].sentences[0].text == "Final rule (2025, FDA): “Food labeling”"
     for paragraph in paragraphs:
         for sentence in paragraph.sentences:
             source = items[sentence.citations[0] - 1]
@@ -467,4 +480,6 @@ def test_study_labels_are_dropped_from_findings():
         source="OpenAlex",
         snippet="Aim: Families plan meals weekly. More.",
     )
-    assert landscape._paper_sentence(1, item).text == "A study: Families plan meals weekly."
+    assert (
+        landscape._paper_sentence(1, item).text == "Published research: Families plan meals weekly."
+    )

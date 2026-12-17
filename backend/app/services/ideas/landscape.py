@@ -774,14 +774,15 @@ def _product_sentence(n: int, item: LandscapeItem) -> SummarySentence:
         detail = detail[len(name) :].lstrip(" :–—-") or None
     text = f"{name}: {detail}" if detail else item.title
     if item.metric:
-        text = f"{text} ({item.metric})"
+        text = f"{text} ({item.source}: {item.metric})"
     return SummarySentence(text=text, citations=[n], quote=detail or item.title)
 
 
 def _money_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
     if not item.snippet:
         return None
-    return SummarySentence(text=f"{item.title}: {item.snippet}", citations=[n], quote=item.snippet)
+    detail = item.snippet[:1].lower() + item.snippet[1:]
+    return SummarySentence(text=f"{item.title} — {detail}", citations=[n], quote=item.snippet)
 
 
 # Words that mark the sentence of a review where the complaint is, not the polite opener.
@@ -796,6 +797,7 @@ _COMPLAINT_CUES = re.compile(
 def _complaint_words(item: LandscapeItem) -> str:
     sentences = re.split(r"(?<=[.!?])\s+", (item.snippet or "").strip())
     pick = next((s for s in sentences if _COMPLAINT_CUES.search(s)), None)
+    pick = pick or (sentences[0] if sentences and sentences[0] else None)
     return _clip(pick.rstrip("…"), 140) if pick else item.title
 
 
@@ -806,8 +808,8 @@ def _complaint_sentence(n: int, item: LandscapeItem) -> SummarySentence:
 
 
 def _thread_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    drew = f" drew {item.metric}" if item.metric else ""
-    return SummarySentence(text=_quoted(item.title) + drew, citations=[n], quote=item.title)
+    where = ", ".join(x for x in (item.source, item.metric) if x)
+    return SummarySentence(text=f"{_quoted(item.title)} ({where})", citations=[n], quote=item.title)
 
 
 def _market_sentence(n: int, item: LandscapeItem) -> SummarySentence:
@@ -825,29 +827,33 @@ def _paper_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
     if not item.snippet:
         return None
     finding = _first_sentence(_STUDY_LABEL.sub("", item.snippet), 130)
-    year = f"{item.year} " if item.year else ""
-    return SummarySentence(text=f"A {year}study: {finding}", citations=[n], quote=finding)
+    year = f" ({item.year})" if item.year else ""
+    return SummarySentence(
+        text=f"Published research{year}: {finding}", citations=[n], quote=finding
+    )
 
 
 def _rule_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    what = (
-        "A patent" if item.kind == "patent" else (item.metric or "A federal rule").split(" · ")[0]
-    )
-    year = f" ({item.year})" if item.year else ""
-    return SummarySentence(
-        text=f"{what}{year}: {_quoted(item.title)}", citations=[n], quote=item.title
-    )
+    if item.kind == "patent":
+        what, detail = "Patent", item.metric
+    else:
+        kind, _, agency = (item.metric or "Federal rule").partition(" · ")
+        what = {"Rule": "Final rule", "Proposed Rule": "Proposed rule"}.get(kind, kind)
+        detail = agency or None
+    context = ", ".join(str(x) for x in (item.year, detail) if x)
+    label = f"{what} ({context})" if context else what
+    return SummarySentence(text=f"{label}: {_quoted(item.title)}", citations=[n], quote=item.title)
 
 
 # (lead, kinds, how many sentences, sentence builder, whether the most-engaged results lead)
 _SOURCE_SECTIONS = (
-    ("Already out there", ("product",), 4, _product_sentence, True),
-    ("Money in this space", ("funding", "company"), 3, _money_sentence, False),
-    ("What customers complain about", ("complaint",), 3, _complaint_sentence, False),
-    ("What people discuss", ("discussion",), 2, _thread_sentence, False),
-    ("Market size", ("market",), 1, _market_sentence, False),
-    ("What research shows", ("research",), 2, _paper_sentence, False),
-    ("Rules and patents to know", ("regulation", "patent"), 2, _rule_sentence, False),
+    ("Competitive landscape", ("product",), 4, _product_sentence, True),
+    ("Funding and market activity", ("funding", "company"), 3, _money_sentence, False),
+    ("Customer pain points", ("complaint",), 3, _complaint_sentence, False),
+    ("Market conversation", ("discussion",), 2, _thread_sentence, False),
+    ("Market sizing", ("market",), 1, _market_sentence, False),
+    ("Research evidence", ("research",), 2, _paper_sentence, False),
+    ("Regulatory and IP considerations", ("regulation", "patent"), 2, _rule_sentence, False),
 )
 
 
@@ -869,10 +875,10 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
         names = " and ".join(_quoted(item.title) for _, item in ideas)
         paragraphs.append(
             SummaryParagraph(
-                lead="On Manifest",
+                lead="Related ideas on Manifest",
                 sentences=[
                     SummarySentence(
-                        text=f"Other founders have published {names}",
+                        text=f"Other founders have published {names}.",
                         citations=[n for n, _ in ideas],
                     )
                 ],
@@ -881,7 +887,7 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
     return paragraphs
 
 
-_SUMMARY_PROMPT = """You are a senior entrepreneur who has built and sold companies, working with an experienced market researcher. Brief a founder on the whole landscape around their idea: who is already there, who is paying for it, what customers say, whether demand is growing and what stands in the way. Be direct and specific, the way you would speak to a founder you respect.
+_SUMMARY_PROMPT = """You are a partner at a startup incubator who has built and sold companies, writing with a senior market researcher. Write the market assessment a founder would take into a pitch deck: who competes, how the market is moving, where the opening is and how to win it. Use the register of a professional market memo: precise, neutral and evidence-led, in plain English with no slang, hype or filler.
 
 Idea (the founder's note):
 {idea}
@@ -889,21 +895,25 @@ Idea (the founder's note):
 Numbered sources (use only these; never invent facts, names, numbers or sources). Each line gives its source and kind:
 {sources}
 
-Write up to 9 short paragraphs, in this order, skipping any the sources don't support:
-1. "The short answer": one or two sentences: how crowded the space is and the founder's best opening. This is your judgement; cite the sources it rests on.
-2. "Already out there": the direct competitors and what people use today instead (name products; give ratings, stars or points where a source shows them).
-3. "Money in this space": who raised money or reports on this market (SEC filings), and what that says.
-4. "What customers complain about": the needs and complaints in reviews and threads, in their words.
-5. "Market size": industry counts (US Census) and any research on how many people have this need.
-6. "What research shows": findings from papers that matter for a product decision.
-7. "Rules and patents to know": regulations or patents that could slow or block this.
-8. "Where there's room": the gap the sources point to. Say plainly that it is your inference.
-9. "Test this next": the two or three cheapest tests that would show whether this is worth pursuing (who to ask, what to measure). Your advice; no citations needed.
+Write these sections in this order, with exactly these leads, skipping any the sources cannot support:
+1. "Executive summary": two sentences: how contested the market is, and the most credible opening for this idea.
+2. "Competitive landscape": the direct competitors, with traction where a source shows it (ratings, stars, points, filings).
+3. "Substitutes and status quo": what customers use or do today instead (manual workarounds, adjacent products).
+4. "Funding and market activity": capital raised and incumbents active in the space (SEC filings), and what it indicates.
+5. "Customer pain points": the unmet needs and complaints in reviews and discussions, quoted briefly.
+6. "Market sizing": industry counts (US Census) or research on how many people have this need. No figures a source does not give.
+7. "Why now": what has changed (technology, behaviour, regulation, cost) that makes this timely, from the sources.
+8. "Regulatory and IP considerations": rules or patents that could slow, block or shape the product.
+9. "White space": the gap the evidence points to. State that it is your assessment.
+10. "Differentiation and defensibility": how this idea could stand apart (the customer segment to start with, the wedge, the pricing or business model, the workflow) and what could make the advantage durable (proprietary data, network effects, distribution, switching costs). Name the competitors it must beat on each point.
+11. "Positioning for the pitch deck": a one-sentence positioning statement ("For [segment] who [need], [idea] is a [category] that [benefit]; unlike [named competitor], it [differentiator].") and the two axes the competition slide should compare on, with where the leading competitors sit.
+12. "Key risks and open questions": the assumptions most likely to be wrong, and what the founder must believe for this to work.
+13. "Recommended next steps": the two or three cheapest experiments that would test those assumptions (whom to ask, what to measure, what result would change the plan).
 
 Return JSON only:
-{{"paragraphs": [{{"lead": "The short answer", "sentences": [{{"text": "One plain sentence.", "citations": [1, 3], "quote": "exact words copied from the first cited source's title or snippet"}}]}}]}}
+{{"paragraphs": [{{"lead": "Executive summary", "sentences": [{{"text": "One sentence.", "citations": [1, 3], "quote": "exact words copied from the first cited source's title or snippet"}}]}}]}}
 
-Rules: every factual sentence cites at least one source number; only "The short answer", "Where there's room" and "Test this next" may state your judgement, and they say so. Quotes are copied exactly from the source text. At most 4 sentences a paragraph, each short and concrete. Name numbers only when a source gives them. No hype, no forecasts of returns, never call an idea "investable" or "investor-ready", and never suggest investing."""
+Rules: every factual sentence cites at least one source number. Sections 1 and 9 to 13 are your professional judgement: cite the evidence they rest on where there is some, and never present judgement as fact. Quotes are copied exactly from the source text. At most 3 sentences a section, each concise and specific. State numbers only when a source gives them. No forecasts of returns, never call an idea "investable" or "investor-ready", and never suggest investing."""
 
 
 # The brief reads more evidence now that the landscape spans markets, money and rules.
@@ -920,7 +930,7 @@ def _source_block(items: list[LandscapeItem]) -> str:
 
 def _clean_ai_summary(data: Any, items: list[LandscapeItem]) -> list[SummaryParagraph]:
     paragraphs: list[SummaryParagraph] = []
-    for raw in (data or {}).get("paragraphs", [])[:9]:
+    for raw in (data or {}).get("paragraphs", [])[:13]:
         sentences = []
         for s in raw.get("sentences", [])[:4]:
             text = str(s.get("text") or "").strip()
