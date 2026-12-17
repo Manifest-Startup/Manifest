@@ -61,13 +61,13 @@
   pointer-events: none;
   background: conic-gradient(
     from var(--us-angle, 0deg),
-    #bc82f3,
-    #f5b9ea,
-    #8d9fff,
-    #ff6778,
-    #ffba71,
-    #c686ff,
-    #bc82f3
+    #0071e3,
+    #64d2ff,
+    #2997ff,
+    #b3dcff,
+    #0a84ff,
+    #5ac8fa,
+    #0071e3
   );
   opacity: 0;
   transition: opacity 0.5s cubic-bezier(0.4, 0, 0.6, 1);
@@ -90,7 +90,7 @@
 }
 
 .us-shell.is-thinking .us-glow {
-  opacity: 0.7;
+  opacity: 0.55;
   animation: us-spin 4s linear infinite;
 }
 
@@ -372,7 +372,7 @@
   font-size: 17px;
   line-height: 26px;
   font-weight: 500;
-  background: linear-gradient(90deg, #86868b 0%, #86868b 35%, #bc82f3 50%, #86868b 65%, #86868b 100%);
+  background: linear-gradient(90deg, #86868b 0%, #86868b 35%, #0071e3 50%, #86868b 65%, #86868b 100%);
   background-size: 300% 100%;
   -webkit-background-clip: text;
   background-clip: text;

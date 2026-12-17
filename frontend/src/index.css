@@ -487,16 +487,16 @@ summary:focus-visible,
   --read-select: rgba(41, 151, 255, 0.32);
 }
 
-/* Statements that disagree in a shared note (contradictions.ts): a soft lilac wash with a
+/* Statements that disagree in a shared note (contradictions.ts): a soft amber wash with a
    dotted underline, calm enough to read through, clear enough to notice. Hover for why. */
 .manifest-contradiction {
-  background: linear-gradient(transparent 52%, rgba(175, 82, 222, 0.24) 52%);
-  border-bottom: 1.5px dotted rgba(175, 82, 222, 0.75);
+  background: linear-gradient(transparent 52%, rgba(255, 149, 0, 0.2) 52%);
+  border-bottom: 1.5px dotted rgba(201, 52, 0, 0.7);
   border-radius: 2px;
   cursor: help;
   transition: background-color 0.2s ease;
 }
-.manifest-contradiction:hover { background-color: rgba(175, 82, 222, 0.12); }
+.manifest-contradiction:hover { background-color: rgba(255, 149, 0, 0.1); }
 .manifest-contradiction { position: relative; }
 .manifest-contradiction:hover::after {
   content: attr(data-disagrees);
@@ -508,18 +508,18 @@ summary:focus-visible,
   max-width: min(360px, 80vw);
   padding: 8px 12px;
   border-radius: 12px;
-  background: #2b1f33;
-  color: #f6ecfb;
+  background: #1d1d1f;
+  color: #f5f5f7;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.4;
   white-space: normal;
-  box-shadow: 0 12px 28px -14px rgba(60, 20, 80, 0.55);
+  box-shadow: 0 12px 28px -14px rgba(0, 0, 0, 0.45);
   pointer-events: none;
 }
 .dark .manifest-contradiction {
-  background: linear-gradient(transparent 58%, rgba(191, 90, 242, 0.24) 58%);
-  border-bottom-color: rgba(191, 90, 242, 0.85);
+  background: linear-gradient(transparent 58%, rgba(255, 159, 10, 0.22) 58%);
+  border-bottom-color: rgba(255, 159, 10, 0.8);
 }
 
 /* Words still being heard while dictating (noteDictation.ts); final text is normal. */
@@ -999,7 +999,7 @@ summary:focus-visible,
     radial-gradient(ellipse 75% 55% at 92% 6%, rgba(186, 200, 255, 0.45), transparent 48%),
     radial-gradient(ellipse 80% 60% at 50% 92%, rgba(170, 220, 255, 0.28), transparent 58%),
     radial-gradient(circle at 48% 38%, rgba(255, 255, 255, 0.72), transparent 42%),
-    radial-gradient(circle at 72% 62%, rgba(200, 160, 255, 0.12), transparent 38%),
+    radial-gradient(circle at 72% 62%, rgba(100, 210, 255, 0.1), transparent 38%),
     linear-gradient(180deg, #ffffff 0%, #f5f5f7 100%);
 }
 
@@ -1016,7 +1016,7 @@ summary:focus-visible,
 
 .dark .voice-mode-shell {
   background:
-    radial-gradient(ellipse 85% 65% at 10% 10%, rgba(120, 86, 160, 0.22), transparent 52%),
+    radial-gradient(ellipse 85% 65% at 10% 10%, rgba(40, 80, 150, 0.22), transparent 52%),
     radial-gradient(ellipse 80% 55% at 95% 8%, rgba(70, 110, 220, 0.28), transparent 50%),
     radial-gradient(ellipse 75% 60% at 50% 95%, rgba(60, 100, 180, 0.14), transparent 55%),
     radial-gradient(circle at 48% 36%, rgba(255, 255, 255, 0.06), transparent 40%),
@@ -1131,7 +1131,7 @@ summary:focus-visible,
   z-index: 0;
   background:
     radial-gradient(ellipse 70% 55% at 45% 32%, rgba(120, 175, 255, 0.26), transparent 55%),
-    radial-gradient(ellipse 60% 50% at 70% 28%, rgba(220, 180, 255, 0.18), transparent 50%),
+    radial-gradient(ellipse 60% 50% at 70% 28%, rgba(170, 215, 255, 0.18), transparent 50%),
     radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.35), transparent 22%),
     radial-gradient(circle at 62% 36%, rgba(245, 200, 140, 0.1), transparent 24%);
   filter: blur(58px);
@@ -1175,7 +1175,7 @@ summary:focus-visible,
 .dark .voice-mode-shell__nebula {
   background:
     radial-gradient(circle at 50% 32%, rgba(86, 135, 255, 0.26), transparent 18%),
-    radial-gradient(circle at 50% 38%, rgba(161, 122, 255, 0.14), transparent 20%),
+    radial-gradient(circle at 50% 38%, rgba(100, 180, 255, 0.12), transparent 20%),
     radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.05), transparent 14%);
 }
 
@@ -1738,10 +1738,10 @@ summary:focus-visible,
 
 .voice-mode-primary-button {
   min-width: min(100%, 18rem);
-  background: linear-gradient(135deg, rgba(8, 12, 20, 0.98), rgba(42, 73, 176, 0.96), rgba(103, 66, 177, 0.92));
+  background: linear-gradient(135deg, rgba(8, 12, 20, 0.98), rgba(10, 60, 140, 0.96), rgba(0, 113, 227, 0.94));
   box-shadow:
     0 28px 56px -30px rgba(0, 113, 227, 0.48),
-    0 14px 30px -22px rgba(124, 58, 237, 0.38),
+    0 14px 30px -22px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.22);
   color: white;
 }
@@ -1874,7 +1874,7 @@ summary:focus-visible,
   position: absolute;
   inset: -2px;
   border-radius: 999px;
-  background: linear-gradient(135deg, rgba(140, 180, 255, 0.55), rgba(200, 160, 255, 0.35), rgba(120, 220, 200, 0.3));
+  background: linear-gradient(135deg, rgba(120, 180, 255, 0.5), rgba(100, 210, 255, 0.3));
   opacity: 0.55;
   z-index: 0;
   filter: blur(8px);
@@ -1891,10 +1891,10 @@ summary:focus-visible,
   border-radius: 999px;
   background:
     radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), transparent 42%),
-    linear-gradient(148deg, rgba(12, 18, 34, 0.98), rgba(42, 72, 188, 0.95), rgba(108, 72, 168, 0.82));
+    linear-gradient(148deg, rgba(12, 18, 34, 0.98), rgba(10, 60, 140, 0.96), rgba(0, 113, 227, 0.9));
   box-shadow:
     0 20px 36px -22px rgba(0, 113, 227, 0.55),
-    0 14px 30px -20px rgba(124, 58, 237, 0.34),
+    0 14px 30px -20px rgba(0, 0, 0, 0.3),
     inset 0 1px 0 rgba(255, 255, 255, 0.26);
 }
 
@@ -1909,7 +1909,7 @@ summary:focus-visible,
 .voice-launcher__orb-ring {
   position: absolute;
   inset: -0.28rem;
-  border: 1px solid rgba(122, 92, 255, 0.28);
+  border: 1px solid rgba(41, 151, 255, 0.3);
   border-radius: 999px;
   animation: voice-agent-logo-breathe 2.6s ease-in-out infinite;
 }
@@ -3618,8 +3618,8 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-border-strong: rgba(0, 0, 0, 0.14);
   --mf-inner-hi: rgba(255, 255, 255, 0.9);
   --mf-blue: #0071e3;
-  --mf-indigo: #5856d6;
-  --mf-purple: #a63fd6;
+  --mf-indigo: #0058c7; /* deep blue; the palette has one accent */
+  --mf-purple: #6e6e73; /* neutral; kept for existing var() references */
   --mf-green: #248a3d;
   --mf-orange: #c93400;
   --mf-spot: rgba(0, 113, 227, 0.08);
@@ -3651,8 +3651,8 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   --mf-border-strong: rgba(255, 255, 255, 0.16);
   --mf-inner-hi: rgba(255, 255, 255, 0.07);
   --mf-blue: #2997ff;
-  --mf-indigo: #7d7aff;
-  --mf-purple: #da8fff;
+  --mf-indigo: #66b4ff;
+  --mf-purple: #a1a1a6;
   --mf-green: #30d158;
   --mf-orange: #ff9f0a;
   --mf-spot: rgba(41, 151, 255, 0.1);

@@ -230,9 +230,9 @@ const ApiDocsPage: React.FC = () => {
                             : operation.kind === "MUTATION"
                               ? "bg-neutral900 text-white dark:bg-white dark:text-neutral900"
                               : operation.kind === "API KEY"
-                                ? "bg-sky-50 text-sky-700 dark:bg-sky-900/40 dark:text-sky-300"
+                                ? "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
                                 : operation.kind === "VOICE"
-                                  ? "bg-violet-50 text-violet-700 dark:bg-violet-900/40 dark:text-violet-300"
+                                  ? "bg-stone-100 text-stone-700 dark:bg-stone-800 dark:text-stone-200"
                                   : "bg-emerald-50 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300"
                         }`}
                       >

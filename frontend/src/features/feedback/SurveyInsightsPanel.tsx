@@ -175,7 +175,7 @@ const SurveyInsightsPanel: React.FC<SurveyInsightsPanelProps> = ({ variant = "de
         insights.productPmfVeryDisappointedPct != null
           ? metricValue(insights.productPmfVeryDisappointedPct, "%")
           : metricValue(insights.productSatisfactionTopboxPct, "%"),
-      tone: "text-violet-600 dark:text-violet-300",
+      tone: "text-teal-600 dark:text-teal-300",
     },
     {
       label: "NPS",
