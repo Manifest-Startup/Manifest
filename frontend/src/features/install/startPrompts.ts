@@ -20,15 +20,18 @@ export interface StartPrompt {
   prompt: string;
 }
 
-const APP_PROMPT = `Help me set up Manifest (https://manifeststartup.com), a free, open-source workspace for finding out whether an idea is worth pursuing. Go one step at a time and wait for me to confirm each one. If you can use my browser, do the steps yourself; otherwise tell me exactly what to click.
+const APP_PROMPT = `Set up Manifest (https://manifeststartup.com) for me: a free, open-source workspace for finding out whether an idea is worth pursuing. Do as much as you can yourself and keep going between steps without asking me to confirm. If you can use my browser, do the steps there; otherwise give me all the clicks in one short list.
 
-1. Try it first, no account: open https://manifeststartup.com, write an idea in a sentence or two, and show me the similar ideas and competitors it finds, each with its source.
-2. Install the app: open https://manifeststartup.com/download and follow the steps for my device. Mac, Windows, Linux and Android install from the browser; iPhone and iPad use the TestFlight beta.
-3. Keep my work: choose "Continue with Open Media" to create my account. The idea I tried moves into it.
-4. Turn on AI drafts: Manifest uses my own OpenAI API key, with no markup. Have me create one at https://platform.openai.com/api-keys, then paste it myself in Manifest under Account → AI, where I can also set a monthly spend cap. Never ask me to paste the key into this chat.
-5. Finish with my idea: open it, draft its business model canvas, and tell me what Manifest suggests I do next.
+1. Check where I am: open https://manifeststartup.com/ideas. If I already have ideas or I'm signed in, skip what's done.
+2. My idea: if I haven't given you one, ask me for it once, in a sentence or two. Write it in Manifest and show me the similar ideas and competitors it finds, each with its source.
+3. Install the app: open https://manifeststartup.com/download and choose Install Manifest. If my browser needs its own install button (the icon in the address bar), tell me that one click and carry on. iPhone and iPad use the TestFlight beta linked on that page.
+4. Turn on AI. If you are Claude Code or Codex running on my computer, use yourself, with no key: run curl -fsSL https://manifeststartup.com/voice.sh | sh to connect Manifest to you, and write my documents yourself with the Manifest plugin. Otherwise, hand me the only steps you can't do, together in one message:
+   - Create an OpenAI API key at https://platform.openai.com/api-keys (Manifest uses my own key, with no markup).
+   - Sign in at https://manifeststartup.com/api/auth/open-media/start?next=%2Faccount%23ai-key with "Continue with Open Media". My ideas move into the account, and it lands me where I paste the key and can set a monthly spend cap.
+   Never ask me to paste the key into this chat, or any password.
+5. Then, once any step of mine is done, open my idea, draft its business model canvas, and tell me the next step Manifest suggests.
 
-My ideas stay private until I share them. If a screen doesn't match these steps, ask me what I see instead of guessing.`;
+My ideas stay private until I share them. If a screen looks different from these steps, work it out from what's on the page; ask me only if you're truly stuck.`;
 
 const PLUGIN_PROMPT = `Install the Manifest plugin so you can work on my ideas in Manifest (https://manifeststartup.com) for me. Install guide: https://github.com/Manifest-Startup/Manifest/blob/main/agent-plugin/README.md#install
 
@@ -38,7 +41,7 @@ const PLUGIN_PROMPT = `Install the Manifest plugin so you can work on my ideas i
    - Gemini CLI: gemini extensions install https://github.com/Manifest-Startup/Manifest
    - Anything else with MCP (Cursor, VS Code, Claude or ChatGPT connectors, OpenCode, Windsurf): add the remote MCP server https://manifeststartup.com/mcp
    If you can't run commands here, tell me exactly what to type or click.
-2. Reload so the Manifest tools appear, then let me finish the sign-in in my browser.
+2. Reload so the Manifest tools appear, then give me the sign-in link and carry on once I've finished it in my browser. Don't stop to ask me to confirm between steps.
 3. Check what's connected with the connectors tool (/manifest:connect in Claude Code). If my OpenAI key isn't set, start the OpenAI connection and give me the link: I'll paste the key on Manifest's page, never in this chat. Then confirm with the AI key status.
 4. Show me it works: ask me for an idea in a sentence, save it in Manifest, research similar ideas and competitors, and give me the link to the idea.
 
@@ -48,9 +51,9 @@ export const START_PROMPTS: StartPrompt[] = [
   {
     id: "app",
     title: "Set up the app",
-    summary: "For anyone. Your assistant walks you through trying an idea, installing the app and turning on AI.",
+    summary: "For anyone. Your assistant tries your idea, installs the app and turns on AI, and asks you only for what it can't do.",
     worksWith: ["ChatGPT", "Claude", "Gemini", "Copilot"],
-    outcomes: ["The app on your device", "Your account, with your first idea", "AI drafts on your own key"],
+    outcomes: ["The app on your device", "Your account, with your first idea", "AI on your own agent or key"],
     prompt: APP_PROMPT,
   },
   {

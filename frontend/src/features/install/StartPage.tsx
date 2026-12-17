@@ -140,8 +140,8 @@ const StartPage: React.FC = () => (
         Copy one prompt. <span className="mf-gradient-text sm:block">Your AI does the setup.</span>
       </h1>
       <p className="mf-fade-up mf-muted mx-auto mt-6 max-w-xl text-[1.15rem] leading-8" style={vars({ "--i": -2 })}>
-        Paste it into the assistant you already use. It sets up {BRAND.name} one step at a time and stops for anything only
-        you can do.
+        Paste it into the assistant you already use. It sets up {BRAND.name} for you and asks, once, only for what
+        you have to do yourself.
       </p>
     </section>
 

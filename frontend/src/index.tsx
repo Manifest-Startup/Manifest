@@ -10,6 +10,7 @@ import { client } from './features/core/apollo/client'; // Added Apollo Client i
 import { PrivacyConsentProvider } from "features/privacy/PrivacyConsentContext";
 import { VaultGate } from "features/vault/VaultGate";
 import { captureInstallPrompt } from "features/install/installApp";
+import { noteBridgeFromInstaller } from "features/voice/bridgeKnown";
 import { startUpdateWatch } from "features/core/appUpdates";
 import { CREATE_IDEA, GET_IDEA, GET_IDEAS, UPDATE_IDEA } from "features/core/apollo/queries";
 
@@ -49,6 +50,7 @@ window.dispatchEvent(new Event("manifest:webmcp-ready"));
 
 // Installing Manifest as an app, and keeping open windows on the newest release.
 captureInstallPrompt();
+noteBridgeFromInstaller();
 startUpdateWatch();
 
 // Create React root and render application wrapped in necessary providers

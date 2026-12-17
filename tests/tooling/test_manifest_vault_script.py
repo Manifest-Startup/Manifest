@@ -191,6 +191,15 @@ def test_vault_folder_resolves_flag_env_setting_then_default(mv, home, monkeypat
     assert mv.vault_source("/x") == ("/x", "flag")
 
 
+def test_vault_folder_finds_the_apps_icloud_vault_when_none_is_saved(mv, home):
+    """The app sets up iCloud Drive › Manifest Vault from the browser; agents use the same folder."""
+    icloud_vault = home / "Library/Mobile Documents/com~apple~CloudDocs/Manifest Vault"
+    icloud_vault.mkdir()
+    assert mv.vault_source(None) == (str(icloud_vault), "icloud")
+    (home / "Manifest Vault").mkdir()  # a home vault the person made wins
+    assert mv.vault_source(None)[1] == "default"
+
+
 def test_move_to_icloud_keeps_every_file_and_remembers_it(mv, home, capsys):
     vault = home / "Manifest Vault"
     (vault / "Notes").mkdir(parents=True)

@@ -69,6 +69,8 @@ The browser listens, and on Apple silicon the answer is spoken in Kokoro's natur
 
 **Natural voice, no key (Apple silicon, about 16 GB of RAM or more):** with `pip install 'manifest-mcp[local-voice]'` the bridge also runs a Pipecat voice on `ws://127.0.0.1:47822`: Silero VAD and smart-turn, Whisper large-v3-turbo (MLX, quantized), your agent as the brain, and Kokoro's neural voice (`--voice af_heart`). On smaller Macs it stays off, because the models swap and answers would take seconds; `--voice af_heart` forces it on. The first start downloads the models (about 1 GB).
 
+**Drafts with no key, too.** When the installer finishes it opens Manifest, which then knows the bridge is there. With no OpenAI key, a document's usual **Generate** button sends the request to your agent, which writes the document through the Manifest plugin; the page refreshes when it's saved. Set `MANIFEST_NO_OPEN=1` to keep the installer from opening the browser.
+
 Keep it running and use voice in the web app or the installed app. With no OpenAI key on the account (or in a vault without signing in), the app's voice button uses the browser's own speech recognition and voice, and each turn goes to your agent through this small server on `http://127.0.0.1:47821`. It answers only Manifest's own pages (`--origin` adds a self-hosted one), so other websites cannot drive your agent; Chrome may ask once to let Manifest reach the local network. No sign-in or key is needed. The note's dictation orb needs neither the bridge nor a key: without a key it uses the browser's recognition (Chrome sends the audio to Google's speech service; Safari uses Apple's).
 
 ### Where your vault lives: `manifest vault-folder`
