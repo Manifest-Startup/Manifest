@@ -4016,6 +4016,88 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
 }
 .dark .mf-mini { background: var(--mf-window-bar); }
 
+/* Starter prompts (/start): a small window around each copyable prompt */
+.mf-chip {
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  padding: 0.2rem 0.65rem;
+  font-size: 0.75rem;
+  font-weight: 500;
+  color: var(--mf-text);
+  background: var(--mf-surface-2);
+  box-shadow: inset 0 0 0 1px var(--mf-border);
+}
+.mf-step-number {
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  border-radius: 999px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #fff;
+  background-image: var(--mf-gradient);
+}
+.mf-prompt {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--mf-window);
+  box-shadow: inset 0 0 0 1px var(--mf-border-strong), 0 12px 32px -18px rgba(0, 0, 0, 0.35);
+}
+.mf-prompt-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.6rem 0.9rem;
+  background: var(--mf-window-bar);
+  border-bottom: 1px solid var(--mf-border);
+}
+.mf-prompt-dots { display: inline-flex; gap: 6px; }
+.mf-prompt-dots i { width: 10px; height: 10px; border-radius: 999px; background: var(--mf-border-strong); }
+.mf-prompt-name {
+  font-family: "Geist Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.72rem;
+  color: color-mix(in srgb, var(--mf-text) 55%, transparent);
+}
+.mf-prompt-text {
+  margin: 0;
+  max-height: 13.5rem;
+  overflow: hidden;
+  padding: 1rem 1.1rem 2.75rem;
+  font-family: "Geist Mono", "SF Mono", ui-monospace, Menlo, monospace;
+  font-size: 0.78rem;
+  line-height: 1.65;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  color: var(--mf-text);
+  transition: max-height 0.5s var(--mf-ease);
+}
+.mf-prompt[data-open] .mf-prompt-text { max-height: 60rem; overflow: auto; }
+.mf-prompt-text:focus-visible { outline: 2px solid var(--mf-blue); outline-offset: -2px; }
+.mf-prompt-more {
+  position: absolute;
+  inset: auto 0 0 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 44px;
+  padding: 2.5rem 1rem 0.7rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--mf-blue);
+  background: linear-gradient(to bottom, transparent, var(--mf-window) 62%);
+}
+.mf-prompt[data-open] .mf-prompt-more { position: static; padding-top: 0.25rem; background: none; }
+.mf-prompt-more svg { transition: transform 0.3s var(--mf-ease); }
+@media (prefers-reduced-motion: reduce) {
+  .mf-prompt-text, .mf-prompt-more svg { transition: none; }
+}
+
 /* Tile hover stories */
 .mf-canvas-cell { transition: background-color 0.5s var(--mf-ease), box-shadow 0.5s var(--mf-ease), transform 0.5s var(--mf-ease); transition-delay: calc(var(--i, 0) * 60ms); }
 .mf-card:hover .mf-canvas-cell {

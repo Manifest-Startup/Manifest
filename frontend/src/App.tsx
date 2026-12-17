@@ -32,7 +32,7 @@ import LoadingState from "features/common-ui/LoadingState";
 
 /** Public pages rendered inside MarketingShell (besides home and download). */
 const PUBLIC_MARKETING_PATHS = new Set([
-  "/learn-more", "/company", "/login", "/docs", "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
+  "/learn-more", "/company", "/start", "/login", "/docs", "/docs/guide", "/docs/api", "/pricing", "/legal/terms", "/legal/privacy", "/about", "/contact",
 ]);
 
 const PricingPage = lazy(() => import("features/marketing/components/PricingPage"));
@@ -56,6 +56,7 @@ const NotesPage = lazy(() => import("features/notes/NotesPage"));
 const LearnMorePage = lazy(() => import("features/marketing/components/LearnMorePage"));
 const CompanyPage = lazy(() => import("features/marketing/components/CompanyPage"));
 const DownloadPage = lazy(() => import("features/install/DownloadPage"));
+const StartPage = lazy(() => import("features/install/StartPage"));
 const AccountPage = lazy(() => import("features/account/components/AccountPage"));
 const BillingDashboardPage = lazy(() => import("features/account/components/BillingDashboardPage"));
 const AdminCostDashboardPage = lazy(() => import("features/admin/components/AdminCostDashboardPage"));
@@ -218,6 +219,7 @@ const App = () => {
                     <Route path="/learn-more" element={<LearnMorePage />} />
                     <Route path="/company" element={<CompanyPage />} />
                     <Route path="/download" element={<DownloadPage />} />
+                    <Route path="/start" element={<StartPage />} />
                     <Route path="/messages/:conversationId" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     <Route path="/messages" element={<PrivateRoute><MessagesPage /></PrivateRoute>} />
                     {/* Pitch shorts: canonical URL is /pitch-reels (regression #25 — the user-facing label has always been "Pitch Reels"; /shorts was an internal name). The legacy paths redirect so external bookmarks keep working. */}
