@@ -7,8 +7,8 @@ source, so the founder can see where it came from and change the search.
 Sources (fixed hosts, no keys): OpenAlex (research), Hacker News (launches and
 discussion), GitHub (open-source products), Wikipedia (concepts and companies), and the
 market sources in ``market_sources``: App Store apps and their reviews, SEC EDGAR filings,
-the Federal Register and the Wayback Machine (plus US Census and USPTO
-when their free keys are set). Published Manifest ideas are added by the resolver, which
+the Federal Register and the Wayback Machine (plus US Census and the
+European Patent Office when their free keys are set). Published Manifest ideas are added by the resolver, which
 owns database access.
 """
 
@@ -534,7 +534,7 @@ _SOURCES = (
     ("Wikipedia", _wikipedia, 2, "filter"),
 )
 # Sources that need a free key on this server; asked only when the key is set.
-_KEYED_SOURCES = (("USPTO", market_sources.patents, 1, "exact"),)
+_KEYED_SOURCES = (("European Patent Office", market_sources.patents, 1, "exact"),)
 
 
 def _active_sources():
@@ -746,7 +746,7 @@ SOURCE_ORDER = (
     "npm",
     "Federal Register",
     "openFDA",
-    "USPTO",
+    "European Patent Office",
     "Wikipedia",
 )
 

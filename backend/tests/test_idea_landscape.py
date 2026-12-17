@@ -411,7 +411,7 @@ def test_placeholder_titles_do_not_steer_the_search():
 @pytest.mark.asyncio
 async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeypatch):
     monkeypatch.delenv("CENSUS_API_KEY", raising=False)
-    monkeypatch.delenv("PATENTSVIEW_API_KEY", raising=False)
+    monkeypatch.delenv("EPO_OPS_KEY", raising=False)
     async with _fake_client() as client:
         result = await landscape.search_landscape(NOTE, "Receipt to meal plan", client=client)
     by_source = {}
@@ -438,7 +438,9 @@ async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeyp
 
     launch = next(i for i in by_source["Hacker News"] if i.kind == "product")
     assert launch.snippet.endswith("Domain first archived in 2017 (Wayback Machine).")
-    assert {s.name for s in result.sources}.isdisjoint({"US Census", "USPTO"})  # no keys set
+    assert {s.name for s in result.sources}.isdisjoint(
+        {"US Census", "European Patent Office"}
+    )  # no keys set
 
 
 @pytest.mark.asyncio
@@ -450,10 +452,11 @@ async def test_sec_never_searches_a_single_word():
 
 
 def test_keyed_sources_join_only_when_their_key_is_set(monkeypatch):
-    monkeypatch.delenv("PATENTSVIEW_API_KEY", raising=False)
-    assert "USPTO" not in [s[0] for s in landscape._active_sources()]
-    monkeypatch.setenv("PATENTSVIEW_API_KEY", "test")
-    assert "USPTO" in [s[0] for s in landscape._active_sources()]
+    monkeypatch.delenv("EPO_OPS_KEY", raising=False)
+    monkeypatch.setenv("EPO_OPS_SECRET", "secret")
+    assert "European Patent Office" not in [s[0] for s in landscape._active_sources()]
+    monkeypatch.setenv("EPO_OPS_KEY", "key")  # needs both the key and the secret
+    assert "European Patent Office" in [s[0] for s in landscape._active_sources()]
 
 
 def test_best_industry_needs_two_shared_words():
@@ -698,3 +701,102 @@ def test_live_regressions_garbled_idioms_order_numbers_and_apostrophes():
 
     assert title_case("HILL'S PET NUTRITION SALES LLC") == "Hill's Pet Nutrition Sales LLC"
     assert public_data._purpose("8510219502!DOG FOOD.") == "Dog food."
+
+
+def _epo_document(family, country, number, title, applicant="ACME FOODS INC"):
+    return {
+        "@family-id": family,
+        "bibliographic-data": {
+            "publication-reference": {
+                "document-id": [
+                    {
+                        "@document-id-type": "docdb",
+                        "country": {"$": country},
+                        "doc-number": {"$": number},
+                        "kind": {"$": "A1"},
+                        "date": {"$": "20240307"},
+                    },
+                    {"@document-id-type": "epodoc", "doc-number": {"$": f"{country}{number}"}},
+                ]
+            },
+            "invention-title": [
+                {"@lang": "de", "$": "Essensplan"},
+                {"@lang": "en", "$": title},
+            ],
+            "parties": {
+                "applicants": {
+                    "applicant": [
+                        {
+                            "@data-format": "docdb",
+                            "applicant-name": {"name": {"$": f"{applicant} [US]"}},
+                        },
+                        {"@data-format": "original", "applicant-name": {"name": {"$": "x"}}},
+                    ]
+                }
+            },
+        },
+        "abstract": {"@lang": "en", "p": {"$": "A system that builds a meal plan from receipts."}},
+    }
+
+
+EPO_RESULTS = {
+    "ops:world-patent-data": {
+        "ops:biblio-search": {
+            "ops:search-result": {
+                "exchange-documents": [
+                    {
+                        "exchange-document": _epo_document(
+                            "1", "US", "2024071234", "MEAL PLAN FROM RECEIPTS"
+                        )
+                    },
+                    # The same invention filed in Europe: one result per family.
+                    {
+                        "exchange-document": _epo_document(
+                            "1", "EP", "4400001", "Meal plan from receipts"
+                        )
+                    },
+                    {
+                        "exchange-document": _epo_document(
+                            "2", "WO", "2023123456", "Pantry tracking"
+                        )
+                    },
+                ]
+            }
+        }
+    }
+}
+
+
+@pytest.mark.asyncio
+async def test_epo_patents_one_per_family_in_english_with_a_reused_token(monkeypatch):
+    from app.services.ideas import market_sources
+
+    monkeypatch.setenv("EPO_OPS_KEY", "key")
+    monkeypatch.setenv("EPO_OPS_SECRET", "secret")
+    market_sources._epo_token.clear()
+    calls = {"token": 0, "search": []}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.path.endswith("/auth/accesstoken"):
+            calls["token"] += 1
+            assert request.headers["authorization"].startswith("Basic ")
+            return httpx.Response(200, json={"access_token": "t0k", "expires_in": "1199"})
+        assert request.headers["authorization"] == "Bearer t0k"
+        calls["search"].append(request.url.params["q"])
+        if "nothing" in request.url.params["q"]:
+            return httpx.Response(404, text="<fault>No results</fault>")
+        return httpx.Response(200, json=EPO_RESULTS)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await market_sources.patents(client, 'meal "plan')
+        assert await market_sources.patents(client, "nothing here") == []
+
+    assert calls["token"] == 1
+    assert calls["search"][0].startswith('ta="meal plan" and pd within "')
+    assert [(p.title, p.metric, p.year) for p in found] == [
+        ("Meal plan from receipts", "US2024071234A1 · Acme Foods Inc", 2024),
+        ("Pantry tracking", "WO2023123456A1 · Acme Foods Inc", 2024),
+    ]
+    assert found[0].url == "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2024071234A1"
+    assert found[0].snippet == "A system that builds a meal plan from receipts."
+    assert found[0].kind == "patent"

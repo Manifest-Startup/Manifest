@@ -11,8 +11,10 @@ Each fetcher asks one free public source and returns cited ``LandscapeItem``s:
   a reused domain can predate the product).
 - US Census County Business Patterns: how many US businesses and jobs are in the closest
   industry. Needs ``CENSUS_API_KEY`` (free); skipped without one.
-- USPTO PatentsView: recent patents on the idea. Needs ``PATENTSVIEW_API_KEY`` (free);
-  skipped without one.
+- European Patent Office (Open Patent Services): recent patents and applications worldwide,
+  including the US, whose title or abstract names the idea. Needs ``EPO_OPS_KEY`` and
+  ``EPO_OPS_SECRET`` (free registration); skipped without them. (USPTO PatentsView, used
+  before, was retired in March 2026.)
 
 Hosts are fixed and no person's data is sent: only the search words taken from the note.
 """
@@ -394,45 +396,131 @@ async def census_market(client: httpx.AsyncClient, terms: list[str]) -> list[Lan
     ]
 
 
-# ------------------------- PatentsView (keyed) -----------------------------
+# ------------------- European Patent Office OPS (keyed) --------------------
+
+EPO_OPS = "https://ops.epo.org/3.2"
+PATENT_YEARS = 10
+_epo_token: dict[str, float | str] = {}
+
+
+def _epo_credentials() -> tuple[str, str] | None:
+    key = os.getenv("EPO_OPS_KEY", "").strip()
+    secret = os.getenv("EPO_OPS_SECRET", "").strip()
+    return (key, secret) if key and secret else None
+
+
+async def _epo_access_token(client: httpx.AsyncClient, credentials: tuple[str, str]) -> str:
+    """OPS issues 20-minute tokens; reuse one until a minute before it expires."""
+    now = asyncio.get_running_loop().time()
+    if _epo_token.get("value") and float(_epo_token.get("expires", 0)) > now:
+        return str(_epo_token["value"])
+    response = await client.post(
+        f"{EPO_OPS}/auth/accesstoken",
+        data={"grant_type": "client_credentials"},
+        auth=credentials,
+    )
+    response.raise_for_status()
+    body = response.json()
+    _epo_token.update(
+        value=body["access_token"], expires=now + int(body.get("expires_in") or 1200) - 60
+    )
+    return body["access_token"]
+
+
+def _as_list(value) -> list:
+    """OPS JSON gives one child as an object and several as a list."""
+    if value is None:
+        return []
+    return value if isinstance(value, list) else [value]
+
+
+def _text(value) -> str:
+    """The text of an OPS node: {"$": "..."}, a list of them, or {"p": ...} paragraphs."""
+    if isinstance(value, dict):
+        return _text(value.get("$") if "$" in value else value.get("p"))
+    if isinstance(value, list):
+        return " ".join(_text(v) for v in value)
+    return str(value or "")
+
+
+def _english(nodes) -> str:
+    """The English version of a title or abstract, else the first one there is."""
+    nodes = _as_list(nodes)
+    pick = next((n for n in nodes if isinstance(n, dict) and n.get("@lang") == "en"), None)
+    return _text(pick or (nodes[0] if nodes else None)).strip()
+
+
+def _cql_phrase(query: str) -> str:
+    return " ".join(re.sub(r'["\\]', " ", _phrase(query)).split())
 
 
 async def patents(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
-    key = os.getenv("PATENTSVIEW_API_KEY", "").strip()
-    if not key:
+    """Recent patents and published applications worldwide whose title or abstract holds the
+    idea's phrase, one per patent family (the same invention filed in several countries)."""
+    credentials = _epo_credentials()
+    phrase = _cql_phrase(query)
+    if not credentials or not phrase:
         return []
-    response = await client.post(
-        "https://search.patentsview.org/api/v1/patent/",
-        json={
-            "q": {"_text_phrase": {"patent_abstract": _phrase(query)}},
-            "f": ["patent_id", "patent_title", "patent_date", "patent_abstract", "assignees"],
-            "s": [{"patent_date": "desc"}],
-            "o": {"size": 8},
+    token = await _epo_access_token(client, credentials)
+    year = date.today().year
+    response = await client.get(
+        f"{EPO_OPS}/rest-services/published-data/search/biblio",
+        params={
+            "q": f'ta="{phrase}" and pd within "{year - PATENT_YEARS}0101 {year}1231"',
+            "Range": "1-25",
         },
-        headers={"X-Api-Key": key, "Accept": "application/json"},
+        headers={"Authorization": f"Bearer {token}", "Accept": "application/json"},
     )
+    if response.status_code == 404:  # OPS answers "no results" with 404
+        return []
     response.raise_for_status()
-    items = []
-    for patent in response.json().get("patents") or []:
-        owner = next(
-            (
-                a.get("assignee_organization")
-                for a in patent.get("assignees") or []
-                if a.get("assignee_organization")
-            ),
-            None,
-        )
-        items.append(
-            LandscapeItem(
-                kind="patent",
-                title=patent.get("patent_title") or "Patent",
-                source="USPTO",
-                url=f"https://patents.google.com/patent/US{patent.get('patent_id')}",
-                snippet=_clip(patent.get("patent_abstract")),
-                year=_year(patent.get("patent_date")),
-                metric=f"Owned by {owner}" if owner else None,
+    result = (
+        (response.json().get("ops:world-patent-data") or {}).get("ops:biblio-search") or {}
+    ).get("ops:search-result") or {}
+    items, families = [], set()
+    for wrapper in _as_list(result.get("exchange-documents")):
+        for document in _as_list((wrapper or {}).get("exchange-document")):
+            family = document.get("@family-id")
+            if family in families:
+                continue
+            biblio = document.get("bibliographic-data") or {}
+            title = _english(biblio.get("invention-title"))
+            ids = _as_list((biblio.get("publication-reference") or {}).get("document-id"))
+            docdb = next((d for d in ids if d.get("@document-id-type") == "docdb"), None)
+            if not title or not docdb:
+                continue
+            families.add(family)
+            number = "".join(_text(docdb.get(k)) for k in ("country", "doc-number", "kind"))
+            applicants = _as_list(
+                ((biblio.get("parties") or {}).get("applicants") or {}).get("applicant")
             )
-        )
+            owner = next(
+                (
+                    # docdb names end in the applicant's country: "ACME FOODS INC [US]"
+                    re.sub(
+                        r"\s*\[[A-Z]{2}\]$",
+                        "",
+                        _text((a.get("applicant-name") or {}).get("name")).strip(" ,"),
+                    )
+                    for a in applicants
+                    if a.get("@data-format") == "docdb"
+                ),
+                None,
+            )
+            published = _text(docdb.get("date"))
+            items.append(
+                LandscapeItem(
+                    kind="patent",
+                    title=_clip(title.capitalize() if title.isupper() else title, 160) or title,
+                    source="European Patent Office",
+                    url=f"https://worldwide.espacenet.com/patent/search?q=pn%3D{number}",
+                    snippet=_clip(_english(document.get("abstract"))),
+                    year=int(published[:4]) if published[:4].isdigit() else None,
+                    metric=f"{number} · {title_case(owner)}" if owner else number,
+                )
+            )
+            if len(items) >= 8:
+                return items
     return items
 
 
@@ -440,7 +528,7 @@ def keyed_sources() -> dict[str, bool]:
     """Which optional sources are set up on this server."""
     return {
         "US Census": bool(os.getenv("CENSUS_API_KEY", "").strip()),
-        "USPTO": bool(os.getenv("PATENTSVIEW_API_KEY", "").strip()),
+        "European Patent Office": _epo_credentials() is not None,
     }
 
 
