@@ -61,7 +61,7 @@ const SOURCE_ORDER = [
   "npm",
   "Federal Register",
   "openFDA",
-  "USPTO",
+  "European Patent Office",
   "Wikipedia",
 ];
 

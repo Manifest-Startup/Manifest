@@ -279,7 +279,9 @@ class IdeasQuery:
         EDGAR (crowdfunding and public-company filings, with revenue), USAspending (federal
         grants and contracts), Hacker News, GitHub, npm, OpenAlex, ClinicalTrials.gov,
         openFDA, the Federal Register, Wikipedia (with readership trend) and published
-        Manifest ideas, and notes when each competitor's site went online (Wayback Machine). With an OpenAI key, `summary` is an
+        Manifest ideas, and notes when each competitor's site went online (Wayback Machine).
+        When this server has their free keys, it adds US Census industry counts and recent
+        patents worldwide (European Patent Office). With an OpenAI key, `summary` is an
         incubator-grade market assessment: positioning, differentiation, risks and next steps. Pass `query` to search your own words instead of the
         terms taken from the note.
         """
