@@ -46,6 +46,10 @@ describe("starter prompts", () => {
     expect(prompt).toContain("https://manifeststartup.com");
   });
 
+  it.each(START_PROMPTS)("$id keeps going instead of asking to confirm each step", ({ prompt }) => {
+    expect(prompt).not.toMatch(/wait for me to confirm|one step at a time/i);
+  });
+
   it("the plugin prompt covers every documented install route", () => {
     const plugin = START_PROMPTS.find((p) => p.id === "plugin")!.prompt;
     for (const route of [

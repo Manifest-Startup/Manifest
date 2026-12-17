@@ -220,7 +220,7 @@ def save_on_delete(mode: str) -> None:
 
 
 def vault_source(arg: str | None) -> tuple[str, str]:
-    """(folder, where it came from: flag, env, setting or default)."""
+    """(folder, where it came from: flag, env, setting, icloud or default)."""
     if arg:
         return arg, "flag"
     if os.environ.get("MANIFEST_VAULT"):
@@ -228,7 +228,13 @@ def vault_source(arg: str | None) -> tuple[str, str]:
     saved = saved_vault()
     if saved:
         return saved, "setting"
-    return str(Path.home() / DEFAULT_VAULT_NAME), "default"
+    home = Path.home() / DEFAULT_VAULT_NAME
+    # The app's first-run choice is iCloud Drive › Manifest Vault, made in the browser, which
+    # can't write this computer's settings. Find it, so agents and the app share one folder.
+    icloud = ICLOUD_DRIVE / DEFAULT_VAULT_NAME
+    if not home.exists() and icloud.is_dir():
+        return str(icloud), "icloud"
+    return str(home), "default"
 
 
 def vault_dir(arg: str | None) -> Path:

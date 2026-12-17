@@ -56,7 +56,9 @@ if [ "$(uname -s)" = "Darwin" ]; then
     if manifest bridge --install "$@"; then ready=1; else ready=0; fi
   fi
   if [ "${ready}" = 1 ]; then
-    say "Done. Go back to Manifest: voice connects by itself (the natural voice downloads once, ~330 MB)."
+    say "Done. Manifest now uses ${found} for voice and drafts, with no key."
+    # Open Manifest so it finds the bridge at once (MANIFEST_NO_OPEN=1 to skip).
+    [ -n "${MANIFEST_NO_OPEN:-}" ] || open "https://manifeststartup.com/ideas?bridge=ready" >/dev/null 2>&1 || true
   else
     say "Almost: fix the step above, then run: manifest bridge --doctor"
     exit 1

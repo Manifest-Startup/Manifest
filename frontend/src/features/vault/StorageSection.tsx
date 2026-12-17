@@ -45,6 +45,7 @@ const CloudSyncPanel: React.FC = () => {
   const [status, setStatus] = useState<SyncStatus | null>(null);
   const [account, setAccount] = useState<{ userId: string; email: string | null } | null | undefined>(undefined);
   const [enabled, setEnabled] = useState(false);
+  const [leaving, setLeaving] = useState(false);
 
   useEffect(() => {
     let stop = () => undefined as void;
@@ -67,6 +68,7 @@ const CloudSyncPanel: React.FC = () => {
     if (on) await run();
   };
   const signIn = async () => {
+    setLeaving(true); // the redirect can take a moment: show that it's on its way
     const { setCloudSyncEnabled } = await import("./cloudSync");
     setCloudSyncEnabled(true); // start syncing as soon as they're back
     window.location.assign(openMediaSignInUrl("/account#storage"));
@@ -84,8 +86,8 @@ const CloudSyncPanel: React.FC = () => {
             Sign in to keep this vault and your account in step: ideas from both are combined, and
             edits go both ways. Sharing and collaboration use the account copy.
           </p>
-          <button type="button" className="manifest-vault-primary" onClick={signIn}>
-            Sign in to sync
+          <button type="button" className="manifest-vault-primary" onClick={signIn} disabled={leaving} aria-busy={leaving}>
+            {leaving ? "Opening Open Media…" : "Sign in to sync"}
           </button>
         </>
       ) : !enabled ? (

@@ -135,29 +135,8 @@ async function probeAt(base: string, signal: AbortSignal): Promise<BridgeInfo | 
   }
 }
 
-/** Set once the bridge has answered in this browser (voice setup found it). */
-export const BRIDGE_KNOWN_KEY = 'manifest.bridge.known';
-
-/**
- * Whether this browser has reached the bridge before. Pages that ask in the background
- * (⌘K without a key) check this first, so people who never set the bridge up get no
- * loopback requests, console errors or Chrome's local-network prompt.
- */
-export function bridgeKnown(): boolean {
-  try {
-    return window.localStorage.getItem(BRIDGE_KNOWN_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function rememberBridge(): void {
-  try {
-    window.localStorage.setItem(BRIDGE_KNOWN_KEY, '1');
-  } catch {
-    // Storage blocked: the next background ask just won't try the bridge.
-  }
-}
+export { BRIDGE_KNOWN_KEY, bridgeKnown } from './bridgeKnown';
+import { bridgeKnown, rememberBridge } from './bridgeKnown';
 
 /**
  * Look for the bridge now. Only call this after the person asked for it (opened voice,

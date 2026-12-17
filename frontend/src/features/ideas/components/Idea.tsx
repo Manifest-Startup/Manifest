@@ -64,6 +64,7 @@ import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
 import type { DocumentGenerationState } from './display/DocumentGenerationNotice';
 import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
+import { bridgeKnown } from 'features/voice/bridgeKnown';
 import { subscribeToIdeaPublished } from '../events/ideaPublishEvents';
 
 // Utils
@@ -297,11 +298,28 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     fetchPolicy: 'cache-and-network',
     errorPolicy: 'ignore',
   });
-  const aiKey: AiKeyState = aiKeyData?.aiKeyStatus
+  const openAiKey: AiKeyState = aiKeyData?.aiKeyStatus
     ? aiKeyData.aiKeyStatus.configured
       ? 'ready'
       : 'missing'
     : 'unknown';
+  // No key, but Claude Code or Codex answers through `manifest bridge` on this computer: the
+  // same Generate button drafts with it (ADR 0005, 0023). Only probed where the bridge is known.
+  const [localAgent, setLocalAgent] = useState<string | null>(null);
+  useEffect(() => {
+    if (openAiKey !== 'missing' || !bridgeKnown()) return undefined;
+    let live = true;
+    void import('features/voice/localAgent')
+      .then(({ probeKnownBridge }) => probeKnownBridge(3000))
+      .then((bridge) => {
+        if (live) setLocalAgent(bridge?.ready ? bridge.agent : null);
+      })
+      .catch(() => undefined);
+    return () => {
+      live = false;
+    };
+  }, [openAiKey]);
+  const aiKey: AiKeyState = openAiKey === 'missing' && localAgent ? 'ready' : openAiKey;
 
   // Add a flag to track when we're switching ideas
   const isSwitchingRef = useRef(false);
@@ -536,6 +554,27 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   // "Generate" on an empty document (e.g. right after adding a key): draft every document
   // from the saved note, the same run a note edit starts.
   const noteForGeneration = ideaData?.idea?.description || contentRef.current;
+  const draftWithLocalAgent = async (ideaId: string, documentTitle: string) => {
+    const ideaTitle = htmlToPlainText(ideaData?.idea?.title) || 'Untitled idea';
+    setMessage(`${localAgent} is drafting the ${documentTitle}…`, 'info');
+    try {
+      const { runBridgeTurn } = await import('features/voice/localAgent');
+      let failed: string | null = null;
+      await runBridgeTurn(
+        `Draft the ${documentTitle} for my idea "${ideaTitle}" (Manifest idea ${ideaId}) from its note, and save it to this idea in Manifest. Reply in one short sentence once it's saved.`,
+        { path: window.location.pathname, ideaId, ideaTitle },
+        (event) => {
+          if (event.kind === 'error') failed = event.text;
+        },
+      );
+      if (failed) throw new Error(failed);
+      scheduleDocumentRefetches();
+      setMessage(`The ${documentTitle} is drafted.`, 'success');
+    } catch (error) {
+      logError('Local agent draft failed', error, { ideaId });
+      setMessage(`${localAgent} couldn't finish the ${documentTitle}. Try again, or run: manifest bridge --doctor`, 'error');
+    }
+  };
   const generateDocuments =
     currentIdeaId && hasMeaningfulHtml(noteForGeneration || '')
       ? async () => {
@@ -556,7 +595,11 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       title={title}
       fallbackMessage={fallbackMessage}
       aiKey={aiKey}
-      onGenerate={generateDocuments}
+      onGenerate={
+        openAiKey === 'missing' && localAgent && currentIdeaId && generateDocuments
+          ? () => void draftWithLocalAgent(currentIdeaId, title)
+          : generateDocuments
+      }
     />
   );
 
