@@ -296,10 +296,10 @@ from app.routes.agent_discovery_routes import router as agent_discovery_router
 from app.routes.agent_oauth_routes import router as agent_oauth_router
 from app.routes.api_keys_routes import router as api_keys_router
 from app.routes.api_v1_routes import router as api_v1_router
+from app.routes.app_auth_routes import router as app_auth_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.bug_fix_routes import router as bug_fix_router
 from app.routes.cli_auth_routes import router as cli_auth_router
-from app.routes.app_auth_routes import router as app_auth_router
 from app.routes.dsar_admin_routes import router as dsar_admin_router
 from app.routes.dsar_routes import router as dsar_router
 from app.routes.handoff_routes import router as handoff_router

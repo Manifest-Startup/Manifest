@@ -30,7 +30,13 @@ from app.auth.current_user import (
     get_current_user_id_optional,
 )
 from app.routes.auth_routes import safe_next
-from app.routes.cli_auth_routes import _client_ip, _error_page, _is_guest, _page, _signed_in_recently
+from app.routes.cli_auth_routes import (
+    _client_ip,
+    _error_page,
+    _is_guest,
+    _page,
+    _signed_in_recently,
+)
 from app.security.cookies import set_auth_cookies
 from app.services.compliance.security_audit import record_security_event
 from app.services.identity import cli_auth
@@ -89,9 +95,7 @@ def app_authorize(
         return _sign_in_first(base, reauth=signed_in)
     user_id = str(user_id)
     browser_sid = str(payload["sid"]) if payload.get("sid") else None
-    expected = cli_auth.confirm_token(
-        browser_sid, user_id, APP_REDIRECT_URI, state, code_challenge
-    )
+    expected = cli_auth.confirm_token(browser_sid, user_id, APP_REDIRECT_URI, state, code_challenge)
 
     if confirm is not None:
         if not cli_auth.confirm_token_valid(confirm, expected):

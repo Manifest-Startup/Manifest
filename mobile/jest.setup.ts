@@ -1,13 +1,4 @@
-// Native modules the core imports, replaced with in-memory fakes for unit tests.
-const mockSecure = new Map<string, string>();
-
-jest.mock('expo-secure-store', () => ({
-  AFTER_FIRST_UNLOCK_THIS_DEVICE_ONLY: 1,
-  getItemAsync: jest.fn(async (key: string) => mockSecure.get(key) ?? null),
-  setItemAsync: jest.fn(async (key: string, value: string) => void mockSecure.set(key, value)),
-  deleteItemAsync: jest.fn(async (key: string) => void mockSecure.delete(key)),
-}));
-
+// Native modules the shell imports, replaced with fakes for unit tests.
 jest.mock('expo-crypto', () => {
   const { createHash, randomBytes } = jest.requireActual('crypto');
   return {

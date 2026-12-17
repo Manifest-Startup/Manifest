@@ -15,8 +15,7 @@ each other and cause flaky Jest timeouts):
   cli      the Manifest CLI catalog matches the GraphQL schema (generate_cli_catalog.py --check)
   plugin   agent tools are regenerated and the agent plugin covers every tool (ADR 0004)
   tooling  pytest tests (developer CLI + code graph)
-  ios      iOS GraphQL operations validate against the schema; Swift unit tests on macOS
-  mobile   Expo app GraphQL operations validate against the schema; tsc, eslint and jest in mobile/
+  mobile   the app shell (Expo, ADR 0030): tsc, eslint and jest in mobile/
 """
 
 from __future__ import annotations
@@ -178,52 +177,16 @@ def check_tooling(files: list[str]) -> tuple[int, str]:
     return code, out.splitlines()[-1] if out else ""
 
 
-def check_ios(files: list[str]) -> tuple[int, str]:
-    """The native app must speak the current schema, and its unit tests must pass."""
-    if files and not any(f.startswith(("ios/", "backend/app/graphql/")) for f in files):
-        return 0, "iOS app and schema unchanged"
-    code, out = sh([PY, "scripts/check_ios_graphql.py"])
-    if code or not shutil.which("xcodebuild"):
-        return code, out.strip().splitlines()[-1] if out else ""
-    if files and not any(f.startswith("ios/") for f in files):
-        return 0, out.strip().splitlines()[-1]
-    test_code, test_out = sh(
-        [
-            "xcodebuild",
-            "test",
-            "-quiet",
-            "-project",
-            "ios/Manifest Startup.xcodeproj",
-            "-scheme",
-            "Manifest Startup",
-            "-destination",
-            "platform=macOS",
-            "-only-testing:Manifest StartupTests",
-            # Ad-hoc signing: the unit tests run without a team's development certificate.
-            "CODE_SIGN_IDENTITY=-",
-            "CODE_SIGN_STYLE=Manual",
-            "DEVELOPMENT_TEAM=",
-        ]
-    )
-    failures = [ln for ln in test_out.splitlines() if "error:" in ln or "failed" in ln]
-    summary = "Swift unit tests passed" if test_code == 0 else "\n".join(failures[-10:])
-    return test_code, f"{out.strip().splitlines()[-1]}; {summary}"
-
-
 def check_mobile(files: list[str]) -> tuple[int, str]:
-    """The Expo app must speak the current schema, typecheck, lint and pass its tests."""
-    if files and not any(f.startswith(("mobile/", "backend/app/graphql/")) for f in files):
-        return 0, "mobile app and schema unchanged"
-    code, out = sh([PY, "scripts/check_mobile_graphql.py"])
-    summary = out.strip().splitlines()[-1] if out else ""
-    if code or (files and not any(f.startswith("mobile/") for f in files)):
-        return code, summary
+    """The app shell (ADR 0030) must typecheck, lint and pass its tests."""
+    if files and not any(f.startswith("mobile/") for f in files):
+        return 0, "mobile app unchanged"
     mobile = ROOT / "mobile"
     if not (mobile / "node_modules").exists():
-        return 0, f"{summary}; skipped tsc/eslint/jest (run `npm ci` in mobile/)"
-    test_code, test_out = sh(["npm", "run", "--silent", "check"], cwd=mobile)
-    tail = [ln for ln in test_out.splitlines() if ln.strip()][-6:]
-    return test_code, f"{summary}; " + ("tsc, eslint and jest passed" if test_code == 0 else "\n".join(tail))
+        return 0, "skipped tsc/eslint/jest (run `npm ci` in mobile/)"
+    code, out = sh(["npm", "run", "--silent", "check"], cwd=mobile)
+    tail = [ln for ln in out.splitlines() if ln.strip()][-6:]
+    return code, "tsc, eslint and jest passed" if code == 0 else "\n".join(tail)
 
 
 CHECKS = {
@@ -235,7 +198,6 @@ CHECKS = {
     "cli": check_cli,
     "plugin": check_plugin,
     "tooling": check_tooling,
-    "ios": check_ios,
     "mobile": check_mobile,
 }
 

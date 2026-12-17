@@ -8,8 +8,7 @@ Find out whether an idea is worth pursuing before committing real time or money,
 | [`frontend/AGENTS.md`](frontend/AGENTS.md) | Vite + React + TypeScript app (Apollo Client) |
 | [`deploy/cloudflare/AGENTS.md`](deploy/cloudflare/AGENTS.md) | Production edge Worker (static assets + backend proxy) |
 | [`mcp_server/AGENTS.md`](mcp_server/AGENTS.md) | Manifest MCP server for external agents |
-| [`ios/AGENTS.md`](ios/AGENTS.md) | Native SwiftUI app (iPhone, iPad, Mac), one target |
-| [`mobile/AGENTS.md`](mobile/AGENTS.md) | Expo app for iPhone, built on EAS and shipped to TestFlight |
+| [`mobile/AGENTS.md`](mobile/AGENTS.md) | The app for iPhone and Android: the web app in a native Expo shell (ADR 0030), built on EAS |
 
 Product intent and long-form context: `docs/AI_AGENT_BASE_PROMPT.md`, `docs/PRODUCT_VISION.md`, `docs/CONTRIBUTING_AGENTS.md`, `ARCHITECTURE.md`; the Claude Code skill/plugin/MCP bundle for developing Manifest is `docs/CLAUDE_CODE_BUNDLE.md`; the plugin for people's agents using Manifest is `agent-plugin/` (ADR 0004, generated tools; `check.py` area `plugin`); `claude-directory/` is its generated copy for the Claude directory (named `manifest-startup`, no scripts), rewritten by `generate_agent_tools.py`, never edited by hand. Repo skills in `.claude/skills/manifest-*` encode guardrails (guest sessions, AI cost, GraphQL templates, docs sync); use the matching one when you touch that surface.
 

@@ -25,7 +25,9 @@
         "ITSAppUsesNonExemptEncryption": false,
         "CFBundleDisplayName": "Manifest",
         "UIBackgroundModes": [],
-        "NSPhotoLibraryUsageDescription": "Manifest doesn't read your photo library. iOS would ask only if you chose to save or open a video or image from Manifest."
+        "NSPhotoLibraryUsageDescription": "Manifest doesn't read your photo library. iOS would ask only if you chose to save or open a video or image from Manifest.",
+        "NSMicrophoneUsageDescription": "Manifest uses the microphone so you can dictate ideas and talk to Manifest.",
+        "NSSpeechRecognitionUsageDescription": "Manifest turns your speech into text so you can dictate ideas."
       },
       "privacyManifests": {
         "NSPrivacyTracking": false,
@@ -90,7 +92,11 @@
         "backgroundImage": "./assets/images/android-icon-background.png",
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
-      "predictiveBackGestureEnabled": false
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "android.permission.MODIFY_AUDIO_SETTINGS",
+        "android.permission.RECORD_AUDIO"
+      ]
     },
     "web": {
       "output": "single",
@@ -110,40 +116,7 @@
           }
         }
       ],
-      "expo-secure-store",
-      [
-        "expo-video",
-        {
-          "supportsBackgroundPlayback": false,
-          "supportsPictureInPicture": false
-        }
-      ],
-      "expo-web-browser",
-      [
-        "expo-speech-recognition",
-        {
-          "microphonePermission": "Manifest uses the microphone so you can dictate ideas and talk to Manifest.",
-          "speechRecognitionPermission": "Manifest turns your speech into text on your iPhone so you can dictate ideas."
-        }
-      ],
-      [
-        "react-native-audio-api",
-        {
-          "iosBackgroundMode": false,
-          "androidForegroundService": false,
-          "androidPermissions": [
-            "android.permission.RECORD_AUDIO"
-          ],
-          "iosMicrophonePermission": "Manifest uses the microphone so you can dictate ideas and talk to Manifest."
-        }
-      ],
-      [
-        "expo-audio",
-        {
-          "microphonePermission": false
-        }
-      ],
-      "expo-asset"
+      "expo-web-browser"
     ],
     "experiments": {
       "typedRoutes": true,

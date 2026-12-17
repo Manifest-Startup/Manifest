@@ -79,3 +79,17 @@ describe("installed app stays the website", () => {
     expect(appRoutes).toContain('path="/download"');
   });
 });
+
+describe("inside the Manifest app (ADR 0030)", () => {
+  it("counts as installed, so no install prompt shows", () => {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const { isRunningAsApp } = require("../installApp");
+    const spy = jest
+      .spyOn(window.navigator, "userAgent", "get")
+      .mockReturnValue("Mozilla/5.0 (iPhone; CPU iPhone OS 26_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148 ManifestApp/1.0.0");
+    expect(isRunningAsApp()).toBe(true);
+    spy.mockReturnValue(SAFARI_MAC);
+    expect(isRunningAsApp()).toBe(false);
+    spy.mockRestore();
+  });
+});

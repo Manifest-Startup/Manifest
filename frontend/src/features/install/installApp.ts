@@ -39,11 +39,15 @@ export function captureInstallPrompt(): void {
   });
 }
 
-/** True inside the installed app's own window (desktop or phone home screen). */
+/** The iPhone and Android app shows this web app and adds this to its user agent (ADR 0030). */
+export const NATIVE_APP_USER_AGENT = /\bManifestApp\//;
+
+/** True inside the installed app's own window (desktop, phone home screen or the native app). */
 export function isRunningAsApp(): boolean {
   if (typeof window === "undefined") return false;
   const media = (query: string) => window.matchMedia?.(query)?.matches === true;
   return (
+    NATIVE_APP_USER_AGENT.test(navigator.userAgent) ||
     media("(display-mode: standalone)") ||
     media("(display-mode: window-controls-overlay)") ||
     (navigator as Navigator & { standalone?: boolean }).standalone === true

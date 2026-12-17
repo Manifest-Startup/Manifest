@@ -196,7 +196,7 @@ Supabase / PostgreSQL   (or in-memory demo mode locally)
 | API | Python 3.11+, FastAPI, Strawberry GraphQL, Socket.IO |
 | Edge | Cloudflare Workers (static assets, API proxy, MCP) |
 | Data | Supabase / PostgreSQL, with an in-memory demo mode |
-| Apps | Installable web app (Mac, Windows, Linux, Android); SwiftUI and Expo apps for iPhone |
+| Apps | Installable web app (Mac, Windows, Linux, Android); the iPhone and Android app is the web app in an Expo shell (ADR 0030) |
 | Agents | MCP server, `manifest` CLI and the agent plugin, generated from the GraphQL schema |
 | Sign-in | Open Media (passkey, email link or password) |
 
@@ -218,8 +218,7 @@ Supabase / PostgreSQL   (or in-memory demo mode locally)
 ├── mcp_server/        # MCP server and the `manifest` CLI
 ├── agent-plugin/      # Plugin for Claude, Codex, Cursor, Gemini and others
 ├── extensions/ skills/# Editor extension and agent skills
-├── ios/               # Native SwiftUI app
-├── mobile/            # Expo app for iPhone (EAS, TestFlight)
+├── mobile/            # The app: the web app in an Expo shell (EAS, TestFlight; ADR 0030)
 ├── supabase/          # Database migrations
 ├── scripts/           # check.py (local checks), codegraph/ (code map), generators
 ├── tests/             # tooling, load and production smoke tests

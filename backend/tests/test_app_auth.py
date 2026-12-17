@@ -89,15 +89,24 @@ def test_code_is_single_use_and_needs_the_verifier(app, browser):
     verifier, challenge = pkce_pair()
     code = approve(browser, challenge)
     wrong, _ = pkce_pair()
-    assert web_view(app).post(
-        "/api/auth/app/session", data={"code": code, "code_verifier": wrong}
-    ).status_code == 400
-    assert web_view(app).post(
-        "/api/auth/app/session", data={"code": code, "code_verifier": verifier}
-    ).status_code == 303
-    assert web_view(app).post(
-        "/api/auth/app/session", data={"code": code, "code_verifier": verifier}
-    ).status_code == 400
+    assert (
+        web_view(app)
+        .post("/api/auth/app/session", data={"code": code, "code_verifier": wrong})
+        .status_code
+        == 400
+    )
+    assert (
+        web_view(app)
+        .post("/api/auth/app/session", data={"code": code, "code_verifier": verifier})
+        .status_code
+        == 303
+    )
+    assert (
+        web_view(app)
+        .post("/api/auth/app/session", data={"code": code, "code_verifier": verifier})
+        .status_code
+        == 400
+    )
 
 
 def test_a_form_on_another_site_cannot_redeem(app, browser):
