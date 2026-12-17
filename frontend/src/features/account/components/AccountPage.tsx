@@ -1,6 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { useApolloClient, useMutation, useQuery, useReactiveVar } from "@apollo/client/react";
-import { Link, useSearchParams } from "react-router-dom";
+import { useSearchParams } from "react-router-dom";
 
 import { useTheme } from "context/ThemeContext";
 import Button from "features/common-ui/Button";
@@ -9,7 +9,7 @@ import Input from "features/common-ui/Input";
 import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
-import { GET_ACCOUNT, GET_AI_KEY_STATUS, GET_GITHUB_ACCOUNT, GET_INTEGRATIONS, GET_MY_PORTFOLIO, UPDATE_ACCOUNT } from "features/core/apollo/queries";
+import { GET_ACCOUNT, GET_AI_KEY_STATUS, GET_GITHUB_ACCOUNT, GET_INTEGRATIONS, UPDATE_ACCOUNT } from "features/core/apollo/queries";
 import { createLogger } from "features/core/logError";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import ImportExportModal from "features/ideas/components/ImportExportModal";
@@ -31,7 +31,6 @@ import { uploadProfilePicture } from "../api/uploadProfilePicture";
 import { getAvatarUrl, isPersistedProfilePictureUrl, normalizeGravatarInput } from "../utils/gravatar";
 import { SkillsPicker } from "features/common-ui/SkillsPicker";
 import { GET_AVAILABLE_SKILLS } from "features/core/apollo/queries";
-import type { PortfolioItem } from "features/core/apollo/operationTypes";
 import { userFacingError } from "features/core/userFacingError";
 import LoadingState from "features/common-ui/LoadingState";
 
@@ -113,9 +112,6 @@ const AccountPage: React.FC = () => {
     nextFetchPolicy: "cache-first",
     notifyOnNetworkStatusChange: true,
   });
-  const { data: portfolioData, loading: portfolioLoading, error: portfolioError } = useQuery(GET_MY_PORTFOLIO, {
-    skip: !isLoggedIn,
-  });
   const [updateAccount] = useMutation(UPDATE_ACCOUNT, {
     refetchQueries: [{ query: GET_ACCOUNT }],
   });
@@ -132,9 +128,6 @@ const AccountPage: React.FC = () => {
   const { data: githubData } = useQuery<{ githubAccount: GithubAccount }>(GET_GITHUB_ACCOUNT, { skip: !isLoggedIn });
   const github = githubData?.githubAccount;
 
-  const [activeTab, setActiveTab] = useState<"portfolio" | "settings">(
-    focusIntegrationId || sectionParam ? "settings" : "portfolio",
-  );
   const activeSection = sectionParam && SETTINGS_SECTION_IDS.includes(sectionParam) ? sectionParam : focusIntegrationId ? "integrations" : "profile";
   const [focusAnchor, setFocusAnchor] = useState<string | null>(null);
   const [saveState, setSaveState] = useState<"idle" | "saving" | "saved" | "error">("idle");
@@ -166,21 +159,12 @@ const AccountPage: React.FC = () => {
   const { handleInputChange } = useInputHandlers(updateField);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const investments: PortfolioItem[] = portfolioData?.myPortfolio || [];
-
-  useEffect(() => {
-    if (focusIntegrationId) {
-      setActiveTab("settings");
-    }
-  }, [focusIntegrationId]);
-
   // Old deep links ("/account#ai-key" from the "Add your key" banner, "#storage",
   // "#open-media") still land on the right card.
   useEffect(() => {
     const anchor = window.location.hash.slice(1);
     const section = HASH_TO_SECTION[anchor];
     if (!section) return;
-    setActiveTab("settings");
     selectSection(section);
     setFocusAnchor(anchor);
     // Only on first load.
@@ -334,8 +318,6 @@ const AccountPage: React.FC = () => {
     userDetails.firstName && userDetails.lastName
       ? `${userDetails.firstName} ${userDetails.lastName}`
       : shownEmail || (guest ? GUEST_LABEL : "My Account");
-  const totalInvested = investments.reduce((sum, investment) => sum + investment.cashAmount + investment.sweatEquityValue, 0);
-  const totalEquity = investments.reduce((sum, investment) => sum + investment.equityPercentage, 0);
   const avatarSrc =
     localProfilePreviewUrl ||
     getAvatarUrl({
@@ -668,217 +650,16 @@ const AccountPage: React.FC = () => {
 
               </div>
             </div>
-
-            {activeTab === "portfolio" ? (
-            <div className="grid gap-3 grid-cols-3">
-              <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Contributions</p>
-                <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">{investments.length}</p>
-              </div>
-              <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Recorded value</p>
-                <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">${totalInvested.toLocaleString()}</p>
-              </div>
-              <div className="manifest-card px-4 py-4">
-                <p className="text-[0.68rem] font-medium text-gray500 dark:text-gray400">Agreed share</p>
-                <p className="mt-2 text-2xl font-semibold text-neutral900 dark:text-white">{totalEquity.toFixed(2)}%</p>
-              </div>
-            </div>
-            ) : null}
           </div>
         </section>
 
-        <div className="flex gap-2 border-b border-theme-primary pb-2">
-          <button type="button"
-            aria-pressed={activeTab === "portfolio"}
-            onClick={() => setActiveTab("portfolio")}
-            className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
-              activeTab === "portfolio"
-                ? "bg-theme-tertiary text-theme-primary"
-                : "text-neutral700 hover:bg-stone50 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
-            }`}
-          >
-            My contributions
-          </button>
-          <button type="button"
-            aria-pressed={activeTab === "settings"}
-            onClick={() => setActiveTab("settings")}
-            className={`rounded-lg px-3 py-2.5 text-sm font-semibold transition-all ${
-              activeTab === "settings"
-                ? "bg-theme-tertiary text-theme-primary"
-                : "text-neutral700 hover:bg-stone50 dark:text-gray300 dark:hover:bg-neutral800 dark:hover:text-white"
-            }`}
-          >
-            Settings
-          </button>
-        </div>
-
-        {activeTab === "portfolio" ? (
-          <div className="grid gap-6 xl:grid-cols-[1.25fr_0.75fr]">
-            <SectionCard
-              eyebrow="Contributions"
-              title="Your contributions"
-              description="Cash and time you've recorded on other people's ideas. Records only: not investments, agreements or payments. Recognition is not ownership."
-            >
-              {portfolioError ? (
-                <div className="manifest-card px-5 py-8 text-center">
-                  <p className="text-base font-semibold text-red-600 dark:text-red-300">Your contributions couldn&apos;t be loaded</p>
-                  <p className="mt-2 text-sm text-gray500 dark:text-gray400">Check your connection and try again.</p>
-                  <Button type="button" variant="secondary" className="mt-4" onClick={() => window.location.reload()}>
-                    Retry
-                  </Button>
-                </div>
-              ) : portfolioLoading ? (
-                <div className="space-y-3">
-                  {[1, 2, 3].map((item) => (
-                    <div key={item} className="manifest-card animate-pulse px-5 py-5">
-                      <div className="h-4 w-32 rounded bg-gray200 dark:bg-neutral700" />
-                      <div className="mt-3 h-4 w-full rounded bg-gray200 dark:bg-neutral700" />
-                      <div className="mt-2 h-4 w-2/3 rounded bg-gray200 dark:bg-neutral700" />
-                    </div>
-                  ))}
-                </div>
-              ) : investments.length === 0 ? (
-                <div className="manifest-card px-6 py-10 text-center">
-                  <svg className="mx-auto h-14 w-14 text-gray400 dark:text-gray500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.6} d="M19 21V5a2 2 0 0 0-2-2H7a2 2 0 0 0-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5m-4 0h4" />
-                  </svg>
-                  <h2 className="mt-4 text-xl font-semibold text-neutral900 dark:text-white">No contributions recorded yet</h2>
-                  <p className="mt-2 break-words text-sm leading-6 text-gray500 dark:text-gray400">When you help with someone&apos;s idea, record it from their pitch short so you both have a history.</p>
-                  <Link
-                    to="/pitch-reels"
-                    className="mt-5 inline-flex items-center rounded-xl bg-neutral900 px-5 py-3 text-sm font-semibold text-white shadow-none hover:bg-stone50 dark:hover:bg-neutral800 dark:bg-white dark:text-neutral900"
-                  >
-                    Open pitch shorts
-                  </Link>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {investments.map((investment) => (
-                    <Link
-                      key={investment.investmentId}
-                      to={`/ideas/${investment.ideaId}`}
-                      className="manifest-card block px-5 py-5 transition-all hover:bg-stone50 dark:hover:bg-neutral800"
-                    >
-                      <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                        <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-3">
-                            <h3 className="text-lg font-semibold text-neutral900 dark:text-white">{investment.ideaTitle}</h3>
-                            <span
-                              className={`rounded-full px-3 py-1 text-[0.72rem] font-medium ${
-                                investment.status === "confirmed"
-                                  ? "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-200"
-                                  : investment.status === "pending"
-                                    ? "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-200"
-                                    : "bg-stone100 text-gray500 dark:bg-neutral800 dark:text-gray400"
-                              }`}
-                            >
-                              {investment.status}
-                            </span>
-                          </div>
-                          {investment.ideaDescription ? (
-                            <p className="mt-3 line-clamp-2 text-sm leading-7 text-gray500 dark:text-gray400">
-                              {investment.ideaDescription}
-                            </p>
-                          ) : null}
-                        </div>
-                        <div className="grid gap-3 text-sm sm:grid-cols-3 lg:min-w-[20rem]">
-                          <div>
-                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Cash</p>
-                            <p className="mt-2 font-semibold text-neutral900 dark:text-white">${investment.cashAmount.toLocaleString()}</p>
-                          </div>
-                          <div>
-                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Time, valued</p>
-                            <p className="mt-2 font-semibold text-neutral900 dark:text-white">${investment.sweatEquityValue.toLocaleString()}</p>
-                          </div>
-                          <div>
-                            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Agreed share</p>
-                            <p className="mt-2 font-semibold text-neutral900 dark:text-white">{investment.equityPercentage.toFixed(2)}%</p>
-                          </div>
-                        </div>
-                      </div>
-                      <p className="mt-4 text-xs font-medium uppercase tracking-[0.14em] text-gray400 dark:text-gray500">
-                        Recorded {new Date(investment.createdAt).toLocaleDateString()}
-                      </p>
-                    </Link>
-                  ))}
-                </div>
-              )}
-            </SectionCard>
-
-            <div className="space-y-6">
-              <SectionCard
-                eyebrow="Summary"
-                title="Summary"
-                description="A quick view of your exposure across the ideas you have backed."
-              >
-                {portfolioLoading ? (
-                  <div className="grid gap-3">
-                    {[1, 2, 3].map((item) => (
-                      <div key={item} className="manifest-card h-24 animate-pulse" />
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid gap-3">
-                    <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Contributions</p>
-                      <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">{investments.length}</p>
-                    </div>
-                    <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Recorded value</p>
-                      <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">${totalInvested.toLocaleString()}</p>
-                    </div>
-                    <div className="manifest-card px-5 py-4">
-                      <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Share agreed separately</p>
-                      <p className="mt-2 text-3xl font-semibold text-neutral900 dark:text-white">{totalEquity.toFixed(2)}%</p>
-                    </div>
-                  </div>
-                )}
-              </SectionCard>
-
-              <SectionCard
-                eyebrow="Planning"
-                title="What to do next"
-                description="Use Pitch Reels to scan public startup narratives quickly, or open an existing workspace to review the supporting documents."
-              >
-                <div className="space-y-3">
-                  <Link
-                    to="/pitch-reels"
-                    className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">Open pitch shorts</p>
-                      <p className="mt-1 text-sm text-gray500 dark:text-gray400">Browse startup pitches in a faster, more immersive view.</p>
-                    </div>
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m9 5 7 7-7 7" />
-                    </svg>
-                  </Link>
-                  <Link
-                    to="/ideas"
-                    className="manifest-card flex items-center justify-between px-5 py-4 text-neutral900 transition-all hover:bg-stone50 dark:hover:bg-neutral800 dark:text-white"
-                  >
-                    <div>
-                      <p className="text-sm font-semibold">Open your ideas</p>
-                      <p className="mt-1 text-sm text-gray500 dark:text-gray400">Return to your notes, documents, and collaboration tools.</p>
-                    </div>
-                    <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m9 5 7 7-7 7" />
-                    </svg>
-                  </Link>
-                </div>
-              </SectionCard>
-            </div>
-          </div>
-        ) : (
-          <SettingsView
-            sections={settingsSections}
-            activeId={activeSection}
-            onSelect={selectSection}
-            focusAnchor={focusAnchor}
-            onFocusHandled={clearFocusAnchor}
-          />
-        )}
+        <SettingsView
+          sections={settingsSections}
+          activeId={activeSection}
+          onSelect={selectSection}
+          focusAnchor={focusAnchor}
+          onFocusHandled={clearFocusAnchor}
+        />
       </div>
 
       <ImportExportModal isOpen={isImportExportOpen} onClose={() => setIsImportExportOpen(false)} />
