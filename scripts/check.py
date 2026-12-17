@@ -145,6 +145,7 @@ def check_plugin(files: list[str]) -> tuple[int, str]:
         "mcp_server/src/manifest_cli/",
         "scripts/generate_agent_tools.py",
         "agent-plugin/",
+        "claude-directory/",
         "deploy/cloudflare/src/",
         ".claude-plugin/",
         ".agents/",

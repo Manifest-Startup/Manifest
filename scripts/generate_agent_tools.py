@@ -36,6 +36,11 @@ VOICE_OUT = ROOT / "backend" / "app" / "services" / "voice" / "live" / "tools.ge
 TABLE = ROOT / "agent-plugin" / "TOOLS.md"
 PLUGIN = ROOT / "agent-plugin"
 RELEASE = PLUGIN / "release.json"
+# The Claude directory gets a generated copy of the plugin (see claude_directory_files()).
+CLAUDE_DIRECTORY = ROOT / "claude-directory"
+# "manifest" is another publisher's listing in the Claude directory, so the copy there is
+# published under this name. Every other marketplace keeps the name "manifest".
+CLAUDE_DIRECTORY_NAME = "manifest-startup"
 # Every file that states the plugin's version (tests/tooling/test_agent_plugin.py checks they agree).
 VERSION_FILES = [
     PLUGIN / "plugin.json",
@@ -435,13 +440,72 @@ def bump(version: str) -> int:
     return 0
 
 
+def claude_directory_files() -> dict[Path, bytes]:
+    """The plugin as submitted to the Claude directory, generated from ``agent-plugin/``.
+
+    The directory accepts scripts only from Verified organizations and refuses plugin text
+    that names image files, so this copy leaves out every ``scripts/`` folder (skills fall
+    back to MCP tools, as they say), moves the icon to ``.claude-plugin/icon.png`` and drops
+    the README's header image. Nothing here is written by hand.
+    """
+    files: dict[Path, bytes] = {}
+    manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
+    manifest["name"] = CLAUDE_DIRECTORY_NAME
+    manifest["icon"] = "./.claude-plugin/icon.png"
+    files[Path(".claude-plugin/plugin.json")] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+    files[Path(".claude-plugin/icon.png")] = (PLUGIN / "assets" / "icon.png").read_bytes()
+    for name in (".mcp.json", "LICENSE", "NOTICE", "TOOLS.md", "CONTEXT.md"):
+        files[Path(name)] = (PLUGIN / name).read_bytes()
+    readme = [
+        line
+        for line in (PLUGIN / "README.md").read_text().splitlines(keepends=True)
+        if not re.match(r"\s*<p[^>]*>\s*<img ", line)
+    ]
+    files[Path("README.md")] = "".join(readme).lstrip("\n").encode()
+    for folder in ("skills", "commands"):
+        for path in sorted((PLUGIN / folder).rglob("*")):
+            rel = path.relative_to(PLUGIN)
+            if not path.is_file() or path.suffix == ".pyc":
+                continue
+            if "scripts" in rel.parts or SKIPPED_PARTS & set(rel.parts):
+                continue
+            files[rel] = path.read_bytes()
+    return files
+
+
+def sync_claude_directory(check: bool) -> list[str]:
+    """Write ``claude-directory/`` (or, with ``check``, list what differs from it)."""
+    files = claude_directory_files()
+    present = {
+        p.relative_to(CLAUDE_DIRECTORY)
+        for p in CLAUDE_DIRECTORY.rglob("*")
+        if p.is_file()
+    } if CLAUDE_DIRECTORY.exists() else set()
+    stale = [
+        str(rel) for rel, data in files.items()
+        if rel not in present or (CLAUDE_DIRECTORY / rel).read_bytes() != data
+    ] + [f"extra {rel}" for rel in sorted(present - set(files))]
+    if check:
+        return [f"claude-directory/{s}" for s in stale]
+    for rel in present - set(files):
+        (CLAUDE_DIRECTORY / rel).unlink()
+    for rel, data in files.items():
+        target = CLAUDE_DIRECTORY / rel
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+    return []
+
+
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--check", action="store_true", help="fail if the committed files drift")
     parser.add_argument("--bump", metavar="VERSION", help="set a new plugin version everywhere")
     ns = parser.parse_args()
     if ns.bump:
-        return bump(ns.bump)
+        code = bump(ns.bump)
+        if code == 0:
+            sync_claude_directory(check=False)
+        return code
     data = build()
     tools_json = json.dumps(data, indent=1, ensure_ascii=False) + "\n"
     outputs = {OUT: tools_json, VOICE_OUT: tools_json, TABLE: table(data)}
@@ -450,7 +514,7 @@ def main() -> int:
             str(p.relative_to(ROOT))
             for p, text in outputs.items()
             if not p.exists() or p.read_text() != text
-        ]
+        ] + sync_claude_directory(check=True)
         if stale:
             print(
                 "Agent tools are stale; run python3 scripts/generate_agent_tools.py: "
@@ -463,6 +527,7 @@ def main() -> int:
     for path, text in outputs.items():
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(text)
+    sync_claude_directory(check=False)
     print(f"wrote {len(data['tools'])} tools")
     return 0
 

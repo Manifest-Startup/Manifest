@@ -258,3 +258,22 @@ def test_plugin_changes_come_with_a_new_version():
         f"agent-plugin/ changed since {version} was released; installed copies won't update "
         "until it has a new version: python3 scripts/generate_agent_tools.py --bump X.Y.Z"
     )
+
+
+def test_claude_directory_copy_passes_the_directory_rules():
+    """claude-directory/ is generated, ships no scripts, names no image files and keeps the version."""
+    copy = ROOT / "claude-directory"
+    manifest = json.loads((copy / ".claude-plugin/plugin.json").read_text())
+    assert manifest["name"] == "manifest-startup"
+    assert manifest["version"] == load("agent-plugin/plugin.json")["version"]
+    assert manifest["icon"] == "./.claude-plugin/icon.png" and (copy / ".claude-plugin/icon.png").is_file()
+    files = [p for p in copy.rglob("*") if p.is_file()]
+    assert not [p for p in files if "scripts" in p.relative_to(copy).parts or p.suffix in {".py", ".sh", ".js"}]
+    images = {p.name for p in files if p.suffix in {".png", ".jpg", ".svg"}}
+    for path in files:
+        if path.suffix == ".md":
+            text = path.read_text()
+            assert not any(name in text for name in images), f"{path.name} names an image file"
+            assert not re.search(r"\bpass `", text), f"{path.name} reads like the pass command"
+    load_mcp = json.loads((copy / ".mcp.json").read_text())
+    assert load_mcp["mcpServers"]["manifest"]["url"] == MCP_URL

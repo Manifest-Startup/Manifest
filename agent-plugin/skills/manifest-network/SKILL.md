@@ -18,7 +18,7 @@ Pitch shorts, likes, comments, reshares and messages run on the person's linked 
 - `report_content` (kind reel, comment, conversation, idea or user), `block_author`, `unblock_author`, `blocked_author_ids`: report something for review, or hide an author's reels, comments and messages from the person. Only report or block when the person asks.
 
 ## Messages
-- `my_conversations` lists conversations (pass `allApps` for every Open Media chat, not only Manifest ones); `unread_message_count` for a quick check; `conversation_messages` reads one.
+- `my_conversations` lists conversations (set `allApps` for every Open Media chat, not only Manifest ones); `unread_message_count` for a quick check; `conversation_messages` reads one.
 - `my_inbox` is the person's whole Open Media inbox, newest first: chats and email in one list (Open Media assembles it). `inbox_conversation` reads one, with email as clean text.
 - `reply_in_inbox` replies in any of them: a chat message, or a threaded email to the right people from the mailbox that received it. Draft it, show it, and send only after the person says yes.
 - `mark_inbox_read` when the person has read a conversation.
