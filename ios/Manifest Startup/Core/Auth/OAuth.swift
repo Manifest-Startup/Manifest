@@ -186,24 +186,32 @@ final class WebAuthenticator: NSObject, ASWebAuthenticationPresentationContextPr
         try await withCheckedThrowingContinuation { continuation in
             let session = ASWebAuthenticationSession(
                 url: url,
-                callback: .customScheme(OAuth.callbackScheme)
-            ) { callbackURL, error in
-                if let callbackURL {
-                    continuation.resume(returning: callbackURL)
-                } else if let error = error as? ASWebAuthenticationSessionError,
-                    error.code == .canceledLogin
-                {
-                    continuation.resume(throwing: APIError.cancelled)
-                } else {
-                    continuation.resume(throwing: APIError.server(error?.localizedDescription ?? "Sign-in failed."))
-                }
-            }
+                callback: .customScheme(OAuth.callbackScheme),
+                // AuthenticationServices calls this on its own XPC queue, not the main actor: a
+                // closure written here would be main-actor isolated and trap (EXC_BREAKPOINT).
+                completionHandler: Self.completion(continuation)
+            )
             session.presentationContextProvider = self
             // Reuse the Safari session so people already signed in on the web skip the login step.
             session.prefersEphemeralWebBrowserSession = false
             self.session = session
             if !session.start() {
                 continuation.resume(throwing: APIError.server("Could not open the sign-in sheet."))
+            }
+        }
+    }
+
+    /// The session's completion, built outside any actor so it runs safely on any queue.
+    nonisolated private static func completion(
+        _ continuation: CheckedContinuation<URL, Error>
+    ) -> @Sendable (URL?, Error?) -> Void {
+        { callbackURL, error in
+            if let callbackURL {
+                continuation.resume(returning: callbackURL)
+            } else if let error = error as? ASWebAuthenticationSessionError, error.code == .canceledLogin {
+                continuation.resume(throwing: APIError.cancelled)
+            } else {
+                continuation.resume(throwing: APIError.server(error?.localizedDescription ?? "Sign-in failed."))
             }
         }
     }
