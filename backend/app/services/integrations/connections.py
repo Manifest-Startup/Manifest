@@ -4,6 +4,10 @@ Partners whose provider sign-in (OAuth) is set up must be approved in a browser,
 so they get a link to Account → Integrations. Partners without a provider
 sign-in are recorded straight away (no credentials), which is what the app's
 Connect button does for them. Open Media is linked by signing in with it.
+
+Social and chat networks are Open Media connections, not Manifest ones: Open Media is
+linked to the Manifest account, so a network connected there is available here. Asking
+Manifest for one returns the link to Open Media's Connections instead of a second copy.
 """
 
 from __future__ import annotations
@@ -20,6 +24,31 @@ GITHUB_SERVICE_ID = "github"
 _SERVICE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
 # Managed elsewhere: the OpenAI key lives in AI settings, never here.
 _RESERVED = {"openai", "apollo"}
+# Connected in Open Media (Settings → Connections), which is linked to this account. Keep in
+# step with Open Media's connector catalog (src/connectors/catalog.ts): chat bridges and
+# posting networks. Aliases cover the ids people and agents type.
+OPEN_MEDIA_CONNECTIONS_URL = "https://openmedia.site/settings/connected-apps"
+OPEN_MEDIA_NETWORKS: dict[str, str] = {
+    "meta": "Meta (Facebook, Instagram, WhatsApp)",
+    "facebook": "Facebook",
+    "instagram": "Instagram",
+    "whatsapp": "WhatsApp",
+    "messenger": "Messenger",
+    "threads": "Threads",
+    "linkedin": "LinkedIn",
+    "x": "X",
+    "twitter": "X",
+    "slack": "Slack",
+    "discord": "Discord",
+    "telegram": "Telegram",
+    "signal": "Signal",
+    "bluesky": "Bluesky",
+    "mastodon": "Mastodon",
+    "farcaster": "Farcaster",
+    "youtube": "YouTube",
+    "tiktok": "TikTok",
+    "snapchat": "Snapchat",
+}
 
 STATUS_CONNECTED = "connected"
 STATUS_ALREADY_CONNECTED = "already_connected"
@@ -98,6 +127,15 @@ def start_connection(
             STATUS_NEEDS_BROWSER,
             "Open Media links when you sign in with it. Open the link to continue with Open Media.",
             f"{origin}/api/auth/open-media/start?next=/account",
+        )
+
+    if service_id in OPEN_MEDIA_NETWORKS:
+        return ConnectionResult(
+            service_id,
+            STATUS_NEEDS_BROWSER,
+            f"{OPEN_MEDIA_NETWORKS[service_id]} is connected in Open Media, which is linked to "
+            "your Manifest account. Open the link and connect it under Connections.",
+            OPEN_MEDIA_CONNECTIONS_URL,
         )
 
     if service_id == GITHUB_SERVICE_ID:

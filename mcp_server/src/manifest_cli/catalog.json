@@ -2233,7 +2233,7 @@
    "name": "startIntegrationConnection",
    "command": "start-integration-connection",
    "kind": "mutation",
-   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks.",
    "destructive": false,
    "returns": "IntegrationConnection!",
    "selection": "{ serviceId status message connectUrl }",

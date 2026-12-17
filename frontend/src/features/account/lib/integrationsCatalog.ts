@@ -1,12 +1,10 @@
 import { createElement } from 'react';
 import type { IconType } from 'react-icons';
 import {
-  FaLinkedin,
   FaPalette,
   FaPenNib,
   FaRobot,
   FaSalesforce,
-  FaSlack,
 } from 'react-icons/fa6';
 import {
   SiApple,
@@ -25,7 +23,6 @@ import {
   SiJira,
   SiMailchimp,
   SiMake,
-  SiMeta,
   SiN8N,
   SiNotion,
   SiQuickbooks,
@@ -35,7 +32,6 @@ import {
   SiTrello,
   SiVercel,
   SiWoo,
-  SiX,
   SiXero,
   SiZapier,
   SiZendesk,
@@ -76,11 +72,14 @@ const OpenMediaIcon: IconType = ({ size = '1em', className, title }) =>
     style: { borderRadius: '22%' },
   });
 
+// Only what Open Media doesn't connect: Open Media is linked to the Manifest account, so
+// social and chat networks (Slack, LinkedIn, X, Meta…) are connected there, never listed here.
+// The backend sends them to Open Media too (OPEN_MEDIA_NETWORKS in connections.py).
 export const integrationCatalog: IntegrationCatalogEntry[] = [
   {
     id: 'open_media',
     name: 'Open Media',
-    description: 'Messages, pitch shorts and your sign-in, across open social networks',
+    description: 'Messages, pitch shorts and your sign-in. Slack, LinkedIn, X, Meta and other social and chat networks connect in Open Media',
     icon: OpenMediaIcon,
     category: 'Social Media',
     brandColor: '#1d1d1f',
@@ -117,14 +116,6 @@ export const integrationCatalog: IntegrationCatalogEntry[] = [
     icon: SiNotion,
     category: 'Productivity',
     brandColor: '#000000',
-  },
-  {
-    id: 'slack',
-    name: 'Slack',
-    description: 'Connect Slack for team communication and notifications',
-    icon: FaSlack,
-    category: 'Productivity',
-    brandColor: '#4A154B',
   },
   {
     id: 'asana',
@@ -165,30 +156,6 @@ export const integrationCatalog: IntegrationCatalogEntry[] = [
     icon: SiClickup,
     category: 'Productivity',
     brandColor: '#7B68EE',
-  },
-  {
-    id: 'meta',
-    name: 'Meta',
-    description: 'Connect Facebook, Instagram, and WhatsApp for social media integration',
-    icon: SiMeta,
-    category: 'Social Media',
-    brandColor: '#0081FB',
-  },
-  {
-    id: 'linkedin',
-    name: 'LinkedIn',
-    description: 'Connect LinkedIn for professional networking and business development',
-    icon: FaLinkedin,
-    category: 'Social Media',
-    brandColor: '#0077B5',
-  },
-  {
-    id: 'x',
-    name: 'X (Twitter)',
-    description: 'Connect X account for social media management and engagement',
-    icon: SiX,
-    category: 'Social Media',
-    brandColor: '#000000',
   },
   {
     id: 'reddit',

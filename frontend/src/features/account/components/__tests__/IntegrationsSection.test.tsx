@@ -176,21 +176,32 @@ describe("IntegrationsSection", () => {
     renderSection();
 
     await waitFor(() => {
-      expect(screen.getByText("Slack")).toBeInTheDocument();
+      expect(screen.getByText("Notion")).toBeInTheDocument();
     });
 
     const connectButtons = screen.getAllByText("Connect");
-    const slackConnectButton = connectButtons.find(
-      (button) => button.closest(".group")?.textContent?.includes("Slack")
+    const notionConnectButton = connectButtons.find(
+      (button) => button.closest(".group")?.textContent?.includes("Notion")
     );
 
-    if (slackConnectButton) {
-      await user.click(slackConnectButton);
+    if (notionConnectButton) {
+      await user.click(notionConnectButton);
       await waitFor(() => {
         expect(mockSetMessage).toHaveBeenCalled();
       });
     }
   }, 10000);
+
+  it("leaves out networks Open Media connects", async () => {
+    renderSection();
+
+    await waitFor(() => {
+      expect(screen.getByText("Notion")).toBeInTheDocument();
+    });
+    for (const name of ["Slack", "LinkedIn", "X (Twitter)", "Meta"]) {
+      expect(screen.queryByText(name)).not.toBeInTheDocument();
+    }
+  });
 
   it("calls disconnect mutation when disconnecting an integration", async () => {
     const user = userEvent.setup();

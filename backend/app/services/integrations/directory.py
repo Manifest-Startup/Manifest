@@ -75,9 +75,11 @@ CATALOG: list[Connector] = [
     ),
 ]
 PARTNER_NOTE = (
-    "Any other service (Notion, Stripe, Slack, Figma, a supplier…) can be connected as a "
+    "Any other service (Notion, Stripe, Figma, a supplier…) can be connected as a "
     "partner with startIntegrationConnection(serviceId); it then shows under Key Partners on "
-    "your canvases."
+    "your canvases. Social and chat networks (Slack, LinkedIn, X, Meta, WhatsApp…) are "
+    "connected in Open Media, which is linked to this account: startIntegrationConnection "
+    "returns that link."
 )
 
 

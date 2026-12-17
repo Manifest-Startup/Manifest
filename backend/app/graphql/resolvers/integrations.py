@@ -244,9 +244,7 @@ class IntegrationsMutation:
         service_names = {
             "google": "Google",
             "apple": "Apple",
-            "meta": "Meta",
             "reddit": "Reddit",
-            "x": "X (Twitter)",
             "zapier": "Zapier",
             "n8n": "n8n",
             "canva": "Canva",
@@ -330,8 +328,9 @@ class IntegrationsMutation:
         self, info: strawberry.Info, service_id: str, name: str | None = None
     ) -> IntegrationConnection:
         """Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or
-        Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status
-        connected means done; needs_browser means give the person connectUrl (the provider's
+        Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social
+        and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is
+        linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's
         sign-in, or Manifest's page where they paste a key, never in chat), then check with
         connectors. See connectors for what each one unlocks."""
         import os

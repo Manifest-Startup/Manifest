@@ -51,6 +51,15 @@ def test_open_media_links_through_sign_in(db):
     assert result.connect_url == f"{SITE}/api/auth/open-media/start?next=/account"
 
 
+@pytest.mark.parametrize("service_id", ["slack", "LinkedIn", "x", "meta", "whatsapp"])
+def test_open_media_networks_link_to_open_media(db, service_id):
+    result = connections.start_connection(db, "u1", service_id, oauth_ready=True, site_origin=SITE)
+    assert result.status == connections.STATUS_NEEDS_BROWSER
+    assert result.connect_url == connections.OPEN_MEDIA_CONNECTIONS_URL
+    assert "Open Media" in result.message
+    assert _rows(db) == []
+
+
 def test_already_connected_is_reported_not_duplicated(db):
     connections.start_connection(db, "u1", "stripe", oauth_ready=False, site_origin=SITE)
     again = connections.start_connection(db, "u1", "stripe", oauth_ready=False, site_origin=SITE)

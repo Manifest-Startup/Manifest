@@ -24,7 +24,6 @@ Set secret values in Render's Environment page. Do not put them in Git, this doc
 | `APP_BASE_URL`, `FRONTEND_ORIGINS` | Public Cloudflare URLs for reset links and CORS. Include apex and `www`. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Optional Google OAuth integration. |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | Optional GitHub OAuth integration. |
-| `SLACK_CLIENT_ID`, `SLACK_CLIENT_SECRET` | Optional Slack OAuth integration. |
 | `POSTHOG_API_KEY` | Optional analytics. |
 
 The Blueprint also sets `ENVIRONMENT=production`, `LOG_FORMAT=json`, `WEB_CONCURRENCY=1`, `PORT=8000`, `UVICORN_FORWARDED_ALLOW_IPS=*`, and `AI_MODEL=gpt-4o-mini`. The wildcard forwarded-IP trust is safe only while `EDGE_SHARED_SECRET` is enabled and the guard rejects direct-origin requests. Do not copy Replit-only `REPL_ID`, `ISSUER_URL`, `REPLIT_DEV_DOMAIN`, or `REPLIT_DOMAINS` values. Sign-in is "Continue with Open Media" only (ADR 0002); the Open Media defaults need no variables. Delete `MFA_ENCRYPTION_KEY`, `RESEND_API_KEY` and `RESEND_FROM_EMAIL` from existing services: nothing reads them any more.

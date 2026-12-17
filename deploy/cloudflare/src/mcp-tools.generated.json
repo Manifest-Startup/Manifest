@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "e5127ac1be52ba319d60c6bc6b55bf6b45d3aec52a03b2ae57b2f5a52f2c3e78",
+ "catalog_sha256": "351104b744de9961b2bc1f9b393d78586123709875fd35bccd07fd0445e50dc5",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -6889,7 +6889,7 @@
   {
    "name": "start_integration_connection",
    "title": "Start integration connection",
-   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

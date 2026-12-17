@@ -28,7 +28,7 @@ class TestOAuthRoutes:
         assert "apple" in OAUTH_PROVIDERS
         assert "github" in OAUTH_PROVIDERS
         assert "microsoft" in OAUTH_PROVIDERS
-        assert "slack" in OAUTH_PROVIDERS
+        assert "slack" not in OAUTH_PROVIDERS  # connected in Open Media
         assert "notion" in OAUTH_PROVIDERS
         
         for provider, config in OAUTH_PROVIDERS.items():

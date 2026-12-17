@@ -227,26 +227,12 @@ OAUTH_PROVIDERS = {
         "client_id_env": "MICROSOFT_CLIENT_ID",
         "client_secret_env": "MICROSOFT_CLIENT_SECRET",
     },
-    "slack": {
-        "auth_url": "https://slack.com/oauth/v2/authorize",
-        "token_url": "https://slack.com/api/oauth.v2.access",
-        "scopes": ["channels:read", "chat:write", "users:read"],
-        "client_id_env": "SLACK_CLIENT_ID",
-        "client_secret_env": "SLACK_CLIENT_SECRET",
-    },
     "notion": {
         "auth_url": "https://api.notion.com/v1/oauth/authorize",
         "token_url": "https://api.notion.com/v1/oauth/token",
         "scopes": [],
         "client_id_env": "NOTION_CLIENT_ID",
         "client_secret_env": "NOTION_CLIENT_SECRET",
-    },
-    "linkedin": {
-        "auth_url": "https://www.linkedin.com/oauth/v2/authorization",
-        "token_url": "https://www.linkedin.com/oauth/v2/accessToken",
-        "scopes": ["openid", "profile", "email"],
-        "client_id_env": "LINKEDIN_CLIENT_ID",
-        "client_secret_env": "LINKEDIN_CLIENT_SECRET",
     },
     "stripe": {
         "auth_url": "https://connect.stripe.com/oauth/authorize",

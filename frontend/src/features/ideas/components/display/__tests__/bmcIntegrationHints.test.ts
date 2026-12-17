@@ -21,7 +21,7 @@ describe('bmcIntegrationHints', () => {
 Legal workflows, payments, and collaboration all matter here.
 
 \`\`\`bmc-key-partners-integrations
-{"suggestedServiceIds":["slack","github"]}
+{"suggestedServiceIds":["notion","github"]}
 \`\`\`
 
 # Channels
@@ -32,7 +32,7 @@ Legal workflows, payments, and collaboration all matter here.
       {
         title: 'Key Partners',
         content: 'Legal workflows, payments, and collaboration all matter here.',
-        suggestedServiceIds: ['slack', 'github'],
+        suggestedServiceIds: ['notion', 'github'],
       },
       {
         title: 'Channels',
