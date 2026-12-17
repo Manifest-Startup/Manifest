@@ -44,6 +44,47 @@ export function originFor(pathname, env) {
   return env.BACKEND_ORIGIN;
 }
 
+// The backend can run as a Cloudflare Container (src/backend-container.mjs) instead of
+// at BACKEND_ORIGIN: BACKEND_TARGET="container" switches, anything else is BACKEND_ORIGIN.
+export const BACKEND_PORT = 8000;
+export const BACKEND_INSTANCE = "main";
+// Internal address for requests the Worker sends to the container (never public).
+export const CONTAINER_ORIGIN = new URL("http://backend.internal");
+
+/** Parse the BACKEND_ENV secret into the container's environment. */
+export function backendEnv(raw) {
+  let parsed;
+  try {
+    parsed = JSON.parse(raw || "{}");
+  } catch {
+    throw new Error("BACKEND_ENV must be a JSON object of environment variables");
+  }
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+    throw new Error("BACKEND_ENV must be a JSON object of environment variables");
+  }
+  const env = {};
+  for (const [key, value] of Object.entries(parsed)) {
+    if (value === null || value === undefined) continue;
+    env[key] = String(value);
+  }
+  env.PORT = String(BACKEND_PORT);
+  return env;
+}
+
+export const CANARY_HEADER = "x-manifest-backend-canary";
+
+/** Container when switched on, or for a canary request that carries the edge secret. */
+export function useBackendContainer(env, request) {
+  if (!env.BACKEND_CONTAINER) return false;
+  if (env.BACKEND_TARGET === "container") return true;
+  const canary = request?.headers.get(CANARY_HEADER);
+  return Boolean(canary && env.EDGE_SHARED_SECRET && canary === env.EDGE_SHARED_SECRET);
+}
+
+export function backendStub(env) {
+  return env.BACKEND_CONTAINER.getByName(BACKEND_INSTANCE);
+}
+
 export function requireOrigin(raw) {
   let url;
   try {
@@ -70,7 +111,7 @@ export function buildOriginRequest(request, originUrl, edgeSecret = "") {
   const target = new URL(incoming.pathname + incoming.search, originUrl);
   const headers = new Headers(request.headers);
   for (const name of ["forwarded", "x-forwarded-for", "x-forwarded-host", "x-forwarded-proto",
-    "x-forwarded-port", "x-real-ip", "x-manifest-edge"]) {
+    "x-forwarded-port", "x-real-ip", "x-manifest-edge", CANARY_HEADER]) {
     headers.delete(name);
   }
   headers.set("x-forwarded-host", incoming.host);

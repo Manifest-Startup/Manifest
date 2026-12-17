@@ -1,19 +1,32 @@
 import {
+  backendStub,
   buildOriginRequest,
+  CONTAINER_ORIGIN,
   originFor,
   isBackendPath,
   legacyFileUrl,
   requireOrigin,
   rewriteLocation,
   shellForRoute,
+  useBackendContainer,
+  VOICE_PATH_PREFIX,
   withSecurityHeaders
 } from "./edge.mjs";
 import { handleManifestMcpRequest } from "./mcp.mjs";
 import { handleManifestDocsMcpRequest } from "./mcp-docs.mjs";
 import { recordOraRequest } from "./ora-reporting.mjs";
 
+export { BackendContainer } from "./backend-container.mjs";
+
 async function proxyToOrigin(request, env) {
-  const origin = requireOrigin(originFor(new URL(request.url).pathname, env));
+  const { pathname } = new URL(request.url);
+  const separateVoice = env.VOICE_ORIGIN && pathname.startsWith(VOICE_PATH_PREFIX);
+  if (useBackendContainer(env, request) && !separateVoice) {
+    const response = await backendStub(env).fetch(buildOriginRequest(request, CONTAINER_ORIGIN, env.EDGE_SHARED_SECRET));
+    if (response.status === 101) return response;
+    return rewriteLocation(response, CONTAINER_ORIGIN, new URL(request.url));
+  }
+  const origin = requireOrigin(originFor(pathname, env));
   const response = await fetch(buildOriginRequest(request, origin, env.EDGE_SHARED_SECRET));
   if (response.status === 101) return response; // WebSocket upgrade (GraphQL subscriptions, live voice)
   return rewriteLocation(response, origin, new URL(request.url));
@@ -176,10 +189,13 @@ export default {
     return response;
   },
 
+  // Every 10 minutes: keeps the backend warm (the container's inactivity timeout is longer).
   async scheduled(_event, env, ctx) {
-    const origin = requireOrigin(env.BACKEND_ORIGIN);
+    const ping = useBackendContainer(env)
+      ? backendStub(env).fetch(new Request(new URL("/ping", CONTAINER_ORIGIN), { headers: { "user-agent": "manifest-edge-keepalive" } }))
+      : fetch(new URL("/ping", requireOrigin(env.BACKEND_ORIGIN)), { headers: { "user-agent": "manifest-edge-keepalive" } });
     ctx.waitUntil(
-      fetch(new URL("/ping", origin), { headers: { "user-agent": "manifest-edge-keepalive" } })
+      ping
         .then((r) => console.log("keepalive", r.status))
         .catch((e) => console.error("keepalive failed", e))
     );

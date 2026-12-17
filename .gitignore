@@ -79,3 +79,9 @@ docs/**/*.wav
 docs/**/*.mov
 frontend/public/videos/founders-video.mov
 frontend/cypress/screenshots/
+
+# wrangler files
+.wrangler
+.dev.vars*
+!.dev.vars.example
+!.env.example

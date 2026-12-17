@@ -1,8 +1,9 @@
 # Edge Worker — agent guide (child of [`../../AGENTS.md`](../../AGENTS.md))
 
-The single production entry point (`manifest-production` Worker). It serves the built frontend from static assets and proxies backend paths (`/graphql`, `/api/*`, discovery documents, media) to `BACKEND_ORIGIN`, the FastAPI Docker image on Render. Switching backend host means changing `BACKEND_ORIGIN` only.
+The single production entry point (`manifest-production` Worker). It serves the built frontend from static assets and proxies backend paths (`/graphql`, `/api/*`, discovery documents, media) to the backend: the FastAPI Docker image as a Cloudflare Container (`src/backend-container.mjs`) when `BACKEND_TARGET` is `container`, otherwise `BACKEND_ORIGIN` (Render, the fallback). See `docs/CLOUDFLARE_MIGRATION.md`.
 
 - `src/index.mjs` routes requests; `src/edge.mjs` holds the proxy and asset logic; `src/mcp*.mjs` serves the public MCP surface; `src/ora-reporting.mjs` handles agent-readiness reporting.
+- The container's environment is the `BACKEND_ENV` secret (JSON object of the backend's variables). Deploys build `backend/Dockerfile`, so they need Docker or Workers Builds; `--containers-rollout=none` deploys only the Worker.
 - `wrangler.jsonc` holds vars and routes. `EDGE_SHARED_SECRET` is a secret (`wrangler secret put`) and must match the backend so the origin only accepts edge traffic. Never commit its value.
 - Preserve backend routing and static-asset behaviour; add a case to `tests/edge.test.mjs` for every new route.
 - One production Worker per project; no versioned copies (`cloudflare-deployment-hygiene` skill).

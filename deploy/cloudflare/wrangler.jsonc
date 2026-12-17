@@ -83,9 +83,29 @@
       "/internal/*"
     ]
   },
-  // Secret (not here): EDGE_SHARED_SECRET via `wrangler secret put`; same value
-  // as the backend's EDGE_SHARED_SECRET so the origin only accepts edge traffic.
+  // The backend (backend/Dockerfile) as a Cloudflare Container: one always-on
+  // "basic" instance (1/4 vCPU, 1 GiB) behind the BackendContainer Durable Object
+  // (src/backend-container.mjs). Its environment is the BACKEND_ENV secret, a JSON
+  // object of the backend's variables. Deploying builds the image (Workers Builds).
+  "containers": [
+    {
+      "class_name": "BackendContainer",
+      "image": "../../backend/Dockerfile",
+      "image_build_context": "../../backend",
+      "instance_type": "basic",
+      "max_instances": 1
+    }
+  ],
+  "durable_objects": {
+    "bindings": [{ "name": "BACKEND_CONTAINER", "class_name": "BackendContainer" }]
+  },
+  "migrations": [{ "tag": "v1-backend-container", "new_sqlite_classes": ["BackendContainer"] }],
+  // Secrets (not here): EDGE_SHARED_SECRET via `wrangler secret put`, the same value
+  // the backend checks so it only accepts edge traffic; BACKEND_ENV (see above).
   "vars": {
+    // "container" sends backend paths to the container; anything else to BACKEND_ORIGIN
+    // (the old Render service), so switching back is this one value.
+    "BACKEND_TARGET": "render",
     "BACKEND_ORIGIN": "https://manifest-backend-dz6t.onrender.com",
     // Optional: "VOICE_ORIGIN" sends /api/voice-agent/live* to a separate voice service
     // (same image; docs/VOICE_AGENT_API.md). Unset = the backend above.
@@ -94,7 +114,8 @@
     // Empty = legacy /generated/pdfs/* URLs are served by the backend.
     "FILES_PUBLIC_BASE": "https://lvwmgkgokmaxgecvkwap.supabase.co/storage/v1/object/public"
   },
-  // Keeps a free-tier backend awake (Render free sleeps after 15 idle minutes).
+  // Pings the backend every 10 minutes: keeps the container always on (its inactivity
+  // timeout is 30 minutes) and Render's free tier awake while it is the fallback.
   "triggers": {
     "crons": ["*/10 * * * *"]
   },

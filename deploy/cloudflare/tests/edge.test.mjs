@@ -186,3 +186,61 @@ test("adds security headers to edge-served pages without overriding the backend'
   assert.equal(api.headers.get("content-security-policy"), strict);
   assert.equal(api.headers.get("x-frame-options"), "DENY");
 });
+
+test("backend container: switched by BACKEND_TARGET, canary only with the edge secret", async () => {
+  const { useBackendContainer, CANARY_HEADER } = await import("../src/edge.mjs");
+  const binding = {};
+  const req = (headers = {}) => new Request("https://manifeststartup.com/graphql", { headers });
+  assert.equal(useBackendContainer({ BACKEND_TARGET: "container", BACKEND_CONTAINER: binding }, req()), true);
+  assert.equal(useBackendContainer({ BACKEND_TARGET: "container" }, req()), false, "no binding, no container");
+  const render = { BACKEND_TARGET: "render", BACKEND_CONTAINER: binding, EDGE_SHARED_SECRET: "s3cret" };
+  assert.equal(useBackendContainer(render, req()), false);
+  assert.equal(useBackendContainer(render, req({ [CANARY_HEADER]: "wrong" })), false);
+  assert.equal(useBackendContainer(render, req({ [CANARY_HEADER]: "s3cret" })), true);
+  assert.equal(useBackendContainer({ ...render, EDGE_SHARED_SECRET: "" }, req({ [CANARY_HEADER]: "" })), false);
+  const forwarded = buildOriginRequest(req({ [CANARY_HEADER]: "s3cret" }), new URL("http://backend.internal"), "s3cret");
+  assert.equal(forwarded.headers.get(CANARY_HEADER), null, "the canary header never reaches the backend");
+});
+
+test("backend container: BACKEND_ENV becomes the container environment", async () => {
+  const { backendEnv } = await import("../src/edge.mjs");
+  assert.deepEqual(backendEnv('{"DATABASE_URL":"postgres://x","WEB_CONCURRENCY":1,"EMPTY":null,"PORT":"10000"}'), {
+    DATABASE_URL: "postgres://x",
+    WEB_CONCURRENCY: "1",
+    PORT: "8000"
+  });
+  assert.throws(() => backendEnv("not json"), /BACKEND_ENV/);
+  assert.throws(() => backendEnv("[1]"), /BACKEND_ENV/);
+});
+
+test("backend container: backend paths go to the container with the edge secret, rollback is one variable", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const sent = [];
+  const BACKEND_CONTAINER = {
+    getByName: (name) => ({
+      fetch: async (r) => {
+        sent.push({ name, url: r.url, edge: r.headers.get("x-manifest-edge") });
+        return new Response("{}", { status: 302, headers: { location: "http://backend.internal/account" } });
+      }
+    })
+  };
+  const env = { BACKEND_TARGET: "container", BACKEND_CONTAINER, BACKEND_ORIGIN: "https://backend.example.com", EDGE_SHARED_SECRET: "s3cret" };
+  const res = await worker.fetch(new Request("https://manifeststartup.com/api/auth/logout?next=1"), env, ctx);
+  assert.deepEqual(sent, [{ name: "main", url: "http://backend.internal/api/auth/logout?next=1", edge: "s3cret" }]);
+  assert.equal(res.headers.get("location"), "https://manifeststartup.com/account");
+
+  const originalFetch = globalThis.fetch;
+  const viaOrigin = [];
+  globalThis.fetch = async (r) => {
+    viaOrigin.push(new URL(r.url).host);
+    return new Response("ok");
+  };
+  try {
+    await worker.fetch(new Request("https://manifeststartup.com/graphql"), { ...env, BACKEND_TARGET: "render" }, ctx);
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+  assert.deepEqual(viaOrigin, ["backend.example.com"]);
+  assert.equal(sent.length, 1);
+});

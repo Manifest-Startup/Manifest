@@ -4,18 +4,31 @@ Manifest moves off Replit onto a low-cost stack with Cloudflare as the only publ
 
 ```
 browser / iOS app
-      │  https://manifeststartup.com  (Cloudflare DNS + TLS, free)
+      │  https://manifeststartup.com  (Cloudflare DNS + TLS)
       ▼
-Cloudflare Worker `manifest-production`  (deploy/cloudflare, Workers Free)
+Cloudflare Worker `manifest-production`  (deploy/cloudflare, Workers Paid)
   ├─ React build (frontend/build) served as static assets from the edge
   ├─ /generated/pdfs/*  → Supabase Storage public URLs (legacy file links)
-  └─ /graphql /socket.io /api /auth /scim /trust /ping /health*  → BACKEND_ORIGIN
-                                                                     │
-                                         FastAPI Docker image (backend/Dockerfile)
-                                         on Render free: `manifest-backend`
-                                                                     │
-                                         Supabase (free): Postgres + Storage
+  └─ /graphql /socket.io /api /auth /scim /trust /ping /health*
+        │  BACKEND_TARGET="container"            (anything else → BACKEND_ORIGIN, Render)
+        ▼
+     BackendContainer Durable Object "main" → Cloudflare Container
+     FastAPI Docker image (backend/Dockerfile), one always-on `basic` instance
+        │
+     Supabase: Postgres + Storage
 ```
+
+## Backend on Cloudflare Containers (December 2026)
+
+The backend moved from Render to a Cloudflare Container run by the same Worker, so the whole app is on Cloudflare apart from Supabase.
+
+- **Shape.** `src/backend-container.mjs` starts the image on the first request, waits for `/ping`, and forwards requests (including WebSocket upgrades for Socket.IO and live voice) to port 8000. One instance, like Render, so no Redis is needed. Its 30-minute inactivity timeout plus the `*/10` cron ping keep it always on.
+- **Configuration.** The backend's environment variables are one Worker secret, `BACKEND_ENV`: a JSON object such as `{"DATABASE_URL": "...", "SESSION_SECRET": "..."}`. To change a value, put the whole object again: `npx wrangler secret put BACKEND_ENV`, then restart the container (deploy, or let it cycle). `EDGE_SHARED_SECRET` must also be in it, matching the Worker's own secret.
+- **Deploys.** Workers Builds builds the image and deploys on every push to `main` (root `deploy/cloudflare`, build `npm ci && npm run build:frontend`, deploy `npx wrangler deploy`). Deploying from a laptop needs Docker running.
+- **Canary.** With `BACKEND_TARGET` still `render`, a request carrying the edge secret in `x-manifest-backend-canary` goes to the container, so it can be tested end to end before switching.
+- **Rollback.** Set `BACKEND_TARGET` to `render` in `wrangler.jsonc` and deploy. Render keeps the same code (it auto-deploys from `main`) until it is deleted.
+- **Cost.** Workers Paid ($5/month) plus usage: a `basic` instance always on is roughly $7/month above the included allowance, mostly memory.
+
 
 ## Why this shape
 
@@ -77,4 +90,4 @@ Keep the Replit deployment paused but intact, with a final database backup, thro
 
 - The SPA shell is now served statically. Per-route meta tags and CSP nonces that the backend added to `index.html` are not applied to edge-served pages. The CSP was report-only, and the Worker can add this later if SEO needs it.
 - `frontend/public/videos/founders-video.mov` (77 MB) is unreferenced and excluded from the edge upload by `.assetsignore`, because Workers assets are limited to 25 MiB per file.
-- Render free has one instance and no background-worker services. The optional durable job worker (`app.workers.generation_worker`) is not deployed; the UI does not use `enqueueBackgroundTasks` yet.
+- The backend runs as one container instance and there are no background-worker services. The optional durable job worker (`app.workers.generation_worker`) is not deployed; the UI does not use `enqueueBackgroundTasks` yet.
