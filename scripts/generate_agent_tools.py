@@ -220,6 +220,29 @@ def describe(base: str, *, kind: str, destructive: bool, admin: bool) -> str:
     return text
 
 
+# Operations that reach past the person's own Manifest account: they publish or send to other
+# people, or read and change outside services (every ``github*`` operation is one too).
+# ChatGPT's review checks ``openWorldHint`` against this (OpenAI plugin guidelines 6.3).
+OPEN_WORLD = frozenset(
+    {
+        "sendMessage",
+        "startConversation",
+        "messagePerson",
+        "replyInInbox",
+        "startOutreachGoal",
+        "createOutreachEmailDrafts",
+        "createPitchReelComment",
+        "resharePitchReel",
+        "togglePublishIdea",
+        "inviteCollaborator",
+        "submitContactForm",
+        "findProspects",
+        "researchMarket",
+        "setProfilePictureFromUrl",
+    }
+)
+
+
 def graphql_tools(catalog: dict) -> list[dict]:
     tools = []
     for op in catalog["operations"]:
@@ -258,16 +281,8 @@ def graphql_tools(catalog: dict) -> list[dict]:
                     "readOnlyHint": op["kind"] == "query",
                     "destructiveHint": destructive,
                     "idempotentHint": op["kind"] == "query",
-                    "openWorldHint": op["name"]
-                    in {
-                        "sendMessage",
-                        "startConversation",
-                        "createPitchReelComment",
-                        "resharePitchReel",
-                        "togglePublishIdea",
-                        "inviteCollaborator",
-                        "submitContactForm",
-                    },
+                    "openWorldHint": op["name"] in OPEN_WORLD
+                    or op["name"].startswith("github"),
                 },
                 "_call": {
                     "via": "graphql",

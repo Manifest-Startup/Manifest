@@ -101,7 +101,9 @@
   },
   "migrations": [{ "tag": "v1-backend-container", "new_sqlite_classes": ["BackendContainer"] }],
   // Secrets (not here): EDGE_SHARED_SECRET via `wrangler secret put`, the same value
-  // the backend checks so it only accepts edge traffic; BACKEND_ENV (see above).
+  // the backend checks so it only accepts edge traffic; BACKEND_ENV (see above);
+  // OPENAI_APPS_CHALLENGE_TOKEN, the ChatGPT plugin directory's domain-check token,
+  // served at /.well-known/openai-apps-challenge (unset = 404).
   "vars": {
     // "container" sends backend paths to the container; anything else to BACKEND_ORIGIN
     // (the old Render service), so switching back is this one value.

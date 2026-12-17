@@ -63,6 +63,15 @@ async function handleRequest(request, env, ctx) {
     const userAgent = request.headers.get("user-agent") || "";
     const wantsMarkdown = (request.headers.get("accept") || "").includes("text/markdown");
     const isAgentBrowser = /ChatGPT-User|Claude-User|Perplexity-User/i.test(userAgent);
+    if (pathname === "/.well-known/openai-apps-challenge") {
+      // ChatGPT plugin directory domain check: the exact token from the OpenAI dashboard,
+      // as plain text. Set it with `wrangler secret put OPENAI_APPS_CHALLENGE_TOKEN`.
+      const token = (env.OPENAI_APPS_CHALLENGE_TOKEN || "").trim();
+      return new Response(token || "Not found", {
+        status: token ? 200 : 404,
+        headers: { "content-type": "text/plain; charset=utf-8", "cache-control": "no-store" }
+      });
+    }
     if (pathname === "/.well-known/agent-skills/index.json") {
       return env.ASSETS.fetch(request);
     }

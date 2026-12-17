@@ -119,6 +119,7 @@ def test_discovery_documents_point_at_each_other(app):
     assert resource["authorization_servers"] == [server["issuer"]]
     assert server["code_challenge_methods_supported"] == ["S256"]
     assert server["client_id_metadata_document_supported"] is True
+    assert server["authorization_response_iss_parameter_supported"] is True
     assert set(server["grant_types_supported"]) == {"authorization_code", "refresh_token"}
 
 
@@ -303,7 +304,9 @@ def test_bad_requests_redirect_with_an_error(browser, overrides, error):
         "/api/oauth/authorize", params=authorize_params(client_id, challenge, **overrides)
     )
     assert response.status_code == 303
-    assert parse_qs(urlsplit(response.headers["location"]).query)["error"] == [error]
+    query = parse_qs(urlsplit(response.headers["location"]).query)
+    assert query["error"] == [error]
+    assert query["iss"] == [agent_oauth.ISSUER]  # RFC 9207: errors name the issuer too
 
 
 def test_stale_sign_in_goes_through_open_media_again(app, monkeypatch):
@@ -322,7 +325,9 @@ def test_deny_returns_access_denied(browser):
     response = browser.get(
         "/api/oauth/authorize", params=authorize_params(client_id, challenge, deny="1")
     )
-    assert parse_qs(urlsplit(response.headers["location"]).query)["error"] == ["access_denied"]
+    query = parse_qs(urlsplit(response.headers["location"]).query)
+    assert query["error"] == ["access_denied"]
+    assert query["iss"] == [agent_oauth.ISSUER]
 
 
 def test_forged_allow_link_is_refused(browser):
