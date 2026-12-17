@@ -61,6 +61,16 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 
 Pair it with the [Open Media plugin](https://github.com/Manifest-Startup/open-media) for the rest of your Open Media inbox and feed; Manifest's messages and pitch shorts run on the same account.
 
+## Data and other services
+
+The plugin reads and changes your Manifest account (ideas, documents, customers, messages, investments, team and settings) through the Manifest MCP server, only after you sign in. What you create is kept in your account until you delete it or your account ([privacy policy](https://manifeststartup.com/legal/privacy)).
+
+One skill can use a service other than Manifest, and only when you ask for it:
+
+- **Apollo.io**: when finding first customers, `manifest-customers` can search with the Apollo.io tools signed in to your own Apollo account, then save the people it finds to Manifest.
+
+GitHub, Gmail, OpenAI and other integrations you connect run through Manifest's server with your own sign-in; keys never pass through the chat.
+
 ## Safety, by design
 
 - Destructive tools (delete, publish, record a contribution, revoke, erase…) refuse to run until the agent has shown you what will happen and called again with `confirm: true`. Every tool carries MCP read-only and destructive hints, so hosts can ask you too.
