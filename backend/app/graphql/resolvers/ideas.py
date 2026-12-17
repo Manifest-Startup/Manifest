@@ -273,11 +273,14 @@ class IdeasQuery:
         title: str | None = None,
         query: str | None = None,
     ) -> IdeaLandscape:
-        """Competitors, research papers, launches and similar published ideas for a note.
+        """The market around a note: competitors, money, complaints, research and rules, cited.
 
-        Needs no AI key: searches OpenAlex, Hacker News, GitHub, Wikipedia and
-        published Manifest ideas. Pass `query` to search your own words instead
-        of the terms taken from the note.
+        Needs no AI key: searches the App Store (apps and their low-star reviews), SEC
+        EDGAR (crowdfunding and public-company filings), Hacker News, GitHub, OpenAlex,
+        the Federal Register, Wikipedia and published Manifest ideas, and notes when each
+        competitor's site went online (Wayback Machine). With an OpenAI key, `summary` is a
+        senior founder's brief of it. Pass `query` to search your own words instead of the
+        terms taken from the note.
         """
         from app.graphql.resolvers.search import _search_idea_records
         from app.services.ai.credentials import current_openai_key

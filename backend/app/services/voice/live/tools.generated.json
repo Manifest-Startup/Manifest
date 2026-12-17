@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "48b68d570b7532050f0732967a3f3d599bfe21a2b2b906d3925c5bd7c254f162",
+ "catalog_sha256": "671144e94bd13c48d407747cbe68635eb4948a6340ca37b4ad68e2de575c15ab",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -3908,7 +3908,7 @@
   {
    "name": "idea_landscape",
    "title": "Idea landscape",
-   "description": "Competitors, research papers, launches and similar published ideas for a note.",
+   "description": "The market around a note: competitors, money, complaints, research and rules, cited.",
    "inputSchema": {
     "type": "object",
     "properties": {

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "87866510f7ff5062dafc2211bcc6fd405328fb289112dd4418cdecc2bb468bf6",
+ "schema_sha256": "f541a65547382763acb6e4fed5565c05bbe9e0cccf75556eb6bb9b8853021cb2",
  "operations": [
   {
    "name": "me",
@@ -236,7 +236,7 @@
    "name": "ideaLandscape",
    "command": "idea-landscape",
    "kind": "query",
-   "description": "Competitors, research papers, launches and similar published ideas for a note.",
+   "description": "The market around a note: competitors, money, complaints, research and rules, cited.",
    "destructive": false,
    "returns": "IdeaLandscape!",
    "selection": "{ query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable summary { lead } summaryBy }",

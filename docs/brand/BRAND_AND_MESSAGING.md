@@ -59,7 +59,7 @@ Every public claim must sit in the first table. Check the code before moving any
 
 | Claim | Evidence |
 |---|---|
-| Similar ideas and competitors, with sources | `similar_ideas` document; `ideaLandscape` (OpenAlex, Hacker News, GitHub, Wikipedia) |
+| Similar ideas and competitors, with sources | `similar_ideas` document; `ideaLandscape` (App Store and reviews, SEC EDGAR, Hacker News, GitHub, OpenAlex, Federal Register, Wikipedia, Wayback Machine) |
 | First drafts: business model canvas, pitch deck (PPTX export), product requirements, patent notes | Five document types in the backend |
 | Drafts update as the idea changes, with versions | Regeneration on description save (throttled); idea versions |
 | Invite collaborators as editors, commenters or viewers | Collaboration roles; live co-editing |

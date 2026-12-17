@@ -12,6 +12,58 @@ NOTE = (
 )
 
 
+APPS = [
+    {
+        "trackName": "Tiny Meal Planner",
+        "trackViewUrl": "https://apps.apple.com/us/app/tiny/id111",
+        "description": "A weekly meal plan from your grocery list.",
+        "averageUserRating": 4.9,
+        "userRatingCount": 4,
+        "formattedPrice": "Free",
+        "releaseDate": "2025-01-01T00:00:00Z",
+        "sellerName": "Tiny Co",
+    },
+    {
+        "trackName": "Big Meal Planner",
+        "trackViewUrl": "https://apps.apple.com/us/app/big/id222",
+        "description": "Plan meals, build a grocery list and track your pantry.",
+        "averageUserRating": 4.4,
+        "userRatingCount": 2200,
+        "formattedPrice": "Free",
+        "releaseDate": "2016-01-01T00:00:00Z",
+        "sellerName": "Big Co",
+    },
+]
+REVIEWS = [
+    {"im:rating": {"label": "5"}, "title": {"label": "Love it"}, "content": {"label": "Great."}},
+    {
+        "im:rating": {"label": "1"},
+        "title": {"label": "Charged after cancelling"},
+        "content": {"label": "I was charged after cancelling the trial."},
+    },
+]
+SEC_HITS = [
+    {
+        "_id": "0001769210-19-000001:formc.pdf",
+        "_source": {
+            "display_names": ["MEALTHY, LLC  (CIK 0001769210)"],
+            "ciks": ["0001769210"],
+            "root_forms": ["C"],
+            "file_date": "2022-05-14",
+        },
+    },
+    {
+        "_id": "0000910329-24-000002:med-10k.htm",
+        "_source": {
+            "display_names": ["MEDIFAST INC  (MED)  (CIK 0000910329)"],
+            "ciks": ["0000910329"],
+            "root_forms": ["10-K"],
+            "file_date": "2024-03-01",
+        },
+    },
+]
+
+
 def _fake_client(fail: set[str] | None = None) -> httpx.AsyncClient:
     fail = fail or set()
 
@@ -62,6 +114,16 @@ def _fake_client(fail: set[str] | None = None) -> httpx.AsyncClient:
             return httpx.Response(200, json={"items": []})
         if host == "en.wikipedia.org":
             return httpx.Response(200, json={"pages": []})
+        if host == "itunes.apple.com" and request.url.path == "/search":
+            return httpx.Response(200, json={"results": APPS})
+        if host == "itunes.apple.com" and "customerreviews" in request.url.path:
+            return httpx.Response(200, json={"feed": {"entry": REVIEWS}})
+        if host == "efts.sec.gov":
+            return httpx.Response(200, json={"hits": {"hits": SEC_HITS}})
+        if host == "www.federalregister.gov":
+            return httpx.Response(200, json={"results": []})
+        if host == "web.archive.org":
+            return httpx.Response(200, json=[["timestamp"], ["20170420090945"]])
         return httpx.Response(404)
 
     return httpx.AsyncClient(transport=httpx.MockTransport(handler))
@@ -120,7 +182,17 @@ async def test_search_landscape_keeps_relevant_cited_results():
     paper = next(item for item in result.items if item.source == "OpenAlex")
     assert paper.metric == "1 citation"
     assert paper.url == "https://doi.org/10.1/abc"
-    assert {s.name for s in result.sources} == {"OpenAlex", "Hacker News", "GitHub", "Wikipedia"}
+    assert {s.name for s in result.sources} == {
+        "OpenAlex",
+        "Hacker News",
+        "GitHub",
+        "Wikipedia",
+        "App Store",
+        "SEC EDGAR",
+        "Federal Register",
+        "App Store reviews",
+        "Wayback Machine",
+    }
 
 
 @pytest.mark.asyncio
@@ -261,3 +333,138 @@ def test_placeholder_titles_do_not_steer_the_search():
     terms = landscape.extract_terms(NOTE, "Brand New Idea")
     assert not any("brand" in term for term in terms)
     assert terms == landscape.extract_terms(NOTE, "")
+
+
+@pytest.mark.asyncio
+async def test_market_sources_add_apps_money_complaints_and_launch_years(monkeypatch):
+    monkeypatch.delenv("CENSUS_API_KEY", raising=False)
+    monkeypatch.delenv("PATENTSVIEW_API_KEY", raising=False)
+    async with _fake_client() as client:
+        result = await landscape.search_landscape(NOTE, "Receipt to meal plan", client=client)
+    by_source = {}
+    for item in result.items:
+        by_source.setdefault(item.source, []).append(item)
+
+    apps = {item.title: item for item in by_source["App Store"]}
+    assert apps["Big Meal Planner"].metric == "4.4★ from 2.2k ratings · Free"
+    assert apps["Big Meal Planner"].year == 2016
+
+    funding, public = by_source["SEC EDGAR"]
+    assert (funding.kind, funding.title) == ("funding", "Mealthy, LLC")
+    assert "crowdfunding" in funding.snippet and "“meal plan”" in funding.snippet
+    assert (
+        funding.url
+        == "https://www.sec.gov/Archives/edgar/data/1769210/000176921019000001/formc.pdf"
+    )
+    assert (public.kind, public.title) == ("company", "Medifast Inc")
+
+    # Only low ratings, and from the apps most people rate first.
+    complaints = by_source["App Store reviews"]
+    assert [c.title for c in complaints] == ["Charged after cancelling"] * 2
+    assert complaints[0].metric == "1★ review of Big Meal Planner"
+
+    launch = next(i for i in by_source["Hacker News"] if i.kind == "product")
+    assert launch.snippet.endswith("Online since 2017 (Wayback Machine).")
+    assert {s.name for s in result.sources}.isdisjoint({"US Census", "USPTO"})  # no keys set
+
+
+@pytest.mark.asyncio
+async def test_sec_never_searches_a_single_word():
+    from app.services.ideas import market_sources
+
+    async with _fake_client() as client:
+        assert await market_sources.sec_filings(client, "library") == []
+
+
+def test_keyed_sources_join_only_when_their_key_is_set(monkeypatch):
+    monkeypatch.delenv("PATENTSVIEW_API_KEY", raising=False)
+    assert "USPTO" not in [s[0] for s in landscape._active_sources()]
+    monkeypatch.setenv("PATENTSVIEW_API_KEY", "test")
+    assert "USPTO" in [s[0] for s in landscape._active_sources()]
+
+
+def test_best_industry_needs_two_shared_words():
+    from app.services.ideas import market_sources
+
+    rows = [
+        ["722", "Food services and drinking places", "1", "1", "1"],
+        ["722320", "Caterers", "1", "1", "1"],
+        ["532310", "General rental centers", "1", "1", "1"],
+    ]
+    assert market_sources.best_industry(rows, ["food services", "drinking"])[0] == "722"
+    assert market_sources.best_industry(rows, ["tool rental"]) is None
+
+
+def test_source_summary_covers_money_complaints_market_and_rules():
+    L = landscape.LandscapeItem
+    items = [
+        L(kind="product", title="Big app", source="App Store", metric="4.4★ from 2.2k ratings"),
+        L(kind="product", title="Small launch", source="Hacker News", metric="3 points"),
+        L(
+            kind="funding",
+            title="Mealthy, LLC",
+            source="SEC EDGAR",
+            snippet="Its equity crowdfunding offering (Form C, 2022) mentions “meal plan”.",
+        ),
+        L(
+            kind="complaint",
+            title="Charged",
+            source="App Store reviews",
+            snippet="I was charged after cancelling. Never again.",
+            metric="1★ review of Big app",
+        ),
+        L(
+            kind="market",
+            title="Caterers: 9 US business locations",
+            source="US Census",
+            snippet="9 US business locations (NAICS 722320, County Business Patterns 2022).",
+        ),
+        L(
+            kind="regulation",
+            title="Food labeling",
+            source="Federal Register",
+            year=2025,
+            metric="Rule · FDA",
+        ),
+    ]
+    paragraphs = landscape.summarize_from_sources(items)
+    assert [p.lead for p in paragraphs] == [
+        "Already out there",
+        "Money in this space",
+        "What customers complain about",
+        "Market size",
+        "Rules and patents to know",
+    ]
+    assert paragraphs[0].sentences[0].text.startswith("Big app")  # most traction leads
+    assert (
+        paragraphs[2].sentences[0].text
+        == "“I was charged after cancelling.” (1★ review of Big app)"
+    )
+    assert paragraphs[4].sentences[0].text == "Rule (2025): “Food labeling”"
+    for paragraph in paragraphs:
+        for sentence in paragraph.sentences:
+            source = items[sentence.citations[0] - 1]
+            if sentence.quote:
+                assert sentence.quote.lower() in f"{source.title} {source.snippet or ''}".lower()
+
+
+def test_complaints_quote_the_complaint_not_the_polite_opener():
+    item = landscape.LandscapeItem(
+        kind="complaint",
+        title="Almost there",
+        source="App Store reviews",
+        snippet="The concept for this app is perfect. But it crashes every time I scan a receipt.",
+    )
+    sentence = landscape._complaint_sentence(1, item)
+    assert sentence.text == "“But it crashes every time I scan a receipt.”"
+    assert sentence.quote in item.snippet
+
+
+def test_study_labels_are_dropped_from_findings():
+    item = landscape.LandscapeItem(
+        kind="research",
+        title="Study",
+        source="OpenAlex",
+        snippet="Aim: Families plan meals weekly. More.",
+    )
+    assert landscape._paper_sentence(1, item).text == "A study: Families plan meals weekly."
