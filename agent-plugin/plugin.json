@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manifest",
-  "version": "2.16.0",
+  "version": "2.16.1",
   "description": "Manifest for AI agents: find out whether an idea is worth pursuing before you commit real time or money. Create and qualify ideas; generate Business Model Canvas, pitch deck, PRD and provisional patent drafts; browse pitch shorts and message founders; keep a record of contributions to an idea (a record, not an investment); manage collaborators, privacy and your account. Everything you can do in Manifest, with every destructive change confirmed first.",
   "author": {
     "name": "Anyfound, Inc.",
@@ -28,7 +28,7 @@
       "interface": {
         "displayName": "Manifest",
         "shortDescription": "Test startup ideas fast",
-        "longDescription": "Manifest helps you find out whether a startup idea is worth pursuing before you commit real time or money. This plugin connects your Manifest account to ChatGPT.\n\nCapture and qualify ideas, check them against similar ideas, and read or generate a Business Model Canvas, pitch deck, product requirements document and provisional patent draft. Browse pitch shorts, read and answer messages from founders through Open Media, keep a record of who contributed to an idea (a record, not an investment), and manage collaborators, privacy and account settings.\n\nYou sign in on Manifest's own page with your Open Media account. Anything destructive, such as deleting an idea or sending a reply, is shown to you first and runs only after you say yes. Generated documents are drafts, not legal, financial or investment advice.\n\nYou need a Manifest account, which you can create for free at manifeststartup.com.",
+        "longDescription": "Manifest helps you find out whether a startup idea is worth pursuing before you commit real time or money. This plugin connects your Manifest account to ChatGPT.\n\nCapture and qualify ideas, check them against similar ideas, and read or generate a Business Model Canvas, pitch deck, product requirements document and provisional patent draft. Browse pitch shorts, read and answer messages from founders through Open Media, keep a record of who contributed to an idea (a record, not an investment), and manage collaborators, privacy and account settings.\n\nYou sign in on Manifest's own page with your Open Media account. Anything destructive, such as deleting an idea or sending a reply, is shown to you first and runs only after you say yes. Generated documents are drafts, not legal, financial or investment advice.\n\nYou need a Manifest account, which you can create at manifeststartup.com.",
         "developerName": "Manifest Startup",
         "category": "Business & Operations",
         "capabilities": [
