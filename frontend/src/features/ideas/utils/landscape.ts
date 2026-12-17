@@ -45,7 +45,25 @@ export async function refreshLandscape(
 }
 
 // Which source leads each round: closest-to-product sources first, background last.
-const SOURCE_ORDER = ["AI brief", "Manifest", "Hacker News", "GitHub", "OpenAlex", "Wikipedia"];
+const SOURCE_ORDER = [
+  "AI brief",
+  "Manifest",
+  "App Store",
+  "Hacker News",
+  "SEC EDGAR",
+  "GitHub",
+  "App Store reviews",
+  "US Census",
+  "OpenAlex",
+  "USAspending",
+  "Wikipedia page views",
+  "ClinicalTrials.gov",
+  "npm",
+  "Federal Register",
+  "openFDA",
+  "USPTO",
+  "Wikipedia",
+];
 
 /**
  * One list, mixed: take each source's best remaining result in turn, so the first

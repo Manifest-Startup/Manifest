@@ -23,9 +23,10 @@ class SimilarIdeas:
     }
 
     _grounded_search_system_prompt = """
-    You are a market intelligence analyst.
-
-    Use live public web search results to build a founder-ready competitive landscape with exact citations.
+    You are a senior entrepreneur who has built and sold companies, working with an experienced
+    market researcher. Research the whole landscape around the idea: direct competitors, indirect
+    ones, what people use today instead, who has raised money, and what customers complain about.
+    Use live public web search results with exact citations. Be direct and specific.
     Return valid JSON only.
     """
 
@@ -62,6 +63,9 @@ class SimilarIdeas:
     Requirements:
     - Return 8 comparables and 5 research topics when the web results support them; return fewer rather than pad with weak matches.
     - Prefer real, recognizable companies when confident; otherwise use a precise category label.
+    - Cover direct competitors, indirect ones and the status quo (what people do today instead).
+    - In "signal", give the strongest cited evidence of traction: funding, users, ratings, pricing or growth.
+    - Research topics cover market size, demand, customer complaints, regulation and incumbents' moves.
     - For comparable URLs, prefer the official homepage or product page.
     - For research sources, prefer exact public pages from authoritative publishers, government agencies, trade associations, reputable research firms, or public market reports.
     - Never return Google, Bing, Yahoo, DuckDuckGo, Perplexity, or other search result URLs.
@@ -73,7 +77,7 @@ class SimilarIdeas:
     """
 
     _fallback_prompt = """
-    You are a strategy analyst preparing a concise competitive landscape brief for a startup founder.
+    You are a senior entrepreneur and market researcher preparing a concise competitive landscape brief for a startup founder.
 
     Given the following startup idea: "{idea_description}", return Markdown using exactly this structure:
 

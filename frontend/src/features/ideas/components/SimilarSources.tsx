@@ -66,6 +66,12 @@ const External: React.FC<{ url?: string | null; className: string; children: Rea
     </span>
   );
 
+/** End a summary sentence with one full stop, unless it already ends in ".", "?", "!" or "…". */
+export const asSentence = (text: string) => {
+  const trimmed = text.trimEnd();
+  return /[.!?…]["”’)]*$/.test(trimmed) ? trimmed : `${trimmed}.`;
+};
+
 /** Perplexity-style read of the sources: bold lead-ins, sentences, numbered citations that open the page. */
 export const SourceSummary: React.FC<{
   paragraphs: LandscapeParagraph[];
@@ -96,7 +102,7 @@ export const SourceSummary: React.FC<{
                 data-lit={lit || undefined}
                 onMouseEnter={() => onFocus({ sources: sentence.citations, sentence: key })}
               >
-                {sentence.text.replace(/\s*\.?$/, ".")}
+                {asSentence(sentence.text)}
                 {sentence.citations.map((n) => {
                   const item = items[n - 1];
                   if (!item) return null;

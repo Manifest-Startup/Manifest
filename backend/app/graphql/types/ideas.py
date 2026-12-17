@@ -59,13 +59,22 @@ class SimilarIdeas:
 
 @strawberry.type(description="One cited result in an idea's landscape.")
 class LandscapeItem:
-    kind: str = strawberry.field(description="product, research, discussion, concept or idea.")
+    kind: str = strawberry.field(
+        description=(
+            "product, research, discussion, concept, idea, funding, company, grant, complaint, "
+            "regulation, patent, trial, market, signal or adoption."
+        )
+    )
     title: str
-    source: str = strawberry.field(description="Where it came from, e.g. OpenAlex or Hacker News.")
+    source: str = strawberry.field(
+        description="Where it came from, e.g. App Store, SEC EDGAR, OpenAlex or Hacker News."
+    )
     url: str | None = None
     snippet: str | None = None
     year: int | None = None
-    metric: str | None = strawberry.field(default=None, description="Citations, stars or points.")
+    metric: str | None = strawberry.field(
+        default=None, description="Ratings, stars, points, citations or the filing type."
+    )
     idea_id: str | None = strawberry.field(default=None, description="Set for Manifest ideas.")
 
 
