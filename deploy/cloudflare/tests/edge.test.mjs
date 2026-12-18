@@ -157,6 +157,10 @@ test("serves the OpenAI apps challenge token as plain text, and 404 until it is 
 });
 
 test("/chatgpt/mcp serves the ChatGPT edition of the MCP server", async () => {
+  // Cloudflare only runs the Worker for listed paths; others get the static 404 page.
+  const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  const runWorkerFirst = JSON.parse(wrangler).assets.run_worker_first;
+  for (const path of ["/mcp", "/chatgpt/mcp", "/docs/mcp"]) assert.ok(runWorkerFirst.includes(path), path);
   const { default: worker } = await import("../src/index.mjs");
   const ctx = { waitUntil() {}, passThroughOnException() {} };
   const env = { BACKEND_ORIGIN: "https://backend.example.com" };
