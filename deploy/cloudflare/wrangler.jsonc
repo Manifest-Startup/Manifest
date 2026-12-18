@@ -53,6 +53,7 @@
       "/terms",
       "/developers",
       "/mcp",
+      "/chatgpt/mcp",
       "/graphql",
       "/graphql/*",
       "/socket.io/*",
