@@ -81,6 +81,10 @@ def _contrast(hex_a: str, hex_b: str) -> float:
 
 GENERATED = ROOT / "deploy" / "cloudflare" / "src" / "mcp-tools.generated.json"
 CHATGPT_PATH = "/chatgpt/mcp"
+# OpenAI keys plugins by package name, and an uploaded app can't change its MCP URL. The first
+# draft (package ``manifest``) pointed at ``/mcp``, so the ChatGPT edition ships under the same
+# name as the Claude directory copy. The listing's display name stays "Manifest".
+CHATGPT_NAME = "manifest-startup"
 DROPPED_SKILLS = {"manifest-admin"}
 
 
@@ -103,6 +107,13 @@ def chatgpt_mcp(raw: bytes) -> bytes:
         if "resource" in auth:
             auth["resource"] = origin + CHATGPT_PATH
     return (json.dumps(config, indent=2) + "\n").encode()
+
+
+def chatgpt_manifest(raw: bytes) -> bytes:
+    """``plugin.json`` under the ChatGPT edition's package name."""
+    manifest = json.loads(raw)
+    manifest["name"] = CHATGPT_NAME
+    return (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
 
 
 def chatgpt_skill(text: str, excluded: set[str]) -> str:
@@ -202,6 +213,7 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
 
 def package_files(plugin_dir: Path = PLUGIN) -> dict[str, bytes]:
     files = {name: (plugin_dir / name).read_bytes() for name in ROOT_FILES}
+    files["plugin.json"] = chatgpt_manifest(files["plugin.json"])
     files["mcp.json"] = chatgpt_mcp(files["mcp.json"])
     excluded = _excluded()
     for folder in FOLDERS:

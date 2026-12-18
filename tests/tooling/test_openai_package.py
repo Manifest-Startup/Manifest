@@ -67,6 +67,14 @@ def test_problems_catch_a_bad_listing(tmp_path):
 
 def test_package_is_the_chatgpt_edition():
     files = pkg.package_files()
+    manifest = json.loads(files["plugin.json"])
+    assert manifest["name"] == "manifest-startup"
+    assert manifest["extensions"]["com.openai"]["interface"]["displayName"] == "Manifest"
+    assert {k: v for k, v in manifest.items() if k != "name"} == {
+        k: v
+        for k, v in json.loads((ROOT / "agent-plugin" / "plugin.json").read_text()).items()
+        if k != "name"
+    }
     server = json.loads(files["mcp.json"])["mcpServers"]["manifest"]
     assert server["url"] == "https://manifeststartup.com/chatgpt/mcp"
     assert server["extensions"]["com.openai"]["auth"]["resource"] == server["url"]

@@ -42,6 +42,8 @@ Portal: <https://platform.openai.com/plugins> → **Upload new or existing plugi
 | Commerce | No |
 | Countries | No restriction (`[]`) |
 
+Package name: **`manifest-startup`** (the same as the Claude directory copy). OpenAI matches uploads to an app by package name and refuses to change an existing app's MCP URL, and the first draft, `manifest`, pointed at `/mcp`. The listing's display name stays "Manifest". The old `manifest` draft was never submitted; delete it in the dashboard when convenient.
+
 ## MCP server and sign-in
 
 | Item | Value |
