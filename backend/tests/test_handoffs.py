@@ -353,7 +353,7 @@ def test_connectors_say_what_is_missing_and_how_to_connect_it(monkeypatch):
     assert rows["github"]["connected"] and rows["github"]["howToConnect"] == "Connected."
     assert "start_integration_connection" in rows["gmail"]["howToConnect"]
     assert rows["openai"]["kind"] == "key"
-    assert "open-media" in rows["open_media"]["install"]
+    assert "Manifest-Startup/OpenMedia" in rows["open_media"]["install"]
     assert rows["notion"]["kind"] == "partner"
 
 
