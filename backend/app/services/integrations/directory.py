@@ -15,7 +15,7 @@ from typing import Any
 
 OPEN_MEDIA_PLUGIN = (
     "For the rest of your Open Media inbox and feed in your AI app, install the Open Media "
-    "plugin from https://github.com/Manifest-Startup/open-media (it runs on the same account)."
+    "plugin from https://github.com/Manifest-Startup/OpenMedia (it runs on the same account)."
 )
 
 

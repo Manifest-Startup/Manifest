@@ -57,7 +57,7 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 - **13 skills**: `manifest` (start here), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team`, `manifest-account` and `manifest-admin`.
 - **14 slash commands**: `new-idea`, `note`, `ideas`, `plan`, `customers`, `write-docs`, `vault`, `github`, `feedback`, `pitch`, `messages`, `portfolio`, `account` and `connect`.
 
-Pair it with the [Open Media plugin](https://github.com/Manifest-Startup/open-media) for the rest of your Open Media inbox and feed; Manifest's messages and pitch shorts run on the same account.
+Pair it with the [Open Media plugin](https://github.com/Manifest-Startup/OpenMedia) for the rest of your Open Media inbox and feed; Manifest's messages and pitch shorts run on the same account.
 
 ## Data and other services
 
