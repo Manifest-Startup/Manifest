@@ -1,5 +1,5 @@
 import plugin from "../../../agent-plugin/plugin.json" with { type: "json" };
-import { ACCOUNT_INSTRUCTIONS, ACCOUNT_TOOLS, AuthRequired, callAccountTool, replacedResult } from "./mcp-account.mjs";
+import { ACCOUNT_INSTRUCTIONS, AuthRequired, accountToolsFor, callAccountTool, replacedResult } from "./mcp-account.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18", "2025-11-25"]);
@@ -180,11 +180,11 @@ function response(payload, status = 200, protocolVersion = PROTOCOL_VERSION) {
 
 /** 401 that points OAuth-capable clients at the protected-resource metadata (RFC 9728). */
 export function authRequired(request, description = "Sign in with Manifest to use your account.") {
-  const origin = new URL(request.url).origin;
+  const { origin, pathname } = new URL(request.url);
   const res = response({ error: "invalid_token", error_description: description }, 401);
   res.headers.set(
     "www-authenticate",
-    `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource/mcp", error="invalid_token", error_description="${description}"`,
+    `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource${pathname}", error="invalid_token", error_description="${description}"`,
   );
   return res;
 }
@@ -242,14 +242,19 @@ async function invokeTool(request, name, args, proxyApi) {
   }
 }
 
-/** Stateless JSON-RPC endpoint backed by the existing, permission-checked REST API. */
-export async function handleManifestMcpRequest(request, proxyApi) {
+/**
+ * Stateless JSON-RPC endpoint backed by the existing, permission-checked REST API.
+ * `edition` (for example "chatgpt" at /chatgpt/mcp) serves the account tools minus that edition's
+ * generated exclude list; calls to an excluded tool fail as unknown.
+ */
+export async function handleManifestMcpRequest(request, proxyApi, { edition = null } = {}) {
+  const endpoint = new URL(request.url).pathname;
   if (request.method === "OPTIONS") return response(null, 204);
   if (request.method === "GET") {
     if ((request.headers.get("accept") ?? "").includes("text/event-stream")) {
       return response({ error: "Server-initiated event streams are not supported." }, 405);
     }
-    return response({ name: "Manifest MCP", transport: "streamable-http", endpoint: "/mcp" });
+    return response({ name: "Manifest MCP", transport: "streamable-http", endpoint });
   }
   if (request.method !== "POST") return new Response("Method not allowed", { status: 405, headers: { allow: "GET, POST, OPTIONS" } });
 
@@ -289,7 +294,7 @@ export async function handleManifestMcpRequest(request, proxyApi) {
   const kind = credentialKind(request);
   if (!kind) return authRequired(request);
   const account = kind === "session";
-  const available = account ? ACCOUNT_TOOLS : tools;
+  const available = account ? accountToolsFor(edition) : tools;
 
   switch (message.method) {
     case "initialize": {

@@ -10,7 +10,7 @@ Pitch shorts, likes, comments, reshares and messages run on the person's linked 
 ## Pitch shorts
 - `pitch_reels_feed` lists startup and pitch shorts ranked for the person: founders' pitch clips (`source` "manifest") and Open Media shorts from Lens, Farcaster, Bluesky and the other open networks (`source` is the network). Each has a `reason` ("Fundraising", "close to your idea …"); keep it, the author and the network when you summarise, and link `sourceUrl` for outside shorts.
 - Outside shorts have no idea and their authors aren't Manifest users: `canReact` false means like, comment and reshare only work where it was posted, and follow doesn't apply.
-- `toggle_pitch_reel_like`, `reshare_pitch_reel` (posts to the person's Open Media profile: say so first), `pitch_reel_comments`, `create_pitch_reel_comment` (show the exact comment before posting).
+- `toggle_pitch_reel_like`, `reshare_pitch_reel` (posts to the person's Open Media profile: say so first), `pitch_reel_comments`, `create_pitch_reel_comment` (public: show the exact comment, then call with `confirm: true` once they say yes).
 
 ## Ideas and people
 - `upvote_idea`, `toggle_upvote`, `remove_vote` for ideas in discovery.

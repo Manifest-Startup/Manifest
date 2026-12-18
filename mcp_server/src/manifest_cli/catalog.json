@@ -2528,7 +2528,7 @@
    "command": "github-update-issue",
    "kind": "mutation",
    "description": "Edit, close (state=closed) or reopen (state=open) an issue or pull request, or set its labels and assignees. state_reason: completed, not_planned or reopened.",
-   "destructive": false,
+   "destructive": true,
    "returns": "GithubIssue!",
    "selection": "{ number title state htmlUrl body author labels assignees commentsCount isPullRequest createdAt updatedAt closedAt comments { id body htmlUrl author createdAt } }",
    "args": [
@@ -2884,7 +2884,7 @@
    "command": "github-put-file",
    "kind": "mutation",
    "description": "Create or replace a text file with one commit (on `branch`, or the default branch).",
-   "destructive": false,
+   "destructive": true,
    "returns": "GithubFileCommit!",
    "selection": "{ path commitSha htmlUrl created }",
    "args": [
@@ -2987,7 +2987,7 @@
    "command": "github-run-workflow",
    "kind": "mutation",
    "description": "Start an Actions workflow that has a workflow_dispatch trigger (file name like deploy.yml, or its id). inputs: a JSON object of the workflow's inputs.",
-   "destructive": false,
+   "destructive": true,
    "returns": "Boolean!",
    "selection": "",
    "args": [
@@ -3034,7 +3034,7 @@
    "command": "github-rerun-workflow-run",
    "kind": "mutation",
    "description": "Re-run an Actions run (or only its failed jobs).",
-   "destructive": false,
+   "destructive": true,
    "returns": "Boolean!",
    "selection": "",
    "args": [
@@ -3646,7 +3646,7 @@
    "command": "create-pitch-reel-comment",
    "kind": "mutation",
    "description": "Comment on a pitch reel's Open Media clip.",
-   "destructive": false,
+   "destructive": true,
    "returns": "PitchReelCommentCreateResult!",
    "selection": "{ comment { commentId reelId authorId authorName authorHandle authorAvatar body createdAt isMine } }",
    "args": [

@@ -207,7 +207,9 @@ CONFIRM = {
 }
 
 
-def describe(base: str, *, kind: str, destructive: bool, admin: bool) -> str:
+def describe(
+    base: str, *, kind: str, destructive: bool, admin: bool, open_world: bool = False
+) -> str:
     text = " ".join(base.strip().replace("``", "`").split())
     if text and text[-1] not in ".!?":
         text += "."
@@ -215,9 +217,21 @@ def describe(base: str, *, kind: str, destructive: bool, admin: bool) -> str:
         text += " Admins only; others get a permission error."
     if destructive:
         text += " Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true."
+    elif kind != "query" and open_world:
+        text += " Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling."
     elif kind != "query":
         text += " Changes the person's Manifest account; say what you will do before calling."
     return text
+
+
+# The ChatGPT edition (``/chatgpt/mcp`` and the ChatGPT plugin ZIP) leaves out tools OpenAI's
+# review would refuse: admin tools, raw GitHub API passthroughs and a tool that takes a token
+# in chat (OpenAI plugin guidelines). Everything else is the same server and the same tools.
+CHATGPT_EXCLUDED = frozenset({"github_api", "github_api_request", "connect_github"})
+
+
+def chatgpt_excluded(names: list[str]) -> list[str]:
+    return sorted(n for n in names if n in CHATGPT_EXCLUDED or n.startswith("admin_"))
 
 
 # Operations that reach past the person's own Manifest account: they publish or send to other
@@ -265,6 +279,7 @@ def graphql_tools(catalog: dict) -> list[dict]:
         if required:
             schema["required"] = required
         admin = op["name"].startswith("admin")
+        open_world = op["name"] in OPEN_WORLD or op["name"].startswith("github")
         verb = "Read" if op["kind"] == "query" else "Run"
         base = op["description"] or f"{verb} {title(op['name']).lower()} in Manifest."
         selection = strip_secrets(op["selection"])
@@ -273,7 +288,11 @@ def graphql_tools(catalog: dict) -> list[dict]:
                 "name": snake(op["name"]),
                 "title": title(op["name"]),
                 "description": describe(
-                    base, kind=op["kind"], destructive=destructive, admin=admin
+                    base,
+                    kind=op["kind"],
+                    destructive=destructive,
+                    admin=admin,
+                    open_world=open_world,
                 ),
                 "inputSchema": schema,
                 "annotations": {
@@ -281,8 +300,7 @@ def graphql_tools(catalog: dict) -> list[dict]:
                     "readOnlyHint": op["kind"] == "query",
                     "destructiveHint": destructive,
                     "idempotentHint": op["kind"] == "query",
-                    "openWorldHint": op["name"] in OPEN_WORLD
-                    or op["name"].startswith("github"),
+                    "openWorldHint": open_world,
                 },
                 "_call": {
                     "via": "graphql",
@@ -323,6 +341,8 @@ def rest_tools() -> list[dict]:
         if required:
             schema["required"] = required
         read_only = cmd.method == "GET"
+        # GitHub commands act on the person's GitHub, not their Manifest account.
+        open_world = cmd.group.startswith("github")
         tools.append(
             {
                 "name": name,
@@ -332,6 +352,7 @@ def rest_tools() -> list[dict]:
                     kind="query" if read_only else "mutation",
                     destructive=cmd.destructive,
                     admin=False,
+                    open_world=open_world,
                 ),
                 "inputSchema": schema,
                 "annotations": {
@@ -339,7 +360,7 @@ def rest_tools() -> list[dict]:
                     "readOnlyHint": read_only,
                     "destructiveHint": cmd.destructive,
                     "idempotentHint": read_only,
-                    "openWorldHint": False,
+                    "openWorldHint": open_world,
                 },
                 "_call": {
                     "via": "rest",
@@ -375,6 +396,7 @@ def build() -> dict:
         "generated_by": "scripts/generate_agent_tools.py",
         "catalog_sha256": hashlib.sha256(CATALOG.read_bytes()).hexdigest(),
         "replaced": replaced,
+        "editions": {"chatgpt": {"exclude": chatgpt_excluded(names)}},
         "tools": sorted(tools, key=lambda t: t["name"]),
     }
 
@@ -470,7 +492,9 @@ def claude_directory_files() -> dict[Path, bytes]:
     manifest["displayName"] = CLAUDE_DIRECTORY_DISPLAY_NAME
     manifest["author"] = {**manifest.get("author", {}), "name": CLAUDE_DIRECTORY_DISPLAY_NAME}
     manifest["icon"] = "./.claude-plugin/icon.png"
-    files[Path(".claude-plugin/plugin.json")] = (json.dumps(manifest, indent=2, ensure_ascii=False) + "\n").encode()
+    files[Path(".claude-plugin/plugin.json")] = (
+        json.dumps(manifest, indent=2, ensure_ascii=False) + "\n"
+    ).encode()
     files[Path(".claude-plugin/icon.png")] = (PLUGIN / "assets" / "icon.png").read_bytes()
     for name in (".mcp.json", "LICENSE", "NOTICE", "TOOLS.md", "CONTEXT.md"):
         files[Path(name)] = (PLUGIN / name).read_bytes()
@@ -494,13 +518,14 @@ def claude_directory_files() -> dict[Path, bytes]:
 def sync_claude_directory(check: bool) -> list[str]:
     """Write ``claude-directory/`` (or, with ``check``, list what differs from it)."""
     files = claude_directory_files()
-    present = {
-        p.relative_to(CLAUDE_DIRECTORY)
-        for p in CLAUDE_DIRECTORY.rglob("*")
-        if p.is_file()
-    } if CLAUDE_DIRECTORY.exists() else set()
+    present = (
+        {p.relative_to(CLAUDE_DIRECTORY) for p in CLAUDE_DIRECTORY.rglob("*") if p.is_file()}
+        if CLAUDE_DIRECTORY.exists()
+        else set()
+    )
     stale = [
-        str(rel) for rel, data in files.items()
+        str(rel)
+        for rel, data in files.items()
         if rel not in present or (CLAUDE_DIRECTORY / rel).read_bytes() != data
     ] + [f"extra {rel}" for rel in sorted(present - set(files))]
     if check:

@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "afc2fac185515687ccc66cdb6471c3422bfe28b18bbb8a302de2dfcbd5870b17",
+ "catalog_sha256": "bc6ebc6cc395c51bbc4b6ef3b5d289825847fa85d4745d3e868ff1c60559af46",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -51,6 +51,22 @@
    "operation": "upload-profile-picture",
    "use": "set_profile_picture_from_url",
    "why": "Takes a multipart file: use set_profile_picture_from_url for an image link, or request_profile_picture_upload for a link where the person picks the file."
+  }
+ },
+ "editions": {
+  "chatgpt": {
+   "exclude": [
+    "admin_agent_runs",
+    "admin_cost_overview",
+    "admin_production_test_stats",
+    "admin_run_voice_test_case",
+    "admin_set_user_role",
+    "admin_voice_test_runs",
+    "admin_voice_test_stats",
+    "connect_github",
+    "github_api",
+    "github_api_request"
+   ]
   }
  },
  "tools": [
@@ -1148,7 +1164,7 @@
   {
    "name": "create_pitch_reel_comment",
    "title": "Create pitch reel comment",
-   "description": "Comment on a pitch reel's Open Media clip. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Comment on a pitch reel's Open Media clip. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1157,6 +1173,10 @@
      },
      "body": {
       "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
      }
     },
     "additionalProperties": false,
@@ -1168,7 +1188,7 @@
    "annotations": {
     "title": "Create pitch reel comment",
     "readOnlyHint": false,
-    "destructiveHint": false,
+    "destructiveHint": true,
     "idempotentHint": false,
     "openWorldHint": true
    },
@@ -1867,7 +1887,7 @@
   {
    "name": "find_prospects",
    "title": "Find prospects",
-   "description": "Find real companies that might buy, for the chosen segment (default: the recommended one), each with evidence of need, an explainable score and what is still unverified. Uses Apollo.io when the server has it, otherwise web search; websites are checked. more=true adds to the current list; exclude skips companies by name. About a minute. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Find real companies that might buy, for the chosen segment (default: the recommended one), each with evidence of need, an explainable score and what is still unverified. Uses Apollo.io when the server has it, otherwise web search; websites are checked. more=true adds to the current list; exclude skips companies by name. About a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2295,7 +2315,7 @@
   {
    "name": "github_bootstrap",
    "title": "Github bootstrap",
-   "description": "Create a GitHub repository for an idea (needs the GitHub integration). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Create a GitHub repository for an idea (needs the GitHub integration). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2317,7 +2337,7 @@
     "readOnlyHint": false,
     "destructiveHint": false,
     "idempotentHint": false,
-    "openWorldHint": false
+    "openWorldHint": true
    },
    "_call": {
     "via": "rest",
@@ -2370,7 +2390,7 @@
   {
    "name": "github_cancel_workflow_run",
    "title": "Github cancel workflow run",
-   "description": "Cancel an Actions run that is queued or in progress. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Cancel an Actions run that is queued or in progress. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2407,7 +2427,7 @@
   {
    "name": "github_comment",
    "title": "Github comment",
-   "description": "Comment on an issue or pull request. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Comment on an issue or pull request. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2534,7 +2554,7 @@
   {
    "name": "github_create_branch",
    "title": "Github create branch",
-   "description": "Create a branch from another branch, tag or commit (the default branch if omitted). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Create a branch from another branch, tag or commit (the default branch if omitted). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2575,7 +2595,7 @@
   {
    "name": "github_create_issue",
    "title": "Github create issue",
-   "description": "Open an issue. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Open an issue. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2630,7 +2650,7 @@
   {
    "name": "github_create_pull_request",
    "title": "Github create pull request",
-   "description": "Open a pull request from branch `head` into `base` (the default branch if omitted). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Open a pull request from branch `head` into `base` (the default branch if omitted). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2685,7 +2705,7 @@
   {
    "name": "github_create_release",
    "title": "Github create release",
-   "description": "Publish a release for a tag (created from `target` if it doesn't exist). Without a body, GitHub writes the release notes. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Publish a release for a tag (created from `target` if it doesn't exist). Without a body, GitHub writes the release notes. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2744,7 +2764,7 @@
   {
    "name": "github_create_repo",
    "title": "Github create repo",
-   "description": "Create a repository (private unless private=false), under you or an organization. With ideaId, its README starts from that idea's title and note. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Create a repository (private unless private=false), under you or an organization. With ideaId, its README starts from that idea's title and note. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3153,7 +3173,7 @@
   {
    "name": "github_put_file",
    "title": "Github put file",
-   "description": "Create or replace a text file with one commit (on `branch`, or the default branch). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Create or replace a text file with one commit (on `branch`, or the default branch). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3171,6 +3191,10 @@
      },
      "branch": {
       "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
      }
     },
     "additionalProperties": false,
@@ -3183,7 +3207,7 @@
    "annotations": {
     "title": "Github put file",
     "readOnlyHint": false,
-    "destructiveHint": false,
+    "destructiveHint": true,
     "idempotentHint": false,
     "openWorldHint": true
    },
@@ -3315,7 +3339,7 @@
   {
    "name": "github_rerun_workflow_run",
    "title": "Github rerun workflow run",
-   "description": "Re-run an Actions run (or only its failed jobs). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Re-run an Actions run (or only its failed jobs). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3328,6 +3352,10 @@
      "failedOnly": {
       "type": "boolean",
       "default": false
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
      }
     },
     "additionalProperties": false,
@@ -3339,7 +3367,7 @@
    "annotations": {
     "title": "Github rerun workflow run",
     "readOnlyHint": false,
-    "destructiveHint": false,
+    "destructiveHint": true,
     "idempotentHint": false,
     "openWorldHint": true
    },
@@ -3357,7 +3385,7 @@
   {
    "name": "github_review_pull_request",
    "title": "Github review pull request",
-   "description": "Review a pull request. event: APPROVE, REQUEST_CHANGES or COMMENT (needs a body). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Review a pull request. event: APPROVE, REQUEST_CHANGES or COMMENT (needs a body). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3403,7 +3431,7 @@
   {
    "name": "github_run_workflow",
    "title": "Github run workflow",
-   "description": "Start an Actions workflow that has a workflow_dispatch trigger (file name like deploy.yml, or its id). inputs: a JSON object of the workflow's inputs. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Start an Actions workflow that has a workflow_dispatch trigger (file name like deploy.yml, or its id). inputs: a JSON object of the workflow's inputs. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3418,6 +3446,10 @@
      },
      "inputs": {
       "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
      }
     },
     "additionalProperties": false,
@@ -3429,7 +3461,7 @@
    "annotations": {
     "title": "Github run workflow",
     "readOnlyHint": false,
-    "destructiveHint": false,
+    "destructiveHint": true,
     "idempotentHint": false,
     "openWorldHint": true
    },
@@ -3448,7 +3480,7 @@
   {
    "name": "github_update_issue",
    "title": "Github update issue",
-   "description": "Edit, close (state=closed) or reopen (state=open) an issue or pull request, or set its labels and assignees. state_reason: completed, not_planned or reopened. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Edit, close (state=closed) or reopen (state=open) an issue or pull request, or set its labels and assignees. state_reason: completed, not_planned or reopened. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3481,6 +3513,10 @@
       "items": {
        "type": "string"
       }
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
      }
     },
     "additionalProperties": false,
@@ -3492,7 +3528,7 @@
    "annotations": {
     "title": "Github update issue",
     "readOnlyHint": false,
-    "destructiveHint": false,
+    "destructiveHint": true,
     "idempotentHint": false,
     "openWorldHint": true
    },
@@ -4262,7 +4298,7 @@
   {
    "name": "invite_collaborator",
    "title": "Invite collaborator",
-   "description": "Invite a user to collaborate on an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Invite a user to collaborate on an idea. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4672,7 +4708,7 @@
   {
    "name": "message_person",
    "title": "Message person",
-   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6122,7 +6158,7 @@
   {
    "name": "research_market",
    "title": "Research market",
-   "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6167,7 +6203,7 @@
   {
    "name": "reshare_pitch_reel",
    "title": "Reshare pitch reel",
-   "description": "Reshare (or undo) a pitch reel's clip on the viewer's Open Media profile. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Reshare (or undo) a pitch reel's clip on the viewer's Open Media profile. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6726,7 +6762,7 @@
   {
    "name": "set_profile_picture_from_url",
    "title": "Set profile picture from url",
-   "description": "Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up to 3 MB). Returns the new picture's URL. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up to 3 MB). Returns the new picture's URL. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6821,7 +6857,7 @@
   {
    "name": "start_conversation",
    "title": "Start conversation",
-   "description": "Open (or reuse) an Open Media conversation with an idea's founder. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Open (or reuse) an Open Media conversation with an idea's founder. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6925,7 +6961,7 @@
   {
    "name": "start_outreach_goal",
    "title": "Start outreach goal",
-   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -6980,7 +7016,7 @@
   {
    "name": "submit_contact_form",
    "title": "Submit contact form",
-   "description": "Send a message to the Manifest team (up to 5 an hour). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Send a message to the Manifest team (up to 5 an hour). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

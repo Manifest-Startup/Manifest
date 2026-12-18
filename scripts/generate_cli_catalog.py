@@ -53,6 +53,13 @@ _DESTRUCTIVE_EXTRA = {
     # (The web app's composer is the person typing, so it calls GraphQL directly.)
     "send_message",
     "reply_in_inbox",
+    # Public, and posted under the person's name.
+    "create_pitch_reel_comment",
+    # GitHub writes that can overwrite a branch, start a deploy or close someone's issue.
+    "github_put_file",
+    "github_run_workflow",
+    "github_rerun_workflow_run",
+    "github_update_issue",
 }
 # Commands the CLI itself owns; a schema field with one of these names would be shadowed.
 RESERVED_COMMANDS = {

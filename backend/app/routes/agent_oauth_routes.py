@@ -1,6 +1,6 @@
 """OAuth for AI agents using the Manifest MCP server (ADR 0004).
 
-- ``GET  /.well-known/oauth-protected-resource[/mcp]`` and
+- ``GET  /.well-known/oauth-protected-resource[/mcp|/chatgpt/mcp]`` and
   ``GET  /.well-known/oauth-authorization-server``: discovery (RFC 9728, RFC 8414).
 - ``POST /api/oauth/register``: stateless dynamic client registration (RFC 7591).
 - ``GET  /api/oauth/authorize``: the browser approval page ("Allow <agent> to use Manifest?"),
@@ -56,6 +56,14 @@ def authorization_server_metadata():
 @router.get("/.well-known/oauth-protected-resource/mcp", include_in_schema=False)
 def protected_resource_metadata():
     return JSONResponse(agent_oauth.protected_resource_metadata(), headers=_PUBLIC_JSON)
+
+
+@router.get("/.well-known/oauth-protected-resource/chatgpt/mcp", include_in_schema=False)
+def chatgpt_protected_resource_metadata():
+    return JSONResponse(
+        agent_oauth.protected_resource_metadata(agent_oauth.CHATGPT_RESOURCE),
+        headers=_PUBLIC_JSON,
+    )
 
 
 def _oauth_error(

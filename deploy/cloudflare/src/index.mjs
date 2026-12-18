@@ -60,6 +60,9 @@ async function handleRequest(request, env, ctx) {
     if (pathname === "/mcp") {
       return handleManifestMcpRequest(request, (apiRequest) => proxyToOrigin(apiRequest, env));
     }
+    if (pathname === "/chatgpt/mcp") {
+      return handleManifestMcpRequest(request, (apiRequest) => proxyToOrigin(apiRequest, env), { edition: "chatgpt" });
+    }
     const userAgent = request.headers.get("user-agent") || "";
     const wantsMarkdown = (request.headers.get("accept") || "").includes("text/markdown");
     const isAgentBrowser = /ChatGPT-User|Claude-User|Perplexity-User/i.test(userAgent);

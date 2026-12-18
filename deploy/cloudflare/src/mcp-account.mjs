@@ -8,6 +8,17 @@
 import generated from "./mcp-tools.generated.json" with { type: "json" };
 
 export const ACCOUNT_TOOLS = generated.tools.map(({ _call, ...tool }) => tool);
+// Editions serve the same tools minus a generated exclude list (`/chatgpt/mcp`: no admin tools,
+// raw GitHub API passthroughs or token-in-chat tools; scripts/generate_agent_tools.py).
+const EDITION_EXCLUDES = Object.fromEntries(
+  Object.entries(generated.editions || {}).map(([edition, { exclude }]) => [edition, new Set(exclude)]),
+);
+export const EDITIONS = Object.keys(EDITION_EXCLUDES);
+export function accountToolsFor(edition) {
+  const exclude = edition ? EDITION_EXCLUDES[edition] : null;
+  if (edition && !exclude) throw new Error(`Unknown MCP edition: ${edition}`);
+  return exclude ? ACCOUNT_TOOLS.filter((tool) => !exclude.has(tool.name)) : ACCOUNT_TOOLS;
+}
 const CALLS = new Map(generated.tools.map((tool) => [tool.name, tool]));
 /** Operation names that aren't tools, each pointing at the tool that does its job. */
 export const REPLACED = generated.replaced || {};

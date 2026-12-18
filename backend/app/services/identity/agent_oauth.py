@@ -36,6 +36,9 @@ from app.services.shared import cache
 
 ISSUER = "https://manifeststartup.com"
 RESOURCE = f"{ISSUER}/mcp"
+# The ChatGPT edition of the same server (fewer tools; deploy/cloudflare/src/mcp.mjs).
+CHATGPT_RESOURCE = f"{ISSUER}/chatgpt/mcp"
+RESOURCES = (RESOURCE, CHATGPT_RESOURCE)
 SCOPE = "manifest"
 CODE_AUDIENCE = "manifest-agent-code"
 REFRESH_AUDIENCE = "manifest-agent-refresh"
@@ -128,9 +131,9 @@ def authorization_server_metadata() -> dict:
     }
 
 
-def protected_resource_metadata() -> dict:
+def protected_resource_metadata(resource: str = RESOURCE) -> dict:
     return {
-        "resource": RESOURCE,
+        "resource": resource,
         "authorization_servers": [ISSUER],
         "scopes_supported": [SCOPE],
         "bearer_methods_supported": ["header"],
@@ -313,9 +316,12 @@ def resolve_client(client_id: str | None) -> Client:
 
 
 def check_resource(resource: str | None) -> None:
-    """RFC 8707: tokens are only for the Manifest MCP server."""
-    if resource and resource.rstrip("/") not in (RESOURCE, ISSUER):
-        raise AgentOAuthError("invalid_target", f"This server only issues tokens for {RESOURCE}.")
+    """RFC 8707: tokens are only for the Manifest MCP server (either edition)."""
+    if resource and resource.rstrip("/") not in (*RESOURCES, ISSUER):
+        raise AgentOAuthError(
+            "invalid_target",
+            f"This server only issues tokens for {RESOURCE} and {CHATGPT_RESOURCE}.",
+        )
 
 
 def check_scope(scope: str | None) -> str:
