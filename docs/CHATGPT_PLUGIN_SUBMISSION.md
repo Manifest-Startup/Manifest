@@ -46,11 +46,11 @@ Portal: <https://platform.openai.com/plugins> → **Upload new or existing plugi
 
 | Item | Value |
 | --- | --- |
-| URL | `https://manifeststartup.com/mcp` (streamable HTTP) |
+| URL | `https://manifeststartup.com/chatgpt/mcp` (streamable HTTP): the ChatGPT edition of `/mcp`. The packager rewrites `mcp.json` to it. |
 | Auth | OAuth 2.1 + PKCE (S256), client mode **CIMD** (`mcp.json`). DCR also works (`/api/oauth/register`). |
-| Endpoints | authorize `https://manifeststartup.com/api/oauth/authorize`, token `https://manifeststartup.com/api/oauth/token`, resource `https://manifeststartup.com/mcp`, scope `manifest` |
+| Endpoints | authorize `https://manifeststartup.com/api/oauth/authorize`, token `https://manifeststartup.com/api/oauth/token`, resource `https://manifeststartup.com/chatgpt/mcp` (metadata at `/.well-known/oauth-protected-resource/chatgpt/mcp`), scope `manifest` |
 | Redirect | `https://chatgpt.com/connector_platform_oauth_redirect`, accepted from ChatGPT's metadata document; nothing to allowlist |
-| Tools | 214 after sign-in. Every tool has a title and explicit `readOnlyHint`, `destructiveHint` and `openWorldHint`; destructive tools run only when called again with `confirm: true`. |
+| Tools | 204 after sign-in: every tool except `editions.chatgpt.exclude` in `mcp-tools.generated.json` (the 7 `admin_*` tools, `github_api`, `github_api_request` and `connect_github`), set in `scripts/generate_agent_tools.py`. Every tool has a title and explicit `readOnlyHint`, `destructiveHint` and `openWorldHint`; destructive tools run only when called again with `confirm: true`. |
 
 ## Test cases
 
@@ -58,8 +58,8 @@ Five positive and three negative cases live in `review.test_cases`. Run the posi
 
 ## Review risks
 
-- **Generic executors.** `github_api` (GET) and `github_api_request` pass any GitHub REST path through the person's GitHub connection. OpenAI's guidelines ask for one tool per operation and no generic executors, so a reviewer may flag them.
-- **Admin tools.** `admin_*` tools are listed to everyone and refuse non-admins on the server. A reviewer will see permission errors if they try them.
+- **Left out of the ChatGPT edition.** The generic GitHub passthroughs (`github_api`, `github_api_request`), `connect_github` (takes a token in chat) and the admin tools aren't served at `/chatgpt/mcp`, and the ZIP's skills don't mention them. They stay in every other host.
+- **Writes outside Manifest.** GitHub writes that can overwrite a branch, start a deploy or close an issue, and public pitch-reel comments, need `confirm: true`; every GitHub tool has `openWorldHint: true`.
 - **Document generation** uses the AI provider the person set up in Manifest; without one the tool returns a link to set it up. The test cases avoid generation.
 - **Name.** The Claude directory reserves "Manifest" for another publisher. If ChatGPT does too, change `displayName` to "Manifest Startup".
 

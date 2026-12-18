@@ -156,6 +156,25 @@ test("serves the OpenAI apps challenge token as plain text, and 404 until it is 
   assert.equal(await set.text(), "tok_123");
 });
 
+test("/chatgpt/mcp serves the ChatGPT edition of the MCP server", async () => {
+  const { default: worker } = await import("../src/index.mjs");
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const env = { BACKEND_ORIGIN: "https://backend.example.com" };
+  const info = await worker.fetch(new Request("https://manifeststartup.com/chatgpt/mcp"), env, ctx);
+  assert.equal((await info.json()).endpoint, "/chatgpt/mcp");
+  const challenge = await worker.fetch(
+    new Request("https://manifeststartup.com/chatgpt/mcp", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "initialize" }),
+    }),
+    env,
+    ctx,
+  );
+  assert.equal(challenge.status, 401);
+  assert.match(challenge.headers.get("www-authenticate"), /oauth-protected-resource\/chatgpt\/mcp"/);
+});
+
 test("every page in the app opens directly, not only by clicking inside the app", async () => {
   const { default: worker } = await import("../src/index.mjs");
   const appRoutes = readFileSync(new URL("../../../frontend/src/App.tsx", import.meta.url), "utf8");

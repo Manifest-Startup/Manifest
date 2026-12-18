@@ -63,3 +63,26 @@ def test_problems_catch_a_bad_listing(tmp_path):
     assert "shortDescription is 31 characters" in found
     assert "category" in found
     assert "3 negative" in found
+
+
+def test_package_is_the_chatgpt_edition():
+    files = pkg.package_files()
+    server = json.loads(files["mcp.json"])["mcpServers"]["manifest"]
+    assert server["url"] == "https://manifeststartup.com/chatgpt/mcp"
+    assert server["extensions"]["com.openai"]["auth"]["resource"] == server["url"]
+    excluded = pkg._excluded()
+    assert {"github_api", "github_api_request", "connect_github", "admin_set_user_role"} <= excluded
+    assert not any(n.startswith("skills/manifest-admin/") for n in files)
+    skills = [data.decode() for name, data in files.items() if name.endswith(".md")]
+    for tool in excluded:
+        assert all(f"`{tool}`" not in text for text in skills), tool
+    github = files["skills/manifest-github/SKILL.md"].decode()
+    assert "`github_put_file`" in github and "`github_merge_pull_request`" in github
+
+
+def test_skill_filter_keeps_lines_that_only_share_a_prefix():
+    text = "- `github_api` GETs.\n- `github_api_request` writes.\n- `github_apis_x` stays.\n"
+    assert (
+        pkg.chatgpt_skill(text, {"github_api", "github_api_request"})
+        == "- `github_apis_x` stays.\n"
+    )

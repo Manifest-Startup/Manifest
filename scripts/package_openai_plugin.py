@@ -7,7 +7,10 @@
 The ZIP has ``plugin.json``, ``mcp.json``, ``skills/``, ``assets/``, ``LICENSE`` and ``NOTICE``
 at its root, and is written to ``build/openai/manifest-<version>-openai.zip`` (git-ignored).
 Like the Claude directory copy, it leaves out every ``scripts/`` folder: skills fall back to
-MCP tools where a helper is missing. The same files always give the same bytes (sorted
+MCP tools where a helper is missing. It is the ChatGPT edition: ``mcp.json`` points at
+``/chatgpt/mcp``, which serves every tool except the generated ``editions.chatgpt.exclude``
+list (admin tools, raw GitHub API passthroughs, token-in-chat), and skills drop the lines that
+name those tools (and ``manifest-admin`` entirely). The same files always give the same bytes (sorted
 entries, fixed timestamps and permissions), so a ZIP can be rebuilt and compared.
 
 Before writing, it checks the listing against OpenAI's submission rules (field names, lengths,
@@ -50,7 +53,12 @@ CATEGORIES = {
     "Entertainment",
     "Other",
 }
-INTERFACE_LIMITS = {"displayName": 30, "shortDescription": 30, "longDescription": 4000, "developerName": 80}
+INTERFACE_LIMITS = {
+    "displayName": 30,
+    "shortDescription": 30,
+    "longDescription": 4000,
+    "developerName": 80,
+}
 URL_FIELDS = ("websiteURL", "supportURL", "privacyPolicyURL", "termsOfServiceURL")
 ICON_FIELDS = ("composerIcon", "composerIconDark", "logo", "logoDark")
 ICON_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".svg"}
@@ -71,9 +79,36 @@ def _contrast(hex_a: str, hex_b: str) -> float:
     return (hi + 0.05) / (lo + 0.05)
 
 
+GENERATED = ROOT / "deploy" / "cloudflare" / "src" / "mcp-tools.generated.json"
+CHATGPT_PATH = "/chatgpt/mcp"
+DROPPED_SKILLS = {"manifest-admin"}
+
+
+def _excluded() -> set[str]:
+    return set(json.loads(GENERATED.read_text())["editions"]["chatgpt"]["exclude"])
+
+
 def _tool_names() -> set[str]:
-    generated = ROOT / "deploy" / "cloudflare" / "src" / "mcp-tools.generated.json"
-    return {tool["name"] for tool in json.loads(generated.read_text())["tools"]}
+    """The tools the ChatGPT edition serves."""
+    return {tool["name"] for tool in json.loads(GENERATED.read_text())["tools"]} - _excluded()
+
+
+def chatgpt_mcp(raw: bytes) -> bytes:
+    """``mcp.json`` with the server URL and OAuth resource moved to the ChatGPT edition."""
+    config = json.loads(raw)
+    for server in config["mcpServers"].values():
+        origin = server["url"].removesuffix("/mcp")
+        server["url"] = origin + CHATGPT_PATH
+        auth = server.get("extensions", {}).get("com.openai", {}).get("auth", {})
+        if "resource" in auth:
+            auth["resource"] = origin + CHATGPT_PATH
+    return (json.dumps(config, indent=2) + "\n").encode()
+
+
+def chatgpt_skill(text: str, excluded: set[str]) -> str:
+    """Drop every line that names a tool the ChatGPT edition doesn't serve."""
+    names = re.compile(r"`(" + "|".join(sorted(map(re.escape, excluded))) + r")`")
+    return "".join(line for line in text.splitlines(keepends=True) if not names.search(line))
 
 
 def problems(plugin_dir: Path = PLUGIN) -> list[str]:
@@ -81,7 +116,9 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
     found: list[str] = []
     manifest = json.loads((plugin_dir / "plugin.json").read_text())
     openai = manifest.get("extensions", {}).get("com.openai", {})
-    found += [f"extensions.com.openai.{k} can't be submitted" for k in FORBIDDEN_OPENAI_KEYS & set(openai)]
+    found += [
+        f"extensions.com.openai.{k} can't be submitted" for k in FORBIDDEN_OPENAI_KEYS & set(openai)
+    ]
 
     interface = openai.get("interface", {})
     for field, limit in INTERFACE_LIMITS.items():
@@ -91,7 +128,9 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
         elif len(value) > limit:
             found.append(f"interface.{field} is {len(value)} characters (max {limit})")
     if interface.get("category") not in CATEGORIES - {"Other"}:
-        found.append(f"interface.category must be one of OpenAI's categories, not {interface.get('category')!r}")
+        found.append(
+            f"interface.category must be one of OpenAI's categories, not {interface.get('category')!r}"
+        )
     for field in URL_FIELDS:
         url = interface.get(field, "")
         if not url.startswith("https://") or len(url) > 1024 or "@" in url:
@@ -111,7 +150,11 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
         if path is None:
             continue
         target = plugin_dir / path
-        if not path.startswith("./assets/") or target.suffix.lower() not in ICON_SUFFIXES or not target.is_file():
+        if (
+            not path.startswith("./assets/")
+            or target.suffix.lower() not in ICON_SUFFIXES
+            or not target.is_file()
+        ):
             found.append(f"interface.{field} must point at an image in ./assets/")
         elif target.stat().st_size > 5 * 1024 * 1024:
             found.append(f"interface.{field} is over 5 MiB")
@@ -119,11 +162,16 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
         found.append("interface.logo is required")
 
     review = openai.get("review", {})
-    found += [f"review.{k} belongs in the dashboard, not the ZIP" for k in FORBIDDEN_REVIEW_KEYS & set(review)]
+    found += [
+        f"review.{k} belongs in the dashboard, not the ZIP"
+        for k in FORBIDDEN_REVIEW_KEYS & set(review)
+    ]
     cases = review.get("test_cases", {})
     positive, negative = cases.get("positive", []), cases.get("negative", [])
     if len(positive) < 5 or len(negative) < 3:
-        found.append(f"review needs 5 positive and 3 negative test cases (has {len(positive)} and {len(negative)})")
+        found.append(
+            f"review needs 5 positive and 3 negative test cases (has {len(positive)} and {len(negative)})"
+        )
     tools = _tool_names()
     for case in positive:
         if missing := POSITIVE_KEYS - set(case):
@@ -154,11 +202,19 @@ def problems(plugin_dir: Path = PLUGIN) -> list[str]:
 
 def package_files(plugin_dir: Path = PLUGIN) -> dict[str, bytes]:
     files = {name: (plugin_dir / name).read_bytes() for name in ROOT_FILES}
+    files["mcp.json"] = chatgpt_mcp(files["mcp.json"])
+    excluded = _excluded()
     for folder in FOLDERS:
         for path in sorted((plugin_dir / folder).rglob("*")):
             rel = path.relative_to(plugin_dir)
-            if path.is_file() and path.suffix != ".pyc" and not (SKIPPED & set(rel.parts)):
-                files[rel.as_posix()] = path.read_bytes()
+            if not path.is_file() or path.suffix == ".pyc" or SKIPPED & set(rel.parts):
+                continue
+            if folder == "skills" and rel.parts[1] in DROPPED_SKILLS:
+                continue
+            data = path.read_bytes()
+            if folder == "skills" and path.suffix == ".md":
+                data = chatgpt_skill(data.decode(), excluded).encode()
+            files[rel.as_posix()] = data
     return dict(sorted(files.items()))
 
 
@@ -178,7 +234,12 @@ def main() -> int:
     ns = parser.parse_args()
     found = problems()
     if found:
-        print("The ChatGPT listing isn't ready:", *(f"- {p}" for p in found), sep="\n", file=sys.stderr)
+        print(
+            "The ChatGPT listing isn't ready:",
+            *(f"- {p}" for p in found),
+            sep="\n",
+            file=sys.stderr,
+        )
         return 1
     if ns.check:
         print("ChatGPT listing ok")

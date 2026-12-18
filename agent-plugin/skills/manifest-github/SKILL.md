@@ -28,12 +28,15 @@ Every tool acts with the person's own GitHub token, which Manifest stores encryp
 
 ## Change (say what you'll do first)
 - Repositories: `github_create_repo` (private by default; `org` for an organization; `ideaId` seeds the README from a Manifest idea).
-- Issues: `github_create_issue`, `github_update_issue` (edit, close with state=closed, reopen, labels, assignees; works on PRs too), `github_comment`.
+- Issues: `github_create_issue`, `github_comment`.
 - Pull requests: `github_create_pull_request` (head → base, `draft`), `github_review_pull_request` (APPROVE / REQUEST_CHANGES / COMMENT).
-- Branches and files: `github_create_branch` (from the default branch or `fromRef`), `github_put_file` (creates or replaces a text file in one commit; prefer a new branch plus a pull request over committing to the default branch unless asked).
-- Actions and releases: `github_run_workflow` (workflow_dispatch; `inputs` as JSON), `github_rerun_workflow_run` (`failedOnly`), `github_cancel_workflow_run`, `github_create_release` (GitHub writes notes when there's no body).
+- Branches: `github_create_branch` (from the default branch or `fromRef`).
+- Actions and releases: `github_cancel_workflow_run`, `github_create_release` (GitHub writes notes when there's no body).
 
 ## Needs an explicit yes (`confirm: true`)
+- `github_put_file` (creates or replaces a text file in one commit; prefer a new branch plus a pull request over committing to the default branch unless asked).
+- `github_update_issue` (edit, close with state=closed, reopen, labels, assignees; works on PRs too).
+- `github_run_workflow` (workflow_dispatch; `inputs` as JSON) and `github_rerun_workflow_run` (`failedOnly`): they can start a deploy.
 - `github_merge_pull_request` (squash by default).
 - `github_update_repo` (rename, visibility, archive, default branch, topics).
 - `github_delete_repo` (permanent), `github_delete_branch`, `github_delete_file`.

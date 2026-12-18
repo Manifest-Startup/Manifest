@@ -48,6 +48,50 @@ test("a signed-in agent sees every generated tool, without call internals", asyn
   }
 });
 
+test("the ChatGPT edition leaves out its generated exclude list and refuses those calls", async () => {
+  const exclude = new Set(generated.editions.chatgpt.exclude);
+  for (const name of ["github_api", "github_api_request", "connect_github", "admin_set_user_role"]) {
+    assert.ok(exclude.has(name), name);
+  }
+  const at = (request) => new Request("https://manifeststartup.com/chatgpt/mcp", request);
+  const res = await handleManifestMcpRequest(at(rpc("tools/list")), recorder().proxy, { edition: "chatgpt" });
+  const { result } = await res.json();
+  const names = new Set(result.tools.map((t) => t.name));
+  assert.equal(result.tools.length, generated.tools.length - exclude.size);
+  for (const name of exclude) assert.ok(!names.has(name), name);
+  for (const name of ["create_idea", "github_repos", "github_put_file", "send_message"]) assert.ok(names.has(name), name);
+
+  const { calls, proxy } = recorder();
+  const call = await handleManifestMcpRequest(
+    at(rpc("tools/call", { name: "github_api_request", arguments: { method: "DELETE", path: "/repos/o/r" } })),
+    proxy,
+    { edition: "chatgpt" },
+  );
+  assert.equal((await call.json()).error.code, -32602);
+  assert.equal(calls.length, 0);
+
+  const challenge = await handleManifestMcpRequest(at(rpc("initialize", {}, null)), proxy, { edition: "chatgpt" });
+  assert.match(challenge.headers.get("www-authenticate"), /oauth-protected-resource\/chatgpt\/mcp"/);
+});
+
+test("GitHub writes and public comments need confirm: true", async () => {
+  const byName = new Map(generated.tools.map((t) => [t.name, t]));
+  for (const name of ["github_put_file", "github_run_workflow", "github_rerun_workflow_run", "github_update_issue", "create_pitch_reel_comment"]) {
+    assert.equal(byName.get(name).annotations.destructiveHint, true, name);
+  }
+  for (const tool of generated.tools.filter((t) => t.name.startsWith("github"))) {
+    assert.equal(tool.annotations.openWorldHint, true, tool.name);
+    assert.doesNotMatch(tool.description, /Manifest account/, tool.name);
+  }
+  const { calls, proxy } = recorder();
+  const res = await handleManifestMcpRequest(
+    rpc("tools/call", { name: "github_put_file", arguments: { repo: "o/r", path: "a.md", content: "x" } }),
+    proxy,
+  );
+  assert.equal((await res.json()).result.structuredContent.needs_confirmation, true);
+  assert.equal(calls.length, 0);
+});
+
 test("API keys keep the original small tool set", async () => {
   const res = await handleManifestMcpRequest(rpc("tools/list", {}, "manifest_sk_abc"), recorder().proxy);
   const { result } = await res.json();

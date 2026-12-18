@@ -123,6 +123,16 @@ def test_discovery_documents_point_at_each_other(app):
     assert set(server["grant_types_supported"]) == {"authorization_code", "refresh_token"}
 
 
+def test_the_chatgpt_edition_is_its_own_resource_on_the_same_server(app):
+    client = TestClient(app)
+    resource = client.get("/.well-known/oauth-protected-resource/chatgpt/mcp").json()
+    assert resource["resource"] == "https://manifeststartup.com/chatgpt/mcp"
+    assert resource["authorization_servers"] == ["https://manifeststartup.com"]
+    agent_oauth.check_resource("https://manifeststartup.com/chatgpt/mcp")
+    with pytest.raises(agent_oauth.AgentOAuthError):
+        agent_oauth.check_resource("https://manifeststartup.com/other/mcp")
+
+
 # -- registration ------------------------------------------------------------------
 
 
