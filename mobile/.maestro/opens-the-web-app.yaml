@@ -1,0 +1,9 @@
+# The shell opens manifeststartup.com inside the app, signed out.
+appId: com.manifeststartup.app
+---
+- launchApp:
+    clearState: true
+- extendedWaitUntil:
+    visible: ".*Manifest.*"
+    timeout: 90000
+- takeScreenshot: opens-the-web-app

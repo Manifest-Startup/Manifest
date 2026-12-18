@@ -99,13 +99,20 @@ def validate_authorize_params(
 ) -> str:
     """Validate everything ``/api/cli/authorize`` receives; returns the redirect URI."""
     uri = validate_loopback_redirect(redirect_uri)
+    validate_pkce_params(state, code_challenge, code_challenge_method)
+    return uri
+
+
+def validate_pkce_params(
+    state: str | None, code_challenge: str | None, code_challenge_method: str | None
+) -> None:
+    """The state and S256 challenge every browser-approved code flow carries (CLI, app)."""
     if not state or not _STATE.match(state):
         raise CliAuthError("invalid_request", "state must be 8-256 URL-safe characters.")
     if (code_challenge_method or "") != "S256":
         raise CliAuthError("invalid_request", "code_challenge_method must be S256.")
     if not code_challenge or not _CHALLENGE.match(code_challenge):
         raise CliAuthError("invalid_request", "code_challenge must be a base64url SHA-256 digest.")
-    return uri
 
 
 def confirm_token(browser_session_id: str | None, user_id: str, *params: str) -> str:

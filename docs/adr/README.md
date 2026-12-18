@@ -32,5 +32,6 @@ Short records of decisions that shape Manifest's architecture, in Michael Nygard
 - [0027 — Nothing is out of an agent's reach: hand-offs and a connectors directory](0027-nothing-is-out-of-an-agents-reach.md)
 - [0028 — Pitch Shorts are Open Media shorts about startups and investing, ranked for each person](0028-pitch-shorts-are-open-media-shorts-for-startups-and-investing.md)
 - [0029 — Voice answers speech to speech](0029-voice-speaks-speech-to-speech.md)
+- [0030 — One UI: the app is the web app in a native shell](0030-one-ui-the-app-is-the-web-app-in-a-native-shell.md)
 
 Notes for agents: add a record when a change moves ownership of data between systems, adds an external dependency, or removes a feature. Keep each under a page and link the code and docs it governs.
