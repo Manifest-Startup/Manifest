@@ -1,1 +1,1 @@
-{"continueIdeaQualification":{"id":"{{input.sessionId}}","status":"in_progress","turnCount":2,"nextQuestion":"Who would pay for this, and roughly how much?"}}
+{"continueIdeaQualification":{"id":"{{input.sessionId}}","status":"in_progress","turnCount":1,"nextQuestion":"That's a real, painful moment, and a strong reason to start with creators who rely on one platform. A cheap test: ask ten of them what they'd pay to never lose their audience. Who would you talk to first?"}}

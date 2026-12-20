@@ -21,7 +21,7 @@ A founder asking "is it worth it?" wants a straight answer they can act on, not 
 Keep what the sources say separate from your judgement, and never invent numbers that no tool returned.
 
 ## 3. Get the founder's side
-The founder's answers decide most of the verdict (who pays, their budget, time and skills), so whenever the idea has no completed interview, including a new idea that isn't saved in Manifest yet, call `start_idea_qualification` with their idea in their words (one line first: "I'm starting Manifest's qualification interview so your answers are kept with the idea"). Give the **provisional** read from the evidence, say plainly it's provisional, and end your reply with the interview's `nextQuestion` in your own words. Never answer the questions yourself. Send each answer with `continue_idea_qualification` and firm up the verdict as the session completes.
+The founder's answers decide most of the verdict (who pays, their budget, time and skills), so whenever the idea has no completed interview, including a new idea that isn't saved in Manifest yet, call `start_idea_qualification` with the idea's `ideaId` when it's saved, otherwise their idea in their words (one line first: "I'm starting Manifest's idea guide so your answers are kept with the idea"). Give the **provisional** read from the evidence, say plainly it's provisional, and end your reply with the guide's `nextQuestion`, passed on faithfully. Never answer for the founder. Send each answer with `continue_idea_qualification` and firm up the verdict as the session completes.
 
 ## 4. The verdict
 Answer in this shape, short:

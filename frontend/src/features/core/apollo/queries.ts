@@ -1329,6 +1329,7 @@ export const QUALIFICATION_SESSION_FIELDS = gql`
   fragment QualificationSessionFields on IdeaQualificationSession {
     id
     userId
+    ideaId
     status
     initialIdeaText
     nextQuestion
@@ -1359,8 +1360,8 @@ export const QUALIFICATION_SESSION_FIELDS = gql`
 `;
 
 export const START_IDEA_QUALIFICATION = gql`
-  mutation StartIdeaQualification($initialIdeaText: String!) {
-    startIdeaQualification(initialIdeaText: $initialIdeaText) {
+  mutation StartIdeaQualification($initialIdeaText: String, $ideaId: String) {
+    startIdeaQualification(initialIdeaText: $initialIdeaText, ideaId: $ideaId) {
       ...QualificationSessionFields
     }
   }
@@ -1370,6 +1371,15 @@ export const START_IDEA_QUALIFICATION = gql`
 export const CONTINUE_IDEA_QUALIFICATION = gql`
   mutation ContinueIdeaQualification($sessionId: String!, $userMessage: String!) {
     continueIdeaQualification(sessionId: $sessionId, userMessage: $userMessage) {
+      ...QualificationSessionFields
+    }
+  }
+  ${QUALIFICATION_SESSION_FIELDS}
+`;
+
+export const LINK_IDEA_QUALIFICATION = gql`
+  mutation LinkIdeaQualification($sessionId: String!, $ideaId: String!) {
+    linkIdeaQualification(sessionId: $sessionId, ideaId: $ideaId) {
       ...QualificationSessionFields
     }
   }

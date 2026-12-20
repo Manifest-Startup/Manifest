@@ -217,8 +217,9 @@ Ideas and generation:
 
 Idea qualification:
 
-- `startIdeaQualification(initialIdeaText)` — opens a new multi-turn qualification session, seeds the opening question, returns the `IdeaQualificationSession`. Also opens an `agent_runs` row linked to the session so cost can be tracked. Permission: `ideas.write`.
-- `continueIdeaQualification(sessionId, userMessage)` — advances the session by one turn. Calls the LLM to extract structured fields from the latest reply and either asks the next best question or completes the session with a 0–100 score + explanation. Completes automatically after 8 turns. Each LLM-calling turn logs one `agent_cost_events` row via the `llm_usage_tap`. See `backend/app/services/ai/idea_qualification.py` and the prompt at `backend/app/prompts/idea_qualification.mcp.json`. Permission: `ideas.write`.
+- `startIdeaQualification(initialIdeaText, ideaId)` — opens a conversation with the idea guide. Both arguments are optional but one is needed: `ideaId` ties the conversation to an idea the caller can edit (its title and description stand in for `initialIdeaText`). The guide writes the first message (returned as `nextQuestion`); there is no canned question. If the model can't answer (no OpenAI key, provider error), the call fails and nothing is saved. Opens an `agent_runs` row so cost can be tracked. Permission: `ideas.write`.
+- `continueIdeaQualification(sessionId, userMessage)` — the founder's reply and the guide's answer. The guide recalls the founder's memories, may run up to two live web searches, refines the 13 fields, writes up to three lasting facts to `Memory/` in the vault, and completes with a 0–100 score only when it judges it ready and at least 6 fields are known (no fallback score). A failed model call raises an error, saves nothing and uses no turn. Each model call logs one `agent_cost_events` row. See `backend/app/services/ai/idea_qualification.py` and `backend/app/prompts/idea_qualification.mcp.json`. Permission: `ideas.write`.
+- `linkIdeaQualification(sessionId, ideaId)` — ties an existing conversation to an idea the caller can edit. Idempotent. Permission: `ideas.write`.
 
 Billing (variable-cost cap):
 

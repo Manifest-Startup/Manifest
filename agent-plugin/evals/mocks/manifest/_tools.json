@@ -566,7 +566,7 @@
   {
    "name": "continue_idea_qualification",
    "title": "Continue idea qualification",
-   "description": "Answer the current questions in an idea-qualification interview. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Reply to the idea guide; returns its answer as nextQuestion. If the guide can't answer (for example no OpenAI key), you get an error and nothing is saved. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3526,6 +3526,36 @@
    }
   },
   {
+   "name": "link_idea_qualification",
+   "title": "Link idea qualification",
+   "description": "Tie an idea-guide conversation to an idea you can edit, so its fields, score and memories belong to that idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sessionId",
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Link idea qualification",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "logout_user",
    "title": "Logout user",
    "description": "Sign out this session: the browser, the CLI or, for an agent, the agent itself (the person reconnects Manifest in their AI app to use it again). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
@@ -5344,18 +5374,19 @@
   {
    "name": "start_idea_qualification",
    "title": "Start idea qualification",
-   "description": "Start an idea-qualification interview from a rough idea; returns the first questions. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Start a conversation with the idea guide, which helps you think an idea through (market research, founder fit, honest read). Pass idea_id to tie it to an idea you can edit; its title and description are used when initial_idea_text is empty. Returns the guide's first message as nextQuestion. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "initialIdeaText": {
       "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
-    "additionalProperties": false,
-    "required": [
-     "initialIdeaText"
-    ]
+    "additionalProperties": false
    },
    "annotations": {
     "title": "Start idea qualification",
