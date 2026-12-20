@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "bc6ebc6cc395c51bbc4b6ef3b5d289825847fa85d4745d3e868ff1c60559af46",
+ "catalog_sha256": "e1fa0b9f76d5556e9682a233897eca67a7e8ac7cb35aab16213cac4def4fcad2",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -65,7 +65,8 @@
     "admin_voice_test_stats",
     "connect_github",
     "github_api",
-    "github_api_request"
+    "github_api_request",
+    "survey_insights"
    ]
   }
  },
@@ -163,7 +164,8 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 50
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "agentKind": {
       "type": "string"
@@ -300,7 +302,8 @@
     "type": "object",
     "properties": {
      "targetUserId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
      },
      "role": {
       "type": "string"
@@ -342,7 +345,8 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 50
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "scenario": {
       "type": "string"
@@ -413,7 +417,8 @@
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      }
     },
     "additionalProperties": false,
@@ -491,7 +496,8 @@
     "type": "object",
     "properties": {
      "candidateId": {
-      "type": "string"
+      "type": "string",
+      "description": "Candidate id from `partner_candidates`."
      },
      "approved": {
       "type": "boolean",
@@ -551,7 +557,8 @@
     "type": "object",
     "properties": {
      "authorId": {
-      "type": "string"
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
      },
      "label": {
       "type": "string",
@@ -611,7 +618,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -685,7 +693,8 @@
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      },
      "confirm": {
       "type": "boolean",
@@ -721,7 +730,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -808,7 +818,8 @@
     "type": "object",
     "properties": {
      "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
      },
      "userMessage": {
       "type": "string"
@@ -845,14 +856,17 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      },
      "limit": {
       "type": "integer",
-      "default": 100
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "beforeId": {
-      "type": "string"
+      "type": "string",
+      "description": "Id of the oldest message already seen, for older messages."
      }
     },
     "additionalProperties": false,
@@ -899,7 +913,8 @@
       "default": "person"
      },
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      }
     },
     "additionalProperties": false,
@@ -932,7 +947,7 @@
   {
    "name": "create_goal",
    "title": "Create goal",
-   "description": "Save a goal the person committed to, with a plan: steps = [{key, capability, input, depends_on}] (see goalCapabilities; reference an earlier step's result as \"$steps.<key>\" or \"$steps.<key>.<field>\"). Runs what it can at once; tier 2+ steps wait for approval. Only for real commitments, not ideas being explored. An active goal with the same title is returned instead of a duplicate (existing: true). Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Save a goal the person committed to, with a plan: steps = [{key, capability, input, depends_on}] (see `goal_capabilities`; reference an earlier step's result as \"$steps.<key>\" or \"$steps.<key>.<field>\"). Runs what it can at once; tier 2+ steps wait for approval. Only for real commitments, not ideas being explored. An active goal with the same title is returned instead of a duplicate (existing: true). Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -951,7 +966,8 @@
       }
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -1024,7 +1040,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "changeSummary": {
       "type": "string"
@@ -1126,7 +1143,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "prospects": {
       "type": "array",
@@ -1169,7 +1187,8 @@
     "type": "object",
     "properties": {
      "reelId": {
-      "type": "string"
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
      },
      "body": {
       "type": "string"
@@ -1210,7 +1229,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -1288,7 +1308,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "confirm": {
       "type": "boolean",
@@ -1352,7 +1373,8 @@
     "type": "object",
     "properties": {
      "serviceId": {
-      "type": "string"
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
      },
      "confirm": {
       "type": "boolean",
@@ -1411,7 +1433,8 @@
     "type": "object",
     "properties": {
      "documentType": {
-      "type": "string"
+      "type": "string",
+      "description": "One of business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas."
      }
     },
     "additionalProperties": false,
@@ -1443,7 +1466,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "prospects": {
       "type": "array",
@@ -1706,7 +1730,8 @@
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      },
      "body": {
       "type": "string"
@@ -1741,12 +1766,13 @@
   {
    "name": "enqueue_background_tasks",
    "title": "Enqueue background tasks",
-   "description": "Enqueue document generation as a durable job and return immediately (Phase 3). The dedicated worker drains the queue; poll `generationJob` for status. Unlike the legacy fire-and-forget `runBackgroundTasks`, the work survives a process restart and is deduplicated per `idempotencyKey`. Returns the existing job if one is already in flight for that key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Generate documents for an idea with the person's own OpenAI key, as a background job that returns at once (documentTypes: business_model_canvas, pitch_deck, product_requirements_document, provisional_patent). Poll `generation_job` for status. Check `my_cost_preflight` first. A repeat with the same `idempotencyKey` returns the job already in flight instead of starting another. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "documentTypes": {
       "type": "array",
@@ -1755,7 +1781,8 @@
       }
      },
      "idempotencyKey": {
-      "type": "string"
+      "type": "string",
+      "description": "Your own unique id for this request: repeats with the same key run once."
      }
     },
     "additionalProperties": false,
@@ -1768,7 +1795,7 @@
     "title": "Enqueue background tasks",
     "readOnlyHint": false,
     "destructiveHint": false,
-    "idempotentHint": false,
+    "idempotentHint": true,
     "openWorldHint": false
    },
    "_call": {
@@ -1790,7 +1817,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "names": {
       "type": "array",
@@ -1860,7 +1888,8 @@
     "type": "object",
     "properties": {
      "query": {
-      "type": "string"
+      "type": "string",
+      "description": "What to look for, in plain words."
      }
     },
     "additionalProperties": false,
@@ -1892,7 +1921,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "segment": {
       "type": "string"
@@ -1977,7 +2007,8 @@
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      },
      "body": {
       "type": "string"
@@ -2013,7 +2044,8 @@
     "type": "object",
     "properties": {
      "followedId": {
-      "type": "string"
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
      }
     },
     "additionalProperties": false,
@@ -2045,7 +2077,8 @@
     "type": "object",
     "properties": {
      "memoryId": {
-      "type": "string"
+      "type": "string",
+      "description": "Memory id from `recall` or `memories`."
      }
     },
     "additionalProperties": false,
@@ -2077,7 +2110,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "description": {
       "type": "string"
@@ -2114,7 +2148,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "description": {
       "type": "string"
@@ -2151,7 +2186,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "description": {
       "type": "string"
@@ -2183,7 +2219,7 @@
   {
    "name": "generation_job",
    "title": "Generation job",
-   "description": "Poll the status of an async document-generation job (Phase 3).",
+   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, completed or failed. Poll every 10-20 seconds until it finishes.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2238,12 +2274,13 @@
   {
    "name": "github_api",
    "title": "Github api",
-   "description": "Read anything else from GitHub's REST API with your token (GET only), for example /repos/owner/name/labels or /notifications. Use githubApiRequest to change things.",
+   "description": "Read anything else from GitHub's REST API with your token (GET only), for example /repos/owner/name/labels or /notifications. Use `github_api_request` to change things.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      }
     },
     "additionalProperties": false,
@@ -2278,7 +2315,8 @@
       "type": "string"
      },
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "body": {
       "type": "string"
@@ -2358,11 +2396,13 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "limit": {
       "type": "integer",
-      "default": 100
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false,
@@ -2395,10 +2435,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "runId": {
-      "type": "string"
+      "type": "string",
+      "description": "Run id from the tool that started the run."
      }
     },
     "additionalProperties": false,
@@ -2432,10 +2474,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      },
      "body": {
       "type": "string"
@@ -2474,17 +2518,21 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "limit": {
       "type": "integer",
-      "default": 20
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false,
@@ -2519,13 +2567,16 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "ref": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch, tag or commit SHA."
      }
     },
     "additionalProperties": false,
@@ -2559,10 +2610,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "fromRef": {
       "type": "string"
@@ -2600,7 +2653,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "title": {
       "type": "string"
@@ -2655,7 +2709,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "title": {
       "type": "string"
@@ -2710,7 +2765,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "tag": {
       "type": "string"
@@ -2782,7 +2838,8 @@
       "type": "string"
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -2818,10 +2875,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "confirm": {
       "type": "boolean",
@@ -2859,16 +2918,19 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "message": {
       "type": "string"
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "confirm": {
       "type": "boolean",
@@ -2908,7 +2970,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "confirm": {
       "type": "boolean",
@@ -2944,10 +3007,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      }
     },
     "additionalProperties": false,
@@ -2981,7 +3046,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "state": {
       "type": "string",
@@ -2995,11 +3061,13 @@
      },
      "limit": {
       "type": "integer",
-      "default": 30
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "page": {
       "type": "integer",
-      "default": 1
+      "default": 1,
+      "description": "Page number, starting at 1."
      }
     },
     "additionalProperties": false,
@@ -3036,10 +3104,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      },
      "method": {
       "type": "string",
@@ -3090,10 +3160,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      }
     },
     "additionalProperties": false,
@@ -3127,7 +3199,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "state": {
       "type": "string",
@@ -3138,11 +3211,13 @@
      },
      "limit": {
       "type": "integer",
-      "default": 30
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "page": {
       "type": "integer",
-      "default": 1
+      "default": 1,
+      "description": "Page number, starting at 1."
      }
     },
     "additionalProperties": false,
@@ -3178,10 +3253,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "content": {
       "type": "string"
@@ -3190,7 +3267,8 @@
       "type": "string"
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "confirm": {
       "type": "boolean",
@@ -3232,11 +3310,13 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "limit": {
       "type": "integer",
-      "default": 10
+      "default": 10,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false,
@@ -3269,7 +3349,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      }
     },
     "additionalProperties": false,
@@ -3301,18 +3382,21 @@
     "type": "object",
     "properties": {
      "query": {
-      "type": "string"
+      "type": "string",
+      "description": "What to look for, in plain words."
      },
      "owner": {
       "type": "string"
      },
      "limit": {
       "type": "integer",
-      "default": 30
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "page": {
       "type": "integer",
-      "default": 1
+      "default": 1,
+      "description": "Page number, starting at 1."
      }
     },
     "additionalProperties": false
@@ -3344,10 +3428,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "runId": {
-      "type": "string"
+      "type": "string",
+      "description": "Run id from the tool that started the run."
      },
      "failedOnly": {
       "type": "boolean",
@@ -3390,10 +3476,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      },
      "event": {
       "type": "string"
@@ -3436,13 +3524,15 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "workflow": {
       "type": "string"
      },
      "ref": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch, tag or commit SHA."
      },
      "inputs": {
       "type": "string"
@@ -3485,10 +3575,12 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "number": {
-      "type": "integer"
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
      },
      "title": {
       "type": "string"
@@ -3556,7 +3648,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "name": {
       "type": "string"
@@ -3623,20 +3716,23 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      },
      "workflow": {
       "type": "string"
      },
      "branch": {
-      "type": "string"
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
      },
      "status": {
       "type": "string"
      },
      "limit": {
       "type": "integer",
-      "default": 10
+      "default": 10,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false,
@@ -3672,7 +3768,8 @@
     "type": "object",
     "properties": {
      "repo": {
-      "type": "string"
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
      }
     },
     "additionalProperties": false,
@@ -3699,12 +3796,13 @@
   {
    "name": "goal",
    "title": "Goal",
-   "description": "One goal with its steps, approvals, timeline, facts and a progress report to say aloud (`report.spoken`). Reading it doesn't run anything; use advanceGoal for that.",
+   "description": "One goal with its steps, approvals, timeline, facts and a progress report to say aloud (`report.spoken`). Reading it doesn't run anything; use `advance_goal` for that.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      }
     },
     "additionalProperties": false,
@@ -3789,7 +3887,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -3821,7 +3920,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -3853,7 +3953,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -3885,7 +3986,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -3917,7 +4019,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -3955,7 +4058,8 @@
       "type": "string"
      },
      "query": {
-      "type": "string"
+      "type": "string",
+      "description": "What to look for, in plain words."
      }
     },
     "additionalProperties": false,
@@ -3989,7 +4093,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -4021,7 +4126,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -4053,7 +4159,8 @@
     "type": "object",
     "properties": {
      "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
      }
     },
     "additionalProperties": false,
@@ -4085,7 +4192,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -4118,10 +4226,12 @@
     "properties": {
      "first": {
       "type": "integer",
-      "default": 100
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "after": {
-      "type": "string"
+      "type": "string",
+      "description": "Cursor of the last item already seen, for the next page."
      }
     },
     "additionalProperties": false
@@ -4193,7 +4303,8 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      }
     },
     "additionalProperties": false,
@@ -4225,7 +4336,8 @@
     "type": "object",
     "properties": {
      "serviceId": {
-      "type": "string"
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
      }
     },
     "additionalProperties": false,
@@ -4597,7 +4709,8 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      }
     },
     "additionalProperties": false,
@@ -4629,7 +4742,8 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      }
     },
     "additionalProperties": false,
@@ -4684,7 +4798,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false
@@ -4713,7 +4828,8 @@
     "type": "object",
     "properties": {
      "handle": {
-      "type": "string"
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
      }
     },
     "additionalProperties": false,
@@ -4746,7 +4862,8 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 20
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false
@@ -4799,11 +4916,13 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 50
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "offset": {
       "type": "integer",
-      "default": 0
+      "default": 0,
+      "description": "Items to skip, for the next page."
      },
      "allApps": {
       "type": "boolean",
@@ -4918,7 +5037,8 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 100
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false
@@ -5039,7 +5159,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -5117,7 +5238,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -5149,11 +5271,13 @@
     "type": "object",
     "properties": {
      "reelId": {
-      "type": "string"
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
      },
      "limit": {
       "type": "integer",
-      "default": 120
+      "default": 120,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false,
@@ -5187,7 +5311,8 @@
     "properties": {
      "limit": {
       "type": "integer",
-      "default": 20
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false
@@ -5355,7 +5480,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -5410,7 +5536,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -5442,7 +5569,8 @@
     "type": "object",
     "properties": {
      "path": {
-      "type": "string"
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
      },
      "content": {
       "type": "string"
@@ -5491,7 +5619,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "prospects": {
       "type": "array",
@@ -5531,14 +5660,17 @@
     "properties": {
      "query": {
       "type": "string",
-      "default": ""
+      "default": "",
+      "description": "What to look for, in plain words."
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "limit": {
       "type": "integer",
-      "default": 8
+      "default": 8,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      }
     },
     "additionalProperties": false
@@ -5569,7 +5701,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -5601,10 +5734,12 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "sectionName": {
-      "type": "string"
+      "type": "string",
+      "description": "Canvas section: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partnerships or cost_structure."
      }
     },
     "additionalProperties": false,
@@ -5641,7 +5776,8 @@
       "type": "string"
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "kind": {
       "type": "string",
@@ -5715,10 +5851,12 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "targetUserId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
      },
      "confirm": {
       "type": "boolean",
@@ -5784,7 +5922,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "confirm": {
       "type": "boolean",
@@ -5820,7 +5959,8 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      },
      "content": {
       "type": "string"
@@ -5829,7 +5969,8 @@
       "type": "string"
      },
      "clientId": {
-      "type": "string"
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
      },
      "confirm": {
       "type": "boolean",
@@ -5846,7 +5987,7 @@
     "title": "Reply in inbox",
     "readOnlyHint": false,
     "destructiveHint": true,
-    "idempotentHint": false,
+    "idempotentHint": true,
     "openWorldHint": true
    },
    "_call": {
@@ -5875,7 +6016,8 @@
       "type": "string"
      },
      "authorId": {
-      "type": "string"
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
      },
      "reason": {
       "type": "string",
@@ -5910,7 +6052,7 @@
   {
    "name": "report_feedback",
    "title": "Report feedback",
-   "description": "File a bug, enhancement, improvement or feedback about Manifest as a GitHub issue in Manifest's public repository. Never duplicates: a matching open issue gets this person added (counted once) with their words as a comment; partial matches come back as possible_duplicates for you to choose from. Tell the person it's posted publicly. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "File a bug, enhancement, improvement or feedback about Manifest as a GitHub issue in Manifest's public repository. Never duplicates: a matching open issue gets this person added (counted once) with their words as a comment; partial matches come back as possible_duplicates for you to choose from. Tell the person it's posted publicly. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5959,7 +6101,7 @@
     "readOnlyHint": false,
     "destructiveHint": false,
     "idempotentHint": false,
-    "openWorldHint": false
+    "openWorldHint": true
    },
    "_call": {
     "via": "graphql",
@@ -6014,7 +6156,8 @@
     "type": "object",
     "properties": {
      "clientId": {
-      "type": "string"
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
      },
      "rotateKeyId": {
       "type": "string"
@@ -6038,7 +6181,7 @@
     "title": "Request api key",
     "readOnlyHint": false,
     "destructiveHint": false,
-    "idempotentHint": false,
+    "idempotentHint": true,
     "openWorldHint": false
    },
    "_call": {
@@ -6163,7 +6306,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "notes": {
       "type": "string"
@@ -6208,7 +6352,8 @@
     "type": "object",
     "properties": {
      "reelId": {
-      "type": "string"
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
      },
      "reshared": {
       "type": "boolean"
@@ -6245,7 +6390,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "accept": {
       "type": "boolean"
@@ -6282,7 +6428,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "versionId": {
       "type": "string"
@@ -6323,7 +6470,8 @@
     "type": "object",
     "properties": {
      "goalId": {
-      "type": "string"
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
      },
      "stepKey": {
       "type": "string"
@@ -6360,7 +6508,8 @@
     "type": "object",
     "properties": {
      "sessionId": {
-      "type": "string"
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
      },
      "confirm": {
       "type": "boolean",
@@ -6460,7 +6609,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "maxCandidates": {
       "type": "integer"
@@ -6496,10 +6646,12 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "sectionName": {
-      "type": "string"
+      "type": "string",
+      "description": "Canvas section: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partnerships or cost_structure."
      },
      "content": {
       "type": "string"
@@ -6538,7 +6690,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "work": {}
     },
@@ -6573,10 +6726,12 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "documentType": {
-      "type": "string"
+      "type": "string",
+      "description": "One of business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas."
      },
      "content": {
       "type": "string"
@@ -6634,7 +6789,8 @@
       }
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "startedAt": {
       "type": "string"
@@ -6680,13 +6836,15 @@
     "type": "object",
     "properties": {
      "conversationId": {
-      "type": "string"
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
      },
      "content": {
       "type": "string"
      },
      "clientId": {
-      "type": "string"
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
      },
      "confirm": {
       "type": "boolean",
@@ -6703,7 +6861,7 @@
     "title": "Send message",
     "readOnlyHint": false,
     "destructiveHint": true,
-    "idempotentHint": false,
+    "idempotentHint": true,
     "openWorldHint": true
    },
    "_call": {
@@ -6725,7 +6883,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "prospect": {
       "type": "string"
@@ -6865,7 +7024,8 @@
       "type": "string"
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -6930,7 +7090,8 @@
     "type": "object",
     "properties": {
      "serviceId": {
-      "type": "string"
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
      },
      "name": {
       "type": "string"
@@ -6961,12 +7122,13 @@
   {
    "name": "start_outreach_goal",
    "title": "Start outreach goal",
-   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (`pending_approvals`), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
      "handle": {
-      "type": "string"
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
      },
      "message": {
       "type": "string"
@@ -6979,7 +7141,8 @@
       "type": "string"
      },
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "waitDays": {
       "type": "integer",
@@ -7152,7 +7315,8 @@
     "type": "object",
     "properties": {
      "followedId": {
-      "type": "string"
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
      }
     },
     "additionalProperties": false,
@@ -7184,7 +7348,8 @@
     "type": "object",
     "properties": {
      "reelId": {
-      "type": "string"
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
      },
      "liked": {
       "type": "boolean"
@@ -7221,7 +7386,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "confirm": {
       "type": "boolean",
@@ -7257,7 +7423,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -7313,7 +7480,8 @@
     "type": "object",
     "properties": {
      "authorId": {
-      "type": "string"
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
      }
     },
     "additionalProperties": false,
@@ -7345,7 +7513,8 @@
     "type": "object",
     "properties": {
      "followedId": {
-      "type": "string"
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
      },
      "confirm": {
       "type": "boolean",
@@ -7381,11 +7550,13 @@
     "type": "object",
     "properties": {
      "query": {
-      "type": "string"
+      "type": "string",
+      "description": "What to look for, in plain words."
      },
      "limit": {
       "type": "integer",
-      "default": 5
+      "default": 5,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
      },
      "includeWeb": {
       "type": "boolean",
@@ -7519,10 +7690,12 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "targetUserId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
      },
      "newRole": {
       "type": "string"
@@ -7565,7 +7738,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      },
      "title": {
       "type": "string"
@@ -7653,7 +7827,8 @@
     "type": "object",
     "properties": {
      "memoryId": {
-      "type": "string"
+      "type": "string",
+      "description": "Memory id from `recall` or `memories`."
      },
      "text": {
       "type": "string"
@@ -7690,7 +7865,8 @@
     "type": "object",
     "properties": {
      "ideaId": {
-      "type": "string"
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -7722,7 +7898,8 @@
     "type": "object",
     "properties": {
      "userId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
      }
     },
     "additionalProperties": false,
@@ -7754,7 +7931,8 @@
     "type": "object",
     "properties": {
      "userId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
      }
     },
     "additionalProperties": false,
@@ -7786,7 +7964,8 @@
     "type": "object",
     "properties": {
      "userId": {
-      "type": "string"
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
      }
     },
     "additionalProperties": false,

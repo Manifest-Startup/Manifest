@@ -25,7 +25,10 @@ export const REPLACED = generated.replaced || {};
 const STEP_UP = /re-authentication required/i;
 const STEP_UP_DOCUMENT =
   "mutation RequestStepUp { requestStepUp { action url message checkWith expiresAt } }";
-const MAX_RESULT_CHARS = 200_000;
+// About 20k tokens: past this an agent's context fills with one answer (Claude Code itself cuts
+// MCP results near 25k tokens). Paging arguments are named in the truncation note.
+const MAX_RESULT_CHARS = 80_000;
+const PAGING_ARGS = ["limit", "first", "after", "offset", "page", "beforeId"];
 
 export const ACCOUNT_INSTRUCTIONS = [
   "Manifest helps a person find out whether an idea is worth pursuing: ideas, qualification interviews,",
@@ -44,10 +47,17 @@ export const ACCOUNT_INSTRUCTIONS = [
   "call `connectors`, then `start_integration_connection` with its serviceId.",
 ].join(" ");
 
-function result(value, isError = false) {
+function truncationNote(tool) {
+  const paging = PAGING_ARGS.filter((key) => key in (tool?.inputSchema?.properties || {}));
+  return paging.length
+    ? `… [truncated: call ${tool.name} again with a smaller ${paging.join(" / ")} to page through]`
+    : "… [truncated: ask for a narrower query, or read one item at a time]";
+}
+
+function result(value, isError = false, tool = null) {
   let text = JSON.stringify(value);
   if (text.length > MAX_RESULT_CHARS) {
-    text = `${text.slice(0, MAX_RESULT_CHARS)}… [truncated: ask for a narrower query]`;
+    text = `${text.slice(0, MAX_RESULT_CHARS)}${truncationNote(tool)}`;
   }
   const structured = value && typeof value === "object" && !Array.isArray(value) ? value : { result: value };
   return { content: [{ type: "text", text }], structuredContent: structured, isError };
@@ -90,15 +100,60 @@ async function stepUpResult(request, name, proxy) {
   );
 }
 
-/** Check arguments against the generated schema; returns an error string or null. */
+const JSON_TYPES = {
+  string: (v) => typeof v === "string",
+  integer: (v) => Number.isInteger(v),
+  number: (v) => typeof v === "number" && Number.isFinite(v),
+  boolean: (v) => typeof v === "boolean",
+  array: (v) => Array.isArray(v),
+  object: (v) => v !== null && typeof v === "object" && !Array.isArray(v),
+};
+
+/**
+ * Check arguments against the generated schema; returns an error string or null. The message
+ * says how to fix the call (the valid names, the expected type), so an agent can retry at once.
+ */
 export function checkArguments(tool, args) {
   const schema = tool.inputSchema;
   const known = schema.properties || {};
   const unknown = Object.keys(args).filter((key) => !(key in known));
-  if (unknown.length) return `Unknown argument(s): ${unknown.join(", ")}.`;
+  const valid = Object.keys(known).join(", ") || "none";
+  if (unknown.length) return `Unknown argument(s): ${unknown.join(", ")}. ${tool.name} takes: ${valid}.`;
   const missing = (schema.required || []).filter((key) => args[key] === undefined || args[key] === null);
-  if (missing.length) return `Missing required argument(s): ${missing.join(", ")}.`;
+  if (missing.length) return `Missing required argument(s): ${missing.join(", ")}. ${tool.name} takes: ${valid}.`;
+  for (const [key, value] of Object.entries(args)) {
+    const type = known[key]?.type;
+    if (value === null || value === undefined || !JSON_TYPES[type]) continue;
+    if (!JSON_TYPES[type](value)) return `Argument ${key} must be ${type === "integer" ? "an integer" : `a ${type}`}.`;
+  }
   return null;
+}
+
+// Backend errors an agent can act on, each with the next step (the tool to call, or the link to
+// hand over). Matched on the error text; the first match wins.
+const ERROR_NEXT_STEPS = [
+  [/openai|api key|no key configured/i, "The person's OpenAI key is missing or invalid: call start_integration_connection with serviceId 'openai' and give them the link, or write the document yourself (document_guide, then save_idea_document)."],
+  [/open media.*(not linked|link)|link.*open media/i, "Open Media isn't linked: call open_media_link and give the person the link."],
+  [/github.*(not connected|connect)/i, "GitHub isn't connected: call github_account and give the person its connectUrl."],
+  [/cost cap|spend cap|budget|paused/i, "The monthly AI spend cap is reached: show my_cost_dashboard and ask whether to raise it with set_variable_cost_cap."],
+  [/permission|forbidden|not allowed|access denied|not (an? )?(owner|editor|collaborator)/i, "The person can't do this on that item: check check_idea_access, or use an idea from ideas."],
+  [/not found|does not exist|no such|unknown id/i, "That id wasn't found: list the items again (ideas, goals, my_conversations…) and use an id from the answer."],
+];
+
+function errorResult(message, tool) {
+  const next = ERROR_NEXT_STEPS.find(([pattern]) => pattern.test(message))?.[1];
+  return result(next ? { error: message, next_step: next } : { error: message }, true, tool);
+}
+
+/** Closest tool names to a mistyped one, for an "Unknown tool" answer. */
+export function similarTools(name, tools) {
+  const words = String(name).toLowerCase().split(/[^a-z0-9]+/).filter(Boolean);
+  return tools
+    .map((tool) => ({ name: tool.name, score: words.filter((w) => tool.name.includes(w)).length }))
+    .filter((t) => t.score > 0)
+    .sort((a, b) => b.score - a.score || a.name.length - b.name.length)
+    .slice(0, 5)
+    .map((t) => t.name);
 }
 
 function forward(request, path, method, body) {
@@ -124,7 +179,7 @@ export async function callAccountTool(request, name, args, proxy) {
   const tool = CALLS.get(name);
   if (!tool) return null;
   const problem = checkArguments(tool, args);
-  if (problem) return result({ error: problem }, true);
+  if (problem) return result({ error: problem }, true, tool);
   if (tool.annotations.destructiveHint && args.confirm !== true) {
     return result({
       needs_confirmation: true,
@@ -159,10 +214,15 @@ export async function callAccountTool(request, name, args, proxy) {
       throw new AuthRequired();
     }
     if (errors.length || !upstream.ok) {
-      return result({ error: errors.map((e) => e?.message).filter(Boolean).join("; ") || `HTTP ${upstream.status}` }, true);
+      return errorResult(errors.map((e) => e?.message).filter(Boolean).join("; ") || `HTTP ${upstream.status}`, tool);
     }
-    return result({ [call.field]: payload?.data?.[call.field] ?? null });
+    return result({ [call.field]: payload?.data?.[call.field] ?? null }, false, tool);
   }
-  if (!upstream.ok) return result({ status: upstream.status, ...(typeof payload === "object" ? payload : { error: payload }) }, true);
-  return result(payload);
+  if (!upstream.ok) {
+    const body = typeof payload === "object" && payload ? payload : { error: String(payload) };
+    const message = String(body.detail ?? body.error ?? body.message ?? `HTTP ${upstream.status}`);
+    const next = ERROR_NEXT_STEPS.find(([pattern]) => pattern.test(message))?.[1];
+    return result({ status: upstream.status, ...body, ...(next ? { next_step: next } : {}) }, true, tool);
+  }
+  return result(payload, false, tool);
 }

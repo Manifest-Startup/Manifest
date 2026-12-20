@@ -1,0 +1,1 @@
+{"connectors":[{"serviceId":"open_media","name":"Open Media","connected":true},{"serviceId":"github","name":"GitHub","connected":false,"unlocks":"repos, issues, PRs"},{"serviceId":"gmail","name":"Gmail","connected":false,"unlocks":"send customer outreach from your mailbox"},{"serviceId":"openai","name":"OpenAI key","connected":false,"unlocks":"one-click document generation"}]}

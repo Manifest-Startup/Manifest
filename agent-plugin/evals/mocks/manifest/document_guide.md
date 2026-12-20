@@ -1,0 +1,1 @@
+{"documentGuide":{"documentType":"business_model_canvas","sections":["customer_segments","value_propositions","channels","customer_relationships","revenue_streams","key_resources","key_activities","key_partnerships","cost_structure"],"instructions":"Write each section in Markdown, specific to the idea, 3-6 bullets. Save each with save_bmc_section."}}

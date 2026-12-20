@@ -1,0 +1,1 @@
+{"startIntegrationConnection":{"serviceId":"{{input.serviceId}}","status":"needs_browser","connectUrl":"https://manifeststartup.com/account/connect/{{input.serviceId}}?t=eval","message":"Open this link to sign in with the provider. Manifest never sees your password."}}

@@ -13,7 +13,7 @@ description: "Create, find, edit, publish, import, export and qualify startup id
 - `idea_owner` says who founded an idea; `check_idea_access` says whether the person can see or edit it and with what role.
 
 ## Create and change
-- `create_idea` needs a title; a description makes everything downstream better. Ask for one if the person gave only a phrase.
+- `create_idea` needs a title; a description makes everything downstream better. When the person asks you to add an idea, run `find_similar_ideas` first, then create it right away (they already asked: don't ask again) and report both: what you saved and what similar ideas exist. Ask for a description only if they gave just a phrase.
 - `update_idea` changes title, description or required skills.
 - `delete_idea` is permanent (needs `confirm: true`). Suggest `export_ideas` first.
 - `toggle_publish_idea` makes an idea public in discovery and pitch shorts, or hides it again (needs `confirm: true`; say who will see it).

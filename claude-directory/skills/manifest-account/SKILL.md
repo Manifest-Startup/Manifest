@@ -42,3 +42,5 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 - `trust_center`: Manifest's security posture. `voice_capabilities`: what Manifest's voice assistant can do.
 
 `integration_health` says whether each connection works right now (Open Media is checked live). Use it when something that sends or reads through a connection fails, and say its `detail`.
+
+**Admins only** (everyone else gets a permission error: say so plainly, don't retry; never paste other users' personal data beyond what the question needs): `admin_cost_overview` platform AI cost over a window, `survey_insights` company-wide survey results, `admin_agent_runs` agent runs across users, `admin_production_test_stats` production smoke-test pass rates, `admin_voice_test_runs` / `admin_voice_test_stats` / `admin_run_voice_test_case` voice-agent quality, and `admin_set_user_role` to change a user's role (needs `confirm: true`; name the user and the new role).

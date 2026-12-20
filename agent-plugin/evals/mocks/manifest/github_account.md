@@ -1,0 +1,1 @@
+{"githubAccount":{"connected":false,"oauthAvailable":true,"login":null,"connectUrl":"https://manifeststartup.com/account/connect/github?t=eval","message":"GitHub is not connected. Open connectUrl to connect it with GitHub sign-in."}}
