@@ -235,3 +235,33 @@ test("API-key mode asks before deleting an idea and reports the plugin version",
   const init = await (await handleManifestMcpRequest(keyRpc("initialize", { protocolVersion: "2025-06-18" }), proxy)).json();
   assert.equal(init.result.serverInfo.version, version);
 });
+
+test("argument errors name the valid arguments and wrong types", async () => {
+  const { calls, proxy } = recorder();
+  const unknown = await (await handleManifestMcpRequest(rpc("tools/call", { name: "create_idea", arguments: { name: "x" } }), proxy)).json();
+  assert.match(unknown.result.content[0].text, /create_idea takes: title, description/);
+  const typed = await (await handleManifestMcpRequest(rpc("tools/call", { name: "ideas", arguments: { first: "ten" } }), proxy)).json();
+  assert.match(typed.result.content[0].text, /first must be an integer/);
+  assert.equal(calls.length, 0);
+});
+
+test("an unknown tool suggests the closest real ones", async () => {
+  const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "list_ideas", arguments: {} }), recorder().proxy)).json();
+  assert.equal(res.error.code, -32602);
+  assert.match(res.error.message, /Did you mean: .*ideas/);
+});
+
+test("backend errors an agent can act on carry a next step", async () => {
+  const { proxy } = recorder({ errors: [{ message: "No OpenAI API key configured for this account" }] });
+  const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "idea", arguments: { ideaId: "i1" } }), proxy)).json();
+  assert.equal(res.result.isError, true);
+  assert.match(res.result.structuredContent.next_step, /start_integration_connection/);
+});
+
+test("oversized results are cut with a note naming the tool's paging arguments", async () => {
+  const big = Array.from({ length: 3000 }, (_, i) => ({ ideaId: `i${i}`, title: "x".repeat(40) }));
+  const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "ideas", arguments: {} }), recorder({ data: { ideas: big } }).proxy)).json();
+  const text = res.result.content[0].text;
+  assert.ok(text.length < 81_000);
+  assert.match(text, /call ideas again with a smaller first \/ after/);
+});

@@ -1,0 +1,1 @@
+{"findProspects":{"ideaId":"idea-solar-001","prospects":[{"name":"Bungoma County Health Dept","score":0.82,"evidence":"Tender for clinic cold-chain power, Nov 2026"},{"name":"Amref Health Africa (Western)","score":0.74,"evidence":"Runs 30 clinics, reports vaccine spoilage"}]}}

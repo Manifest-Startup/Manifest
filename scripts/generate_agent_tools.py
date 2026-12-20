@@ -227,7 +227,9 @@ def describe(
 # The ChatGPT edition (``/chatgpt/mcp`` and the ChatGPT plugin ZIP) leaves out tools OpenAI's
 # review would refuse: admin tools, raw GitHub API passthroughs and a tool that takes a token
 # in chat (OpenAI plugin guidelines). Everything else is the same server and the same tools.
-CHATGPT_EXCLUDED = frozenset({"github_api", "github_api_request", "connect_github"})
+CHATGPT_EXCLUDED = frozenset(
+    {"github_api", "github_api_request", "connect_github", "survey_insights"}
+)  # survey_insights is admin-only without the admin_ prefix
 
 
 def chatgpt_excluded(names: list[str]) -> list[str]:
@@ -252,9 +254,67 @@ OPEN_WORLD = frozenset(
         "submitContactForm",
         "findProspects",
         "researchMarket",
+        "reportFeedback",
         "setProfilePictureFromUrl",
     }
 )
+
+
+# Parameters the schema leaves undescribed get these, so an agent knows what to pass and which
+# tool gives it the value (390 of 393 parameters had no description). A schema description wins.
+ARG_HINTS: dict[str, str] = {
+    "ideaId": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`.",
+    "goalId": "Goal id from `goals` or `create_goal`.",
+    "conversationId": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`.",
+    "sessionId": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`).",
+    "reelId": "Pitch short id (reelId) from `pitch_reels_feed`.",
+    "memoryId": "Memory id from `recall` or `memories`.",
+    "runId": "Run id from the tool that started the run.",
+    "candidateId": "Candidate id from `partner_candidates`.",
+    "serviceId": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media).",
+    "targetUserId": "Manifest user id from `idea_collaborators`, `universal_search` or a profile.",
+    "authorId": "Author's user id, as returned on the post, short or comment.",
+    "followedId": "User id of the person to follow, from `universal_search` or a profile.",
+    "userId": "Manifest user id from `universal_search`, `idea_collaborators` or a profile.",
+    "repo": "GitHub repository as owner/name, from `github_repos`.",
+    "number": "Issue or pull request number in the repository.",
+    "branch": "Git branch name, from `github_branches`.",
+    "path": "File path inside the repository, e.g. src/app.py.",
+    "ref": "Git branch, tag or commit SHA.",
+    "limit": "Most items to return; keep it small (10-20) and ask for more only if needed.",
+    "first": "Most items to return; keep it small (10-20) and ask for more only if needed.",
+    "offset": "Items to skip, for the next page.",
+    "page": "Page number, starting at 1.",
+    "after": "Cursor of the last item already seen, for the next page.",
+    "beforeId": "Id of the oldest message already seen, for older messages.",
+    "clientId": "Your own unique id for this send (any UUID): retries with the same id land once.",
+    "idempotencyKey": "Your own unique id for this request: repeats with the same key run once.",
+    "documentType": "One of business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas.",
+    "sectionName": "Canvas section: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partnerships or cost_structure.",
+    "handle": "Open Media handle of the person, e.g. priya.om.",
+    "query": "What to look for, in plain words.",
+}
+
+# Tools whose writes are safe to repeat: a client-chosen id or key makes a retry land once.
+IDEMPOTENT_KEYS = frozenset({"clientId", "idempotencyKey"})
+
+# Tool names in operation docs are often written as GraphQL fields (``generationJob``); agents
+# only see snake_case tool names, so those mentions are rewritten (see ``tool_names_in``).
+
+
+def hinted(name: str, prop: dict) -> dict:
+    if "description" not in prop and name in ARG_HINTS:
+        prop["description"] = ARG_HINTS[name]
+    return prop
+
+
+def tool_names_in(text: str, fields: dict[str, str]) -> str:
+    """Rewrite mentions of GraphQL field names to the tool names an agent can call."""
+    return re.sub(
+        r"`?\b([a-z]+[A-Z]\w*)\b`?",
+        lambda m: f"`{fields[m.group(1)]}`" if m.group(1) in fields else m.group(0),
+        text,
+    )
 
 
 def graphql_tools(catalog: dict) -> list[dict]:
@@ -269,7 +329,7 @@ def graphql_tools(catalog: dict) -> list[dict]:
                 prop["description"] = arg["description"]
             if arg.get("default") is not None:
                 prop["default"] = arg["default"]
-            props[arg["name"]] = prop
+            props[arg["name"]] = hinted(arg["name"], prop)
             if arg["required"]:
                 required.append(arg["name"])
         destructive = bool(op["destructive"])
@@ -299,7 +359,8 @@ def graphql_tools(catalog: dict) -> list[dict]:
                     "title": title(op["name"]),
                     "readOnlyHint": op["kind"] == "query",
                     "destructiveHint": destructive,
-                    "idempotentHint": op["kind"] == "query",
+                    "idempotentHint": op["kind"] == "query"
+                    or bool(IDEMPOTENT_KEYS & set(props)),
                     "openWorldHint": open_world,
                 },
                 "_call": {
@@ -326,13 +387,13 @@ def rest_tools() -> list[dict]:
         name = snake(f"{cmd.group}_{cmd.name}" if cmd.name else cmd.group)
         props, required = {}, []
         for param in re.findall(r"{(\w+)}", cmd.path):
-            props[param] = {"type": "string"}
+            props[param] = hinted(param, {"type": "string"})
             required.append(param)
         for flag in cmd.body:
             prop = dict(REST_TYPES.get(flag.type, {"type": "string"}))
             if flag.help:
                 prop["description"] = flag.help
-            props[flag.name] = prop
+            props[flag.name] = hinted(flag.name, prop)
             if flag.required:
                 required.append(flag.name)
         if cmd.destructive:
@@ -384,6 +445,10 @@ def build() -> dict:
     missing = {use for use, _ in REPLACED_BY.values()} - set(names)
     if missing:
         raise SystemExit(f"REPLACED_BY names tools that don't exist: {sorted(missing)}")
+    fields = {op["name"]: snake(op["name"]) for op in catalog["operations"]}
+    fields = {f: t for f, t in fields.items() if t in names}
+    for tool in tools:
+        tool["description"] = tool_names_in(tool["description"], fields)
     replaced = {
         snake(op.removeprefix("rest:")): {
             "operation": op.removeprefix("rest:"),
@@ -444,6 +509,8 @@ def plugin_hash() -> str:
     for path in sorted(p for p in PLUGIN.rglob("*") if p.is_file()):
         rel = path.relative_to(PLUGIN)
         if path == RELEASE or SKIPPED_PARTS & set(rel.parts) or path.suffix == ".pyc":
+            continue
+        if rel.parts[0] == "evals":  # the A/B suite (scripts/eval_agent_plugin.py) isn't shipped
             continue
         data = path.read_bytes()
         if path.suffix == ".json":

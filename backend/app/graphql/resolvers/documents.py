@@ -176,7 +176,8 @@ class DocumentsQuery:
 
     @strawberry.field
     async def generation_job(self, info: strawberry.Info, job_id: str) -> GenerationJob | None:
-        """Poll the status of an async document-generation job (Phase 3).
+        """Status of a document-generation job from ``enqueueBackgroundTasks``: queued, running,
+        completed or failed. Poll every 10-20 seconds until it finishes.
 
         Only the job's owner can read it; returns null for a missing or
         not-owned job.
@@ -462,12 +463,11 @@ class DocumentsMutation:
         document_types: list[str],
         idempotency_key: str | None = None,
     ) -> EnqueueJobResult:
-        """Enqueue document generation as a durable job and return immediately
-        (Phase 3). The dedicated worker drains the queue; poll ``generationJob``
-        for status. Unlike the legacy fire-and-forget ``runBackgroundTasks``,
-        the work survives a process restart and is deduplicated per
-        ``idempotencyKey``. Returns the existing job if one is already in flight
-        for that key.
+        """Generate documents for an idea with the person's own OpenAI key, as a background job
+        that returns at once (documentTypes: business_model_canvas, pitch_deck,
+        product_requirements_document, provisional_patent). Poll ``generationJob`` for status.
+        Check ``myCostPreflight`` first. A repeat with the same ``idempotencyKey`` returns the
+        job already in flight instead of starting another.
         """
         user_id = await _require_idea_editor(info, idea_id)
         job = job_service.create_job(

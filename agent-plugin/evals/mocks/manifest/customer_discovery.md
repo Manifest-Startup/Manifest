@@ -1,0 +1,1 @@
+{"customerDiscovery":{"ideaId":"idea-solar-001","stage":"researched","summary":"3 segments found; recommended: county health departments that run 20+ rural clinics.","segment":"county health departments","prospects":[],"updatedAt":"2026-12-15T10:00:00Z"}}

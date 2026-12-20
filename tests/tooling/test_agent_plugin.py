@@ -68,7 +68,7 @@ def test_every_manifest_agrees():
 
 def test_no_manifest_holds_a_secret():
     text = (
-        " ".join(p.read_text() for p in PLUGIN.rglob("*.json"))
+        " ".join(p.read_text() for p in PLUGIN.rglob("*.json") if "evals" not in p.parts)
         + (ROOT / "gemini-extension.json").read_text()
     )
     assert "manifest_sk_" not in text and "Authorization" not in text and "${" not in text
@@ -278,3 +278,15 @@ def test_claude_directory_copy_passes_the_directory_rules():
             assert not re.search(r"\bpass `", text), f"{path.name} reads like the pass command"
     load_mcp = json.loads((copy / ".mcp.json").read_text())
     assert load_mcp["mcpServers"]["manifest"]["url"] == MCP_URL
+
+
+def test_eval_mock_tool_list_matches_the_live_tools():
+    """The A/B suite's mock server lists exactly the tools /mcp serves (scripts/eval_agent_plugin.py)."""
+    import subprocess
+
+    check = subprocess.run(
+        [sys.executable, str(ROOT / "scripts/eval_agent_plugin.py"), "--check"],
+        capture_output=True,
+        text=True,
+    )
+    assert check.returncode == 0, check.stdout + check.stderr

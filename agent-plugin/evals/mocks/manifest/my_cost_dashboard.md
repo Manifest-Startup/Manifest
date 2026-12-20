@@ -1,0 +1,1 @@
+{"myCostDashboard":{"limits":{"monthlyVariableCapUsd":20,"paused":false},"spend":{"monthStart":"2026-12-01","totalBillableUsd":18.40,"byFeature":[{"feature":"pitch_deck","usd":11.2},{"feature":"market_research","usd":7.2}]}}}

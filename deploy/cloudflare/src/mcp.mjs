@@ -1,5 +1,5 @@
 import plugin from "../../../agent-plugin/plugin.json" with { type: "json" };
-import { ACCOUNT_INSTRUCTIONS, AuthRequired, accountToolsFor, callAccountTool, replacedResult } from "./mcp-account.mjs";
+import { ACCOUNT_INSTRUCTIONS, AuthRequired, accountToolsFor, callAccountTool, replacedResult, similarTools } from "./mcp-account.mjs";
 
 const PROTOCOL_VERSION = "2025-06-18";
 const SUPPORTED_VERSIONS = new Set(["2025-03-26", "2025-06-18", "2025-11-25"]);
@@ -325,7 +325,8 @@ export async function handleManifestMcpRequest(request, proxyApi, { edition = nu
       if (typeof name !== "string" || !available.some((tool) => tool.name === name)) {
         const pointer = account && typeof name === "string" ? replacedResult(name) : null;
         if (pointer) return response({ jsonrpc: "2.0", id: message.id, result: pointer });
-        return jsonRpcError(message.id, -32602, "Unknown tool");
+        const close = typeof name === "string" ? similarTools(name, available) : [];
+        return jsonRpcError(message.id, -32602, close.length ? `Unknown tool. Did you mean: ${close.join(", ")}?` : "Unknown tool");
       }
       if (!args || typeof args !== "object" || Array.isArray(args)) {
         return jsonRpcError(message.id, -32602, "Tool arguments must be an object");
@@ -336,7 +337,12 @@ export async function handleManifestMcpRequest(request, proxyApi, { edition = nu
           return response({ jsonrpc: "2.0", id: message.id, result });
         } catch (error) {
           if (error instanceof AuthRequired) return authRequired(request, "Your Manifest sign-in expired or was revoked.");
-          return response({ jsonrpc: "2.0", id: message.id, result: textResult({ error: "Manifest request failed." }, true) });
+          const kind = error?.name === "TimeoutError" || /timed? ?out/i.test(String(error?.message)) ? "timed out" : "failed";
+          return response({
+            jsonrpc: "2.0",
+            id: message.id,
+            result: textResult({ error: `Manifest request ${kind}.`, next_step: `Try ${name} once more; if it fails again, tell the person Manifest is having trouble.` }, true),
+          });
         }
       }
       const tool = available.find((candidate) => candidate.name === name);

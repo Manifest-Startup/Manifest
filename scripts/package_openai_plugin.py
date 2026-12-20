@@ -10,7 +10,7 @@ Like the Claude directory copy, it leaves out every ``scripts/`` folder: skills 
 MCP tools where a helper is missing. It is the ChatGPT edition: ``mcp.json`` points at
 ``/chatgpt/mcp``, which serves every tool except the generated ``editions.chatgpt.exclude``
 list (admin tools, raw GitHub API passthroughs, token-in-chat), and skills drop the lines that
-name those tools (and ``manifest-admin`` entirely). The same files always give the same bytes (sorted
+name those tools. The same files always give the same bytes (sorted
 entries, fixed timestamps and permissions), so a ZIP can be rebuilt and compared.
 
 Before writing, it checks the listing against OpenAI's submission rules (field names, lengths,
@@ -85,7 +85,9 @@ CHATGPT_PATH = "/chatgpt/mcp"
 # draft (package ``manifest``) pointed at ``/mcp``, so the ChatGPT edition ships under the same
 # name as the Claude directory copy. The listing's display name stays "Manifest".
 CHATGPT_NAME = "manifest-startup"
-DROPPED_SKILLS = {"manifest-admin"}
+# Skills left out of the ChatGPT edition entirely (none: admin tools live in manifest-account on
+# one line, which chatgpt_skill() drops).
+DROPPED_SKILLS: set[str] = set()
 
 
 def _excluded() -> set[str]:

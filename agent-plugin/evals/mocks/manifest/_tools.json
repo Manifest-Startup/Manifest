@@ -1,0 +1,6141 @@
+{
+ "tools": [
+  {
+   "name": "account",
+   "title": "Account",
+   "description": "Your account settings (same fields as me), for editing with update_account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Account",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "add_investment_contribution",
+   "title": "Add investment contribution",
+   "description": "Add a contribution to an existing investment. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "investmentId": {
+        "type": "string"
+       },
+       "contributionType": {
+        "type": "string"
+       },
+       "amount": {
+        "type": "number"
+       },
+       "hoursWorked": {
+        "type": "number"
+       },
+       "hourlyRate": {
+        "type": "number"
+       },
+       "description": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "investmentId",
+       "contributionType"
+      ]
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Add investment contribution",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_agent_runs",
+   "title": "Admin agent runs",
+   "description": "Recent agent runs across all users, filterable by kind and status. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "agentKind": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin agent runs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_cost_overview",
+   "title": "Admin cost overview",
+   "description": "Platform-wide AI cost overview for the last windowDays days. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "windowDays": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin cost overview",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_production_test_stats",
+   "title": "Admin production test stats",
+   "description": "Production smoke-test pass rates over the last hours. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "integer",
+      "default": 24
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin production test stats",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_run_voice_test_case",
+   "title": "Admin run voice test case",
+   "description": "Run one end-to-end voice test (simulator → executor → evaluator). Admins only; others get a permission error. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "scenario": {
+      "type": "string"
+     },
+     "emotion": {
+      "type": "string"
+     },
+     "persona": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "scenario",
+     "emotion"
+    ]
+   },
+   "annotations": {
+    "title": "Admin run voice test case",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_set_user_role",
+   "title": "Admin set user role",
+   "description": "Admin: change a user's RBAC role. Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "targetUserId": {
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
+     },
+     "role": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "targetUserId",
+     "role"
+    ]
+   },
+   "annotations": {
+    "title": "Admin set user role",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_voice_test_runs",
+   "title": "Admin voice test runs",
+   "description": "Voice-agent test runs, filterable by scenario, emotion and result. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "scenario": {
+      "type": "string"
+     },
+     "emotion": {
+      "type": "string"
+     },
+     "passOnly": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin voice test runs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_voice_test_stats",
+   "title": "Admin voice test stats",
+   "description": "Voice-agent test pass rates over the last hours. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "integer",
+      "default": 168
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin voice test stats",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "advance_goal",
+   "title": "Advance goal",
+   "description": "Run every step that can run now (and check for replies), then report progress. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Advance goal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ai_key_status",
+   "title": "Ai key status",
+   "description": "Whether you have your own OpenAI key saved (never the key itself).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Ai key status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "apollo_key_status",
+   "title": "Apollo key status",
+   "description": "Whether you saved your own Apollo.io key for finding prospects (never the key).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Apollo key status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "approve_partner_candidate",
+   "title": "Approve partner candidate",
+   "description": "Flip the internal approval flag on a partner candidate. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "candidateId": {
+      "type": "string",
+      "description": "Candidate id from `partner_candidates`."
+     },
+     "approved": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "candidateId"
+    ]
+   },
+   "annotations": {
+    "title": "Approve partner candidate",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "available_skills",
+   "title": "Available skills",
+   "description": "Return the canonical list of skills available on the platform.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Available skills",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "block_author",
+   "title": "Block author",
+   "description": "Block an author or conversation: their reels, comments and messages are hidden from you. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorId": {
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
+     },
+     "label": {
+      "type": "string",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorId"
+    ]
+   },
+   "annotations": {
+    "title": "Block author",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "blocked_author_ids",
+   "title": "Blocked author ids",
+   "description": "Ids of the authors and conversations you have blocked (their content is hidden from you).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Blocked author ids",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "bmc_sections",
+   "title": "BMC sections",
+   "description": "Per-section BMC content for an idea owned by the caller.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "BMC sections",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "calculate_sweat_equity",
+   "title": "Calculate sweat equity",
+   "description": "Calculate sweat equity value and percentage.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "hours": {
+      "type": "number"
+     },
+     "hourlyRate": {
+      "type": "number",
+      "default": 50
+     },
+     "totalValuation": {
+      "type": "number",
+      "default": 100000
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "hours"
+    ]
+   },
+   "annotations": {
+    "title": "Calculate sweat equity",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "cancel_goal",
+   "title": "Cancel goal",
+   "description": "Stop a goal: open steps and pending approvals are cancelled; history stays. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Cancel goal",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "check_idea_access",
+   "title": "Check idea access",
+   "description": "Check if current user has access to an idea and get their role.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Check idea access",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "connect_github",
+   "title": "Connect github",
+   "description": "Connect your GitHub with a personal access token (classic with repo + workflow scopes, or fine-grained). It is checked with GitHub and stored encrypted. Prefer `manifest github connect` or the app; never paste a token into a chat. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "token"
+    ]
+   },
+   "annotations": {
+    "title": "Connect github",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "connectors",
+   "title": "Connectors",
+   "description": "Everything Manifest can connect to (Open Media, your OpenAI key, GitHub, Gmail, Apollo.io, Google, partners): whether it's connected, what it unlocks, which tools need it and how to connect it. Call it whenever a task needs something not connected yet, then start_integration_connection.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Connectors",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "continue_idea_qualification",
+   "title": "Continue idea qualification",
+   "description": "Answer the current questions in an idea-qualification interview. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
+     },
+     "userMessage": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sessionId",
+     "userMessage"
+    ]
+   },
+   "annotations": {
+    "title": "Continue idea qualification",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "conversation_messages",
+   "title": "Conversation messages",
+   "description": "Messages in an Open Media conversation, oldest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "beforeId": {
+      "type": "string",
+      "description": "Id of the oldest message already seen, for older messages."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId"
+    ]
+   },
+   "annotations": {
+    "title": "Conversation messages",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "correct_knowledge",
+   "title": "Correct knowledge",
+   "description": "The person corrects what Manifest knows (\"@ana is our technology partner, not a customer\": subject @ana, predicate relationship, value technology partner). Earlier facts are kept as superseded, never repeated as current. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subject": {
+      "type": "string"
+     },
+     "predicate": {
+      "type": "string"
+     },
+     "value": {
+      "type": "string"
+     },
+     "subjectType": {
+      "type": "string",
+      "default": "person"
+     },
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subject",
+     "predicate",
+     "value"
+    ]
+   },
+   "annotations": {
+    "title": "Correct knowledge",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_goal",
+   "title": "Create goal",
+   "description": "Save a goal the person committed to, with a plan: steps = [{key, capability, input, depends_on}] (see `goal_capabilities`; reference an earlier step's result as \"$steps.<key>\" or \"$steps.<key>.<field>\"). Runs what it can at once; tier 2+ steps wait for approval. Only for real commitments, not ideas being explored. An active goal with the same title is returned instead of a duplicate (existing: true). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "steps": {},
+     "desiredOutcome": {
+      "type": "string",
+      "default": ""
+     },
+     "successCriteria": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "title",
+     "steps"
+    ]
+   },
+   "annotations": {
+    "title": "Create goal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_idea",
+   "title": "Create idea",
+   "description": "Create a new startup idea from a title and an optional description. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "title"
+    ]
+   },
+   "annotations": {
+    "title": "Create idea",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_idea_version",
+   "title": "Create idea version",
+   "description": "Create a new version snapshot of an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "changeSummary": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Create idea version",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_investment",
+   "title": "Create investment",
+   "description": "Create a new investment in an idea. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "ideaId": {
+        "type": "string"
+       },
+       "cashAmount": {
+        "type": "number"
+       },
+       "sweatEquityHours": {
+        "type": "number"
+       },
+       "hourlyRate": {
+        "type": "number"
+       },
+       "equityPercentage": {
+        "type": "number"
+       },
+       "investmentType": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       },
+       "notes": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "ideaId"
+      ]
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Create investment",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "create_outreach_email_drafts",
+   "title": "Create outreach email drafts",
+   "description": "Save the prepared emails (all, or the names/ids given) as drafts in the person's connected Gmail. Never sends; emails already in Gmail are not duplicated. Ask first. Without a Gmail connection nothing is saved: every email in customer_discovery has a compose_url (\"Open in Gmail\") that opens it pre-filled in the person's own Gmail. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "prospects": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Create outreach email drafts",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "create_pitch_reel_comment",
+   "title": "Create pitch reel comment",
+   "description": "Comment on a pitch reel's Open Media clip. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reelId": {
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
+     },
+     "body": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "reelId",
+     "body"
+    ]
+   },
+   "annotations": {
+    "title": "Create pitch reel comment",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "customer_discovery",
+   "title": "Customer discovery",
+   "description": "Read the customer discovery saved for an idea: research, segments, prospects and prepared emails. Cheap; call it before redoing any step.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Customer discovery",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "decide_approval",
+   "title": "Decide approval",
+   "description": "Approve or decline one request. Only after the person clearly said yes or no to this exact request (its summary and consequences); pass its scopeSha256 unchanged. Approving runs the step at once. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "approvalId": {
+      "type": "string"
+     },
+     "approve": {
+      "type": "boolean"
+     },
+     "scopeSha256": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "approvalId",
+     "approve",
+     "scopeSha256"
+    ]
+   },
+   "annotations": {
+    "title": "Decide approval",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "delete_idea",
+   "title": "Delete idea",
+   "description": "Delete an idea owned by the current user. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Delete idea",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "disconnect_github",
+   "title": "Disconnect github",
+   "description": "Forget your GitHub token in Manifest. Also revoke it on GitHub if you no longer use it. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Disconnect github",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "disconnect_integration",
+   "title": "Disconnect integration",
+   "description": "Disconnect an integration (GitHub, Google and others) by serviceId. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serviceId": {
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "serviceId"
+    ]
+   },
+   "annotations": {
+    "title": "Disconnect integration",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "discovery_capabilities",
+   "title": "Discovery capabilities",
+   "description": "Which research and email connectors work right now (web search, Apollo.io, Gmail) and how to enable the rest.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Discovery capabilities",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "document_guide",
+   "title": "Document guide",
+   "description": "Manifest's own instructions for writing a document yourself (business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas). Use it when the person has no OpenAI key: write the document following it, then save_idea_document.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "documentType": {
+      "type": "string",
+      "description": "One of business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "documentType"
+    ]
+   },
+   "annotations": {
+    "title": "Document guide",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "draft_outreach",
+   "title": "Draft outreach",
+   "description": "Write one short, honest customer-discovery message per prospect (all of them, or the names/ids given), from the evidence only and checked against the outreach rules. Those with a verified address wait in Messages for the person's yes; nothing is sent. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "prospects": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "senderName": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Draft outreach",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_access",
+   "title": "Dsar access",
+   "description": "Everything Manifest holds about you.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar access",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_erase",
+   "title": "Dsar erase",
+   "description": "Permanently erase your account and data (needs a recent sign-in). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm_email": {
+      "type": "string",
+      "description": "Your account email, to confirm"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "confirm_email"
+    ]
+   },
+   "annotations": {
+    "title": "Dsar erase",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_erase_certificate",
+   "title": "Dsar erase certificate",
+   "description": "Show the certificate for a completed erasure.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar erase certificate",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_export",
+   "title": "Dsar export",
+   "description": "Export your data (portable JSON).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar export",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_object",
+   "title": "Dsar object",
+   "description": "Object to processing (analytics, communications, sale or sharing). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "analytics_enabled": {
+      "type": "boolean"
+     },
+     "communications_enabled": {
+      "type": "boolean"
+     },
+     "do_not_sell_or_share": {
+      "type": "boolean"
+     },
+     "reason": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar object",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_rectify",
+   "title": "Dsar rectify",
+   "description": "Correct your personal data (needs a recent sign-in). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "full_name": {
+      "type": "string"
+     },
+     "first_name": {
+      "type": "string"
+     },
+     "last_name": {
+      "type": "string"
+     },
+     "email": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar rectify",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "dsar_retention_exceptions",
+   "title": "Dsar retention exceptions",
+   "description": "Data kept despite an erasure request, and why.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Dsar retention exceptions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "edit_goal_draft",
+   "title": "Edit goal draft",
+   "description": "Change a prepared message (its text, and an email's subject) before it is sent, as the person asked. The old approval is replaced by one for the new text: read the new version back and get a fresh yes. Nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     },
+     "body": {
+      "type": "string"
+     },
+     "subject": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Edit goal draft",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "enqueue_background_tasks",
+   "title": "Enqueue background tasks",
+   "description": "Generate documents for an idea with the person's own OpenAI key, as a background job that returns at once (documentTypes: business_model_canvas, pitch_deck, product_requirements_document, provisional_patent). Poll `generation_job` for status. Check `my_cost_preflight` first. A repeat with the same `idempotencyKey` returns the job already in flight instead of starting another. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "documentTypes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "idempotencyKey": {
+      "type": "string",
+      "description": "Your own unique id for this request: repeats with the same key run once."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "documentTypes"
+    ]
+   },
+   "annotations": {
+    "title": "Enqueue background tasks",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "exclude_prospects",
+   "title": "Exclude prospects",
+   "description": "Drop prospects by name (or id) and never suggest them again for this idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "names": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "names"
+    ]
+   },
+   "annotations": {
+    "title": "Exclude prospects",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "export_ideas",
+   "title": "Export ideas",
+   "description": "Export all user's ideas in the specified format (json, csv, markdown). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "format": {
+      "type": "string",
+      "default": "json"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Export ideas",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_people_to_message",
+   "title": "Find people to message",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Find people to message",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "find_prospects",
+   "title": "Find prospects",
+   "description": "Find real companies that might buy, for the chosen segment (default: the recommended one), each with evidence of need, an explainable score and what is still unverified. Uses Apollo.io when the server has it, otherwise web search; websites are checked. more=true adds to the current list; exclude skips companies by name. About a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "segment": {
+      "type": "string"
+     },
+     "count": {
+      "type": "integer",
+      "default": 5
+     },
+     "exclude": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "more": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Find prospects",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "find_similar_ideas",
+   "title": "Find similar ideas",
+   "description": "Find existing ideas similar to a description, to check novelty and competition.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaDescription": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaDescription"
+    ]
+   },
+   "annotations": {
+    "title": "Find similar ideas",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "follow_up_goal",
+   "title": "Follow up goal",
+   "description": "Prepare a follow-up to an email that got no reply (at least three days on, at most two ever), in the same thread, waiting for the person's yes like the first. body is their own wording; otherwise the drafted follow-up. Returns the new goal; nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     },
+     "body": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Follow up goal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "follow_user",
+   "title": "Follow user",
+   "description": "Follow a user. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "followedId": {
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "followedId"
+    ]
+   },
+   "annotations": {
+    "title": "Follow user",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "forget_memory",
+   "title": "Forget memory",
+   "description": "Forget one memory when the person asks (\"forget that\"). Its file moves to the vault's .trash, so it can still be recovered there. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "memoryId": {
+      "type": "string",
+      "description": "Memory id from `recall` or `memories`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "memoryId"
+    ]
+   },
+   "annotations": {
+    "title": "Forget memory",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_pitch_deck",
+   "title": "Generate pitch deck",
+   "description": "Generate (or regenerate) the pitch deck for an idea. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "description"
+    ]
+   },
+   "annotations": {
+    "title": "Generate pitch deck",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_product_requirements_document",
+   "title": "Generate product requirements document",
+   "description": "Generate (or regenerate) the PRD for an idea. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "description"
+    ]
+   },
+   "annotations": {
+    "title": "Generate product requirements document",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generate_provisional_patent",
+   "title": "Generate provisional patent",
+   "description": "Draft a provisional patent for an idea. A draft, not legal advice. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "description": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "description"
+    ]
+   },
+   "annotations": {
+    "title": "Generate provisional patent",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "generation_job",
+   "title": "Generation job",
+   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, completed or failed. Poll every 10-20 seconds until it finishes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "jobId": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "jobId"
+    ]
+   },
+   "annotations": {
+    "title": "Generation job",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "github_account",
+   "title": "Github account",
+   "description": "Whether your GitHub is connected, as whom and with which scopes; when it isn't, connectUrl and message say how to connect it.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Github account",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_api",
+   "title": "Github api",
+   "description": "Read anything else from GitHub's REST API with your token (GET only), for example /repos/owner/name/labels or /notifications. Use `github_api_request` to change things.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Github api",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_api_request",
+   "title": "Github api request",
+   "description": "Do anything else in GitHub's REST API with your token: labels, milestones, collaborators, stars, gists, notifications, branch protection… method: GET, POST, PUT, PATCH or DELETE; path on api.github.com; body: JSON. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "method": {
+      "type": "string"
+     },
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "body": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "method",
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Github api request",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_bootstrap",
+   "title": "Github bootstrap",
+   "description": "Create a GitHub repository for an idea (needs the GitHub integration). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "idea_id": {
+      "type": "string"
+     },
+     "repo_name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "idea_id",
+     "repo_name"
+    ]
+   },
+   "annotations": {
+    "title": "Github bootstrap",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_branches",
+   "title": "Github branches",
+   "description": "Branches in a repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github branches",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_cancel_workflow_run",
+   "title": "Github cancel workflow run",
+   "description": "Cancel an Actions run that is queued or in progress. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "runId": {
+      "type": "string",
+      "description": "Run id from the tool that started the run."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "runId"
+    ]
+   },
+   "annotations": {
+    "title": "Github cancel workflow run",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_comment",
+   "title": "Github comment",
+   "description": "Comment on an issue or pull request. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     },
+     "body": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number",
+     "body"
+    ]
+   },
+   "annotations": {
+    "title": "Github comment",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_commits",
+   "title": "Github commits",
+   "description": "Recent commits on a branch (default branch if omitted), optionally for one path.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github commits",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_contents",
+   "title": "Github contents",
+   "description": "Read a file (its text) or list a folder (entries). Empty path = the repository root.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "ref": {
+      "type": "string",
+      "description": "Git branch, tag or commit SHA."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github contents",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_create_branch",
+   "title": "Github create branch",
+   "description": "Create a branch from another branch, tag or commit (the default branch if omitted). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "fromRef": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "branch"
+    ]
+   },
+   "annotations": {
+    "title": "Github create branch",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_create_issue",
+   "title": "Github create issue",
+   "description": "Open an issue. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "assignees": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "title"
+    ]
+   },
+   "annotations": {
+    "title": "Github create issue",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_create_pull_request",
+   "title": "Github create pull request",
+   "description": "Open a pull request from branch `head` into `base` (the default branch if omitted). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "title": {
+      "type": "string"
+     },
+     "head": {
+      "type": "string"
+     },
+     "base": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "draft": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "title",
+     "head"
+    ]
+   },
+   "annotations": {
+    "title": "Github create pull request",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_create_release",
+   "title": "Github create release",
+   "description": "Publish a release for a tag (created from `target` if it doesn't exist). Without a body, GitHub writes the release notes. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "tag": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "target": {
+      "type": "string"
+     },
+     "draft": {
+      "type": "boolean",
+      "default": false
+     },
+     "prerelease": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "tag"
+    ]
+   },
+   "annotations": {
+    "title": "Github create release",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_create_repo",
+   "title": "Github create repo",
+   "description": "Create a repository (private unless private=false), under you or an organization. With ideaId, its README starts from that idea's title and note. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "private": {
+      "type": "boolean",
+      "default": true
+     },
+     "org": {
+      "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "title": "Github create repo",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_delete_branch",
+   "title": "Github delete branch",
+   "description": "Delete a branch. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "branch"
+    ]
+   },
+   "annotations": {
+    "title": "Github delete branch",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_delete_file",
+   "title": "Github delete file",
+   "description": "Delete a file with one commit. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "message": {
+      "type": "string"
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Github delete file",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_delete_repo",
+   "title": "Github delete repo",
+   "description": "Permanently delete a repository and everything in it (cannot be undone). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github delete repo",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_issue",
+   "title": "Github issue",
+   "description": "One issue or pull request conversation, with its comments.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number"
+    ]
+   },
+   "annotations": {
+    "title": "Github issue",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_issues",
+   "title": "Github issues",
+   "description": "Issues in a repository (not pull requests). state: open, closed or all; labels: comma-separated; assignee: a login, `none` or `*`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "state": {
+      "type": "string",
+      "default": "open"
+     },
+     "labels": {
+      "type": "string"
+     },
+     "assignee": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number, starting at 1."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github issues",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_merge_pull_request",
+   "title": "Github merge pull request",
+   "description": "Merge a pull request. method: squash (default), merge or rebase. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     },
+     "method": {
+      "type": "string",
+      "default": "squash"
+     },
+     "commitTitle": {
+      "type": "string"
+     },
+     "commitMessage": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number"
+    ]
+   },
+   "annotations": {
+    "title": "Github merge pull request",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_pull_request",
+   "title": "Github pull request",
+   "description": "One pull request: whether it can merge, its size and the files it changes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number"
+    ]
+   },
+   "annotations": {
+    "title": "Github pull request",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_pull_requests",
+   "title": "Github pull requests",
+   "description": "Pull requests in a repository. state: open, closed or all.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "state": {
+      "type": "string",
+      "default": "open"
+     },
+     "base": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number, starting at 1."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github pull requests",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_put_file",
+   "title": "Github put file",
+   "description": "Create or replace a text file with one commit (on `branch`, or the default branch). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "content": {
+      "type": "string"
+     },
+     "message": {
+      "type": "string"
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "path",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Github put file",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_releases",
+   "title": "Github releases",
+   "description": "Releases in a repository, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github releases",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_repo",
+   "title": "Github repo",
+   "description": "One repository (`repo` is owner/name or its github.com URL).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github repo",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_repos",
+   "title": "Github repos",
+   "description": "Your GitHub repositories, most recently updated first. `query` searches names; `owner` lists an organization's or user's repositories.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words."
+     },
+     "owner": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 30,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "page": {
+      "type": "integer",
+      "default": 1,
+      "description": "Page number, starting at 1."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Github repos",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_rerun_workflow_run",
+   "title": "Github rerun workflow run",
+   "description": "Re-run an Actions run (or only its failed jobs). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "runId": {
+      "type": "string",
+      "description": "Run id from the tool that started the run."
+     },
+     "failedOnly": {
+      "type": "boolean",
+      "default": false
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "runId"
+    ]
+   },
+   "annotations": {
+    "title": "Github rerun workflow run",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_review_pull_request",
+   "title": "Github review pull request",
+   "description": "Review a pull request. event: APPROVE, REQUEST_CHANGES or COMMENT (needs a body). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     },
+     "event": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number",
+     "event"
+    ]
+   },
+   "annotations": {
+    "title": "Github review pull request",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_run_workflow",
+   "title": "Github run workflow",
+   "description": "Start an Actions workflow that has a workflow_dispatch trigger (file name like deploy.yml, or its id). inputs: a JSON object of the workflow's inputs. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "workflow": {
+      "type": "string"
+     },
+     "ref": {
+      "type": "string",
+      "description": "Git branch, tag or commit SHA."
+     },
+     "inputs": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "workflow"
+    ]
+   },
+   "annotations": {
+    "title": "Github run workflow",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_update_issue",
+   "title": "Github update issue",
+   "description": "Edit, close (state=closed) or reopen (state=open) an issue or pull request, or set its labels and assignees. state_reason: completed, not_planned or reopened. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "number": {
+      "type": "integer",
+      "description": "Issue or pull request number in the repository."
+     },
+     "title": {
+      "type": "string"
+     },
+     "body": {
+      "type": "string"
+     },
+     "state": {
+      "type": "string"
+     },
+     "stateReason": {
+      "type": "string"
+     },
+     "labels": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "assignees": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo",
+     "number"
+    ]
+   },
+   "annotations": {
+    "title": "Github update issue",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_update_repo",
+   "title": "Github update repo",
+   "description": "Rename a repository, change its description, homepage, topics or default branch, make it public or private, or archive it. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "name": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "homepage": {
+      "type": "string"
+     },
+     "private": {
+      "type": "boolean"
+     },
+     "archived": {
+      "type": "boolean"
+     },
+     "defaultBranch": {
+      "type": "string"
+     },
+     "topics": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github update repo",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_workflow_runs",
+   "title": "Github workflow runs",
+   "description": "Recent GitHub Actions (CI) runs: which passed, failed or are still running (all workflows, or one by file name like ci.yml or id). status: queued, in_progress, completed, success, failure….",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     },
+     "workflow": {
+      "type": "string"
+     },
+     "branch": {
+      "type": "string",
+      "description": "Git branch name, from `github_branches`."
+     },
+     "status": {
+      "type": "string"
+     },
+     "limit": {
+      "type": "integer",
+      "default": 10,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github workflow runs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "github_workflows",
+   "title": "Github workflows",
+   "description": "GitHub Actions workflows in a repository.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "repo": {
+      "type": "string",
+      "description": "GitHub repository as owner/name, from `github_repos`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "repo"
+    ]
+   },
+   "annotations": {
+    "title": "Github workflows",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "goal",
+   "title": "Goal",
+   "description": "One goal with its steps, approvals, timeline, facts and a progress report to say aloud (`report.spoken`). Reading it doesn't run anything; use `advance_goal` for that.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId"
+    ]
+   },
+   "annotations": {
+    "title": "Goal",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "goal_capabilities",
+   "title": "Goal capabilities",
+   "description": "The steps a goal's plan can use, with their risk tier. Tier 2 and up always wait for the person's approval of exactly what will happen.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Goal capabilities",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "goals",
+   "title": "Goals",
+   "description": "Your goals, most recently active first (closed ones with includeClosed), each with its steps, approvals waiting for you and a progress report (`report.spoken`).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeClosed": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Goals",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea",
+   "title": "Idea",
+   "description": "Read one idea in full: description, stage, generated documents and scores.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_cap_table",
+   "title": "Idea cap table",
+   "description": "Get the cap table for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea cap table",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_collaborators",
+   "title": "Idea collaborators",
+   "description": "Get all collaborators for an idea including the owner.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea collaborators",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_investments",
+   "title": "Idea investments",
+   "description": "Get all investments for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea investments",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_knowledge_graph",
+   "title": "Idea knowledge graph",
+   "description": "One of your ideas as a knowledge graph: the note's sentences and your interview answers as citable passages; concepts taken only from your own words, each with its role in the idea (who it's for, problem, solution, how it works, business) and a plain explanation of how it was derived; relations between concepts with the sentences that support them; related ideas with the reason; and every document with [[wiki-link]] citations back to the original idea note. Built live, so it grows as you answer interview questions and documents are generated. Owner only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea knowledge graph",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_landscape",
+   "title": "Idea landscape",
+   "description": "The market around a note: competitors, money, complaints, research and rules, cited.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "title": {
+      "type": "string"
+     },
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Idea landscape",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_live_presence",
+   "title": "Idea live presence",
+   "description": "Who is in the idea's note right now: people editing live in Manifest, plus anyone who just changed it through an AI agent, the CLI or another device.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea live presence",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_owner",
+   "title": "Idea owner",
+   "description": "The founder of an idea, and whether the viewer can message them on Open Media.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea owner",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_qualification_session",
+   "title": "Idea qualification session",
+   "description": "Read one idea-qualification interview: questions, answers and verdict.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sessionId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea qualification session",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_versions",
+   "title": "Idea versions",
+   "description": "Get version history for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea versions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "ideas",
+   "title": "Ideas",
+   "description": "List your startup ideas, newest first (paginate with first/after).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "first": {
+      "type": "integer",
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "after": {
+      "type": "string",
+      "description": "Cursor of the last item already seen, for the next page."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Ideas",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "import_ideas",
+   "title": "Import ideas",
+   "description": "Import startup ideas from note exports and backups. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "fileContent": {
+      "type": "string"
+     },
+     "fileFormat": {
+      "type": "string"
+     },
+     "filename": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "fileContent",
+     "fileFormat",
+     "filename"
+    ]
+   },
+   "annotations": {
+    "title": "Import ideas",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "inbox_conversation",
+   "title": "Inbox conversation",
+   "description": "One inbox conversation laid out for reading by Open Media (email as clean text).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId"
+    ]
+   },
+   "annotations": {
+    "title": "Inbox conversation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "integration",
+   "title": "Integration",
+   "description": "One connected integration by serviceId; credentials are never returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serviceId": {
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "serviceId"
+    ]
+   },
+   "annotations": {
+    "title": "Integration",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "integration_health",
+   "title": "Integration health",
+   "description": "Is each connection working right now? Open Media is checked live (goals send through it); others are judged from what is stored. Credentials are never returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Integration health",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "integrations",
+   "title": "Integrations",
+   "description": "Your connected integrations (GitHub, Google and others); credentials are never returned.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Integrations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "invite_collaborator",
+   "title": "Invite collaborator",
+   "description": "Invite a user to collaborate on an idea. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "ideaId": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "role": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "ideaId",
+       "email"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Invite collaborator",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "keys_clients",
+   "title": "Keys clients",
+   "description": "List your API clients and their keys.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Keys clients",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "keys_create_client",
+   "title": "Keys create client",
+   "description": "Create an API client. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "name": {
+      "type": "string",
+      "description": "Client name"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "name"
+    ]
+   },
+   "annotations": {
+    "title": "Keys create client",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "keys_delete_client",
+   "title": "Keys delete client",
+   "description": "Delete an API client and every key it has (needs a recent sign-in). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "client_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "client_id"
+    ]
+   },
+   "annotations": {
+    "title": "Keys delete client",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "keys_revoke",
+   "title": "Keys revoke",
+   "description": "Revoke an API key (needs a recent sign-in). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "key_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "key_id"
+    ]
+   },
+   "annotations": {
+    "title": "Keys revoke",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "keys_tiers",
+   "title": "Keys tiers",
+   "description": "Show API billing tiers and limits.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Keys tiers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "keys_usage",
+   "title": "Keys usage",
+   "description": "Show your API usage this period.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Keys usage",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "knowledge_facts",
+   "title": "Knowledge facts",
+   "description": "What Manifest knows about a person (an Open Media handle) or other subject, with each fact's source, kind and confidence. Corrected facts appear only with includeHistory.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "subject": {
+      "type": "string"
+     },
+     "subjectType": {
+      "type": "string",
+      "default": "person"
+     },
+     "includeHistory": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "subject"
+    ]
+   },
+   "annotations": {
+    "title": "Knowledge facts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "logout_user",
+   "title": "Logout user",
+   "description": "Sign out this session: the browser, the CLI or, for an agent, the agent itself (the person reconnects Manifest in their AI app to use it again). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Logout user",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mark_conversation_read",
+   "title": "Mark conversation read",
+   "description": "Mark an Open Media conversation as read. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId"
+    ]
+   },
+   "annotations": {
+    "title": "Mark conversation read",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "mark_inbox_read",
+   "title": "Mark inbox read",
+   "description": "Mark an inbox conversation read everywhere it came from (chat or mailbox). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId"
+    ]
+   },
+   "annotations": {
+    "title": "Mark inbox read",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "me",
+   "title": "Me",
+   "description": "Your profile: name, username, email, bio, location, skills and picture.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Me",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "memories",
+   "title": "Memories",
+   "description": "Every memory, newest first (only this idea's with ideaId), for reviewing them.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Memories",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "message_person",
+   "title": "Message person",
+   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle"
+    ]
+   },
+   "annotations": {
+    "title": "Message person",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "my_agent_runs",
+   "title": "My agent runs",
+   "description": "Your recent AI agent runs with status, cost and duration.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My agent runs",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_collaboration_invitations",
+   "title": "My collaboration invitations",
+   "description": "Get pending collaboration invitations for the current user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My collaboration invitations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_conversations",
+   "title": "My conversations",
+   "description": "Open Media conversations; Manifest ones (`context.app = manifest`) unless `allApps`.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 50,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "offset": {
+      "type": "integer",
+      "default": 0,
+      "description": "Items to skip, for the next page."
+     },
+     "allApps": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My conversations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_cost_dashboard",
+   "title": "My cost dashboard",
+   "description": "Your AI spend this month, by feature, against your cap.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My cost dashboard",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_cost_preflight",
+   "title": "My cost preflight",
+   "description": "Preflight check: would a new run be allowed right now?",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "agentKind": {
+      "type": "string"
+     },
+     "estCostUsd": {
+      "type": "number"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My cost preflight",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_idea_qualification_sessions",
+   "title": "My idea qualification sessions",
+   "description": "List your idea-qualification interviews.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My idea qualification sessions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_inbox",
+   "title": "My inbox",
+   "description": "The whole Open Media inbox, newest first: chats and email in one list (read live, not stored).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 100,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My inbox",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_portfolio",
+   "title": "My portfolio",
+   "description": "Get current user's investment portfolio.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My portfolio",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_sessions",
+   "title": "My sessions",
+   "description": "Every signed-in session on your account (browsers, CLI, agents), with the current one marked.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My sessions",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "my_shared_ideas",
+   "title": "My shared ideas",
+   "description": "Get ideas shared with the current user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "My shared ideas",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_media_link",
+   "title": "Open media link",
+   "description": "Whether Open Media is enabled here and linked to the current account.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Open media link",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "partner_candidates",
+   "title": "Partner candidates",
+   "description": "Ranked partner candidates for an idea owned by the caller.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Partner candidates",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "patents",
+   "title": "Patents",
+   "description": "List your provisional patent drafts: one per idea that has one, newest first.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Patents",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pending_approvals",
+   "title": "Pending approvals",
+   "description": "Everything waiting for your yes or no, across goals.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Pending approvals",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pitch_deck",
+   "title": "Pitch deck",
+   "description": "Read the pitch deck generated for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Pitch deck",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pitch_reel_comments",
+   "title": "Pitch reel comments",
+   "description": "Open Media comments on a pitch reel's clip.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reelId": {
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 120,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "reelId"
+    ]
+   },
+   "annotations": {
+    "title": "Pitch reel comments",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "pitch_reels_feed",
+   "title": "Pitch reels feed",
+   "description": "Startup and pitch shorts for you: founders' pitch clips and Open Media shorts from every network, ranked by topic, freshness and your own ideas, each with a `reason` (empty when Open Media is off).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "limit": {
+      "type": "integer",
+      "default": 20,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Pitch reels feed",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "privacy_consent",
+   "title": "Privacy consent",
+   "description": "Show your privacy choices.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Privacy consent",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "privacy_set_consent",
+   "title": "Privacy set consent",
+   "description": "Update your privacy choices. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "analytics_enabled": {
+      "type": "boolean"
+     },
+     "communications_enabled": {
+      "type": "boolean"
+     },
+     "marketing_enabled": {
+      "type": "boolean"
+     },
+     "ai_training_enabled": {
+      "type": "boolean"
+     },
+     "cookies_enabled": {
+      "type": "boolean"
+     },
+     "do_not_sell_or_share": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Privacy set consent",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "privacy_status",
+   "title": "Privacy status",
+   "description": "Your privacy choices and any pending data requests.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Privacy status",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "privacy_withdraw_consent",
+   "title": "Privacy withdraw consent",
+   "description": "Withdraw consent for some or all purposes. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "purposes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      },
+      "description": "Purpose to withdraw (repeat; none = all)"
+     },
+     "reason": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Privacy withdraw consent",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "product_requirements_document",
+   "title": "Product requirements document",
+   "description": "Read the product requirements document (PRD) generated for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Product requirements document",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "profile",
+   "title": "Profile",
+   "description": "The signed-in person's basic identity (id, email, display name).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Profile",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "provisional_patent",
+   "title": "Provisional patent",
+   "description": "Read the provisional patent draft generated for an idea.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Provisional patent",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "put_vault_file",
+   "title": "Put vault file",
+   "description": "Save one vault file to your account (or delete it with delete: true). Pass the sha256 you last synced as baseSha256; if the account changed since, nothing is written and status is \"conflict\" with the account's version, so you can keep both. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "path": {
+      "type": "string",
+      "description": "File path inside the repository, e.g. src/app.py."
+     },
+     "content": {
+      "type": "string"
+     },
+     "baseSha256": {
+      "type": "string"
+     },
+     "delete": {
+      "type": "boolean",
+      "default": false
+     },
+     "device": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "path"
+    ]
+   },
+   "annotations": {
+    "title": "Put vault file",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "queue_outreach",
+   "title": "Queue outreach",
+   "description": "Put the prepared messages (all, or the names/ids given) in Messages, each waiting for the person's yes; one already waiting is updated, one already sent is left alone. Drafting and saving already do this, so call it only to retry. Nothing is sent. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "prospects": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Queue outreach",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "recall",
+   "title": "Recall",
+   "description": "What you remember about the person and their ideas: decisions, preferences, people, plans. Call it at the start of Manifest work (with the idea's id) and whenever earlier context would help; query narrows it by words. Memories are Markdown files in the person's vault (Memory/), the same for every agent.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "default": "",
+      "description": "What to look for, in plain words."
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 8,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Recall",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "regenerate_all_bmc_sections",
+   "title": "Regenerate all bmc sections",
+   "description": "Regenerate every Business Model Canvas section of an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Regenerate all bmc sections",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "regenerate_bmc_section",
+   "title": "Regenerate bmc section",
+   "description": "Regenerate one Business Model Canvas section of an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "sectionName": {
+      "type": "string",
+      "description": "Canvas section: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partnerships or cost_structure."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "sectionName"
+    ]
+   },
+   "annotations": {
+    "title": "Regenerate bmc section",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remember",
+   "title": "Remember",
+   "description": "Remember one lasting fact the person told you, in one short sentence: a decision, preference, person and their role, plan or open question (kind: fact, decision, preference, person, plan, question). Use ideaId when it is about an idea. Saying the same thing again only refreshes it; when a fact changed, pass the old memory's id as replaces. Never store passwords, keys, account or ID numbers or health details. source names who is remembering (voice, claude-code, codex…). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "text": {
+      "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "kind": {
+      "type": "string",
+      "default": "fact"
+     },
+     "source": {
+      "type": "string"
+     },
+     "replaces": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Remember",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remove_apollo_api_key",
+   "title": "Remove apollo api key",
+   "description": "Remove your saved Apollo.io key; prospects then come from web search only. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Remove apollo api key",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remove_collaborator",
+   "title": "Remove collaborator",
+   "description": "Remove a collaborator from an idea. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "targetUserId": {
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "targetUserId"
+    ]
+   },
+   "annotations": {
+    "title": "Remove collaborator",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remove_openai_api_key",
+   "title": "Remove openai api key",
+   "description": "Remove your saved OpenAI key; AI features stop until you add one again. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Remove openai api key",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "remove_vote",
+   "title": "Remove vote",
+   "description": "Remove vote from an idea. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Remove vote",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "reply_in_inbox",
+   "title": "Reply in inbox",
+   "description": "Reply in an inbox conversation: Open Media sends a chat message, or a threaded email to the right people from the mailbox that received it (`clientId` makes retries land once). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     },
+     "content": {
+      "type": "string"
+     },
+     "replyToMessageId": {
+      "type": "string"
+     },
+     "clientId": {
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Reply in inbox",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "report_content",
+   "title": "Report content",
+   "description": "Report a reel, comment, conversation, idea or user (kind) for review by the Manifest team. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "kind": {
+      "type": "string"
+     },
+     "targetId": {
+      "type": "string"
+     },
+     "authorId": {
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
+     },
+     "reason": {
+      "type": "string",
+      "default": ""
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "kind",
+     "targetId"
+    ]
+   },
+   "annotations": {
+    "title": "Report content",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "report_feedback",
+   "title": "Report feedback",
+   "description": "File a bug, enhancement, improvement or feedback about Manifest as a GitHub issue in Manifest's public repository. Never duplicates: a matching open issue gets this person added (counted once) with their words as a comment; partial matches come back as possible_duplicates for you to choose from. Tell the person it's posted publicly. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "kind": {
+        "type": "string",
+        "description": "bug, enhancement, improvement or feedback (about Manifest, not the person's idea)."
+       },
+       "title": {
+        "type": "string",
+        "description": "A short issue title in plain words, e.g. 'Pitch deck export fails on Safari'."
+       },
+       "details": {
+        "type": "string",
+        "description": "What happened or what they want, in the person's words. Posted publicly; no names, emails or private details."
+       },
+       "source": {
+        "type": "string",
+        "description": "Where it came from: voice, app, agent or cli."
+       },
+       "duplicateOf": {
+        "type": "integer",
+        "description": "Issue number this is the same as (from an earlier possible_duplicates answer)."
+       },
+       "forceNew": {
+        "type": "boolean",
+        "description": "True when none of the possible duplicates is the same thing."
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "kind",
+       "title"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Report feedback",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "request_account_deletion",
+   "title": "Request account deletion",
+   "description": "Permanently delete your account now; confirmEmail must be your account email. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirmEmail": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "confirmEmail"
+    ]
+   },
+   "annotations": {
+    "title": "Request account deletion",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_api_key",
+   "title": "Request api key",
+   "description": "Get a link where the person creates an API key for one of their API clients (clientId), or replaces one (rotateKeyId; the old key keeps working for a day). The key is shown only to them, once, on that page; it never comes back to you. Check keys_clients afterwards. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "clientId": {
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
+     },
+     "rotateKeyId": {
+      "type": "string"
+     },
+     "name": {
+      "type": "string"
+     },
+     "expiresDays": {
+      "type": "integer"
+     },
+     "scopes": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request api key",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_profile_picture_upload",
+   "title": "Request profile picture upload",
+   "description": "Get a link where the person picks a picture file from their device to use as their profile picture. With a public image URL, use set_profile_picture_from_url instead. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request profile picture upload",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_standing_authorization",
+   "title": "Request standing authorization",
+   "description": "Prepare a standing approval (\"don't ask again\") for messages to these Open Media handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "recipients": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     },
+     "maxPerWeek": {
+      "type": "integer",
+      "default": 3
+     },
+     "days": {
+      "type": "integer",
+      "default": 30
+     },
+     "note": {
+      "type": "string",
+      "default": ""
+     },
+     "action": {
+      "type": "string",
+      "default": "message.send"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "recipients"
+    ]
+   },
+   "annotations": {
+    "title": "Request standing authorization",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "request_step_up",
+   "title": "Request step up",
+   "description": "When a tool answers that a fresh sign-in (step-up) is required: get a link where the person confirms it's them; then this session can do sensitive actions (API keys, export, erasure, admin changes) for five minutes. Retry the tool after they confirm. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Request step up",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "research_market",
+   "title": "Research market",
+   "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "notes": {
+      "type": "string"
+     },
+     "website": {
+      "type": "string"
+     },
+     "refresh": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Research market",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "reshare_pitch_reel",
+   "title": "Reshare pitch reel",
+   "description": "Reshare (or undo) a pitch reel's clip on the viewer's Open Media profile. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reelId": {
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
+     },
+     "reshared": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "reelId",
+     "reshared"
+    ]
+   },
+   "annotations": {
+    "title": "Reshare pitch reel",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "respond_to_invitation",
+   "title": "Respond to invitation",
+   "description": "Accept or decline a collaboration invitation. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "accept": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "accept"
+    ]
+   },
+   "annotations": {
+    "title": "Respond to invitation",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "restore_idea_version",
+   "title": "Restore idea version",
+   "description": "Restore an idea to a previous version. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "versionId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "versionId"
+    ]
+   },
+   "annotations": {
+    "title": "Restore idea version",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "retry_goal_step",
+   "title": "Retry goal step",
+   "description": "Try a blocked or failed step again after the person fixed what blocked it. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "goalId": {
+      "type": "string",
+      "description": "Goal id from `goals` or `create_goal`."
+     },
+     "stepKey": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "goalId",
+     "stepKey"
+    ]
+   },
+   "annotations": {
+    "title": "Retry goal step",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "revoke_account_session",
+   "title": "Revoke account session",
+   "description": "Sign out one session (a browser, the CLI or an agent) by sessionId. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "sessionId"
+    ]
+   },
+   "annotations": {
+    "title": "Revoke account session",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "revoke_other_account_sessions",
+   "title": "Revoke other account sessions",
+   "description": "Sign out every session except the current one; returns how many. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Revoke other account sessions",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "revoke_standing_authorization",
+   "title": "Revoke standing authorization",
+   "description": "Stop a standing approval now; Manifest asks again for each action. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorizationId": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorizationId"
+    ]
+   },
+   "annotations": {
+    "title": "Revoke standing authorization",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "run_partner_discovery",
+   "title": "Run partner discovery",
+   "description": "Run the partner-discovery agent for an owned idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "maxCandidates": {
+      "type": "integer"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Run partner discovery",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_bmc_section",
+   "title": "Save bmc section",
+   "description": "Save one Business Model Canvas section you wrote (Markdown), marked as a user edit. Sections: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partners, cost_structure. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "sectionName": {
+      "type": "string",
+      "description": "Canvas section: customer_segments, value_propositions, channels, customer_relationships, revenue_streams, key_resources, key_activities, key_partnerships or cost_structure."
+     },
+     "content": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "sectionName",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Save bmc section",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_customer_discovery",
+   "title": "Save customer discovery",
+   "description": "Save customer discovery you researched yourself (use this when the person has no OpenAI key and you have web search). work may hold research, segment, icp, prospects (append: true to add), outreach and sender_name, in the shapes customer_discovery returns. Every prospect needs a source URL; kind \"person\" for an individual (creator, freelancer, consumer). contact.source must be the public page that shows the address (it is read to check), or contact.verified_by \"apollo\"/\"person\". Each outreach entry is {prospect_name, subject, body}; prospect_name is the prospect's name as saved (its id, website or contact address also work). Outreach that breaks the rules (see the manifest-customers skill) comes back in limitations to rewrite; the rest waits in Messages for the person's yes (queue: false to hold it). Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "work": {}
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "work"
+    ]
+   },
+   "annotations": {
+    "title": "Save customer discovery",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_idea_document",
+   "title": "Save idea document",
+   "description": "Save a document you wrote for an idea (Markdown), replacing the current one: the canvas, pitch deck, PRD, provisional patent draft or similar ideas. Owners and editors only. Snapshot the idea with create_idea_version first if a version already exists. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "documentType": {
+      "type": "string",
+      "description": "One of business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas."
+     },
+     "content": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "documentType",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Save idea document",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "save_voice_conversation",
+   "title": "Save voice conversation",
+   "description": "Save a finished voice conversation to the vault (Conversations/) and link what was remembered during it. With extract and the person's OpenAI key, lasting facts the agent didn't save yet are remembered too. The app calls this when voice ends. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "turns": {
+      "type": "array",
+      "items": {
+       "type": "object",
+       "properties": {
+        "role": {
+         "type": "string"
+        },
+        "text": {
+         "type": "string"
+        }
+       },
+       "additionalProperties": false,
+       "required": [
+        "role",
+        "text"
+       ]
+      }
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "startedAt": {
+      "type": "string"
+     },
+     "agent": {
+      "type": "string"
+     },
+     "extract": {
+      "type": "boolean",
+      "default": true
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "turns"
+    ]
+   },
+   "annotations": {
+    "title": "Save voice conversation",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "send_message",
+   "title": "Send message",
+   "description": "Send a message in an Open Media conversation (`clientId` makes retries land once). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "conversationId": {
+      "type": "string",
+      "description": "Conversation id from `my_conversations`, `my_inbox` or `start_conversation`."
+     },
+     "content": {
+      "type": "string"
+     },
+     "clientId": {
+      "type": "string",
+      "description": "Your own unique id for this send (any UUID): retries with the same id land once."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "conversationId",
+     "content"
+    ]
+   },
+   "annotations": {
+    "title": "Send message",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": true,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "set_outreach_recipient",
+   "title": "Set outreach recipient",
+   "description": "Use the email address or Open Media @handle the person gave for a prospect (name or id). Only an address the person said; never one you guessed. Its message then waits in Messages for their yes. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "prospect": {
+      "type": "string"
+     },
+     "address": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "prospect",
+     "address"
+    ]
+   },
+   "annotations": {
+    "title": "Set outreach recipient",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "set_profile_picture_from_url",
+   "title": "Set profile picture from url",
+   "description": "Set your profile picture from a public https image URL (PNG, JPEG, WebP or GIF, up to 3 MB). Returns the new picture's URL. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "imageUrl": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "imageUrl"
+    ]
+   },
+   "annotations": {
+    "title": "Set profile picture from url",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "set_variable_cost_cap",
+   "title": "Set variable cost cap",
+   "description": "Set your monthly AI spend cap in USD, or pause AI spend. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "monthlyCapUsd": {
+      "type": "number"
+     },
+     "paused": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Set variable cost cap",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "standing_authorizations",
+   "title": "Standing authorizations",
+   "description": "What Manifest may do without asking each time (ADR 0022), with this week's uses.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "includeInactive": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Standing authorizations",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_conversation",
+   "title": "Start conversation",
+   "description": "Open (or reuse) an Open Media conversation with an idea's founder. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "otherUserId": {
+      "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "otherUserId"
+    ]
+   },
+   "annotations": {
+    "title": "Start conversation",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "start_idea_qualification",
+   "title": "Start idea qualification",
+   "description": "Start an idea-qualification interview from a rough idea; returns the first questions. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "initialIdeaText": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "initialIdeaText"
+    ]
+   },
+   "annotations": {
+    "title": "Start idea qualification",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_integration_connection",
+   "title": "Start integration connection",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "serviceId": {
+      "type": "string",
+      "description": "Service id from `connectors` (e.g. github, gmail, openai, apollo, open_media)."
+     },
+     "name": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "serviceId"
+    ]
+   },
+   "annotations": {
+    "title": "Start integration connection",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "start_outreach_goal",
+   "title": "Start outreach goal",
+   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (`pending_approvals`), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
+     },
+     "message": {
+      "type": "string"
+     },
+     "purpose": {
+      "type": "string",
+      "default": ""
+     },
+     "title": {
+      "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "waitDays": {
+      "type": "integer",
+      "default": 7
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle",
+     "message"
+    ]
+   },
+   "annotations": {
+    "title": "Start outreach goal",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "submit_contact_form",
+   "title": "Submit contact form",
+   "description": "Send a message to the Manifest team (up to 5 an hour). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "firstName": {
+        "type": "string"
+       },
+       "lastName": {
+        "type": "string"
+       },
+       "email": {
+        "type": "string"
+       },
+       "message": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "firstName",
+       "lastName",
+       "email",
+       "message"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Submit contact form",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "submit_survey",
+   "title": "Submit survey",
+   "description": "Persist research (public) or product-feedback (authenticated) survey answers to Postgres. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "surveyType": {
+        "type": "string"
+       },
+       "answersJson": {
+        "type": "string"
+       },
+       "contactEmail": {
+        "type": "string"
+       }
+      },
+      "additionalProperties": false,
+      "required": [
+       "surveyType",
+       "answersJson"
+      ]
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Submit survey",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "survey_insights",
+   "title": "Survey insights",
+   "description": "Admins only: aggregated survey results (research and product feedback) over the last windowDays days.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "windowDays": {
+      "type": "integer",
+      "default": 90
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Survey insights",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "toggle_follow",
+   "title": "Toggle follow",
+   "description": "Toggle follow status for a user. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "followedId": {
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "followedId"
+    ]
+   },
+   "annotations": {
+    "title": "Toggle follow",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "toggle_pitch_reel_like",
+   "title": "Toggle pitch reel like",
+   "description": "Like (`liked: true`) or unlike a pitch reel's Open Media clip. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "reelId": {
+      "type": "string",
+      "description": "Pitch short id (reelId) from `pitch_reels_feed`."
+     },
+     "liked": {
+      "type": "boolean"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "reelId",
+     "liked"
+    ]
+   },
+   "annotations": {
+    "title": "Toggle pitch reel like",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "toggle_publish_idea",
+   "title": "Toggle publish idea",
+   "description": "Toggle the publish status of an idea. Published ideas become available in public discovery. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Toggle publish idea",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "toggle_upvote",
+   "title": "Toggle upvote",
+   "description": "Toggle upvote on an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Toggle upvote",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "trust_center",
+   "title": "Trust center",
+   "description": "Manifest's security posture.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Trust center",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "unblock_author",
+   "title": "Unblock author",
+   "description": "Unblock an author or conversation you blocked. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "authorId": {
+      "type": "string",
+      "description": "Author's user id, as returned on the post, short or comment."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "authorId"
+    ]
+   },
+   "annotations": {
+    "title": "Unblock author",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "unfollow_user",
+   "title": "Unfollow user",
+   "description": "Unfollow a user. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "followedId": {
+      "type": "string",
+      "description": "User id of the person to follow, from `universal_search` or a profile."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "followedId"
+    ]
+   },
+   "annotations": {
+    "title": "Unfollow user",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "universal_search",
+   "title": "Universal search",
+   "description": "Search your ideas, documents, messages and people at once (optionally the web).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 5,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     },
+     "includeWeb": {
+      "type": "boolean",
+      "default": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Universal search",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "unread_message_count",
+   "title": "Unread message count",
+   "description": "Unread Manifest messages (0 when Open Media is off, unlinked or unreachable).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Unread message count",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_account",
+   "title": "Update account",
+   "description": "Update your profile: name, username, bio, location, skills, Gravatar or picture URL. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "input": {
+      "type": "object",
+      "properties": {
+       "email": {
+        "type": "string"
+       },
+       "username": {
+        "type": "string"
+       },
+       "firstName": {
+        "type": "string"
+       },
+       "lastName": {
+        "type": "string"
+       },
+       "country": {
+        "type": "string"
+       },
+       "bio": {
+        "type": "string"
+       },
+       "address": {
+        "type": "string"
+       },
+       "state": {
+        "type": "string"
+       },
+       "gravatarHash": {
+        "type": "string",
+        "description": "Your Gravatar: a gravatar.com link, your Gravatar email, profile name or hash (stored as the hash). \"\" removes it. An uploaded picture shows instead while one is set: send profilePictureUrl \"\" with it to show the Gravatar."
+       },
+       "profilePictureUrl": {
+        "type": "string",
+        "description": "Picture URL. \"\" removes the uploaded picture so your Gravatar shows."
+       },
+       "skills": {
+        "type": "array",
+        "items": {
+         "type": "string"
+        }
+       }
+      },
+      "additionalProperties": false
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "input"
+    ]
+   },
+   "annotations": {
+    "title": "Update account",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_collaborator_role",
+   "title": "Update collaborator role",
+   "description": "Update a collaborator's role. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "targetUserId": {
+      "type": "string",
+      "description": "Manifest user id from `idea_collaborators`, `universal_search` or a profile."
+     },
+     "newRole": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId",
+     "targetUserId",
+     "newRole"
+    ]
+   },
+   "annotations": {
+    "title": "Update collaborator role",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_idea",
+   "title": "Update idea",
+   "description": "Change an idea's title, description or required skills. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "title": {
+      "type": "string"
+     },
+     "description": {
+      "type": "string"
+     },
+     "requiredSkills": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Update idea",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_investment_status",
+   "title": "Update investment status",
+   "description": "Update the status of an investment (pending, confirmed, cancelled). Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "investmentId": {
+      "type": "string"
+     },
+     "status": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "investmentId",
+     "status"
+    ]
+   },
+   "annotations": {
+    "title": "Update investment status",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "update_memory",
+   "title": "Update memory",
+   "description": "Correct a memory's wording. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "memoryId": {
+      "type": "string",
+      "description": "Memory id from `recall` or `memories`."
+     },
+     "text": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "memoryId",
+     "text"
+    ]
+   },
+   "annotations": {
+    "title": "Update memory",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "upvote_idea",
+   "title": "Upvote idea",
+   "description": "Upvote an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Upvote idea",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "user_followers",
+   "title": "User followers",
+   "description": "Get followers for a user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "userId"
+    ]
+   },
+   "annotations": {
+    "title": "User followers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "user_following",
+   "title": "User following",
+   "description": "Get users that a user is following.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "userId"
+    ]
+   },
+   "annotations": {
+    "title": "User following",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "user_social_stats",
+   "title": "User social stats",
+   "description": "Get social statistics for a user.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "userId": {
+      "type": "string",
+      "description": "Manifest user id from `universal_search`, `idea_collaborators` or a profile."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "userId"
+    ]
+   },
+   "annotations": {
+    "title": "User social stats",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "vault_export",
+   "title": "Vault export",
+   "description": "Your ideas, documents, canvas, interviews and skills as Obsidian-ready Markdown files with frontmatter and [[wiki-links]] (a knowledge graph). Write them into a local vault with the plugin's manifest_vault.py; pass sinceUpdatedAt and the last fingerprint to get nothing when nothing changed (deletions included).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sinceUpdatedAt": {
+      "type": "string"
+     },
+     "fingerprint": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Vault export",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "vault_files",
+   "title": "Vault files",
+   "description": "Your own vault files kept in your account (notes and your writing around Manifest's generated blocks), changed after sinceUpdatedAt, with deletions. The vault sync in manifest_vault.py uses this to keep every computer's vault the same.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sinceUpdatedAt": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Vault files",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "voice_capabilities",
+   "title": "Voice capabilities",
+   "description": "The voice assistant's command catalog.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Voice capabilities",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  }
+ ]
+}

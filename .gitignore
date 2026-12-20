@@ -89,3 +89,6 @@ frontend/cypress/screenshots/
 # ChatGPT plugin directory ZIP (scripts/package_openai_plugin.py) and local worktrees
 /build/
 .worktrees/
+
+# Agent plugin eval results (scripts/eval_agent_plugin.py)
+agent-plugin/evals/results/
