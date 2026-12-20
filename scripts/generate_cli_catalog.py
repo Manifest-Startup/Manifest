@@ -207,6 +207,12 @@ def build_catalog(schema=None) -> dict[str, Any]:
     from graphql import GraphQLEnumType, GraphQLInputObjectType
 
     schema = schema or _load_schema()
+    sys.path.insert(0, str(ROOT / "backend"))
+    from app.services.ai.agent_paths import (
+        KEY_NOT_NEEDED,
+        agent_path,
+    )  # agents do AI work (ADR 0004)
+
     gql = schema._schema
     sdl = schema.as_str()
     docs = _docstrings(schema)
@@ -257,6 +263,7 @@ def build_catalog(schema=None) -> dict[str, Any]:
                     }
                 )
             description = field.description or docs.get((type_name, name)) or ""
+            path = agent_path(name)
             operations.append(
                 {
                     "name": name,
@@ -268,6 +275,11 @@ def build_catalog(schema=None) -> dict[str, Any]:
                     "returns": _type_str(field.type),
                     "selection": _selection(field.type),
                     "args": args,
+                    **(
+                        {"agent_path": path, "agent_next_step": KEY_NOT_NEEDED + path}
+                        if path
+                        else {}
+                    ),
                 }
             )
 

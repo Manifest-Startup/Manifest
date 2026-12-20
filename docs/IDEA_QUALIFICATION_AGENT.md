@@ -38,6 +38,20 @@ defensibility, revenue potential, competition, risks) for its own
 understanding, but lets them come up naturally. Answers evolve, so a clear new
 value replaces an old one.
 
+## When an agent drives it (no OpenAI key)
+
+An AI agent talking to Manifest (Claude Code, Codex, ChatGPT) is already a model, so it writes
+the guide's messages itself ([ADR 0030](adr/0030-the-agent-is-the-model.md)):
+
+1. `ideaGuideBrief(ideaId | initialIdeaText)` or `ideaGuideBrief(sessionId, userMessage)` returns
+   the guide's `instructions`, the `context` (memories, research, fields, conversation) and the
+   `replyFormat`. It saves nothing.
+2. The agent writes the reply (doing its own web research) and sends it as `guideReply` to
+   `startIdeaQualification` or `continueIdeaQualification`.
+3. The same service rules apply: a message is required, fields are coerced, a score needs at
+   least 6 known fields, memories go to `Memory/`. The message is marked `written_by: "agent"`.
+   No spend cap is checked, because Manifest's AI isn't used.
+
 ## Data model
 
 Single table: `idea_qualification_sessions`

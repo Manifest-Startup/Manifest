@@ -358,6 +358,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "idea_qualification_session": "ideas.read",
         "ideaQualificationSession": "ideas.read",
         "my_idea_qualification_sessions": "ideas.read",
+        "idea_guide_brief": "ideas.read",
+        "ideaGuideBrief": "ideas.read",
         "myIdeaQualificationSessions": "ideas.read",
         "start_idea_qualification": "ideas.write",
         "startIdeaQualification": "ideas.write",

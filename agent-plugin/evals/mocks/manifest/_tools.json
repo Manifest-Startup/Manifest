@@ -566,7 +566,7 @@
   {
    "name": "continue_idea_qualification",
    "title": "Continue idea qualification",
-   "description": "Reply to the idea guide; returns its answer as nextQuestion. If the guide can't answer (for example no OpenAI key), you get an error and nothing is saved. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Send the founder's reply to the idea guide; returns its answer as nextQuestion. AI agents: write the answer yourself (see idea_guide_brief) and pass it as guideReply; then no OpenAI key is used. Without guideReply it uses the person's OpenAI key, and if that fails you get an error and nothing is saved. No OpenAI key? You don't need one: call idea_guide_brief (ideaId or initialIdeaText to start; sessionId and the founder's userMessage to reply), write the guide's reply yourself following its instructions (use your own web search for market facts), then send it as guideReply to continue_idea_qualification. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -576,7 +576,8 @@
      },
      "userMessage": {
       "type": "string"
-     }
+     },
+     "guideReply": {}
     },
     "additionalProperties": false,
     "required": [
@@ -1073,7 +1074,7 @@
   {
    "name": "draft_outreach",
    "title": "Draft outreach",
-   "description": "Write one short, honest customer-discovery message per prospect (all of them, or the names/ids given), from the evidence only and checked against the outreach rules. Those with a verified address wait in Messages for the person's yes; nothing is sent. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Write one short, honest customer-discovery message per prospect (all of them, or the names/ids given), from the evidence only and checked against the outreach rules. Those with a verified address wait in Messages for the person's yes; nothing is sent. Uses your OpenAI key. No OpenAI key? You don't need one: write the messages yourself from customer_discovery's evidence, then save them with save_customer_discovery (work.outreach). Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1295,7 +1296,7 @@
   {
    "name": "enqueue_background_tasks",
    "title": "Enqueue background tasks",
-   "description": "Generate documents for an idea with the person's own OpenAI key, as a background job that returns at once (documentTypes: business_model_canvas, pitch_deck, product_requirements_document, provisional_patent). Poll `generation_job` for status. Check `my_cost_preflight` first. A repeat with the same `idempotencyKey` returns the job already in flight instead of starting another. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Generate documents for an idea with the person's own OpenAI key, as a background job that returns at once (documentTypes: business_model_canvas, pitch_deck, product_requirements_document, provisional_patent). Poll `generation_job` for status. Check `my_cost_preflight` first. A repeat with the same `idempotencyKey` returns the job already in flight instead of starting another. No OpenAI key? You don't need one: for each document, call document_guide with its documentType, write it yourself, then save it with save_idea_document. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1410,7 +1411,7 @@
   {
    "name": "find_prospects",
    "title": "Find prospects",
-   "description": "Find real companies that might buy, for the chosen segment (default: the recommended one), each with evidence of need, an explainable score and what is still unverified. Uses Apollo.io when the server has it, otherwise web search; websites are checked. more=true adds to the current list; exclude skips companies by name. About a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Find real companies that might buy, for the chosen segment (default: the recommended one), each with evidence of need, an explainable score and what is still unverified. Uses Apollo.io when the server has it, otherwise web search; websites are checked. more=true adds to the current list; exclude skips companies by name. About a minute. No OpenAI key? You don't need one: find prospects with your own web search (a source URL for each), then save them with save_customer_discovery (work.prospects, append: true to add). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1452,7 +1453,7 @@
   {
    "name": "find_similar_ideas",
    "title": "Find similar ideas",
-   "description": "Find existing ideas similar to a description, to check novelty and competition.",
+   "description": "Find existing ideas similar to a description, to check novelty and competition. No OpenAI key? You don't need one: call document_guide with documentType similar_ideas, research similar products with your own web search, tell the person what you found, and for a saved idea keep it with save_idea_document.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1554,7 +1555,7 @@
   {
    "name": "generate_pitch_deck",
    "title": "Generate pitch deck",
-   "description": "Generate (or regenerate) the pitch deck for an idea. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Generate (or regenerate) the pitch deck for an idea. Uses your OpenAI key. No OpenAI key? You don't need one: call document_guide with documentType pitch_deck, write it yourself (use your own web search for facts), then save it with save_idea_document. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1583,7 +1584,7 @@
   {
    "name": "generate_product_requirements_document",
    "title": "Generate product requirements document",
-   "description": "Generate (or regenerate) the PRD for an idea. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Generate (or regenerate) the PRD for an idea. Uses your OpenAI key. No OpenAI key? You don't need one: call document_guide with documentType product_requirements_document, write it yourself (use your own web search for facts), then save it with save_idea_document. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -1612,7 +1613,7 @@
   {
    "name": "generate_provisional_patent",
    "title": "Generate provisional patent",
-   "description": "Draft a provisional patent for an idea. A draft, not legal advice. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Draft a provisional patent for an idea. A draft, not legal advice. Uses your OpenAI key. No OpenAI key? You don't need one: call document_guide with documentType provisional_patent, write it yourself (use your own web search for facts), then save it with save_idea_document. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2998,6 +2999,38 @@
    }
   },
   {
+   "name": "idea_guide_brief",
+   "title": "Idea guide brief",
+   "description": "For AI agents: write the idea guide's next message with your own model, no OpenAI key needed. To start, pass ideaId (or initialIdeaText); to reply, pass sessionId and the founder's userMessage. Follow instructions, write the reply in replyFormat, then send it as guideReply to start_idea_qualification or continue_idea_qualification (with the same userMessage). Saves nothing.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "sessionId": {
+      "type": "string",
+      "description": "Session id from the tool that started it (e.g. `my_sessions`, `my_idea_qualification_sessions`)."
+     },
+     "userMessage": {
+      "type": "string"
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "initialIdeaText": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Idea guide brief",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "idea_investments",
    "title": "Idea investments",
    "description": "Get all investments for an idea.",
@@ -4322,7 +4355,7 @@
   {
    "name": "regenerate_all_bmc_sections",
    "title": "Regenerate all bmc sections",
-   "description": "Regenerate every Business Model Canvas section of an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Regenerate every Business Model Canvas section of an idea. No OpenAI key? You don't need one: read bmc_sections and document_guide (business_model_canvas), write each section yourself, then save each with save_bmc_section. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4347,7 +4380,7 @@
   {
    "name": "regenerate_bmc_section",
    "title": "Regenerate bmc section",
-   "description": "Regenerate one Business Model Canvas section of an idea. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Regenerate one Business Model Canvas section of an idea. No OpenAI key? You don't need one: read bmc_sections and document_guide (business_model_canvas), write the section yourself, then save it with save_bmc_section. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4795,7 +4828,7 @@
   {
    "name": "research_market",
    "title": "Research market",
-   "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Research the idea's market on the live web: competitors and their gaps, customer complaints, willingness to pay, three customer segments with a recommended first one, and a business model (as hypotheses). Pass what the founder just said as notes, and the product's site as website. Reuses research under a week old unless refresh is true. Uses your OpenAI key; takes about a minute. No OpenAI key? You don't need one: research the market with your own web search, then save it with save_customer_discovery (work.research, plus work.segment and work.icp). Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5029,7 +5062,7 @@
   {
    "name": "run_partner_discovery",
    "title": "Run partner discovery",
-   "description": "Run the partner-discovery agent for an owned idea. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Run the partner-discovery agent for an owned idea. No OpenAI key? You don't need one: research likely partners with your own web search, then write the Key Partners section with save_bmc_section (sectionName key_partnerships), naming each partner and why. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5374,7 +5407,7 @@
   {
    "name": "start_idea_qualification",
    "title": "Start idea qualification",
-   "description": "Start a conversation with the idea guide, which helps you think an idea through (market research, founder fit, honest read). Pass idea_id to tie it to an idea you can edit; its title and description are used when initial_idea_text is empty. Returns the guide's first message as nextQuestion. Uses your OpenAI key. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Start a conversation with the idea guide, which helps you think an idea through (market research, founder fit, honest read). Pass ideaId to tie it to an idea you can edit; its title and description are used when initialIdeaText is empty. Returns the guide's first message as nextQuestion. AI agents: write that message yourself (see idea_guide_brief) and pass it as guideReply; then no OpenAI key is used. Without guideReply it uses the person's OpenAI key. No OpenAI key? You don't need one: call idea_guide_brief (ideaId or initialIdeaText to start; sessionId and the founder's userMessage to reply), write the guide's reply yourself following its instructions (use your own web search for market facts), then send it as guideReply to start_idea_qualification. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5384,7 +5417,8 @@
      "ideaId": {
       "type": "string",
       "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
-     }
+     },
+     "guideReply": {}
     },
     "additionalProperties": false
    },
