@@ -363,6 +363,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "startIdeaQualification": "ideas.write",
         "continue_idea_qualification": "ideas.write",
         "continueIdeaQualification": "ideas.write",
+        "link_idea_qualification": "ideas.write",
+        "linkIdeaQualification": "ideas.write",
         # --- Cost tracking + billing dashboard ---
         "my_cost_dashboard": "account.read",
         "myCostDashboard": "account.read",

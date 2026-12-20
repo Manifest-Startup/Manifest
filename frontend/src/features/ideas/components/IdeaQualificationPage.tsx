@@ -7,6 +7,7 @@ import {
   CONTINUE_IDEA_QUALIFICATION,
   CREATE_IDEA,
   GET_IDEA_QUALIFICATION_SESSION,
+  LINK_IDEA_QUALIFICATION,
   START_IDEA_QUALIFICATION,
 } from "features/core/apollo/queries";
 import { scrollBehavior } from "utils/motion";
@@ -22,6 +23,7 @@ interface TranscriptItem {
 
 interface QualificationSession {
   id: string;
+  ideaId?: string | null;
   status: "in_progress" | "complete" | "abandoned" | string;
   initialIdeaText: string;
   nextQuestion: string | null;
@@ -40,10 +42,15 @@ const IdeaQualificationPage: React.FC = () => {
   const [reply, setReply] = useState("");
   const transcriptEndRef = useRef<HTMLDivElement | null>(null);
 
-  const { data, loading: loadingSession, refetch } = useSafeQuery(
-    GET_IDEA_QUALIFICATION_SESSION,
-    { variables: { sessionId }, skip: !sessionId, fetchPolicy: "cache-and-network" },
-  );
+  const {
+    data,
+    loading: loadingSession,
+    refetch,
+  } = useSafeQuery(GET_IDEA_QUALIFICATION_SESSION, {
+    variables: { sessionId },
+    skip: !sessionId,
+    fetchPolicy: "cache-and-network",
+  });
 
   const [startSession, { loading: starting, error: startError }] = useMutation(
     START_IDEA_QUALIFICATION,
@@ -51,10 +58,11 @@ const IdeaQualificationPage: React.FC = () => {
   const [continueSession, { loading: continuing, error: continueError }] =
     useMutation(CONTINUE_IDEA_QUALIFICATION);
   const [createIdea, { loading: creatingIdea }] = useMutation(CREATE_IDEA);
+  const [linkSession] = useMutation(LINK_IDEA_QUALIFICATION);
 
-  const session: QualificationSession | undefined =
-    (data as { ideaQualificationSession?: QualificationSession } | undefined)
-      ?.ideaQualificationSession;
+  const session: QualificationSession | undefined = (
+    data as { ideaQualificationSession?: QualificationSession } | undefined
+  )?.ideaQualificationSession;
 
   useEffect(() => {
     transcriptEndRef.current?.scrollIntoView({ behavior: scrollBehavior() });
@@ -63,10 +71,13 @@ const IdeaQualificationPage: React.FC = () => {
   const onStart = async () => {
     const text = seedText.trim();
     if (!text) return;
-    const result = await startSession({ variables: { initialIdeaText: text } });
-    const newId = (
-      result.data as { startIdeaQualification?: QualificationSession } | undefined
-    )?.startIdeaQualification?.id;
+    // A failed start (e.g. no OpenAI key) saves nothing; the error shows below the form.
+    const result = await startSession({
+      variables: { initialIdeaText: text },
+    }).catch(() => null);
+    const started = result?.data as
+      { startIdeaQualification?: QualificationSession } | undefined;
+    const newId = started?.startIdeaQualification?.id;
     if (newId) {
       setParams({ session: newId });
       setSeedText("");
@@ -77,15 +88,21 @@ const IdeaQualificationPage: React.FC = () => {
     if (!sessionId) return;
     const text = reply.trim();
     if (!text) return;
-    setReply("");
-    await continueSession({
+    // When the guide can't answer, nothing is saved: keep the reply so it can be sent again.
+    const result = await continueSession({
       variables: { sessionId, userMessage: text },
-    });
+    }).catch(() => null);
+    if (!result?.data) return;
+    setReply("");
     await refetch();
   };
 
   const onConvertToIdea = async () => {
     if (!session) return;
+    if (session.ideaId) {
+      navigate(`/ideas/${session.ideaId}`);
+      return;
+    }
     const title =
       session.initialIdeaText.length > 60
         ? session.initialIdeaText.slice(0, 57) + "..."
@@ -97,6 +114,10 @@ const IdeaQualificationPage: React.FC = () => {
       result.data as { createIdea?: { ideaId?: string } } | undefined
     )?.createIdea?.ideaId;
     if (ideaId) {
+      // Tie the conversation to the new idea so its fields, score and memories belong to it.
+      await linkSession({ variables: { sessionId: session.id, ideaId } }).catch(
+        () => null,
+      );
       navigate(`/ideas/${ideaId}`);
     } else {
       navigate("/ideas");
@@ -116,13 +137,11 @@ const IdeaQualificationPage: React.FC = () => {
     return (
       <section className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-6 sm:px-5">
         <header className="flex flex-col gap-2">
-          <h1 className="manifest-page-title">
-            Let's qualify your idea
-          </h1>
+          <h1 className="manifest-page-title">Think your idea through</h1>
           <p className="text-sm leading-relaxed text-neutral600 dark:text-gray300">
-            Tell me what you're trying to build. I'll ask a few questions to
-            understand whether the idea — and you — are ready to start
-            generating a business model.
+            Tell the idea guide what you want to build. It researches the
+            market, helps you find where you fit as the founder, and gives you
+            an honest read when it has enough to go on.
           </p>
         </header>
         <textarea
@@ -140,11 +159,13 @@ const IdeaQualificationPage: React.FC = () => {
             disabled={starting || !seedText.trim()}
             onClick={onStart}
           >
-            {starting ? "Starting…" : "Start qualification"}
+            {starting ? "Starting…" : "Start with the guide"}
           </Button>
         </div>
         {errorMessage ? (
-          <p className="text-sm text-red-600 dark:text-red-400">{errorMessage}</p>
+          <p className="text-sm text-red-600 dark:text-red-400">
+            {errorMessage}
+          </p>
         ) : null}
       </section>
     );
@@ -179,7 +200,7 @@ const IdeaQualificationPage: React.FC = () => {
     <section className="mx-auto flex w-full max-w-2xl flex-col gap-4 px-4 py-8">
       <header className="flex items-center justify-between">
         <h1 className="manifest-page-title">
-          Qualification — turn {session.turnCount}
+          Idea guide — turn {session.turnCount}
         </h1>
         <span
           className={`rounded-full px-3 py-1 text-xs font-semibold ${

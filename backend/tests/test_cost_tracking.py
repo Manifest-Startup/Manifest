@@ -222,31 +222,32 @@ def test_dashboard_isolation_across_users(db):
 # ---------- qualification retrofit ----------
 
 
+def _guide(reply):
+    layer = MagicMock()
+    layer.is_available.return_value = True
+
+    def fake_call(*args, **kwargs):
+        llm_usage_tap.set_last_usage("gpt-4o-mini", {"prompt_tokens": 400, "completion_tokens": 100})
+        return reply
+
+    layer.generate_structured_response.side_effect = fake_call
+    return layer
+
+
 def test_qualification_session_opens_an_agent_run(db):
-    qs.start_session(db=db, user_id="u1", initial_idea_text="hi")
+    layer = _guide({"message": "Hello", "decision": "continue"})
+    qs.start_session(db=db, ai_layer=layer, user_id="u1", initial_idea_text="hi")
     runs = db.table("agent_runs").select("*").eq("user_id", "u1").execute().data
     assert len(runs) == 1
     assert runs[0]["agent_kind"] == "qualification"
     assert runs[0]["qualification_session_id"]
+    assert runs[0]["total_input_tokens"] == 400  # the guide's opening message is billed to the run
 
 
 def test_qualification_turn_logs_cost_event_from_tap(db):
-    session = qs.start_session(db=db, user_id="u1", initial_idea_text="hi")
-    layer = MagicMock()
-    layer.is_available.return_value = True
-    # The qualification turn will call ai_layer.generate_structured_response;
-    # we simulate the AIRouter writing into the tap as part of that call.
-    def fake_call(*args, **kwargs):
-        llm_usage_tap.set_last_usage(
-            "gpt-4o-mini",
-            {"prompt_tokens": 400, "completion_tokens": 100},
-        )
-        return {
-            "extracted_fields": {},
-            "decision": "ask_again",
-            "next_question": "Q?",
-        }
-    layer.generate_structured_response.side_effect = fake_call
+    layer = _guide({"message": "Q?", "decision": "continue"})
+    session = qs.start_session(db=db, ai_layer=layer, user_id="u1", initial_idea_text="hi")
+    db.table("agent_cost_events").delete().eq("user_id", "u1").execute()
 
     qs.continue_session(
         db=db, ai_layer=layer, session_id=session["id"],
@@ -261,23 +262,20 @@ def test_qualification_turn_logs_cost_event_from_tap(db):
 
 
 def test_qualification_completes_closes_agent_run(db):
-    session = qs.start_session(db=db, user_id="u1", initial_idea_text="hi")
-    layer = MagicMock()
-    layer.is_available.return_value = True
-    def fake_call(*args, **kwargs):
-        llm_usage_tap.set_last_usage("gpt-4o-mini", {"prompt_tokens": 100, "completion_tokens": 50})
-        return {
-            "extracted_fields": {
-                "user_seriousness": 9, "user_domain_knowledge": 8,
-                "user_goals": "g", "user_budget": "b", "user_timeline": "t",
-                "user_execution_ability": 7, "idea_market_need": 7,
-                "idea_target_customer": "tc",
-            },
-            "decision": "complete",
-            "qualification_score": 80,
-            "qualification_explanation": "ok",
-        }
-    layer.generate_structured_response.side_effect = fake_call
+    opener = _guide({"message": "Hello", "decision": "continue"})
+    session = qs.start_session(db=db, ai_layer=opener, user_id="u1", initial_idea_text="hi")
+    layer = _guide({
+        "message": "Here's my read.",
+        "fields": {
+            "user_seriousness": 9, "user_domain_knowledge": 8,
+            "user_goals": "g", "user_budget": "b", "user_timeline": "t",
+            "user_execution_ability": 7, "idea_market_need": 7,
+            "idea_target_customer": "tc",
+        },
+        "decision": "complete",
+        "qualification_score": 80,
+        "qualification_explanation": "ok",
+    })  # fmt: skip
 
     qs.continue_session(
         db=db, ai_layer=layer, session_id=session["id"],
@@ -285,5 +283,5 @@ def test_qualification_completes_closes_agent_run(db):
     )
     runs = db.table("agent_runs").select("*").eq("user_id", "u1").execute().data
     assert runs[0]["status"] == "complete"
-    assert runs[0]["total_input_tokens"] == 100
-    assert runs[0]["total_output_tokens"] == 50
+    assert runs[0]["total_input_tokens"] == 800  # opening message + the final turn
+    assert runs[0]["total_output_tokens"] == 200

@@ -1,6 +1,6 @@
 ---
 name: manifest-ideas
-description: "Create, find, edit, publish, import, export and qualify startup ideas in Manifest. Use when a person wants to capture a new idea, improve one, check if it's novel, run the idea-qualification interview, or move ideas in or out of Manifest."
+description: "Create, find, edit, publish, import, export and qualify startup ideas in Manifest. Use when a person wants to capture a new idea, improve one, check if it's novel, talk an idea through with Manifest's idea guide (qualification), or move ideas in or out of Manifest."
 ---
 
 # Ideas in Manifest
@@ -18,12 +18,15 @@ description: "Create, find, edit, publish, import, export and qualify startup id
 - `delete_idea` is permanent (needs `confirm: true`). Suggest `export_ideas` first.
 - `toggle_publish_idea` makes an idea public in discovery and pitch shorts, or hides it again (needs `confirm: true`; say who will see it).
 
-## Qualification interview
-Manifest interviews the founder to sharpen an idea before documents are generated.
-1. `start_idea_qualification` with the person's rough idea text; it returns the first questions.
-2. Ask the person those questions in your own words; don't invent answers. Send their answers with `continue_idea_qualification` (sessionId + userMessage). Each answer becomes a citable passage in the idea's knowledge graph, so after every answer sync the local vault (manifest-vault) if the person keeps one.
-3. Repeat until the session reports it is complete; summarise the verdict.
-- `my_idea_qualification_sessions` lists past interviews; `idea_qualification_session` reads one.
+## The idea guide (qualification)
+Manifest's idea guide is a thinking partner, not a questionnaire: it researches the market live, looks for founder fit, adapts to how the founder talks, remembers what matters, and gives an honest score only when it has the evidence.
+1. `start_idea_qualification` with `ideaId` when the idea is saved (its title and description are used), or with `initialIdeaText` in the person's words. Its `nextQuestion` is the guide's first message.
+2. Pass the guide's message on faithfully (trim, don't rewrite its substance) and never answer for the person. Send their reply, in their words, with `continue_idea_qualification` (sessionId + userMessage); its `nextQuestion` is the guide's answer. Each answer becomes a citable passage in the idea's knowledge graph, so after every answer sync the local vault (manifest-vault) if the person keeps one.
+3. Keep going while the person wants to. When `status` is `complete`, share the score and explanation from the session.
+- An error means the guide couldn't answer (often a missing OpenAI key: send them to Account → AI settings) and nothing was saved: send the same reply again once it's fixed. Never make up a question to keep things going.
+- A conversation started without `ideaId` can be tied to the idea later with `link_idea_qualification`.
+- The guide writes what it learns to the person's Markdown memory (`Memory/`, source `manifest-guide`). If you also have another memory attached (mem0, Claude's memory), save the same lasting facts there too, so every agent knows them.
+- `my_idea_qualification_sessions` lists past conversations; `idea_qualification_session` reads one.
 
 ## Move ideas in and out
 - `export_ideas` exports every idea as `json`, `csv` or `markdown`.

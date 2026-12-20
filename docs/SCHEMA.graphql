@@ -16,7 +16,13 @@ input AccountUpdateInput {
   bio: String = null
   address: String = null
   state: String = null
+
+  """
+  Your Gravatar: a gravatar.com link, your Gravatar email, profile name or hash (stored as the hash). "" removes it. An uploaded picture shows instead while one is set: send profilePictureUrl "" with it to show the Gravatar.
+  """
   gravatarHash: String = null
+
+  """Picture URL. "" removes the uploaded picture so your Gravatar shows."""
   profilePictureUrl: String = null
   skills: [String!] = null
 }
@@ -636,6 +642,24 @@ type IdeaKnowledgeGraph {
   documents: [CitedDocument!]!
 }
 
+"""Competitors, research and discussion around an idea, with sources."""
+type IdeaLandscape {
+  """The search that was run."""
+  query: String!
+
+  """Key terms taken from the note."""
+  terms: [String!]!
+  items: [LandscapeItem!]!
+  sources: [LandscapeSource!]!
+
+  """Whether an OpenAI key is set, so the summary is written by AI."""
+  aiAvailable: Boolean!
+  summary: [LandscapeParagraph!]!
+
+  """ai (written with the founder's key) or sources (their own words)."""
+  summaryBy: String!
+}
+
 type IdeaOwner {
   userId: String!
   username: String
@@ -720,6 +744,11 @@ type InboxConversation {
   avatarUrl: String
   group: Boolean!
   company: String
+
+  """
+  The blue tick: a person verified with ID, or a mail sender verified by DMARC + BIMI.
+  """
+  verified: Boolean!
   preview: String
   lastMessageAt: DateTime!
   unreadCount: Int!
@@ -878,6 +907,53 @@ type KnowledgeRelation {
   weight: Int!
 }
 
+"""One cited result in an idea's landscape."""
+type LandscapeItem {
+  """
+  product, research, discussion, concept, idea, funding, company, grant, complaint, regulation, patent, trial, market, signal or adoption.
+  """
+  kind: String!
+  title: String!
+
+  """
+  Where it came from, e.g. App Store, SEC EDGAR, OpenAlex or Hacker News.
+  """
+  source: String!
+  url: String
+  snippet: String
+  year: Int
+
+  """Ratings, stars, points, citations or the filing type."""
+  metric: String
+
+  """Set for Manifest ideas."""
+  ideaId: String
+}
+
+"""A paragraph of the summary, led by a short bold phrase."""
+type LandscapeParagraph {
+  lead: String!
+  sentences: [LandscapeSentence!]!
+}
+
+"""One summary sentence and the numbered sources it rests on."""
+type LandscapeSentence {
+  text: String!
+
+  """1-based positions in `items`."""
+  citations: [Int!]!
+
+  """The exact words in the first cited source it comes from."""
+  quote: String
+}
+
+"""Whether one source answered and how many results it gave."""
+type LandscapeSource {
+  name: String!
+  ok: Boolean!
+  count: Int!
+}
+
 type LiveNoteParticipant {
   userId: String!
   name: String!
@@ -921,6 +997,14 @@ type Message {
   content: String!
   createdAt: DateTime!
   isMine: Boolean!
+}
+
+type MessagePerson {
+  id: String!
+  handle: String!
+  displayName: String
+  avatarUrl: String
+  verified: Boolean!
 }
 
 type MonthlySpend {
@@ -984,6 +1068,9 @@ type Mutation {
   followUser(followedId: String!): FollowResult!
   unfollowUser(followedId: String!): FollowResult!
   toggleFollow(followedId: String!): FollowResult!
+  reportContent(kind: String!, targetId: String!, authorId: String = null, reason: String! = ""): Boolean!
+  blockAuthor(authorId: String!, label: String! = ""): Boolean!
+  unblockAuthor(authorId: String!): Boolean!
   togglePitchReelLike(reelId: String!, liked: Boolean!): PitchReelLikeResult!
   resharePitchReel(reelId: String!, reshared: Boolean!): PitchReelShareResult!
   createPitchReelComment(reelId: String!, body: String!): PitchReelCommentCreateResult!
@@ -994,6 +1081,7 @@ type Mutation {
   runBackgroundTasks(ideaId: String!, description: String!): Boolean!
   enqueueBackgroundTasks(ideaId: String!, documentTypes: [String!]!, idempotencyKey: String = null): EnqueueJobResult!
   startConversation(otherUserId: String!, ideaId: String = null): Conversation!
+  messagePerson(handle: String!): Conversation!
   sendMessage(conversationId: String!, content: String!, clientId: String = null): Message!
   replyInInbox(conversationId: String!, content: String!, replyToMessageId: String = null, clientId: String = null): Boolean!
   markInboxRead(conversationId: String!): Boolean!
@@ -1005,8 +1093,9 @@ type Mutation {
   createIdeaVersion(ideaId: String!, changeSummary: String = null): IdeaVersion!
   restoreIdeaVersion(ideaId: String!, versionId: String!): Boolean!
   adminSetUserRole(targetUserId: String!, role: String!): Boolean!
-  startIdeaQualification(initialIdeaText: String!): IdeaQualificationSession!
+  startIdeaQualification(initialIdeaText: String = null, ideaId: String = null): IdeaQualificationSession!
   continueIdeaQualification(sessionId: String!, userMessage: String!): IdeaQualificationSession!
+  linkIdeaQualification(sessionId: String!, ideaId: String!): IdeaQualificationSession!
   setVariableCostCap(monthlyCapUsd: Float = null, paused: Boolean = null): UserCostLimits!
   saveBmcSection(ideaId: String!, sectionName: String!, content: String!): BmcSection!
   regenerateBmcSection(ideaId: String!, sectionName: String!): BmcSection!
@@ -1037,6 +1126,7 @@ type Mutation {
   requestStepUp: HandoffLink!
   requestStandingAuthorization(recipients: [String!]!, maxPerWeek: Int! = 3, days: Int! = 30, note: String! = "", action: String! = "message.send"): HandoffLink!
   requestProfilePictureUpload: HandoffLink!
+  requestApiKey(clientId: String = null, rotateKeyId: String = null, name: String = null, expiresDays: Int = null, scopes: [String!] = null): HandoffLink!
   setProfilePictureFromUrl(imageUrl: String!): String!
   adminRunVoiceTestCase(scenario: String!, emotion: String!, persona: String = null): VoiceTestRun!
   putVaultFile(path: String!, content: String = null, baseSha256: String = null, delete: Boolean! = false, device: String = null): VaultPutResult!
@@ -1120,6 +1210,16 @@ type PitchReel {
   stats: PitchReelSocialStats!
   viewerState: PitchReelViewerState!
   ideaId: String
+  source: String!
+
+  """Link to the short where it was posted."""
+  sourceUrl: String
+
+  """Why it is in this person's feed, e.g. 'Fundraising'."""
+  reason: String
+
+  """Whether like, reshare and comment work on it from Manifest."""
+  canReact: Boolean!
 }
 
 type PitchReelComment {
@@ -1147,6 +1247,9 @@ type PitchReelCreator {
   avatar: String
   followerCount: Int!
   isFollowing: Boolean!
+
+  """The blue tick from Open Media: identity checked with a photo ID."""
+  verified: Boolean!
 }
 
 type PitchReelLikeResult {
@@ -1226,6 +1329,7 @@ type Query {
   ideas(first: Int! = 100, after: String = null): [IdeaSummary!]!
   idea(ideaId: String!): Idea!
   findSimilarIdeas(ideaDescription: String!): SimilarIdeas!
+  ideaLandscape(text: String!, title: String = null, query: String = null): IdeaLandscape!
   surveyInsights(windowDays: Int! = 90): SurveyInsights!
   aiKeyStatus: AiKeyStatus!
   connectors: [Connector!]!
@@ -1250,6 +1354,7 @@ type Query {
   userFollowers(userId: String!): [UserFollow!]!
   userFollowing(userId: String!): [UserFollow!]!
   userSocialStats(userId: String!): SocialStats!
+  blockedAuthorIds: [String!]!
   ideaInvestments(ideaId: String!): [Investment!]!
   ideaCapTable(ideaId: String!): [CapTableEntry!]!
   myPortfolio: [PortfolioItem!]!
@@ -1259,6 +1364,7 @@ type Query {
   universalSearch(query: String!, limit: Int! = 5, includeWeb: Boolean! = false): UniversalSearchResults!
   myConversations(limit: Int! = 50, offset: Int! = 0, allApps: Boolean! = false): [Conversation!]!
   myInbox(limit: Int! = 100): [InboxConversation!]!
+  findPeopleToMessage(query: String!): [MessagePerson!]!
   inboxConversation(conversationId: String!): InboxThread!
   conversationMessages(conversationId: String!, limit: Int! = 100, beforeId: String = null): [Message!]!
   unreadMessageCount: UnreadCount!

@@ -1,4 +1,6 @@
-"""GraphQL resolvers for the multi-turn idea qualification agent."""
+"""GraphQL resolvers for the idea guide (idea-qualification conversations)."""
+
+import asyncio
 
 import strawberry
 from app.auth.current_user import get_current_user_id
@@ -36,26 +38,30 @@ class QualificationQuery:
 class QualificationMutation:
     @strawberry.mutation
     async def start_idea_qualification(
-        self, info: strawberry.Info, initial_idea_text: str
+        self,
+        info: strawberry.Info,
+        initial_idea_text: str | None = None,
+        idea_id: str | None = None,
     ) -> IdeaQualificationSession:
-        """Start an idea-qualification interview from a rough idea; returns the first questions."""
-        from app.services.ai import cost_tracking as cost_tracking_service
+        """Start a conversation with the idea guide, which helps you think an idea through
+        (market research, founder fit, honest read). Pass idea_id to tie it to an idea you can
+        edit; its title and description are used when initial_idea_text is empty. Returns the
+        guide's first message as nextQuestion. Uses your OpenAI key."""
         from app.services.ai import idea_qualification as qs
+        from app.services.ai.layer import shared_ai_layer
 
+        db = info.context["db"]
         user_id = get_current_user_id(info.context["request"])
+        _enforce_cap(db, user_id)
         try:
-            cost_tracking_service.enforce_cap_or_raise(
-                db=info.context["db"],
+            idea = await qs.editable_idea(db, user_id, idea_id) if idea_id else None
+            row = await asyncio.to_thread(
+                qs.start_session,
+                db=db,
+                ai_layer=shared_ai_layer(),
                 user_id=user_id,
-                agent_kind="qualification",
-            )
-        except cost_tracking_service.CapBlockedError as exc:
-            raise Exception(str(exc)) from exc
-        try:
-            row = qs.start_session(
-                db=info.context["db"],
-                user_id=user_id,
-                initial_idea_text=initial_idea_text,
+                initial_idea_text=initial_idea_text or "",
+                idea=idea,
             )
         except qs.QualificationError as exc:
             raise Exception(str(exc)) from exc
@@ -65,23 +71,18 @@ class QualificationMutation:
     async def continue_idea_qualification(
         self, info: strawberry.Info, session_id: str, user_message: str
     ) -> IdeaQualificationSession:
-        """Answer the current questions in an idea-qualification interview."""
-        from app.services.ai import cost_tracking as cost_tracking_service
+        """Reply to the idea guide; returns its answer as nextQuestion. If the guide can't
+        answer (for example no OpenAI key), you get an error and nothing is saved."""
         from app.services.ai import idea_qualification as qs
         from app.services.ai.layer import shared_ai_layer
 
+        db = info.context["db"]
         user_id = get_current_user_id(info.context["request"])
+        _enforce_cap(db, user_id)
         try:
-            cost_tracking_service.enforce_cap_or_raise(
-                db=info.context["db"],
-                user_id=user_id,
-                agent_kind="qualification",
-            )
-        except cost_tracking_service.CapBlockedError as exc:
-            raise Exception(str(exc)) from exc
-        try:
-            row = qs.continue_session(
-                db=info.context["db"],
+            row = await asyncio.to_thread(
+                qs.continue_session,
+                db=db,
                 ai_layer=shared_ai_layer(),
                 session_id=session_id,
                 user_id=user_id,
@@ -90,3 +91,33 @@ class QualificationMutation:
         except qs.QualificationError as exc:
             raise Exception(str(exc)) from exc
         return _map_qualification_session(row)
+
+    @strawberry.mutation
+    async def link_idea_qualification(
+        self, info: strawberry.Info, session_id: str, idea_id: str
+    ) -> IdeaQualificationSession:
+        """Tie an idea-guide conversation to an idea you can edit, so its fields, score and
+        memories belong to that idea."""
+        from app.services.ai import idea_qualification as qs
+
+        db = info.context["db"]
+        user_id = get_current_user_id(info.context["request"])
+        try:
+            idea = await qs.editable_idea(db, user_id, idea_id)
+            row = await asyncio.to_thread(
+                qs.link_session, db=db, session_id=session_id, user_id=user_id, idea=idea
+            )
+        except qs.QualificationError as exc:
+            raise Exception(str(exc)) from exc
+        return _map_qualification_session(row)
+
+
+def _enforce_cap(db, user_id: str) -> None:
+    from app.services.ai import cost_tracking as cost_tracking_service
+
+    try:
+        cost_tracking_service.enforce_cap_or_raise(
+            db=db, user_id=user_id, agent_kind="qualification"
+        )
+    except cost_tracking_service.CapBlockedError as exc:
+        raise Exception(str(exc)) from exc

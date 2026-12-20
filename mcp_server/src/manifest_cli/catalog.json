@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "78df7f95a9ef28ca6e29b035e96ce7553a5a80c8e6bfe893576c317105770aec",
+ "schema_sha256": "8737cd31f0ed1754908960bec360c613ed4d756e7e3ae87cd881436b37c6ab1a",
  "operations": [
   {
    "name": "me",
@@ -4243,7 +4243,7 @@
    "name": "startIdeaQualification",
    "command": "start-idea-qualification",
    "kind": "mutation",
-   "description": "Start an idea-qualification interview from a rough idea; returns the first questions.",
+   "description": "Start a conversation with the idea guide, which helps you think an idea through (market research, founder fit, honest read). Pass idea_id to tie it to an idea you can edit; its title and description are used when initial_idea_text is empty. Returns the guide's first message as nextQuestion. Uses your OpenAI key.",
    "destructive": false,
    "returns": "IdeaQualificationSession!",
    "selection": "{ id userId ideaId initialIdeaText status transcript { role content ts } nextQuestion turnCount qualificationScore qualificationExplanation userSeriousness userDomainKnowledge userGoals userBudget userTimeline userExecutionAbility ideaMarketNeed ideaTargetCustomer ideaFeasibility ideaDefensibility ideaRevenuePotential ideaCompetition ideaRisks createdAt updatedAt }",
@@ -4251,9 +4251,18 @@
     {
      "name": "initialIdeaText",
      "flag": "--initial-idea-text",
-     "type": "String!",
+     "type": "String",
      "kind": "scalar",
-     "required": true,
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
      "default": null,
      "description": ""
     }
@@ -4263,7 +4272,7 @@
    "name": "continueIdeaQualification",
    "command": "continue-idea-qualification",
    "kind": "mutation",
-   "description": "Answer the current questions in an idea-qualification interview.",
+   "description": "Reply to the idea guide; returns its answer as nextQuestion. If the guide can't answer (for example no OpenAI key), you get an error and nothing is saved.",
    "destructive": false,
    "returns": "IdeaQualificationSession!",
    "selection": "{ id userId ideaId initialIdeaText status transcript { role content ts } nextQuestion turnCount qualificationScore qualificationExplanation userSeriousness userDomainKnowledge userGoals userBudget userTimeline userExecutionAbility ideaMarketNeed ideaTargetCustomer ideaFeasibility ideaDefensibility ideaRevenuePotential ideaCompetition ideaRisks createdAt updatedAt }",
@@ -4280,6 +4289,35 @@
     {
      "name": "userMessage",
      "flag": "--user-message",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "linkIdeaQualification",
+   "command": "link-idea-qualification",
+   "kind": "mutation",
+   "description": "Tie an idea-guide conversation to an idea you can edit, so its fields, score and memories belong to that idea.",
+   "destructive": false,
+   "returns": "IdeaQualificationSession!",
+   "selection": "{ id userId ideaId initialIdeaText status transcript { role content ts } nextQuestion turnCount qualificationScore qualificationExplanation userSeriousness userDomainKnowledge userGoals userBudget userTimeline userExecutionAbility ideaMarketNeed ideaTargetCustomer ideaFeasibility ideaDefensibility ideaRevenuePotential ideaCompetition ideaRisks createdAt updatedAt }",
+   "args": [
+    {
+     "name": "sessionId",
+     "flag": "--session-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
      "type": "String!",
      "kind": "scalar",
      "required": true,

@@ -11,55 +11,67 @@ on top of the same primitives once they land.
 
 ## Why it exists
 
-Manifest's existing document-generation pipeline runs to completion the
-moment a user types an idea description, even if the idea is half-formed
-or the user isn't actually ready to act on it. The qualification agent
-turns the front door into a short, warm conversation:
+Manifest's document pipeline can run the moment someone types an idea, even
+when the idea is half-formed. The idea guide turns the front door into a
+conversation that leaves the founder better off: it helps them think the idea
+through, checks it against the live market, looks for where they fit as its
+founder, and gives an honest read when it has enough evidence.
 
-- It extracts structured fields about the user (seriousness, domain
-  knowledge, goals, budget, timeline, execution ability).
-- It extracts structured fields about the idea (market need, target
-  customer, feasibility, defensibility, revenue potential, competition,
-  risks).
-- It returns a 0–100 score with a 2–4 sentence explanation so the user
-  can see how Manifest is reading the proposal.
+## How the guide behaves
 
-When the user converts the session into an idea, the downstream
-generation pipeline gets a richer starting context than it would have
-from a description alone.
+There is **no script and no fixed question**. Every message, the first one
+included, is written by the model from the idea, what Manifest remembers about
+the founder, research and the conversation so far. The persona (in the prompt):
+
+- **Positive and visionary** — says what the idea could become at its best.
+- **Grounded** — uses research, asks for live web research when facts would
+  change the advice, and says when evidence is thin. Never invents numbers.
+- **Helping first** — each message offers something real (an insight, a
+  competitor, a cheap test, a next step) before asking for anything.
+- **Founder fit** — connects what the founder brings to what the idea needs.
+- **Adaptive** — matches the founder's length, pace and vocabulary, using what
+  it remembers about how they like to work.
+
+It still tracks 13 fields (seriousness, domain knowledge, goals, budget,
+timeline, execution ability; market need, target customer, feasibility,
+defensibility, revenue potential, competition, risks) for its own
+understanding, but lets them come up naturally. Answers evolve, so a clear new
+value replaces an old one.
 
 ## Data model
 
 Single table: `idea_qualification_sessions`
 (migration: [`supabase/migrations/20260520120000_idea_qualification_sessions.sql`](../supabase/migrations/20260520120000_idea_qualification_sessions.sql)).
+Columns hold the 13 fields, the score, the transcript (`JSONB`; guide entries
+may carry a `research` list with queries, findings and sources), the guide's
+latest message in `next_question`, a turn counter, the status, and `idea_id`
+when the conversation belongs to an idea. Sessions are private to their owner.
 
-Per-session columns hold the 13 structured fields the agent tries to
-populate, the score, the conversation transcript (`JSONB`), the current
-`next_question`, a turn counter, and the status (`in_progress`,
-`complete`, `abandoned`). The table is owned per-user — there is no
-sharing model for sessions.
+## One turn
 
-## Agent loop
+1. **Recall** the founder's memories (`Memory/` Markdown files in their vault,
+   ADR 0021): their style and background from `Memory/General/`, facts about
+   the idea from `Memory/<idea>/`. These are shared with every agent the
+   person uses.
+2. **Ask the model** for its message, fields, up to three lasting facts and,
+   optionally, up to two web searches. When it asks for research, the service
+   runs it (`perform_web_search_json`) and asks the model once more with the
+   findings. A failed search is recorded as "not checked", never hidden.
+3. **Save** the reply and fields, then **remember** the facts: facts about the
+   founder go to `Memory/General/`, facts about the idea under the idea when
+   the session is linked (source `manifest-guide`).
 
-One turn of the agent does two things:
+Rules that keep it honest:
 
-1. **Extract.** Look at the latest user reply (in transcript context) and
-   return any structured fields the agent can confidently infer from it.
-   Never overwrites a field that's already locked in; only fills nulls.
-2. **Decide.** Either ask the next best question targeting the highest-
-   value unknown, or finish with a score + explanation.
+- **No fallbacks.** If the model can't answer (no OpenAI key, provider error,
+  unusable reply), the call raises an error with a message the person can act
+  on, and nothing is saved: no canned question, no turn used.
+- **No invented scores.** The session completes only when the model says so
+  with a score, and at least 6 of the 13 fields are known.
+- **A ceiling, not a script.** After 40 founder turns the service asks the
+  person to start a new conversation, to protect their own OpenAI spend.
 
-Completion triggers when **either**:
-
-- the LLM returns `decision = "complete"` (it has enough signal), or
-- `turn_count` reaches `MAX_TURNS` (8). In that case the service falls
-  back to averaging the populated 1–10 integer fields and scaling to
-  0–100, so users always reach a terminal state.
-
-The prompt template is loaded from
-[`backend/app/prompts/idea_qualification.mcp.json`](../backend/app/prompts/idea_qualification.mcp.json).
-Output is strict JSON; the service tolerates malformed responses by
-falling back to a generic next question and continuing the session.
+Prompt: [`backend/app/prompts/idea_qualification.mcp.json`](../backend/app/prompts/idea_qualification.mcp.json).
 
 ## GraphQL surface
 
@@ -69,8 +81,9 @@ Permissions enforced by the `_DefaultDenyAuthExtension` and registered in
 
 | Operation | Permission |
 | --- | --- |
-| `startIdeaQualification(initialIdeaText)` | `ideas.write` |
+| `startIdeaQualification(initialIdeaText, ideaId)` | `ideas.write` |
 | `continueIdeaQualification(sessionId, userMessage)` | `ideas.write` |
+| `linkIdeaQualification(sessionId, ideaId)` | `ideas.write` |
 | `ideaQualificationSession(sessionId)` | `ideas.read` |
 | `myIdeaQualificationSessions` | `ideas.read` |
 
@@ -97,10 +110,9 @@ original idea text.
   `llm_usage_tap` (token counts come from the OpenAI response). The
   run is closed when the session completes. See
   [`docs/COST_TRACKING.md`](COST_TRACKING.md).
-- **No background jobs** — every turn runs synchronously inside the
-  GraphQL request. If the LLM call fails, the session stays
-  `in_progress` and the user can retry. Persisted state is the source of
-  truth.
+- **No background jobs** — every turn runs inside the GraphQL request
+  (in a worker thread). If a model call fails, nothing is saved and the
+  person can retry the same reply.
 - **No guest support yet** — qualification mutations are gated on
   `ideas.write`, which guest sessions hold; however the agent has not
   been hardened for the guest → authenticated merge flow. Treat guest
@@ -110,9 +122,10 @@ original idea text.
 
 Backend coverage lives in
 [`backend/tests/test_idea_qualification.py`](../backend/tests/test_idea_qualification.py)
-and exercises: opening turn, field merge (nulls only, never overwrite),
-LLM-driven completion, turn-cap completion with fallback score, owner
-isolation, and graceful behavior when the AI layer is offline.
+and exercises: a model-written opening, field refinement, failures that save
+nothing, completion only with a model score and enough fields, the turn
+ceiling, research feeding the reply, memories written and recalled, owner
+isolation, and linking to an idea the person can edit.
 
 ## What this enables next
 
