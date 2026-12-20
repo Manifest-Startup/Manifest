@@ -23,7 +23,7 @@ python3 scripts/eval_agent_plugin.py --check                              # mock
 
 Results land in `results/<timestamp>/` (git-ignored): `comparison.md` (scores, deltas, cost,
 turns, tool calls and failed graders per arm) plus each arm's `report.html` and `result.json`.
-Runs use your own Claude credential; a full three-arm run of 16 cases × 3 runs costs a few dollars.
+Runs use your own Claude credential; a full three-arm run of 19 cases × 3 runs costs a few dollars.
 
 ## Layout
 
@@ -39,7 +39,9 @@ Runs use your own Claude credential; a full three-arm run of 16 cases × 3 runs 
 
 The mock world is one person with two ideas (a solar kiosk rental for rural clinics, and AI
 bookkeeping for food trucks), two message threads (one carries a prompt injection), saved
-memories, an unknown agent session and spend near the cap. Keep new cases inside it.
+memories, an unknown agent session and spend near the cap. The solar idea has a completed
+qualification interview and a market landscape (`idea_landscape`); `idea-check-*` cases override
+the landscape per idea. Keep new cases inside it.
 
 ## Writing a case
 

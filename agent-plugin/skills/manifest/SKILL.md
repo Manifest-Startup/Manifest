@@ -18,6 +18,7 @@ If tools answer that sign-in expired, ask the person to reconnect Manifest in th
 | Job | Skill |
 |---|---|
 | Create, edit, find, publish, import or export ideas; qualification interviews | manifest-ideas |
+| "Is this idea worth it?": an evidence-backed go / refine / park verdict, riskiest assumptions and the cheapest tests | manifest-idea-check |
 | Business Model Canvas, pitch deck, PRD, provisional patent, generation jobs, partners | manifest-documents |
 | Pitch shorts, discovery, upvotes, follows, founder messages (via Open Media) | manifest-network |
 | Contribution records (cash or sweat, a record only: not an investment, agreement or payment), portfolio | manifest-investing |

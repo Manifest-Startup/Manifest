@@ -1,0 +1,1 @@
+{"startIdeaQualification":{"id":"qual-new-7","status":"in_progress","initialIdeaText":"{{input.initialIdeaText}}","turnCount":1,"nextQuestion":"Who have you seen struggle with this, and what do they do today instead? And how much time and money could you put into testing it over the next three months?","qualificationScore":null}}
