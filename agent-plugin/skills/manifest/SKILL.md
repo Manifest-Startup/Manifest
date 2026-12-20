@@ -27,6 +27,7 @@ If tools answer that sign-in expired, ask the person to reconnect Manifest in th
 | Local Obsidian-style vault of ideas, documents and notes; saving notes while you talk | manifest-vault |
 | Your own GitHub: repos, issues, pull requests, branches, files, CI (Actions), releases | manifest-github |
 | Validate an idea and find first customers: market research, segments, prospects, outreach emails, Gmail drafts | manifest-customers |
+| A time-boxed discovery sprint: plan it around the riskiest assumption, check who replied, debrief replies into a decision and changes | manifest-discovery-sprint |
 | Reach someone on Open Media and hear back, approve or decline what Manifest will send, ask what happened, correct a fact about a person | manifest-goals |
 | Remember the person across conversations and agents: recall, remember, forget | manifest-memory |
 
