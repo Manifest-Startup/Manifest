@@ -56,7 +56,7 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 ## What's inside
 
 - **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **214 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). Nothing is out of an agent's reach: the few steps only the person can do (a provider's sign-in, pasting a secret key, choosing a file, a standing approval, confirming it's really them) come back as a link the agent hands over, and `connectors` shows what's missing and how to connect it.
-- **12 skills**: `manifest` (start here), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team` and `manifest-account` (which also covers admin tools).
+- **13 skills**: `manifest` (start here), `manifest-idea-check` ("is this idea worth it?": evidence, the founder's interview and earlier decisions into a go / refine / park verdict with the cheapest tests), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team` and `manifest-account` (which also covers admin tools).
 - **9 slash commands**: `new-idea`, `note`, `ideas`, `plan`, `customers`, `vault`, `messages`, `account` and `connect`. Everything else (feedback, pitch shorts, contribution records, GitHub) works by just asking: the skills cover it.
 - **An A/B eval suite** (`evals/`, for maintainers; left out of the directory and ChatGPT copies): measures what the tools and skills add over plain Claude. See `evals/README.md`.
 
