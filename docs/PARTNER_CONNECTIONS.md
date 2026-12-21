@@ -32,6 +32,31 @@ For each provider, create an OAuth app in its developer console, set the redirec
 | `microsoft` | Microsoft Entra admin center → App registrations | `MICROSOFT_CLIENT_ID`, `MICROSOFT_CLIENT_SECRET` | openid, email, profile, offline_access, User.Read |
 | `notion` | notion.so/my-integrations → Public integration | `NOTION_CLIENT_ID`, `NOTION_CLIENT_SECRET` | (set in the integration's capabilities) |
 | `stripe` | Stripe Dashboard → Connect → Settings (OAuth) | `STRIPE_CLIENT_ID`, `STRIPE_SECRET_KEY` | read_write |
+| `apollo` | Apollo → Settings → Integrations → API Keys → **OAuth registration** (needs Apollo's approval) | `APOLLO_CLIENT_ID`, `APOLLO_CLIENT_SECRET` | read_user_profile, mixed_companies_search, mixed_people_api_search, people_match |
+
+### Apollo.io: Sign in with Apollo instead of a saved key
+
+Apollo replaces the pasted Apollo.io key for customer discovery. It is stored as its own
+integration (`service_id = apollo_oauth`), so connecting never overwrites a key someone saved
+earlier; prospect searches use the sign-in first, then a saved key, then `APOLLO_API_KEY`.
+Until both env vars are set, nothing changes: the account page and `start_integration_connection`
+keep offering the key.
+
+Registration fields (Apollo shows the client secret once):
+
+- **App Name:** Manifest
+- **App Logo:** the Manifest app icon
+- **OAuth Redirect URL:** `https://manifeststartup.com/auth/apollo/callback`
+- **Scopes** (one per Apollo endpoint Manifest calls; from each endpoint's "Endpoint essentials"):
+  - `read_user_profile` — `GET /users/api_profile` (Apollo adds it by default; also adds `app_scopes`)
+  - `mixed_companies_search` — `POST /mixed_companies/search`, companies matching the profile (Apollo: paid plans only)
+  - `mixed_people_api_search` — `POST /mixed_people/api_search`, a likely buyer at each company (no credits)
+  - `people_match` — `POST /people/match`, a verified work email, only when asked (uses the person's credits)
+
+Changing scopes later means everyone signs in again. Each person who connects needs Apollo's
+"authorize third-party apps via OAuth" permission (or an Admin / Billing and Seat Manager
+profile). Access tokens last 30 days and are refreshed a day early; every refresh rotates the
+pair. Apollo documents no revoke endpoint: **Disconnect** deletes Manifest's copy.
 
 Verify after each one: `curl -s https://manifeststartup.com/auth/<provider>/start` should no longer return `not_configured` (it needs a signed-in session to return the authorize URL).
 

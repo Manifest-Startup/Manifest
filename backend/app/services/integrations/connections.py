@@ -22,8 +22,8 @@ from urllib.parse import quote
 OPEN_MEDIA_SERVICE_ID = "open_media"
 GITHUB_SERVICE_ID = "github"
 _SERVICE_ID_RE = re.compile(r"^[a-z0-9][a-z0-9_-]{0,39}$")
-# Managed elsewhere: the OpenAI key lives in AI settings, never here.
-_RESERVED = {"openai", "apollo"}
+# Managed elsewhere: the OpenAI key and Apollo.io (key or sign-in) live in AI settings.
+_RESERVED = {"openai", "apollo", "apollo_oauth"}
 # Connected in Open Media (Settings → Connections), which is linked to this account. Keep in
 # step with Open Media's connector catalog (src/connectors/catalog.ts): chat bridges and
 # posting networks. Aliases cover the ids people and agents type.

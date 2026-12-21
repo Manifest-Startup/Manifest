@@ -8,8 +8,8 @@ Capability          Provider                                    Needs
 ==================  ==========================================  ==============================
 web.search          OpenAI search models (``AIRouter``)         the person's OpenAI key (BYOK)
 web.read            ``app.security.safe_http`` page fetch        nothing
-prospects.search    Apollo.io organization + people search      their Apollo.io key, else ``APOLLO_API_KEY``
-prospects.enrich    Apollo.io people match                      their Apollo.io key, else ``APOLLO_API_KEY``
+prospects.search    Apollo.io organization + people search      Apollo sign-in, else their key, else ``APOLLO_API_KEY``
+prospects.enrich    Apollo.io people match                      Apollo sign-in, else their key, else ``APOLLO_API_KEY``
 email.createDraft   Gmail API ``users.drafts.create``           the person's Gmail connection
 email.getDraft      Gmail API ``users.drafts.get``              the person's Gmail connection
 ==================  ==========================================  ==============================
@@ -29,6 +29,7 @@ import html
 import os
 import re
 from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
 from email.message import EmailMessage
 from typing import Any
 
@@ -164,16 +165,151 @@ class InvalidApolloKeyError(ValueError):
     """The key is malformed or Apollo.io rejected it."""
 
 
+# ---- Apollo.io sign-in (OAuth 2.0 for partners) ------------------------------------------
+# The person approves Manifest on Apollo's own page; Apollo issues a token for their account,
+# so nobody pastes a key. Stored as its own integration row (``apollo_oauth``) so connecting
+# never overwrites a key someone saved earlier: the saved-key path keeps working unchanged.
+APOLLO_OAUTH_SERVICE_ID = "apollo_oauth"
+APOLLO_AUTHORIZE_URL = "https://app.apollo.io/#/oauth/authorize"
+APOLLO_TOKEN_URL = "https://app.apollo.io/api/v1/oauth/token"
+# Exactly the calls Manifest makes (scope strings from each endpoint's reference page):
+APOLLO_OAUTH_SCOPES = [
+    "read_user_profile",  # users/api_profile: who connected (Apollo adds it by default)
+    "mixed_companies_search",  # mixed_companies/search: companies matching the profile
+    "mixed_people_api_search",  # mixed_people/api_search: a likely buyer at each company
+    "people_match",  # people/match: a verified work email, only when asked (uses credits)
+]
+APOLLO_CLIENT_ID_ENV = "APOLLO_CLIENT_ID"
+APOLLO_CLIENT_SECRET_ENV = "APOLLO_CLIENT_SECRET"
+_APOLLO_REFRESH_MARGIN = timedelta(days=1)  # access tokens last 30 days
+
+
+@dataclass(frozen=True)
+class ApolloAuth:
+    """A token from Apollo sign-in, sent as a Bearer token (a saved key stays a plain str)."""
+
+    access_token: str
+
+
+def apollo_sign_in_ready() -> bool:
+    """Whether Manifest's Apollo OAuth app is registered and configured on this server."""
+    return bool(os.getenv(APOLLO_CLIENT_ID_ENV) and os.getenv(APOLLO_CLIENT_SECRET_ENV))
+
+
+def _apollo_oauth_row(user_id: str) -> dict[str, Any] | None:
+    from app.db.database import get_db_connection
+
+    with get_db_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            "SELECT user_id, service_id, access_token, refresh_token, access_token_ciphertext, "
+            "refresh_token_ciphertext, expires_at FROM integrations "
+            "WHERE user_id = %s AND service_id = %s",
+            (user_id, APOLLO_OAUTH_SERVICE_ID),
+        )
+        row = cur.fetchone()
+    return dict(row) if isinstance(row, dict) else None
+
+
+def _store_apollo_tokens(user_id: str, tokens: dict[str, Any]) -> None:
+    """Save a refreshed token pair (Apollo revokes the old pair on every refresh)."""
+    from app.db.database import get_db_connection
+    from app.services.integrations.token_crypto import encrypt_integration_tokens
+
+    payload = encrypt_integration_tokens(
+        user_id,
+        APOLLO_OAUTH_SERVICE_ID,
+        access_token=tokens.get("access_token"),
+        refresh_token=tokens.get("refresh_token"),
+    )
+    expires_in = int(tokens.get("expires_in") or 0)
+    expires_at = datetime.now(UTC) + timedelta(seconds=expires_in) if expires_in else None
+    with get_db_connection() as conn, conn.cursor() as cur:
+        cur.execute(
+            "UPDATE integrations SET access_token = %s, refresh_token = %s, "
+            "access_token_ciphertext = %s, refresh_token_ciphertext = %s, "
+            "token_key_version = %s, expires_at = %s, updated_at = NOW() "
+            "WHERE user_id = %s AND service_id = %s",
+            (
+                payload["access_token"],
+                payload["refresh_token"],
+                payload["access_token_ciphertext"],
+                payload["refresh_token_ciphertext"],
+                payload["token_key_version"],
+                expires_at,
+                user_id,
+                APOLLO_OAUTH_SERVICE_ID,
+            ),
+        )
+        conn.commit()
+
+
+def _refresh_apollo_token(user_id: str, refresh_token: str) -> str | None:
+    response = requests.post(
+        APOLLO_TOKEN_URL,
+        data={
+            "grant_type": "refresh_token",
+            "refresh_token": refresh_token,
+            "client_id": os.getenv(APOLLO_CLIENT_ID_ENV, ""),
+            "client_secret": os.getenv(APOLLO_CLIENT_SECRET_ENV, ""),
+        },
+        headers={"Accept": "application/json"},
+        timeout=HTTP_TIMEOUT,
+    )
+    if response.status_code >= 400:
+        raise _http_error("Apollo.io", response)
+    tokens = response.json()
+    if not isinstance(tokens, dict) or not tokens.get("access_token"):
+        return None
+    _store_apollo_tokens(user_id, tokens)
+    return str(tokens["access_token"])
+
+
+def apollo_oauth_for(user_id: str) -> ApolloAuth | None:
+    """The person's Apollo sign-in token, refreshed when it is about to expire; else None."""
+    from app.services.integrations.token_crypto import decrypt_integration_tokens
+
+    row = _apollo_oauth_row(user_id)
+    if not row:
+        return None
+    access, refresh = decrypt_integration_tokens(row)
+    expires_at = row.get("expires_at")
+    if isinstance(expires_at, datetime) and expires_at.tzinfo is None:
+        expires_at = expires_at.replace(tzinfo=UTC)
+    due = (
+        isinstance(expires_at, datetime) and expires_at - datetime.now(UTC) < _APOLLO_REFRESH_MARGIN
+    )
+    if refresh and (due or not access) and apollo_sign_in_ready():
+        access = _refresh_apollo_token(user_id, refresh) or access
+    return ApolloAuth(access) if access else None
+
+
+def apollo_signed_in(user_id: str) -> bool:
+    """Whether the person connected Apollo by signing in (no network call, no refresh)."""
+    try:
+        return _apollo_oauth_row(user_id) is not None
+    except Exception as exc:  # noqa: BLE001 - status must not fail on a lookup
+        logger.warning("[discovery] apollo sign-in lookup failed: %s", type(exc).__name__)
+        return False
+
+
 def platform_apollo_key() -> str | None:
     """The operator's Apollo.io key (``APOLLO_API_KEY``), for people who'd rather not set up
     their own: the seamless hosted setup. Their own key always comes first."""
     return (os.getenv("APOLLO_API_KEY") or "").strip() or None
 
 
-def apollo_key_source(user_id: str) -> tuple[str | None, str]:
-    """(key, "user" | "platform" | "none"): the person's own Apollo.io key, else the operator's."""
+def apollo_key_source(user_id: str) -> tuple[str | ApolloAuth | None, str]:
+    """(credential, "oauth" | "user" | "platform" | "none"): the person's Apollo sign-in, else
+    the key they saved, else the operator's key."""
     from app.services.ai.user_keys import load_user_key
 
+    try:
+        signed_in = apollo_oauth_for(user_id)
+    except Exception as exc:  # lookup, decryption or refresh trouble: fall back to a key
+        logger.warning("[discovery] apollo sign-in unavailable: %s", type(exc).__name__)
+        signed_in = None
+    if signed_in:
+        return signed_in, "oauth"
     try:
         own = load_user_key(user_id, APOLLO_SERVICE_ID)
     except Exception as exc:  # lookup or decryption trouble: don't block, fall back
@@ -185,7 +321,7 @@ def apollo_key_source(user_id: str) -> tuple[str | None, str]:
     return (platform, "platform") if platform else (None, "none")
 
 
-def apollo_key_for(user_id: str) -> str | None:
+def apollo_key_for(user_id: str) -> str | ApolloAuth | None:
     return apollo_key_source(user_id)[0]
 
 
@@ -235,13 +371,22 @@ def remove_apollo_key(user_id: str) -> None:
     delete_user_key(user_id, APOLLO_SERVICE_ID)
 
 
-def _apollo_post(path: str, body: dict[str, Any], key: str | None) -> dict[str, Any]:
+def _apollo_headers(key: str | ApolloAuth) -> dict[str, str]:
+    auth = (
+        {"Authorization": f"Bearer {key.access_token}"}
+        if isinstance(key, ApolloAuth)
+        else {"X-Api-Key": key}
+    )
+    return {**auth, "Content-Type": "application/json", "Cache-Control": "no-cache"}
+
+
+def _apollo_post(path: str, body: dict[str, Any], key: str | ApolloAuth | None) -> dict[str, Any]:
     if not key:
-        raise ConnectorUnavailable("Add your Apollo.io key in Account → AI settings.")
+        raise ConnectorUnavailable("Connect Apollo.io in Account → AI settings.")
     response = requests.post(
         f"{APOLLO_BASE}/{path}",
         json=body,
-        headers={"X-Api-Key": key, "Content-Type": "application/json", "Cache-Control": "no-cache"},
+        headers=_apollo_headers(key),
         timeout=HTTP_TIMEOUT,
     )
     if response.status_code >= 400:
@@ -252,7 +397,7 @@ def _apollo_post(path: str, body: dict[str, Any], key: str | None) -> dict[str, 
 
 def apollo_search_organizations(
     *,
-    key: str | None,
+    key: str | ApolloAuth | None,
     keywords: list[str],
     locations: list[str],
     employee_ranges: list[str],
@@ -290,7 +435,7 @@ def apollo_search_organizations(
 
 
 def apollo_find_decision_maker(
-    *, key: str | None, domain: str, titles: list[str]
+    *, key: str | ApolloAuth | None, domain: str, titles: list[str]
 ) -> dict[str, Any] | None:
     """The most senior matching person at a company (no email; enrichment reveals that)."""
     if not domain:
@@ -328,7 +473,7 @@ def apollo_find_decision_maker(
     return None
 
 
-def apollo_enrich_email(key: str | None, apollo_id: str) -> str | None:
+def apollo_enrich_email(key: str | ApolloAuth | None, apollo_id: str) -> str | None:
     """A verified work email for one person, or None. Uses Apollo credits; call on request."""
     data = _apollo_post("people/match", {"id": apollo_id, "reveal_personal_emails": False}, key)
     person = data.get("person") or {}
@@ -453,8 +598,15 @@ def capability_status(db: Any, user_id: str, ai_layer: Any) -> dict[str, dict[st
     apollo_source = apollo_key_source(user_id)[1]
     has_apollo = apollo_source != "none"
     # Whose Apollo account searches run on: the person's own, or Manifest's (seamless setup).
-    apollo_provider = {"user": "apollo (your account)", "platform": "apollo (Manifest's)"}.get(
-        apollo_source, "apollo"
+    apollo_provider = {
+        "oauth": "apollo (your account, signed in)",
+        "user": "apollo (your account)",
+        "platform": "apollo (Manifest's)",
+    }.get(apollo_source, "apollo")
+    apollo_hint = (
+        "Connect Apollo.io (sign in with Apollo) in Account → AI settings"
+        if apollo_sign_in_ready()
+        else "Add your Apollo.io key in Account → AI settings"
     )
     try:
         has_gmail = gmail_connection(db, user_id) is not None
@@ -478,14 +630,12 @@ def capability_status(db: Any, user_id: str, ai_layer: Any) -> dict[str, dict[st
             "provider": apollo_provider if has_apollo else "web-search",
             "hint": None
             if has_apollo or has_ai
-            else "Add your OpenAI key (or your Apollo.io key) in Account → AI settings.",
+            else f"Add your OpenAI key, or {apollo_hint[0].lower()}{apollo_hint[1:]}.",
         },
         "prospects.enrich": {
             "available": has_apollo,
             "provider": apollo_provider,
-            "hint": None
-            if has_apollo
-            else "Add your Apollo.io key in Account → AI settings; contacts stay unverified.",
+            "hint": None if has_apollo else f"{apollo_hint}; contacts stay unverified.",
         },
         "email.createDraft": {
             "available": has_gmail,

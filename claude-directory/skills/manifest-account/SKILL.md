@@ -17,7 +17,8 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 
 ## AI key and spend
 - `ai_key_status` (never returns the key), `remove_openai_api_key` (needs `confirm: true`).
-- Adding a key: `start_integration_connection` with serviceId `openai` (or `apollo`) returns `connectUrl`, a Manifest page where the person pastes it. The key never passes through chat or your context. Give them the link and its message, then check `ai_key_status`.
+- Adding a key: `start_integration_connection` with serviceId `openai` returns `connectUrl`, a Manifest page where the person pastes it. The key never passes through chat or your context. Give them the link and its message, then check `ai_key_status`.
+- Apollo.io: `start_integration_connection` with serviceId `apollo` returns `connectUrl`. Where Sign in with Apollo is switched on (`apollo_key_status.signInAvailable`), the person approves Manifest on Apollo's own page and no key is pasted; otherwise the link is the key page. Check with `apollo_key_status`: its method says whether they signed in or saved a key. A key saved earlier keeps working until they remove it.
 - `my_cost_dashboard` (spend this month by feature), `my_cost_preflight`, `set_variable_cost_cap` (monthly USD cap, or pause AI spend).
 
 ## Privacy and data rights

@@ -1725,7 +1725,7 @@ export const REMOVE_OPENAI_API_KEY: TypedDocumentNode<RemoveOpenaiApiKeyData, Re
 
 export const GET_APOLLO_KEY_STATUS: TypedDocumentNode<GetApolloKeyStatusData, Record<string, never>> = gql`
   query GetApolloKeyStatus {
-    apolloKeyStatus { connected last4 }
+    apolloKeyStatus { connected last4 method signInAvailable }
   }
 `;
 

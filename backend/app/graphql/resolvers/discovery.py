@@ -94,14 +94,23 @@ async def _apollo_status(user_id: str) -> ApolloKeyStatus:
     from app.services.integrations import discovery_connectors as connectors
 
     last4 = await asyncio.to_thread(connectors.apollo_key_last4, user_id)
-    return ApolloKeyStatus(connected=bool(last4), last4=last4)
+    signed_in = await asyncio.to_thread(connectors.apollo_signed_in, user_id)
+    return ApolloKeyStatus(
+        connected=signed_in or bool(last4),
+        last4=last4,
+        method="sign_in" if signed_in else ("key" if last4 else None),
+        sign_in_available=connectors.apollo_sign_in_ready(),
+    )
 
 
 @strawberry.type
 class DiscoveryQuery:
     @strawberry.field
     async def apollo_key_status(self, info: strawberry.Info) -> ApolloKeyStatus:
-        """Whether you saved your own Apollo.io key for finding prospects (never the key)."""
+        """Whether Apollo.io is connected for finding prospects, and how: signed in with Apollo
+        or a saved key (never the key or token). signInAvailable says whether Sign in with
+        Apollo is switched on; connect with startIntegrationConnection(serviceId: "apollo"),
+        disconnect a sign-in with disconnectIntegration(serviceId: "apollo_oauth")."""
         return await _apollo_status(str(get_current_user_id(info.context["request"])))
 
     @strawberry.field

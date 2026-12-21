@@ -62,8 +62,9 @@ CATALOG: list[Connector] = [
     ),
     Connector(
         "apollo",
-        "Apollo.io key",
-        "Prospects with verified contacts from your Apollo.io account (otherwise web search).",
+        "Apollo.io",
+        "Prospects with verified contacts from your Apollo.io account (otherwise web search). "
+        "Connect by signing in with Apollo where that's switched on, or with your API key.",
         ["find_prospects"],
         kind="key",
     ),
@@ -107,9 +108,12 @@ def _status(service_id: str, user_id: str, stored: dict[str, dict[str, Any]]) ->
 
         return bool(key_last4(user_id))
     if service_id == "apollo":
-        from app.services.integrations.discovery_connectors import apollo_key_last4
+        from app.services.integrations.discovery_connectors import (
+            apollo_key_last4,
+            apollo_signed_in,
+        )
 
-        return bool(apollo_key_last4(user_id))
+        return apollo_signed_in(user_id) or bool(apollo_key_last4(user_id))
     row = stored.get(service_id)
     return bool(row and row.get("access_token"))
 

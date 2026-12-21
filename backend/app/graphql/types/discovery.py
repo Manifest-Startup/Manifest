@@ -32,10 +32,14 @@ class DiscoveryCapability:
 
 @strawberry.type
 class ApolloKeyStatus:
-    """Whether you saved your own Apollo.io key (never the key itself)."""
+    """Whether Apollo.io is connected, and how (never the key or token itself)."""
 
     connected: bool
     last4: str | None = None
+    # "sign_in" (signed in with Apollo), "key" (a saved API key) or None.
+    method: str | None = None
+    # Whether Sign in with Apollo is switched on for this server.
+    sign_in_available: bool = False
 
 
 def map_discovery(idea_id: str, view: dict[str, Any]) -> CustomerDiscovery:
