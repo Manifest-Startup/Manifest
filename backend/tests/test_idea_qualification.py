@@ -205,7 +205,11 @@ def test_memories_are_written_and_recalled(db):
     layer = _layer(
         _reply(
             memories=[
-                {"text": "Prefers short, direct answers.", "kind": "preference", "about": "founder"},
+                {
+                    "text": "Prefers short, direct answers.",
+                    "kind": "preference",
+                    "about": "founder",
+                },
                 {"text": "First users are people worried about shadow bans.", "about": "idea"},
             ]
         )
@@ -265,3 +269,81 @@ def test_editable_idea_requires_edit_rights(db, monkeypatch):
     for user in ("viewer-1", "stranger"):
         with pytest.raises(qs.QualificationError):
             asyncio.run(qs.editable_idea(db, user, "i1"))
+
+
+# ---- the calling agent writes the guide's replies (no OpenAI key) -------------------------
+
+
+def _no_key_layer():
+    layer = MagicMock()
+    layer.is_available.return_value = False
+    return layer
+
+
+def test_agent_written_opening_needs_no_key(db):
+    layer = _no_key_layer()
+    row = qs.start_session(
+        db=db,
+        ai_layer=layer,
+        user_id="u1",
+        initial_idea_text="Data export hub",
+        guide_reply={"message": "Own your audience everywhere. Who loses most today?"},
+    )
+    assert row["next_question"].startswith("Own your audience")
+    assert row["transcript"][0]["written_by"] == "agent"
+    layer.generate_structured_response.assert_not_called()
+
+
+def test_agent_written_reply_keeps_research_fields_and_memories(db):
+    session = _start(db)
+    reply = {
+        "message": "Takeout is Google-only; nobody schedules exports across platforms.",
+        "fields": {"idea_competition": "Per-platform exports only", "user_seriousness": 8},
+        "research": [{"query": "data export tools", "findings": ["Takeout"], "sources": ["u"]}],
+        "memories": [
+            {"text": "Prefers concrete numbers.", "kind": "preference", "about": "founder"}
+        ],
+    }
+    after = qs.continue_session(
+        db=db, ai_layer=_no_key_layer(), session_id=session["id"], user_id="u1",
+        user_message="who else does this?", guide_reply=reply,
+    )  # fmt: skip
+    assert after["idea_competition"] == "Per-platform exports only"
+    assert after["turn_count"] == 1
+    assert after["transcript"][-1]["research"][0]["query"] == "data export tools"
+    assert any(m["text"] == "Prefers concrete numbers." for m in store.all_memories(db, "u1"))
+
+
+def test_agent_reply_follows_the_same_scoring_rules(db):
+    session = _start(db)
+    thin = {"message": "My read.", "decision": "complete", "qualification_score": 90}
+    after = qs.continue_session(
+        db=db, ai_layer=_no_key_layer(), session_id=session["id"], user_id="u1",
+        user_message="score it", guide_reply=thin,
+    )  # fmt: skip
+    assert after["status"] == "in_progress"
+    assert after["qualification_score"] is None
+
+
+def test_agent_reply_needs_a_message(db):
+    session = _start(db)
+    with pytest.raises(qs.QualificationError, match="message is required"):
+        qs.continue_session(
+            db=db, ai_layer=_no_key_layer(), session_id=session["id"], user_id="u1",
+            user_message="hi", guide_reply={"fields": {}},
+        )  # fmt: skip
+    assert qs.get_session(db=db, session_id=session["id"], user_id="u1")["turn_count"] == 0
+
+
+def test_brief_gives_the_agent_everything_and_saves_nothing(db):
+    session = _start(db)
+    brief = qs.guide_brief(db, "u1", session_id=session["id"], user_message="Who pays?")
+    assert "idea guide" in brief["instructions"]
+    assert "FOUNDER: Who pays?" in brief["context"]
+    assert "Use your own web search" in brief["context"]
+    assert '"message"' in brief["reply_format"] and "research_queries" not in brief["reply_format"]
+    assert qs.get_session(db=db, session_id=session["id"], user_id="u1")["turn_count"] == 0
+
+    opening = qs.guide_brief(db, "u1", initial_idea_text="Data export hub")
+    assert "hasn't started" in opening["context"]
+    assert len(qs.list_sessions(db=db, user_id="u1")) == 1  # the briefs saved nothing

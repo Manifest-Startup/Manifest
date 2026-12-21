@@ -7,8 +7,8 @@ description: "Generate and read Manifest's startup documents: Business Model Can
 
 The goal is to get the founder from idea to execution, so every idea should end up with real, specific documents. There are two writers:
 
-- **Manifest, on the person's own OpenAI key.** Use it when `ai_key_status` shows `configured: true`. To add one, `start_integration_connection` with serviceId `openai` returns a link where they paste it (never in chat).
-- **You, the agent they are talking to.** When there is no key, do not stop and do not settle for Manifest's generic template text: write the documents yourself and save them. No key is needed for this.
+- **You, the agent they are talking to.** The default whenever there is no key: write the documents yourself and save them. No key is needed, and never ask the person to add one for this; don't settle for Manifest's generic template text either.
+- **Manifest, on the person's own OpenAI key.** Only when `ai_key_status` shows `configured: true` or the person asks for it.
 
 ## Choose the writer
 1. Read the idea with `idea`; thin input gives thin documents, so ask one or two sharp questions if the description is vague.

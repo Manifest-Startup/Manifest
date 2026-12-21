@@ -55,6 +55,14 @@ class PublishResult:
 @strawberry.type
 class SimilarIdeas:
     similar_ideas: str
+    searched: bool = strawberry.field(
+        default=True,
+        description="False when nothing was searched (no OpenAI key, or the search failed): an "
+        "empty similarIdeas then means unknown, not none.",
+    )
+    note: str | None = strawberry.field(
+        default=None, description="Why nothing was searched, and what to do instead."
+    )
 
 
 @strawberry.type(description="One cited result in an idea's landscape.")

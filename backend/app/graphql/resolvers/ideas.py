@@ -101,6 +101,16 @@ def _idea_detail_columns(info: strawberry.Info) -> str:
     return ", ".join(columns)
 
 
+def _not_searched(reason: str) -> str:
+    from app.services.ai.agent_paths import KEY_NOT_NEEDED, agent_path
+
+    return f"{reason} AI agents: {KEY_NOT_NEEDED}{agent_path('findSimilarIdeas')}"
+
+
+_NOT_SEARCHED = _not_searched("Nothing was searched: this account has no OpenAI key.")
+_SEARCH_FAILED = _not_searched("Nothing was searched: the search failed.")
+
+
 @strawberry.type
 class IdeasQuery:
     @strawberry.field
@@ -254,16 +264,17 @@ class IdeasQuery:
             manifest_manager.similar_ideas.update()
             return manifest_manager.get_similar_ideas() or ""
 
-        # No key: nothing rather than made-up competitors (the app asks for a key).
+        # No key: nothing rather than made-up competitors, and say so, so an empty answer is
+        # never read as "nothing similar exists" (the app asks for a key; agents search).
         if not manifest_manager.ai_layer.is_available():
-            return SimilarIdeas(similar_ideas="")
+            return SimilarIdeas(similar_ideas="", searched=False, note=_NOT_SEARCHED)
         try:
             result = await asyncio.to_thread(generate_similar_ideas)
             _set_ai_cache("find_similar_ideas", normalized_description, result or "")
             return SimilarIdeas(similar_ideas=result or "")
         except Exception as e:
             logger.error(f"Error generating similar ideas: {e}")
-            return SimilarIdeas(similar_ideas="")
+            return SimilarIdeas(similar_ideas="", searched=False, note=_SEARCH_FAILED)
 
     @strawberry.field
     async def idea_landscape(

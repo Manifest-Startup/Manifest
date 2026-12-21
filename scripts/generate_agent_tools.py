@@ -342,6 +342,8 @@ def graphql_tools(catalog: dict) -> list[dict]:
         open_world = op["name"] in OPEN_WORLD or op["name"].startswith("github")
         verb = "Read" if op["kind"] == "query" else "Run"
         base = op["description"] or f"{verb} {title(op['name']).lower()} in Manifest."
+        if op.get("agent_path"):  # never send an agent to fetch a key (agent_paths.py)
+            base = f"{base.rstrip()} No OpenAI key? You don't need one: {op['agent_path']}"
         selection = strip_secrets(op["selection"])
         tools.append(
             {
@@ -359,8 +361,7 @@ def graphql_tools(catalog: dict) -> list[dict]:
                     "title": title(op["name"]),
                     "readOnlyHint": op["kind"] == "query",
                     "destructiveHint": destructive,
-                    "idempotentHint": op["kind"] == "query"
-                    or bool(IDEMPOTENT_KEYS & set(props)),
+                    "idempotentHint": op["kind"] == "query" or bool(IDEMPOTENT_KEYS & set(props)),
                     "openWorldHint": open_world,
                 },
                 "_call": {
@@ -368,6 +369,11 @@ def graphql_tools(catalog: dict) -> list[dict]:
                     "field": op["name"],
                     "document": document(op, selection),
                     "variables": [a["name"] for a in op["args"]],
+                    **(
+                        {"agent_next_step": op["agent_next_step"]}
+                        if op.get("agent_next_step")
+                        else {}
+                    ),
                 },
             }
         )

@@ -632,6 +632,19 @@ type Idea {
   updatedAt: DateTime
 }
 
+type IdeaGuideBrief {
+  """The guide's persona and rules."""
+  instructions: String!
+
+  """The idea, memories, research, fields and conversation so far."""
+  context: String!
+
+  """
+  JSON schema of guideReply for start_idea_qualification or continue_idea_qualification.
+  """
+  replyFormat: String!
+}
+
 type IdeaKnowledgeGraph {
   ideaId: String!
   ideaPath: String!
@@ -1093,8 +1106,8 @@ type Mutation {
   createIdeaVersion(ideaId: String!, changeSummary: String = null): IdeaVersion!
   restoreIdeaVersion(ideaId: String!, versionId: String!): Boolean!
   adminSetUserRole(targetUserId: String!, role: String!): Boolean!
-  startIdeaQualification(initialIdeaText: String = null, ideaId: String = null): IdeaQualificationSession!
-  continueIdeaQualification(sessionId: String!, userMessage: String!): IdeaQualificationSession!
+  startIdeaQualification(initialIdeaText: String = null, ideaId: String = null, guideReply: JSON = null): IdeaQualificationSession!
+  continueIdeaQualification(sessionId: String!, userMessage: String!, guideReply: JSON = null): IdeaQualificationSession!
   linkIdeaQualification(sessionId: String!, ideaId: String!): IdeaQualificationSession!
   setVariableCostCap(monthlyCapUsd: Float = null, paused: Boolean = null): UserCostLimits!
   saveBmcSection(ideaId: String!, sectionName: String!, content: String!): BmcSection!
@@ -1379,6 +1392,7 @@ type Query {
   checkIdeaAccess(ideaId: String!): AccessCheckResult!
   ideaQualificationSession(sessionId: String!): IdeaQualificationSession
   myIdeaQualificationSessions: [IdeaQualificationSession!]!
+  ideaGuideBrief(sessionId: String = null, userMessage: String = null, ideaId: String = null, initialIdeaText: String = null): IdeaGuideBrief!
   myCostDashboard: UserCostDashboard!
   myAgentRuns(limit: Int! = 20): [AgentRunSummary!]!
   myCostPreflight(agentKind: String = null, estCostUsd: Float = null): CostPreflight!
@@ -1477,6 +1491,14 @@ type SharedIdea {
 
 type SimilarIdeas {
   similarIdeas: String!
+
+  """
+  False when nothing was searched (no OpenAI key, or the search failed): an empty similarIdeas then means unknown, not none.
+  """
+  searched: Boolean!
+
+  """Why nothing was searched, and what to do instead."""
+  note: String
 }
 
 type SocialStats {

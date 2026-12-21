@@ -14,6 +14,20 @@ class QualificationMessage:
 
 
 @strawberry.type
+class IdeaGuideBrief:
+    """What an AI agent needs to write the idea guide's next message with its own model."""
+
+    instructions: str = strawberry.field(description="The guide's persona and rules.")
+    context: str = strawberry.field(
+        description="The idea, memories, research, fields and conversation so far."
+    )
+    reply_format: str = strawberry.field(
+        description="JSON schema of guideReply for start_idea_qualification or "
+        "continue_idea_qualification."
+    )
+
+
+@strawberry.type
 class IdeaQualificationSession:
     id: str
     user_id: str

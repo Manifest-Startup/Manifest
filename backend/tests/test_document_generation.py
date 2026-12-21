@@ -481,4 +481,8 @@ def test_similar_ideas_without_a_key_are_empty_not_made_up():
             IdeasQuery().find_similar_ideas(SimpleNamespace(context={}), "kids bike no key test")
         )
     assert result.similar_ideas == ""
+    # Empty means "not searched", said plainly, so nobody reads it as "nothing similar exists".
+    assert result.searched is False
+    assert "Nothing was searched" in result.note
+    assert "don't need the person's OpenAI key" in result.note
     manager.similar_ideas.update.assert_not_called()

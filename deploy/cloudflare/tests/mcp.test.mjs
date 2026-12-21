@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import generated from "../src/mcp-tools.generated.json" with { type: "json" };
 import { handleManifestMcpRequest } from "../src/mcp.mjs";
+import { ACCOUNT_INSTRUCTIONS } from "../src/mcp-account.mjs";
 
 const URL_MCP = "https://manifeststartup.com/mcp";
 
@@ -255,7 +256,28 @@ test("backend errors an agent can act on carry a next step", async () => {
   const { proxy } = recorder({ errors: [{ message: "No OpenAI API key configured for this account" }] });
   const res = await (await handleManifestMcpRequest(rpc("tools/call", { name: "idea", arguments: { ideaId: "i1" } }), proxy)).json();
   assert.equal(res.result.isError, true);
-  assert.match(res.result.structuredContent.next_step, /start_integration_connection/);
+  assert.doesNotMatch(res.result.structuredContent.next_step, /start_integration_connection/);
+  assert.match(res.result.structuredContent.next_step, /don't need one|you are the model/i);
+});
+
+test("a missing OpenAI key never sends an agent to fetch one: it gets the tool's own-model path", async () => {
+  const { proxy } = recorder({ errors: [{ message: "Add your OpenAI API key in Account → AI settings to use AI features." }] });
+  const calls = {
+    start_idea_qualification: { ideaId: "i1" },
+    generate_pitch_deck: { ideaId: "i1", description: "x" },
+    research_market: { ideaId: "i1" },
+  };
+  for (const [name, args] of Object.entries(calls)) {
+    const res = await (await handleManifestMcpRequest(rpc("tools/call", { name, arguments: args }), proxy)).json();
+    const next = res.result.structuredContent.next_step;
+    assert.match(next, /must not ask them for one/);
+    assert.doesNotMatch(next, /start_integration_connection/);
+  }
+});
+
+test("server instructions tell agents never to ask for an OpenAI key", () => {
+  assert.match(ACCOUNT_INSTRUCTIONS, /never ask the person for an OpenAI key/);
+  assert.doesNotMatch(ACCOUNT_INSTRUCTIONS, /tell them where to add it/);
 });
 
 test("oversized results are cut with a note naming the tool's paging arguments", async () => {

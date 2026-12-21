@@ -20,8 +20,12 @@ Rules that keep it honest:
   13 fields are known (:data:`MIN_FIELDS_TO_SCORE`). There is no fallback score.
 - A session can belong to an idea (``idea_id``); the person must be able to edit that idea.
 
-GraphQL: ``startIdeaQualification``, ``continueIdeaQualification``, ``linkIdeaQualification``,
-``ideaQualificationSession``. Prompt: ``app/prompts/idea_qualification.mcp.json``.
+An AI agent driving Manifest needs no OpenAI key: ``guide_brief`` gives it the guide's
+instructions and context, it writes the reply with its own model, and sends it as
+``guide_reply``, which goes through the same rules (``agent_paths``).
+
+GraphQL: ``ideaGuideBrief``, ``startIdeaQualification``, ``continueIdeaQualification``,
+``linkIdeaQualification``, ``ideaQualificationSession``. Prompt: ``app/prompts/idea_qualification.mcp.json``.
 """
 
 from __future__ import annotations
@@ -392,9 +396,13 @@ async def editable_idea(db, user_id: str, idea_id: str) -> dict[str, Any]:
     return dict(rows[0])
 
 
-def _apply_turn(session: dict[str, Any], parsed: dict[str, Any], research: list) -> None:
+def _apply_turn(
+    session: dict[str, Any], parsed: dict[str, Any], research: list, *, by_agent: bool = False
+) -> None:
     session.update(_merge_fields(session, parsed.get("fields")))
     reply = {"role": "assistant", "content": parsed["message"], "ts": _now_iso()}
+    if by_agent:
+        reply["written_by"] = "agent"  # the calling agent's own model wrote it
     if research:
         reply["research"] = research
     session["transcript"] = [*(session.get("transcript") or []), reply]
@@ -412,28 +420,14 @@ def _apply_turn(session: dict[str, Any], parsed: dict[str, Any], research: list)
         session["next_question"] = parsed["message"]
 
 
-def start_session(
-    *,
-    db,
-    ai_layer,
-    user_id: str,
-    initial_idea_text: str = "",
-    idea: dict[str, Any] | None = None,
-) -> dict[str, Any]:
-    """Open a conversation about an idea; the guide writes the first message.
-
-    ``idea`` (from :func:`editable_idea`) links the session to that idea; its title and
-    description stand in for ``initial_idea_text`` when that is empty. Raises
-    GuideUnavailableError, saving nothing, when the model can't answer.
-    """
+def _new_session(user_id: str, initial_idea_text: str, idea: dict[str, Any] | None) -> dict:
     text = (initial_idea_text or "").strip()
     if not text and idea:
         text = "\n\n".join(p for p in (idea.get("title"), idea.get("description")) if p).strip()
     if not text:
         raise QualificationError("Describe the idea, or pass the idea it's about.")
-
     now = _now_iso()
-    session: dict[str, Any] = {
+    return {
         "id": str(uuid.uuid4()),
         "user_id": user_id,
         "idea_id": (idea or {}).get("idea_id"),
@@ -444,13 +438,135 @@ def start_session(
         "created_at": now,
         "updated_at": now,
     }
+
+
+def _with_founder_reply(db, user_id: str, session_id: str, user_message: str) -> dict:
+    """The stored session with the founder's new message added (not saved yet)."""
+    if not user_message or not user_message.strip():
+        raise QualificationError("user_message is required")
+    session = get_session(db=db, session_id=session_id, user_id=user_id)
+    if session is None:
+        raise QualificationError("Session not found")
+    if session.get("status") != "in_progress":
+        raise QualificationError(f"Session is {session.get('status')}, cannot continue")
+    if int(session.get("turn_count") or 0) >= MAX_TURNS:
+        raise QualificationError(
+            f"This conversation has reached {MAX_TURNS} turns. Start a new one to keep going."
+        )
+    session["transcript"] = [
+        *(session.get("transcript") or []),
+        {"role": "user", "content": user_message.strip(), "ts": _now_iso()},
+    ]
+    session["turn_count"] = int(session.get("turn_count") or 0) + 1
+    return session
+
+
+def _agent_reply(guide_reply: Any) -> tuple[dict[str, Any], list]:
+    """A reply the calling agent wrote with its own model, held to the same rules as Manifest's:
+    a message is required, fields are coerced, a score still needs enough fields."""
+    if not isinstance(guide_reply, dict):
+        raise QualificationError("guideReply must be an object with at least a message.")
+    message = str(guide_reply.get("message") or "").strip()
+    if not message:
+        raise QualificationError("guideReply.message is required: write the guide's reply.")
+    research = []
+    for note in (guide_reply.get("research") or [])[: MAX_RESEARCH_QUERIES * 2]:
+        if isinstance(note, dict) and str(note.get("query") or "").strip():
+            research.append(
+                {
+                    "query": str(note["query"])[:300],
+                    "findings": note.get("findings")
+                    if isinstance(note.get("findings"), dict | list)
+                    else str(note.get("findings") or "")[:1500],
+                    "sources": [str(u) for u in (note.get("sources") or [])][:5],
+                }
+            )
+    parsed = {**guide_reply, "message": message[:8000]}
+    return parsed, research
+
+
+def _reply(db, ai_layer, user_id, session, guide_reply, costs) -> tuple[dict[str, Any], list]:
+    if guide_reply is not None:
+        return _agent_reply(guide_reply)
+    return _guide_turn(db, ai_layer, user_id, session, costs)
+
+
+def guide_brief(
+    db,
+    user_id: str,
+    *,
+    session_id: str | None = None,
+    user_message: str | None = None,
+    initial_idea_text: str = "",
+    idea: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Everything an AI agent needs to write the guide's next message with its own model: the
+    guide's instructions, the context (memories, research, fields, conversation) and the reply
+    format for ``guideReply``. Saves nothing."""
+    if session_id:
+        session = (
+            _with_founder_reply(db, user_id, session_id, user_message)
+            if user_message
+            else get_session(db=db, session_id=session_id, user_id=user_id)
+        )
+        if session is None:
+            raise QualificationError("Session not found")
+    else:
+        session = _new_session(user_id, initial_idea_text, idea)
+    messages = _build_messages(
+        session,
+        memories=_recall(db, user_id, session),
+        research=_research_so_far(session.get("transcript") or []),
+        research_allowed=False,
+    )
+    schema = _load_prompt()["output_schema"]
+    reply_format = {
+        "type": "object",
+        "properties": {
+            **{k: v for k, v in schema["properties"].items() if k != "research_queries"},
+            "research": {
+                "type": "array",
+                "description": "What you looked up for this reply: {query, findings, sources}.",
+            },
+        },
+        "required": schema["required"],
+    }
+    return {
+        "instructions": messages[0]["content"],
+        "context": messages[1]["content"].replace(
+            "Research for this turn is done: answer now, with research_queries empty.",
+            "Use your own web search when facts would change the advice, and list what you "
+            "looked up in research.",
+        ),
+        "reply_format": json.dumps(reply_format, indent=1),
+    }
+
+
+def start_session(
+    *,
+    db,
+    ai_layer,
+    user_id: str,
+    initial_idea_text: str = "",
+    idea: dict[str, Any] | None = None,
+    guide_reply: dict[str, Any] | None = None,
+) -> dict[str, Any]:
+    """Open a conversation about an idea with the guide's first message.
+
+    The message is written by Manifest's model, or, with ``guide_reply``, by the calling agent's
+    own model (see :func:`guide_brief`); no OpenAI key is needed then. ``idea`` (from
+    :func:`editable_idea`) links the session to that idea; its title and description stand in
+    for ``initial_idea_text`` when that is empty. Raises GuideUnavailableError, saving nothing,
+    when Manifest's model can't answer.
+    """
+    session = _new_session(user_id, initial_idea_text, idea)
     costs: list = []
     try:
-        parsed, research = _guide_turn(db, ai_layer, user_id, session, costs)
+        parsed, research = _reply(db, ai_layer, user_id, session, guide_reply, costs)
     except GuideUnavailableError:
         _log_costs(db, user_id, None, costs)  # bill calls that ran before the failure
         raise
-    _apply_turn(session, parsed, research)
+    _apply_turn(session, parsed, research, by_agent=guide_reply is not None)
 
     row = _row_to_dict(db.table(TABLE).insert(_payload(session, include_ids=True)).execute().data)
     if row is None:
@@ -480,36 +596,18 @@ def continue_session(
     session_id: str,
     user_id: str,
     user_message: str,
+    guide_reply: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
-    """The founder's reply and the guide's answer. Nothing is saved if the guide can't answer."""
-    if not user_message or not user_message.strip():
-        raise QualificationError("user_message is required")
-
-    session = get_session(db=db, session_id=session_id, user_id=user_id)
-    if session is None:
-        raise QualificationError("Session not found")
-    if session.get("status") != "in_progress":
-        raise QualificationError(f"Session is {session.get('status')}, cannot continue")
-    if int(session.get("turn_count") or 0) >= MAX_TURNS:
-        raise QualificationError(
-            f"This conversation has reached {MAX_TURNS} turns. Start a new one to keep going."
-        )
-
-    session["transcript"] = [
-        *(session.get("transcript") or []),
-        {"role": "user", "content": user_message.strip(), "ts": _now_iso()},
-    ]
-    session["turn_count"] = int(session.get("turn_count") or 0) + 1
-
+    """The founder's reply and the guide's answer (Manifest's model, or the calling agent's via
+    ``guide_reply``). Nothing is saved if the guide can't answer."""
+    session = _with_founder_reply(db, user_id, session_id, user_message)
     run_id = _find_agent_run_id(db=db, session_id=session_id)
     costs: list = []
     try:
-        parsed, research = _guide_turn(db, ai_layer, user_id, session, costs)
+        parsed, research = _reply(db, ai_layer, user_id, session, guide_reply, costs)
     finally:
-        _log_costs(
-            db, user_id, run_id, costs
-        )  # calls that ran are billed even if a later one failed
-    _apply_turn(session, parsed, research)
+        _log_costs(db, user_id, run_id, costs)  # calls that ran are billed even on failure
+    _apply_turn(session, parsed, research, by_agent=guide_reply is not None)
     session["updated_at"] = _now_iso()
     persisted = _persist_update(db=db, session_id=session_id, session=session)
 
