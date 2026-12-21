@@ -115,7 +115,7 @@ struct CanvasView: View {
                     }
                 }
                 if let content = item.content?.nilIfEmpty {
-                    Text(LocalizedStringKey(content))
+                    Text(inlineMarkdown: content)
                         .font(.subheadline)
                         .foregroundStyle(.primary.opacity(0.85))
                         .lineLimit(lines)
@@ -226,7 +226,7 @@ private struct CanvasSectionEditor: View {
                     .font(.body)
                     .scrollContentBackground(.hidden)
                     .padding(10)
-                    .background(Theme.surface, in: .rect(cornerRadius: Theme.smallRadius))
+                    .background(Theme.surface, in: .rect(cornerRadius: Theme.smallRadius, style: .continuous))
                 if let error { Text(error).font(.caption).foregroundStyle(Theme.danger) }
             }
             .padding(Theme.gutter)

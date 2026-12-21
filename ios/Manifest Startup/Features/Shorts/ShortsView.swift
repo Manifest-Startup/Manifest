@@ -344,17 +344,9 @@ struct CommentsSheet: View {
                     HStack(spacing: 10) {
                         TextField("Add a comment", text: $text, axis: .vertical)
                             .lineLimit(1...4)
-                            .padding(.horizontal, 14)
-                            .padding(.vertical, 10)
-                            .glassSurface(.rect(cornerRadius: 20))
+                            .composerField()
                             .onSubmit(send)
-                        Button(action: send) {
-                            Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 22, height: 22)
-                        }
-                        .glassButtonStyle(prominent: true)
-                        .buttonBorderShape(.circle)
-                        .disabled(text.trimmed.isEmpty || sending)
-                        .accessibilityLabel("Post comment")
+                        SendButton(label: "Post comment", disabled: text.trimmed.isEmpty || sending, action: send)
                     }
                 }
                 .padding()

@@ -53,7 +53,8 @@ nonisolated enum API {
         """
     static let qualificationFields = """
         id ideaId initialIdeaText status transcript { role content } nextQuestion turnCount qualificationScore \
-        qualificationExplanation ideaMarketNeed ideaFeasibility ideaDefensibility ideaRevenuePotential ideaTargetCustomer ideaRisks createdAt
+        qualificationExplanation ideaMarketNeed ideaFeasibility ideaDefensibility ideaRevenuePotential ideaTargetCustomer ideaRisks \
+        ideaCompetition userGoals userBudget userTimeline userSeriousness userDomainKnowledge userExecutionAbility createdAt updatedAt
         """
 
     // MARK: Account
@@ -236,13 +237,27 @@ nonisolated enum API {
         }
     }
 
+    /// Drafts the canvas and every document in one durable job, like the web's
+    /// "Generate all". Returns when the job has finished.
+    static func generateAll(ideaId: String) async throws {
+        let job: EnqueueResult = try await field(
+            """
+            mutation QA($id: String!, $types: [String!]!, $key: String) {
+              enqueueBackgroundTasks(ideaId: $id, documentTypes: $types, idempotencyKey: $key) { jobId status }
+            }
+            """,
+            ["id": .string(ideaId), "types": ["all"], "key": .string("ios-all-\(ideaId)-\(Int(Date().timeIntervalSince1970 / 60))")]
+        )
+        try await waitForJob(job.jobId, timeout: generationTimeout * 2)
+    }
+
     private struct EnqueueResult: Decodable, Sendable { let jobId: String; let status: String }
     private struct Job: Decodable, Sendable { let status: String; let errorMessage: String? }
 
     /// Polls a durable generation job with gentle backoff.
-    private static func waitForJob(_ id: String) async throws {
+    private static func waitForJob(_ id: String, timeout: TimeInterval = generationTimeout) async throws {
         var delay: UInt64 = 1_500_000_000
-        let deadline = Date().addingTimeInterval(generationTimeout)
+        let deadline = Date().addingTimeInterval(timeout)
         while Date() < deadline {
             try await Task.sleep(nanoseconds: delay)
             let job: Job? = try await field(
@@ -300,16 +315,85 @@ nonisolated enum API {
             ["id": .string(ideaId)], timeout: generationTimeout)
     }
 
+    // MARK: Memory
+
+    static let memoryFields = "id text kind ideaId ideaTitle source createdAt updatedAt"
+
+    static func memories() async throws -> [Memory] {
+        try await field("query Memories { memories { \(memoryFields) } }")
+    }
+
+    static func updateMemory(id: String, text: String) async throws -> Memory {
+        try await field(
+            "mutation UM($id: String!, $t: String!) { updateMemory(memoryId: $id, text: $t) { \(memoryFields) } }",
+            ["id": .string(id), "t": .string(text)])
+    }
+
+    static func forgetMemory(id: String) async throws {
+        let _: Memory = try await field(
+            "mutation FM($id: String!) { forgetMemory(memoryId: $id) { \(memoryFields) } }", ["id": .string(id)])
+    }
+
+    // MARK: Notes
+
+    static func notes() async throws -> [VaultNote] {
+        let page: VaultPage = try await field("query Notes { vaultFiles { files { path content deleted updatedAt } } }")
+        return page.files.filter { !$0.deleted && $0.path.hasSuffix(".md") }
+    }
+
+    // MARK: Spend
+
+    static func costDashboard() async throws -> CostDashboard {
+        try await field("""
+            query Spend { myCostDashboard { remainingUsd pctOfCap warnLevel
+              limits { monthlyVariableCapUsd paused currency }
+              spend { totalBillableUsd eventCount byAgentKind { label billableUsd } } } }
+            """)
+    }
+
+    static func setCostCap(monthlyUsd: Double? = nil, paused: Bool? = nil) async throws {
+        struct Limits: Decodable, Sendable { let paused: Bool }
+        var vars: [String: JSONValue] = [:]
+        if let monthlyUsd { vars["cap"] = .double(monthlyUsd) }
+        if let paused { vars["p"] = .bool(paused) }
+        let _: Limits = try await field(
+            "mutation SetCap($cap: Float, $p: Boolean) { setVariableCostCap(monthlyCapUsd: $cap, paused: $p) { paused } }", vars)
+    }
+
+    // MARK: Votes
+
+    static func toggleUpvote(ideaId: String) async throws -> VoteResult {
+        try await field(
+            "mutation Vote($id: String!) { toggleUpvote(ideaId: $id) { voted ideaId voteCount } }", ["id": .string(ideaId)])
+    }
+
     // MARK: Qualification
 
     static func qualificationSessions() async throws -> [QualificationSession] {
         try await field("query QS { myIdeaQualificationSessions { \(qualificationFields) } }")
     }
 
-    static func startQualification(text: String) async throws -> QualificationSession {
+    /// Starts the idea guide. With an idea, the conversation, score and what the
+    /// guide learns are kept with it; the server reads the idea's own text.
+    static func startQualification(ideaId: String?, text: String) async throws -> QualificationSession {
+        var vars: [String: JSONValue] = [:]
+        if let ideaId { vars["id"] = .string(ideaId) } else { vars["t"] = .string(text) }
+        return try await field(
+            "mutation SQ($t: String, $id: String) { startIdeaQualification(initialIdeaText: $t, ideaId: $id) { \(qualificationFields) } }",
+            vars, timeout: generationTimeout)
+    }
+
+    static func qualificationSession(_ id: String) async throws -> QualificationSession? {
         try await field(
-            "mutation SQ($t: String!) { startIdeaQualification(initialIdeaText: $t) { \(qualificationFields) } }",
-            ["t": .string(text)], timeout: 90)
+            "query QSess($s: String!) { ideaQualificationSession(sessionId: $s) { \(qualificationFields) } }",
+            ["s": .string(id)])
+    }
+
+    /// Ties a conversation started before the idea existed to the idea.
+    static func linkQualification(sessionId: String, ideaId: String) async throws -> QualificationSession {
+        try await field(
+            "mutation LQ($s: String!, $id: String!) { linkIdeaQualification(sessionId: $s, ideaId: $id) { \(qualificationFields) } }",
+            ["s": .string(sessionId), "id": .string(ideaId)])
     }
 
     static func continueQualification(sessionId: String, message: String) async throws -> QualificationSession {

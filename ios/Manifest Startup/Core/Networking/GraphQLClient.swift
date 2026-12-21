@@ -12,7 +12,7 @@ nonisolated enum APIError: Error, Equatable, LocalizedError {
         case .unauthorized: "Your session ended. Sign in again."
         case .offline: "You're offline. Check your connection and try again."
         case .cancelled: nil
-        case .needsAIKey: "Add your OpenAI key in Account → AI to generate documents."
+        case .needsAIKey: "Add your OpenAI key in Account → OpenAI key to use Manifest's AI."
         case .server(let message): message
         }
     }

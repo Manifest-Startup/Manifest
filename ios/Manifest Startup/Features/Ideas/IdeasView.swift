@@ -170,14 +170,11 @@ struct IdeaCard: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 14) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.gradient(for: idea.ideaId))
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Text(String(idea.title.prefix(1)).uppercased())
-                        .font(.system(.title3, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-                }
+            IconTile(background: AnyShapeStyle(Theme.gradient(for: idea.ideaId))) {
+                Text(idea.title.monogram)
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .foregroundStyle(.white)
+            }
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(alignment: .firstTextBaseline) {
@@ -230,13 +227,12 @@ private struct SharedIdeaRow: View {
     let idea: SharedIdea
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: "person.2.fill")
-                .foregroundStyle(Theme.accent)
-                .frame(width: 44, height: 44)
-                .background(Theme.accentSoft, in: .rect(cornerRadius: 12))
+            IconTile {
+                Image(systemName: "person.2.fill").foregroundStyle(Theme.accent)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(idea.title).font(.headline).foregroundStyle(Theme.ink).lineLimit(1)
-                Text("You're \(idea.userRole == "editor" ? "an editor" : "a \(idea.userRole)")")
+                Text("You're \(idea.userRole.withArticle)")
                     .font(.caption).foregroundStyle(Theme.secondaryText)
             }
             Spacer()
@@ -302,10 +298,10 @@ private struct EmptyIdeas: View {
     var body: some View {
         VStack(spacing: 18) {
             ManifestMark(size: 64)
-            Text("Every company starts as a sentence.")
+            Text("Turn your idea into a plan.")
                 .font(.title3.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text("Write yours down. Manifest turns it into a canvas, a deck and a plan.")
+            Text("Write it down in a sentence or two. Manifest helps you shape it into a canvas, a deck and a clear next step.")
                 .font(.subheadline)
                 .foregroundStyle(Theme.secondaryText)
                 .multilineTextAlignment(.center)
@@ -319,5 +315,13 @@ private struct EmptyIdeas: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 30)
+    }
+}
+
+private extension String {
+    /// "editor" → "an editor", "viewer" → "a viewer".
+    var withArticle: String {
+        guard let first = lowercased().first else { return self }
+        return ("aeiou".contains(first) ? "an " : "a ") + self
     }
 }

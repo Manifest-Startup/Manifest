@@ -17,6 +17,8 @@ struct IdeaDetailView: View {
     @State private var confirmDelete = false
     @State private var showInterview = false
     @State private var showInvest = false
+    @State private var generatingAll = false
+    @State private var vote: VoteResult?
     @State private var demoPush: DemoPush?
 
     private enum DemoPush: Hashable { case document, canvas, captable }
@@ -36,7 +38,7 @@ struct IdeaDetailView: View {
                 }
 
                 if isOwner {
-                    SharpenCard { showInterview = true }
+                    GuideCard { showInterview = true }
                 }
 
                 section("Business model") {
@@ -48,7 +50,7 @@ struct IdeaDetailView: View {
                     .pressable()
                 }
 
-                section("Documents") {
+                section("Documents", trailing: isOwner ? AnyView(generateAllButton) : nil) {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 160), spacing: 12)], spacing: 12) {
                         ForEach(DocumentKind.allCases) { kind in
                             NavigationLink {
@@ -128,7 +130,7 @@ struct IdeaDetailView: View {
             }
         }
         .sheet(isPresented: $showInterview) {
-            QualificationView(ideaText: [title, idea?.description].compactMap { $0 }.joined(separator: "\n\n"))
+            QualificationView(ideaID: ideaID)
         }
         .sheet(isPresented: $showInvest) {
             InvestSheet(ideaID: ideaID, ideaTitle: title) { toast = Toast(message: "Contribution recorded") }
@@ -189,7 +191,18 @@ struct IdeaDetailView: View {
                 }
             }
 
-            HStack(spacing: 10) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 10) { heroActions }
+                VStack(alignment: .leading, spacing: 10) { heroActions }
+            }
+            .controlSize(.large)
+            .padding(.top, 4)
+        }
+        .padding(.top, 8)
+    }
+
+    @ViewBuilder
+    private var heroActions: some View {
                 if isOwner {
                     Button {
                         Task {
@@ -215,15 +228,68 @@ struct IdeaDetailView: View {
                     }
                     .glassButtonStyle(prominent: true)
                 }
+                if !isOwner, isPublished {
+                    upvoteButton
+                }
                 ShareLink(item: AppConfig.baseURL.appending(path: "ideas/\(ideaID)")) {
                     Label("Share", systemImage: "square.and.arrow.up")
                 }
                 .glassButtonStyle()
+    }
+
+    private var upvoteButton: some View {
+        Button {
+            Task {
+                do {
+                    let result = try await API.toggleUpvote(ideaId: ideaID)
+                    withAnimation(Theme.snappy) { vote = result }
+                    Haptics.select()
+                } catch {
+                    self.error = error.localizedDescription
+                }
             }
-            .controlSize(.large)
-            .padding(.top, 4)
+        } label: {
+            Label {
+                Text(vote.map { Format.count($0.voteCount) } ?? "Upvote")
+                    .contentTransition(.numericText())
+            } icon: {
+                Image(systemName: vote?.voted == true ? "arrow.up.circle.fill" : "arrow.up.circle")
+                    .contentTransition(.symbolEffect(.replace))
+            }
         }
-        .padding(.top, 8)
+        .glassButtonStyle()
+        .accessibilityLabel(vote?.voted == true ? "Remove upvote" : "Upvote")
+        .accessibilityValue(vote.map { "\($0.voteCount) upvotes" } ?? "")
+    }
+
+    private var generateAllButton: some View {
+        Button {
+            Task { await generateAll() }
+        } label: {
+            if generatingAll {
+                HStack(spacing: 6) { ProgressView().controlSize(.mini); Text("Drafting…") }
+            } else {
+                Label("Draft all", systemImage: "sparkles")
+            }
+        }
+        .font(.caption.weight(.semibold))
+        .buttonStyle(.borderless)
+        .disabled(generatingAll || idea == nil)
+        .accessibilityHint("Drafts the canvas and every document in one go. Uses your OpenAI key.")
+    }
+
+    private func generateAll() async {
+        generatingAll = true
+        defer { generatingAll = false }
+        do {
+            try await API.generateAll(ideaId: ideaID)
+            await load()
+            Haptics.success()
+            toast = Toast(message: "Drafts ready", symbol: "sparkles")
+        } catch APIError.cancelled {
+        } catch {
+            self.error = error.localizedDescription
+        }
     }
 
     @ToolbarContentBuilder
@@ -243,9 +309,15 @@ struct IdeaDetailView: View {
         }
     }
 
-    private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
+    private func section<Content: View>(
+        _ title: String, trailing: AnyView? = nil, @ViewBuilder content: () -> Content
+    ) -> some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text(title).eyebrowStyle()
+            HStack(alignment: .firstTextBaseline) {
+                Text(title).eyebrowStyle().accessibilityAddTraits(.isHeader)
+                Spacer()
+                trailing
+            }
             content()
         }
     }
@@ -268,19 +340,19 @@ struct IdeaDetailView: View {
 
 // MARK: Components
 
-private struct SharpenCard: View {
+private struct GuideCard: View {
     let action: () -> Void
     var body: some View {
         Button(action: action) {
             HStack(spacing: 14) {
-                Image(systemName: "waveform.and.person.filled")
-                    .font(.title2)
-                    .foregroundStyle(.white)
-                    .frame(width: 48, height: 48)
-                    .background(LinearGradient(colors: [Color(hex: 0x5E5CE6), Color(hex: 0x0A84FF)], startPoint: .topLeading, endPoint: .bottomTrailing), in: .rect(cornerRadius: 14))
+                IconTile(size: 48, background: AnyShapeStyle(LinearGradient.pair("#5E5CE6", "#0A84FF"))) {
+                    Image(systemName: "bubble.left.and.text.bubble.right.fill")
+                        .font(.title3)
+                        .foregroundStyle(.white)
+                }
                 VStack(alignment: .leading, spacing: 3) {
-                    Text("Pressure-test it").font(.headline).foregroundStyle(Theme.ink)
-                    Text("Answer the hard questions about it. Get a score.")
+                    Text("Think it through").font(.headline).foregroundStyle(Theme.ink)
+                    Text("Talk it over with Manifest's guide. It checks the market and scores the idea when there's enough to go on.")
                         .font(.subheadline)
                         .foregroundStyle(Theme.secondaryText)
                         .multilineTextAlignment(.leading)
@@ -344,15 +416,11 @@ private struct DocumentTile: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Image(systemName: kind.symbol)
-                .font(.title3.weight(.medium))
-                .foregroundStyle(.white)
-                .frame(width: 40, height: 40)
-                .background(
-                    LinearGradient(colors: [Color(hexString: kind.gradient.0), Color(hexString: kind.gradient.1)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 11)
-                )
+            IconTile(size: 40, background: AnyShapeStyle(LinearGradient.pair(kind.gradient.0, kind.gradient.1))) {
+                Image(systemName: kind.symbol)
+                    .font(.title3.weight(.medium))
+                    .foregroundStyle(.white)
+            }
             Spacer(minLength: 0)
             Text(kind.title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink).lineLimit(1)
             HStack(spacing: 4) {
@@ -367,7 +435,7 @@ private struct DocumentTile: View {
             .font(.caption.weight(.medium))
             .foregroundStyle(Theme.secondaryText)
         }
-        .frame(height: 128, alignment: .topLeading)
+        .frame(minHeight: 128, alignment: .topLeading)
         .card(padding: 14)
         .accessibilityElement(children: .combine)
     }
@@ -380,11 +448,11 @@ struct LinkRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.body.weight(.medium))
-                .foregroundStyle(Theme.accent)
-                .frame(width: 36, height: 36)
-                .background(Theme.accentSoft, in: .rect(cornerRadius: 10))
+            IconTile(size: 36) {
+                Image(systemName: symbol)
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(Theme.accent)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).font(.subheadline.weight(.semibold)).foregroundStyle(Theme.ink)
                 Text(subtitle).font(.caption).foregroundStyle(Theme.secondaryText)

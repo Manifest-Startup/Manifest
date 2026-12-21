@@ -83,14 +83,11 @@ private struct PositionRow: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 12, style: .continuous)
-                .fill(Theme.gradient(for: item.ideaId))
-                .frame(width: 44, height: 44)
-                .overlay {
-                    Text(String(item.ideaTitle.prefix(1)).uppercased())
-                        .font(.system(.title3, design: .rounded, weight: .bold))
-                        .foregroundStyle(.white)
-                }
+            IconTile(background: AnyShapeStyle(Theme.gradient(for: item.ideaId))) {
+                Text(item.ideaTitle.monogram)
+                    .font(.system(.title3, design: .rounded, weight: .bold))
+                    .foregroundStyle(.white)
+            }
             VStack(alignment: .leading, spacing: 3) {
                 Text(item.ideaTitle).font(.headline).foregroundStyle(Theme.ink).lineLimit(1)
                 HStack(spacing: 6) {

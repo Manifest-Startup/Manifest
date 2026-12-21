@@ -116,7 +116,7 @@ private struct ConnectOpenMediaRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image("OpenMediaMark").resizable().frame(width: 32, height: 32).clipShape(.rect(cornerRadius: 8))
+            Image("OpenMediaMark").resizable().frame(width: 32, height: 32).clipShape(.rect(cornerRadius: 8, style: .continuous))
             VStack(alignment: .leading, spacing: 2) {
                 Text(link.needsReconnect ? "Reconnect Open Media" : "Connect Open Media").font(.subheadline.weight(.semibold))
                 Text("Messages to and from founders travel through Open Media.")
@@ -195,16 +195,8 @@ struct ThreadView: View {
                     TextField("Message", text: $text, axis: .vertical)
                         .lineLimit(1...6)
                         .focused($focused)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 10)
-                        .glassSurface(.rect(cornerRadius: 20))
-                    Button(action: send) {
-                        Image(systemName: "arrow.up").font(.body.weight(.bold)).frame(width: 22, height: 22)
-                    }
-                    .glassButtonStyle(prominent: true)
-                    .buttonBorderShape(.circle)
-                    .disabled(text.trimmed.isEmpty || sending)
-                    .accessibilityLabel("Send")
+                        .composerField()
+                    SendButton(label: "Send", disabled: text.trimmed.isEmpty || sending, action: send)
                 }
             }
             .padding(.horizontal, 14)

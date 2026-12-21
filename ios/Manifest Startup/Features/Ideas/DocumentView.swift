@@ -35,7 +35,7 @@ struct DocumentView: View {
                         .frame(minHeight: 480)
                         .scrollContentBackground(.hidden)
                         .padding(12)
-                        .background(Theme.surface, in: .rect(cornerRadius: Theme.radius))
+                        .background(Theme.surface, in: .rect(cornerRadius: Theme.radius, style: .continuous))
                 } else if let content {
                     MarkdownView(markdown: content)
                         .card(padding: 22)
@@ -70,15 +70,11 @@ struct DocumentView: View {
 
     private var header: some View {
         HStack(spacing: 14) {
-            Image(systemName: kind.symbol)
-                .font(.title2.weight(.medium))
-                .foregroundStyle(.white)
-                .frame(width: 52, height: 52)
-                .background(
-                    LinearGradient(colors: [Color(hexString: kind.gradient.0), Color(hexString: kind.gradient.1)],
-                                   startPoint: .topLeading, endPoint: .bottomTrailing),
-                    in: .rect(cornerRadius: 14)
-                )
+            IconTile(size: 52, background: AnyShapeStyle(LinearGradient.pair(kind.gradient.0, kind.gradient.1))) {
+                Image(systemName: kind.symbol)
+                    .font(.title2.weight(.medium))
+                    .foregroundStyle(.white)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(kind.title).font(.title2.weight(.bold))
                 Text(kind.subtitle).font(.subheadline).foregroundStyle(Theme.secondaryText)

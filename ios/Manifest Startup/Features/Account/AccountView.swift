@@ -45,11 +45,21 @@ struct AccountView: View {
                             Label("OpenAI key", systemImage: "key")
                         }
                     }
+                    if !session.isGuest {
+                        NavigationLink { SpendView() } label: { Label("Spend and limits", systemImage: "gauge.with.dots.needle.33percent") }
+                    }
                     NavigationLink { ConnectionsView() } label: { Label("Connections", systemImage: "link") }
                 } header: {
                     Text("AI and connections")
                 } footer: {
-                    Text("Manifest generates documents with your own OpenAI key, so you only pay for what you use.")
+                    Text("Manifest's AI runs on your own OpenAI key, so you only pay for what you use. Agents you talk to, like Claude or ChatGPT, don't need it.")
+                }
+
+                if !session.isGuest {
+                    Section("Your workspace") {
+                        NavigationLink { MemoryView() } label: { Label("Memory", systemImage: "brain") }
+                        NavigationLink { NotesView() } label: { Label("Notes", systemImage: "note.text") }
+                    }
                 }
 
                 Section("Appearance") {
@@ -299,7 +309,7 @@ struct ConnectionsView: View {
         List {
             Section {
                 HStack(spacing: 12) {
-                    Image("OpenMediaMark").resizable().frame(width: 34, height: 34).clipShape(.rect(cornerRadius: 8))
+                    Image("OpenMediaMark").resizable().frame(width: 34, height: 34).clipShape(.rect(cornerRadius: 8, style: .continuous))
                     VStack(alignment: .leading, spacing: 2) {
                         Text("Open Media").font(.subheadline.weight(.semibold))
                         Text(linkStatus).font(.caption).foregroundStyle(Theme.secondaryText)
