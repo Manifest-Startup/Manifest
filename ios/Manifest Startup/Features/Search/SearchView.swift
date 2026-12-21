@@ -36,7 +36,7 @@ struct SearchView: View {
                     if let summary = results.assistantSummary?.nilIfEmpty {
                         Section {
                             Label {
-                                Text(LocalizedStringKey(summary)).font(.subheadline)
+                                Text(inlineMarkdown: summary).font(.subheadline)
                             } icon: {
                                 Image(systemName: "sparkles").foregroundStyle(Theme.accent)
                             }

@@ -37,6 +37,40 @@ struct PressableStyle: ButtonStyle {
     }
 }
 
+// MARK: Icon tiles
+
+/// The rounded square behind a symbol or monogram, used on cards and rows. Its
+/// side grows with Dynamic Type (up to 1.6×) so it stays in proportion with the
+/// text beside it, and its corners are always continuous at the same ratio.
+struct IconTile<Content: View>: View {
+    var size: CGFloat = 44
+    var background: AnyShapeStyle = AnyShapeStyle(Theme.accentSoft)
+    @ViewBuilder var content: Content
+    @ScaledMetric(relativeTo: .body) private var scale: CGFloat = 1
+
+    var body: some View {
+        let side = size * min(scale, 1.6)
+        content
+            .frame(width: side, height: side)
+            .background(background, in: .rect(cornerRadius: side * 0.27, style: .continuous))
+            .accessibilityHidden(true)
+    }
+}
+
+extension LinearGradient {
+    /// A diagonal two-stop gradient from API hex strings ("#0A84FF").
+    @MainActor static func pair(_ from: String, _ to: String) -> LinearGradient {
+        LinearGradient(colors: [Color(hexString: from), Color(hexString: to)], startPoint: .topLeading, endPoint: .bottomTrailing)
+    }
+}
+
+extension String {
+    /// The first letter for a monogram, ignoring leading spaces and punctuation.
+    nonisolated var monogram: String {
+        first(where: { $0.isLetter || $0.isNumber }).map { String($0).uppercased() } ?? "M"
+    }
+}
+
 // MARK: Buttons
 
 /// The one prominent action on a screen.
@@ -62,6 +96,46 @@ struct PrimaryButton: View {
         .glassButtonStyle(prominent: true)
         .controlSize(.large)
         .disabled(isLoading)
+    }
+}
+
+// MARK: Composer
+
+/// The round send button at the end of every composer (guide, inbox, comments).
+struct SendButton: View {
+    let label: LocalizedStringKey
+    var disabled = false
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: "arrow.up")
+                .font(.body.weight(.bold))
+                .frame(width: 22, height: 22)
+        }
+        .glassButtonStyle(prominent: true)
+        .buttonBorderShape(.circle)
+        .disabled(disabled)
+        .accessibilityLabel(Text(label))
+        .keyboardShortcut(.return, modifiers: .command)
+    }
+}
+
+extension View {
+    /// The glass capsule a composer's text field sits in.
+    func composerField() -> some View {
+        padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .glassSurface(.rect(cornerRadius: 20, style: .continuous))
+    }
+}
+
+extension Text {
+    /// Inline Markdown (bold, italics, code, links) from model or user text,
+    /// without treating it as a localization key: a stray "%" stays a "%".
+    init(inlineMarkdown source: String) {
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        self.init((try? AttributedString(markdown: source, options: options)) ?? AttributedString(source))
     }
 }
 
@@ -134,13 +208,15 @@ struct ErrorBanner: View {
             }
         }
         .padding(14)
-        .glassSurface(.rect(cornerRadius: Theme.smallRadius))
+        .glassSurface(.rect(cornerRadius: Theme.smallRadius, style: .continuous))
         .transition(.move(edge: .top).combined(with: .opacity))
     }
 }
 
 /// Shimmering placeholder rows while the first load is in flight.
 struct SkeletonCard: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @State private var phase: CGFloat = -1
 
     var body: some View {
@@ -153,14 +229,16 @@ struct SkeletonCard: View {
         .card()
         .overlay {
             GeometryReader { proxy in
-                LinearGradient(colors: [.clear, .white.opacity(0.25), .clear], startPoint: .leading, endPoint: .trailing)
+                LinearGradient(colors: [.clear, .white.opacity(colorScheme == .dark ? 0.08 : 0.25), .clear], startPoint: .leading, endPoint: .trailing)
                     .frame(width: proxy.size.width * 0.5)
                     .offset(x: phase * proxy.size.width * 1.5)
             }
-            .clipShape(.rect(cornerRadius: Theme.radius))
+            .clipShape(.rect(cornerRadius: Theme.radius, style: .continuous))
             .allowsHitTesting(false)
         }
         .onAppear {
+            // A still placeholder when Reduce Motion is on.
+            guard !reduceMotion else { return }
             withAnimation(.linear(duration: 1.3).repeatForever(autoreverses: false)) { phase = 1 }
         }
         .accessibilityHidden(true)
@@ -187,6 +265,8 @@ struct ToastModifier: ViewModifier {
                     .padding(.top, 8)
                     .transition(.move(edge: .top).combined(with: .opacity))
                     .task(id: toast) {
+                        // VoiceOver users hear the confirmation; it isn't focusable.
+                        AccessibilityNotification.Announcement(toast.message).post()
                         try? await Task.sleep(for: .seconds(2.2))
                         withAnimation(Theme.spring) { self.toast = nil }
                     }

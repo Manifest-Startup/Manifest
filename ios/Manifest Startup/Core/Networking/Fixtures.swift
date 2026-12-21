@@ -66,7 +66,24 @@ nonisolated enum Fixtures {
             "myIdeas": [["ideaId": "idea-1", "title": "Clinic Copilot", "snippet": "Ambient notes for small clinics…", "createdAt": iso(6), "userId": "me", "isPublished": true, "creatorName": NSNull()]],
             "publishedIdeas": [["ideaId": "p-1", "title": "Rural telehealth kiosks", "snippet": "Solar-powered booths that connect villages to…", "createdAt": iso(40), "userId": "u7", "isPublished": true, "creatorName": "Priya N."]],
         ]]
-        case "QS", "SQ", "CQ": return ["startIdeaQualification": qualification, "continueIdeaQualification": qualification, "myIdeaQualificationSessions": [qualification]]
+        case "QS", "SQ", "CQ", "QSess", "LQ": return [
+            "startIdeaQualification": qualification, "continueIdeaQualification": qualification,
+            "myIdeaQualificationSessions": [qualification], "ideaQualificationSession": qualification,
+            "linkIdeaQualification": qualification,
+        ]
+        case "Memories", "UM", "FM": return ["memories": memories, "updateMemory": memories[0], "forgetMemory": memories[0]]
+        case "Notes": return ["vaultFiles": ["serverTime": iso(0), "files": notes]]
+        case "Spend": return ["myCostDashboard": [
+            "remainingUsd": 12.6, "pctOfCap": 37, "warnLevel": "ok",
+            "limits": ["monthlyVariableCapUsd": 20, "paused": false, "currency": "USD"],
+            "spend": ["totalBillableUsd": 7.4, "eventCount": 58, "byAgentKind": [
+                ["label": "document_generation", "billableUsd": 4.9], ["label": "idea_qualification", "billableUsd": 2.5],
+            ]],
+        ]]
+        case "SetCap": return ["setVariableCostCap": ["paused": false]]
+        case "Q", "QA": return ["enqueueBackgroundTasks": ["jobId": "job-1", "status": "queued"]]
+        case "J": return ["generationJob": ["status": "succeeded", "errorMessage": NSNull()]]
+        case "Vote": return ["toggleUpvote": ["voted": true, "ideaId": "idea-1", "voteCount": 42]]
         case "Pub": return ["togglePublishIdea": ["ideaId": "idea-1", "isPublished": false]]
         case "Like": return ["togglePitchReelLike": ["liked": true, "likeCount": 129]]
         default: return [:]
@@ -145,6 +162,17 @@ nonisolated enum Fixtures {
         ["investmentId": "p1", "ideaId": "p-1", "ideaTitle": "Rural telehealth kiosks", "ideaDescription": NSNull(), "cashAmount": 25000, "sweatEquityValue": 0, "equityPercentage": 2.5, "status": "confirmed", "createdAt": iso(60)],
         ["investmentId": "p2", "ideaId": "p-2", "ideaTitle": "Open-source grid batteries", "ideaDescription": NSNull(), "cashAmount": 0, "sweatEquityValue": 9000, "equityPercentage": 1.2, "status": "pending", "createdAt": iso(20)],
         ["investmentId": "p3", "ideaId": "p-3", "ideaTitle": "Kids' coding clubs", "ideaDescription": NSNull(), "cashAmount": 5000, "sweatEquityValue": 2000, "equityPercentage": 0.8, "status": "confirmed", "createdAt": iso(110)],
+    ] }
+
+    private static var memories: [[String: Any]] { [
+        ["id": "m1", "text": "Wants to validate with five clinics before building.", "kind": "decision", "ideaId": "idea-1", "ideaTitle": "Clinic Copilot", "source": "manifest-guide", "createdAt": iso(3), "updatedAt": iso(1)],
+        ["id": "m2", "text": "Prefers short weekly check-ins over long reports.", "kind": "preference", "ideaId": NSNull(), "ideaTitle": NSNull(), "source": "claude-code", "createdAt": iso(9), "updatedAt": iso(9)],
+        ["id": "m3", "text": "Front-desk staff spend about two hours a day on notes.", "kind": "fact", "ideaId": "idea-1", "ideaTitle": "Clinic Copilot", "source": "manifest-guide", "createdAt": iso(2), "updatedAt": iso(2)],
+    ] }
+
+    private static var notes: [[String: Any]] { [
+        ["path": "Ideas/Clinic Copilot/Interview plan.md", "content": "# Interview plan\n\nTalk to **five clinics** this week.\n\n- What do notes cost you today?\n- Who writes them?", "sha256": "a", "deleted": false, "device": "iPhone", "updatedAt": iso(1)],
+        ["path": "Inbox/Ideas to revisit.md", "content": "A batteries co-op, and a tool for grant writers.", "sha256": "b", "deleted": false, "device": "Mac", "updatedAt": iso(5)],
     ] }
 
     private static var qualification: [String: Any] { [

@@ -19,7 +19,9 @@ enum Theme {
 
     // Text
     static let secondaryText = Color(light: 0x6E6E73, dark: 0xA1A1A6)
-    static let tertiaryText = Color(light: 0x86868B, dark: 0x86868B)
+    // Light tertiary is a shade darker than the web's #86868B so captions on
+    // white cards meet WCAG AA (4.7:1); dark keeps the web value (4.6:1 on cards).
+    static let tertiaryText = Color(light: 0x737378, dark: 0x86868B)
 
     // Geometry
     static let radius: CGFloat = 22
@@ -84,7 +86,6 @@ extension Color {
 // MARK: Typography
 
 extension Font {
-    static let display = Font.system(size: 34, weight: .bold, design: .default)
     static let cardTitle = Font.system(.title3, design: .default, weight: .semibold)
     static let eyebrow = Font.system(.caption, design: .default, weight: .semibold)
     static let metric = Font.system(.title, design: .rounded, weight: .semibold).monospacedDigit()

@@ -163,3 +163,70 @@ struct ModelTests {
         #expect(url.absoluteString == "https://manifeststartup.com/pitch-reels?clip=abc")
     }
 }
+
+@Suite("Workspace models")
+struct WorkspaceModelTests {
+    /// The same date handling as `GraphQLClient`.
+    private func decode<T: Decodable>(_ type: T.Type, _ json: String) throws -> T {
+        let decoder = JSONDecoder()
+        decoder.dateDecodingStrategy = .custom { decoder in
+            let container = try decoder.singleValueContainer()
+            let raw = try container.decode(String.self)
+            guard let date = DateParser.parse(raw) else {
+                throw DecodingError.dataCorruptedError(in: container, debugDescription: raw)
+            }
+            return date
+        }
+        return try decoder.decode(T.self, from: Data(json.utf8))
+    }
+
+    @Test func guideSessionCarriesFounderFit() throws {
+        let session = try decode(QualificationSession.self, """
+            {"id":"q","ideaId":"i","initialIdeaText":"Export hub","status":"complete","transcript":[],
+             "turnCount":7,"qualificationScore":64,"userGoals":"Find product-market fit","userBudget":" ",
+             "userTimeline":"Six months","ideaCompetition":"Takeout tools"}
+            """)
+        #expect(session.isComplete)
+        #expect(session.founderFit.map(\.label) == ["Goals", "Timeline"])
+        #expect(session.ideaCompetition == "Takeout tools")
+    }
+
+    @Test func onlyCompleteStatusIsComplete() throws {
+        let session = try decode(QualificationSession.self, """
+            {"id":"q","initialIdeaText":"x","status":"failed","transcript":[],"turnCount":0}
+            """)
+        #expect(!session.isComplete)
+    }
+
+    @Test func memoryDecodesServerDates() throws {
+        let memory = try decode(Memory.self, """
+            {"id":"m","text":"Prefers weekly check-ins.","kind":"question","path":"Memory/General/x.md",
+             "createdAt":"2026-12-01T10:00:00.123456+00:00","updatedAt":null}
+            """)
+        #expect(memory.kindTitle == "Open question")
+        #expect(memory.createdAt != nil)
+        #expect(memory.ideaTitle == nil)
+    }
+
+    @Test func noteTitleAndFolderComeFromPath() {
+        let note = VaultNote(path: "Ideas/TideLine/Pitch notes.md", content: "", deleted: false, updatedAt: nil)
+        #expect(note.title == "Pitch notes")
+        #expect(note.folder == "Ideas › TideLine")
+        #expect(VaultNote(path: "Loose.md", content: nil, deleted: false, updatedAt: nil).folder == "Notes")
+    }
+
+    @Test(arguments: [("  data hub", "D"), ("“Quoted”", "Q"), ("42 things", "4"), ("", "M")])
+    func monogramSkipsPunctuation(title: String, expected: String) {
+        #expect(title.monogram == expected)
+    }
+
+    @Test func spendDashboardDecodes() throws {
+        let dashboard = try decode(CostDashboard.self, """
+            {"remainingUsd":12.5,"pctOfCap":37.5,"warnLevel":"ok",
+             "limits":{"monthlyVariableCapUsd":20,"paused":false,"currency":"USD"},
+             "spend":{"totalBillableUsd":7.5,"eventCount":3,"byAgentKind":[{"label":"idea_qualification","billableUsd":2.5}]}}
+            """)
+        #expect(dashboard.limits.monthlyVariableCapUsd == 20)
+        #expect(dashboard.spend.byAgentKind.first?.billableUsd == 2.5)
+    }
+}

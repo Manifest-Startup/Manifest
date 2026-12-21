@@ -268,9 +268,106 @@ nonisolated struct QualificationSession: Codable, Sendable, Identifiable {
     var ideaRevenuePotential: Int?
     var ideaTargetCustomer: String?
     var ideaRisks: String?
+    var ideaCompetition: String?
+    var userGoals: String?
+    var userBudget: String?
+    var userTimeline: String?
+    var userSeriousness: Int?
+    var userDomainKnowledge: Int?
+    var userExecutionAbility: Int?
     var createdAt: String?
+    var updatedAt: String?
 
-    var isComplete: Bool { status != "in_progress" }
+    var isComplete: Bool { status == "complete" }
+
+    /// What the guide has learned about the founder, for the "Founder fit" card.
+    var founderFit: [(label: String, value: String)] {
+        [("Goals", userGoals), ("Budget", userBudget), ("Timeline", userTimeline)]
+            .compactMap { label, value in value?.nilIfEmpty.map { (label, $0) } }
+    }
+}
+
+// MARK: Memory (what Manifest remembers, shared by every agent)
+
+nonisolated struct Memory: Codable, Sendable, Identifiable, Hashable {
+    var id: String
+    var text: String
+    var kind: String
+    var ideaId: String?
+    var ideaTitle: String?
+    var source: String?
+    var updatedAt: Date?
+    var createdAt: Date?
+
+    var kindTitle: String {
+        switch kind {
+        case "preference": "Preference"
+        case "decision": "Decision"
+        case "fact": "Fact"
+        case "person": "Person"
+        case "plan": "Plan"
+        case "question": "Open question"
+        default: kind.capitalized
+        }
+    }
+}
+
+// MARK: Notes (the vault)
+
+nonisolated struct VaultNote: Codable, Sendable, Identifiable, Hashable {
+    var path: String
+    var content: String?
+    var deleted: Bool
+    var updatedAt: Date?
+    var id: String { path }
+
+    /// "Ideas/TideLine/Pitch.md" → "Pitch".
+    var title: String {
+        let last = path.split(separator: "/").last.map(String.init) ?? path
+        return last.hasSuffix(".md") ? String(last.dropLast(3)) : last
+    }
+
+    /// The folder the note lives in, for grouping.
+    var folder: String {
+        let parts = path.split(separator: "/").dropLast()
+        return parts.isEmpty ? "Notes" : parts.joined(separator: " › ")
+    }
+}
+
+nonisolated struct VaultPage: Codable, Sendable {
+    var files: [VaultNote]
+}
+
+// MARK: Spend (bring-your-own-key costs and the monthly cap)
+
+nonisolated struct CostLimits: Codable, Sendable, Equatable {
+    var monthlyVariableCapUsd: Double
+    var paused: Bool
+    var currency: String
+}
+
+nonisolated struct CostByLabel: Codable, Sendable, Hashable {
+    var label: String
+    var billableUsd: Double
+}
+
+nonisolated struct MonthlySpend: Codable, Sendable {
+    var totalBillableUsd: Double
+    var eventCount: Int
+    var byAgentKind: [CostByLabel]
+}
+
+nonisolated struct CostDashboard: Codable, Sendable {
+    var limits: CostLimits
+    var spend: MonthlySpend
+    var remainingUsd: Double
+    var pctOfCap: Double
+    var warnLevel: String
+}
+
+nonisolated struct VoteResult: Codable, Sendable {
+    var voted: Bool
+    var voteCount: Int
 }
 
 // MARK: Pitch shorts

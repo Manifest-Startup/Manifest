@@ -164,7 +164,7 @@ private struct MarkdownBlockView: View {
                     .font(.system(.footnote, design: .monospaced))
                     .padding(14)
             }
-            .background(Theme.background, in: .rect(cornerRadius: 12))
+            .background(Theme.background, in: .rect(cornerRadius: 12, style: .continuous))
         case .table(let header, let rows):
             ScrollView(.horizontal, showsIndicators: false) {
                 Grid(alignment: .leading, horizontalSpacing: 16, verticalSpacing: 10) {
@@ -184,7 +184,7 @@ private struct MarkdownBlockView: View {
                 }
                 .padding(14)
             }
-            .background(Theme.background, in: .rect(cornerRadius: 12))
+            .background(Theme.background, in: .rect(cornerRadius: 12, style: .continuous))
         case .rule:
             Divider().padding(.vertical, 8)
         }
