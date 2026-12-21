@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "72353f831292126c78c3f883d1656cabc90f7590392dcd97750101858127a797",
+ "schema_sha256": "f2e735028fbe1c02ab288c5a90562e4c905511811654a5c3802bbbaf506256a9",
  "operations": [
   {
    "name": "me",
@@ -1164,7 +1164,7 @@
    "name": "findPeopleToMessage",
    "command": "find-people-to-message",
    "kind": "query",
-   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: a conversation starts only with people on the person's contact list (outreach_contacts) or who wrote to them first.",
    "destructive": false,
    "returns": "[MessagePerson!]!",
    "selection": "{ id handle displayName avatarUrl verified }",
@@ -1721,6 +1721,16 @@
      "description": ""
     }
    ]
+  },
+  {
+   "name": "outreachContacts",
+   "command": "outreach-contacts",
+   "kind": "query",
+   "description": "The person's contact list: the only people Manifest starts direct messages with (their customers and people who agreed to hear from them), each with why.",
+   "destructive": false,
+   "returns": "[OutreachContact!]!",
+   "selection": "{ handle basis note addedAt }",
+   "args": []
   },
   {
    "name": "adminCostOverview",
@@ -3952,7 +3962,7 @@
    "name": "messagePerson",
    "command": "message-person",
    "kind": "mutation",
-   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle.",
+   "description": "Open (or reuse) a direct Open Media conversation with someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true.",
    "destructive": false,
    "returns": "Conversation!",
    "selection": "{ conversationId otherUserId otherUserName otherUserHandle otherUserAvatar ideaId ideaTitle lastMessageAt lastMessagePreview unreadCount }",
@@ -4853,7 +4863,7 @@
    "name": "setOutreachRecipient",
    "command": "set-outreach-recipient",
    "kind": "mutation",
-   "description": "Use the email address or Open Media @handle the person gave for a prospect (name or id). Only an address the person said; never one you guessed. Its message then waits in Messages for their yes.",
+   "description": "Use the email address the person gave for a prospect (name or id), or an Open Media @handle of someone on their contact list (outreach_contacts). Only an address the person said; never one you guessed or found on a web page. Its message then waits in Messages for their yes.",
    "destructive": false,
    "returns": "CustomerDiscovery!",
    "selection": "{ ideaId stage summary segment notePath demo limitations updatedAt speakingTip data }",
@@ -4911,6 +4921,64 @@
      "type": "[String!]",
      "kind": "list",
      "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "addOutreachContact",
+   "command": "add-outreach-contact",
+   "kind": "mutation",
+   "description": "Put one person (an Open Media @handle) on the contact list, so Manifest may start a direct message with them. basis: customer (they're the person's customer) or opted_in (they agreed to hear from the person); note says how, in the person's words. Only when the person says so, one person at a time: never people from a bought, scraped or found list, and never a guess.",
+   "destructive": true,
+   "returns": "OutreachContact!",
+   "selection": "{ handle basis note addedAt }",
+   "args": [
+    {
+     "name": "handle",
+     "flag": "--handle",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "basis",
+     "flag": "--basis",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "note",
+     "flag": "--note",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "",
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "removeOutreachContact",
+   "command": "remove-outreach-contact",
+   "kind": "mutation",
+   "description": "Take someone off the contact list; Manifest stops starting messages with them. True if they were on it.",
+   "destructive": true,
+   "returns": "Boolean!",
+   "selection": "",
+   "args": [
+    {
+     "name": "handle",
+     "flag": "--handle",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
      "default": null,
      "description": ""
     }
@@ -4976,7 +5044,7 @@
    "name": "startOutreachGoal",
    "command": "start-outreach-goal",
    "kind": "mutation",
-   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval.",
+   "description": "Reach out on Open Media to someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or who already wrote to them, and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (pendingApprovals), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval; anyone not on the list is refused.",
    "destructive": false,
    "returns": "Goal!",
    "selection": "{ id title desiredOutcome successCriteria status ideaId createdAt updatedAt existing steps { key title capability riskTier status dependsOn result verification attempts lastError nextCheckAt } approvals { id goalId action summary reason consequences riskTier scope scopeSha256 status expiresAt decidedAt } timeline { type summary createdAt payload } facts { id subjectType subject predicate value kind confidence sourceType sourceRef status supersededBy createdAt } report { completed inProgress waiting needsYou next spoken } draft }",
@@ -5357,7 +5425,7 @@
    "name": "requestStandingAuthorization",
    "command": "request-standing-authorization",
    "kind": "mutation",
-   "description": "Prepare a standing approval (\"don't ask again\") for messages to these Open Media handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards.",
+   "description": "Prepare a standing approval (\"don't ask again\") for messages to people on the person's contact list (outreach_contacts; never other handles), up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards.",
    "destructive": false,
    "returns": "HandoffLink!",
    "selection": "{ action url message checkWith expiresAt }",

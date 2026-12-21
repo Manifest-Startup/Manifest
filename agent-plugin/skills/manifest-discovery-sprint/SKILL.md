@@ -14,7 +14,7 @@ A sprint is two weeks (or the time the founder names) of real conversations aime
    - **Target:** a number of conversations and an end date (default 10 in two weeks; 5 is too few to decide, 20 is more than one founder answers well).
    - **Who:** both sides of the assumption when it is about the buyer (for example the user and whoever holds the budget), split in the target.
    - **Decision rule:** what result means go, change course or stop, decided now so the replies can't be bent later. Make it about past behaviour or money/time already spent, never "would you buy".
-4. **Fill the pipeline.** `find_prospects` (or research them and `save_customer_discovery`) for the segments in the plan, then `draft_outreach`. Every message waits in Messages for the founder's yes; nothing is sent (manifest-customers has the message rules and the review flow).
+4. **Fill the pipeline.** `find_prospects` (or research them and `save_customer_discovery`) for the segments in the plan, then `draft_outreach`. Reach companies by their published work email; direct messages only go to people on the founder's contact list. Every message waits in Messages for the founder's yes; nothing is sent (manifest-customers has the message rules and the review flow).
 5. **End with the whole plan in your last reply** (question, target and dates, who, decision rule, what's in the pipeline and what waits for their yes), even if you said parts earlier: it's the one message they'll come back to.
 6. **Save the plan** with `remember` (kind `plan`, ideaId, `source` naming you): target, dates and the decision rule, in one sentence, so any agent can check in later. Say so in one line.
 

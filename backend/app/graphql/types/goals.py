@@ -101,6 +101,18 @@ class Goal:
 
 
 @strawberry.type
+class OutreachContact:
+    """Someone on the person's contact list: Manifest may start a direct message with them.
+    ``basis`` is customer (they're the person's customer) or opted_in (they agreed to hear
+    from the person)."""
+
+    handle: str
+    basis: str
+    note: str
+    added_at: str | None
+
+
+@strawberry.type
 class StandingAuthorization:
     """A standing yes: Manifest may do ``action`` for these recipients without asking, up to
     ``maxPerWeek`` times a week, until ``expiresAt`` or until it is revoked."""

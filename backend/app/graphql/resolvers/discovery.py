@@ -314,9 +314,10 @@ class DiscoveryMutation:
     async def set_outreach_recipient(
         self, info: strawberry.Info, idea_id: str, prospect: str, address: str
     ) -> CustomerDiscovery:
-        """Use the email address or Open Media @handle the person gave for a prospect (name or
-        id). Only an address the person said; never one you guessed. Its message then waits in
-        Messages for their yes."""
+        """Use the email address the person gave for a prospect (name or id), or an Open Media
+        @handle of someone on their contact list (outreach_contacts). Only an address the person
+        said; never one you guessed or found on a web page. Its message then waits in Messages
+        for their yes."""
         from app.services.ideas import customer_discovery as cd
 
         return await _run(

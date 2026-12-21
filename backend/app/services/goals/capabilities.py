@@ -22,7 +22,7 @@ from typing import Any
 from urllib.parse import quote
 
 from app.security.ai_safety import looks_like_injection_attempt, wrap_untrusted
-from app.services.goals import extraction, knowledge, store
+from app.services.goals import consent, extraction, knowledge, store
 from app.services.integrations.open_media import identity, mail, messaging, settings
 from app.services.integrations.open_media.client import OpenMediaError, get_client, pick
 from app.utils.logger import logger
@@ -116,6 +116,8 @@ def _resolve_contact(ctx: Context, data: dict[str, Any]) -> Outcome:
     found = str(pick(profile, "handle", default="")).lower()
     if found != handle:
         return Outcome("blocked", error=f"Open Media returned a different person for @{handle}.")
+    if not consent.may_message(ctx.db, ctx.user_id, found):
+        return Outcome("blocked", error=consent.not_allowed(found))
     result = {
         "handle": found,
         "display_name": pick(profile, "display_name", "displayName"),
@@ -225,6 +227,9 @@ def _conversation_context(ctx: Context) -> dict[str, Any]:
 
 def _send_message(ctx: Context, data: dict[str, Any]) -> Outcome:
     scope = _send_scope(ctx, data)
+    # Checked again right before sending: a plan written by hand may skip contact.resolve.
+    if not consent.may_message(ctx.db, ctx.user_id, scope["to"]):
+        return Outcome("blocked", error=consent.not_allowed(scope["to"]))
     conversation = messaging.start_conversation(
         ctx.user_id, handle=scope["to"], context=_conversation_context(ctx)
     )

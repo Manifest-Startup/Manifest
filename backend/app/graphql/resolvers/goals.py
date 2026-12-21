@@ -17,16 +17,17 @@ from app.graphql.types.goals import (
     Goal,
     GoalCapability,
     KnowledgeFact,
+    OutreachContact,
     StandingAuthorization,
     map_approval,
     map_fact,
     map_goal,
 )
-from app.services.goals import engine, knowledge, policy
+from app.services.goals import consent, engine, knowledge, policy
 from app.services.goals.capabilities import REGISTRY
 from strawberry.scalars import JSON
 
-_ERRORS = (engine.GoalError, policy.ApprovalError, knowledge.KnowledgeError)
+_ERRORS = (engine.GoalError, policy.ApprovalError, knowledge.KnowledgeError, consent.ConsentError)
 
 
 def _uid(info: strawberry.Info) -> str:
@@ -42,6 +43,15 @@ async def _call(fn: Any, *args: Any, **kwargs: Any) -> Any:
 
 def _goal(view: dict[str, Any]) -> Goal:
     return map_goal(view["goal"], view)
+
+
+def _contact(row: dict[str, Any]) -> OutreachContact:
+    return OutreachContact(
+        handle=row["handle"],
+        basis=row["basis"],
+        note=row["note"],
+        added_at=str(row["added_at"]) if row.get("added_at") else None,
+    )
 
 
 def _grant(row: dict[str, Any], used: int) -> StandingAuthorization:
@@ -141,9 +151,36 @@ class GoalsQuery:
         rows = await _call(policy.grants, db, uid, include_inactive=include_inactive)
         return [_grant(r, policy._uses_this_week(db, uid, r["id"])) for r in rows]
 
+    @strawberry.field
+    async def outreach_contacts(self, info: strawberry.Info) -> list[OutreachContact]:
+        """The person's contact list: the only people Manifest starts direct messages with
+        (their customers and people who agreed to hear from them), each with why."""
+        rows = await _call(consent.contacts, info.context["db"], _uid(info))
+        return [_contact(r) for r in rows]
+
 
 @strawberry.type
 class GoalsMutation:
+    @strawberry.mutation
+    async def add_outreach_contact(
+        self, info: strawberry.Info, handle: str, basis: str, note: str = ""
+    ) -> OutreachContact:
+        """Put one person (an Open Media @handle) on the contact list, so Manifest may start a
+        direct message with them. basis: customer (they're the person's customer) or opted_in
+        (they agreed to hear from the person); note says how, in the person's words. Only when
+        the person says so, one person at a time: never people from a bought, scraped or found
+        list, and never a guess."""
+        row = await _call(
+            consent.add, info.context["db"], _uid(info), handle, basis=basis, note=note
+        )
+        return _contact(row)
+
+    @strawberry.mutation
+    async def remove_outreach_contact(self, info: strawberry.Info, handle: str) -> bool:
+        """Take someone off the contact list; Manifest stops starting messages with them.
+        True if they were on it."""
+        return await _call(consent.remove, info.context["db"], _uid(info), handle)
+
     @strawberry.mutation
     async def create_goal(
         self,
@@ -188,13 +225,15 @@ class GoalsMutation:
         idea_id: str | None = None,
         wait_days: int = 7,
     ) -> Goal:
-        """Reach out to someone on Open Media and hear back: checks the handle, prepares the
-        message, asks the person to approve exactly that message (pendingApprovals), sends it,
-        waits for the reply and records it as knowledge. Nothing is sent before approval."""
+        """Reach out on Open Media to someone on the person's contact list (their customer, or
+        someone who agreed to hear from them; see outreach_contacts) or who already wrote to
+        them, and hear back: checks the handle, prepares the message, asks the person to approve
+        exactly that message (pendingApprovals), sends it, waits for the reply and records it as
+        knowledge. Nothing is sent before approval; anyone not on the list is refused."""
         if idea_id:
             await _idea_for(info, idea_id, write=True)
         wait = max(1, min(int(wait_days), 30))
-        who = handle.strip().lstrip("@")
+        who = await _call(consent.require, info.context["db"], _uid(info), handle)
         view = await _call(
             engine.create_goal,
             info.context["db"],

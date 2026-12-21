@@ -63,15 +63,18 @@ class HandoffsMutation:
         note: str = "",
         action: str = "message.send",
     ) -> HandoffLink:
-        """Prepare a standing approval ("don't ask again") for messages to these Open Media
-        handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it:
-        this returns the link where they check it and choose Allow. Check standing_authorizations
-        afterwards."""
-        from app.services.goals import policy
+        """Prepare a standing approval ("don't ask again") for messages to people on the
+        person's contact list (outreach_contacts; never other handles), up to maxPerWeek a week
+        for `days` days (max 90). Only the person can give it: this returns the link where they
+        check it and choose Allow. Check standing_authorizations afterwards."""
+        from app.services.goals import consent, policy
 
         try:
             params = policy.check_grant(action, recipients, max_per_week, days, note)
-        except policy.ApprovalError as exc:
+            consent.require_listed(
+                info.context["db"], str(get_current_user_id(info.context["request"])), recipients
+            )
+        except (policy.ApprovalError, consent.ConsentError) as exc:
             raise Exception(str(exc)) from None
         return _link(info, handoffs.STANDING_APPROVAL, params)
 

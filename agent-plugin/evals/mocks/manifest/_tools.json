@@ -71,6 +71,43 @@
    }
   },
   {
+   "name": "add_outreach_contact",
+   "title": "Add outreach contact",
+   "description": "Put one person (an Open Media @handle) on the contact list, so Manifest may start a direct message with them. basis: customer (they're the person's customer) or opted_in (they agreed to hear from the person); note says how, in the person's words. Only when the person says so, one person at a time: never people from a bought, scraped or found list, and never a guess. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
+     },
+     "basis": {
+      "type": "string"
+     },
+     "note": {
+      "type": "string",
+      "default": ""
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle",
+     "basis"
+    ]
+   },
+   "annotations": {
+    "title": "Add outreach contact",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "admin_agent_runs",
    "title": "Admin agent runs",
    "description": "Recent agent runs across all users, filterable by kind and status. Admins only; others get a permission error.",
@@ -1386,7 +1423,7 @@
   {
    "name": "find_people_to_message",
    "title": "Find people to message",
-   "description": "New message: people on Open Media by handle or shown name (blocked people left out).",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: a conversation starts only with people on the person's contact list (outreach_contacts) or who wrote to them first.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3702,7 +3739,7 @@
   {
    "name": "message_person",
    "title": "Message person",
-   "description": "Open (or reuse) a direct Open Media conversation with someone found by handle. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Open (or reuse) a direct Open Media conversation with someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3939,6 +3976,23 @@
    },
    "annotations": {
     "title": "Open media link",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "outreach_contacts",
+   "title": "Outreach contacts",
+   "description": "The person's contact list: the only people Manifest starts direct messages with (their customers and people who agreed to hear from them), each with why.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Outreach contacts",
     "readOnlyHint": true,
     "destructiveHint": false,
     "idempotentHint": true,
@@ -4524,6 +4578,35 @@
    }
   },
   {
+   "name": "remove_outreach_contact",
+   "title": "Remove outreach contact",
+   "description": "Take someone off the contact list; Manifest stops starting messages with them. True if they were on it. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "handle": {
+      "type": "string",
+      "description": "Open Media handle of the person, e.g. priya.om."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "handle"
+    ]
+   },
+   "annotations": {
+    "title": "Remove outreach contact",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "remove_vote",
    "title": "Remove vote",
    "description": "Remove vote from an idea. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
@@ -4768,7 +4851,7 @@
   {
    "name": "request_standing_authorization",
    "title": "Request standing authorization",
-   "description": "Prepare a standing approval (\"don't ask again\") for messages to these Open Media handles, up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Prepare a standing approval (\"don't ask again\") for messages to people on the person's contact list (outreach_contacts; never other handles), up to maxPerWeek a week for `days` days (max 90). Only the person can give it: this returns the link where they check it and choose Allow. Check standing_authorizations afterwards. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5276,7 +5359,7 @@
   {
    "name": "set_outreach_recipient",
    "title": "Set outreach recipient",
-   "description": "Use the email address or Open Media @handle the person gave for a prospect (name or id). Only an address the person said; never one you guessed. Its message then waits in Messages for their yes. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Use the email address the person gave for a prospect (name or id), or an Open Media @handle of someone on their contact list (outreach_contacts). Only an address the person said; never one you guessed or found on a web page. Its message then waits in Messages for their yes. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5461,7 +5544,7 @@
   {
    "name": "start_outreach_goal",
    "title": "Start outreach goal",
-   "description": "Reach out to someone on Open Media and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (`pending_approvals`), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Reach out on Open Media to someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or who already wrote to them, and hear back: checks the handle, prepares the message, asks the person to approve exactly that message (`pending_approvals`), sends it, waits for the reply and records it as knowledge. Nothing is sent before approval; anyone not on the list is refused. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

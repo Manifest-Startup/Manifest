@@ -513,10 +513,13 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "correctKnowledge": "account.write",
         "standing_authorizations": "account.read",
         "standingAuthorizations": "account.read",
+        "outreachContacts": "account.read",
         "grant_standing_authorization": "account.write",
         "grantStandingAuthorization": "account.write",
         "revoke_standing_authorization": "account.write",
         "revokeStandingAuthorization": "account.write",
+        "addOutreachContact": "account.write",
+        "removeOutreachContact": "account.write",
         "integration_health": "account.read",
         "integrationHealth": "account.read",
         # --- Open Media account link (messages and pitch shorts) ---

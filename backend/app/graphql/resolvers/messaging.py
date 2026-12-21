@@ -67,7 +67,9 @@ class MessagingQuery:
     async def find_people_to_message(
         self, info: strawberry.Info, query: str
     ) -> list[MessagePerson]:
-        """New message: people on Open Media by handle or shown name (blocked people left out)."""
+        """New message: people on Open Media by handle or shown name (blocked people left out).
+        Finding someone doesn't make them reachable: a conversation starts only with people on
+        the person's contact list (outreach_contacts) or who wrote to them first."""
         user_id = get_current_user_id(info.context["request"])
         from app.services.integrations.open_media import messaging as om_messaging
 
@@ -214,13 +216,19 @@ class MessagingMutation:
 
     @strawberry.mutation
     async def message_person(self, info: strawberry.Info, handle: str) -> Conversation:
-        """Open (or reuse) a direct Open Media conversation with someone found by handle."""
-        user_id = _require_full_account(info.context["db"], info.context["request"])
+        """Open (or reuse) a direct Open Media conversation with someone on the person's contact
+        list (their customer, or someone who agreed to hear from them; see outreach_contacts) or
+        someone who already wrote to them. Anyone else is refused: add them with
+        add_outreach_contact only once that's true."""
+        db = info.context["db"]
+        user_id = _require_full_account(db, info.context["request"])
+        from app.services.goals import consent
         from app.services.integrations.open_media import messaging as om_messaging
 
         clean = handle.strip().lstrip("@")
         if not clean or len(clean) > 64:
             raise Exception("Choose someone to message.")
+        await call_open_media(consent.require, db, user_id, clean)  # its message is user-safe
         conv = await call_open_media(om_messaging.start_conversation, user_id, handle=clean)
         return map_conversation(conv)
 

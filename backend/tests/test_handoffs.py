@@ -306,12 +306,20 @@ def test_request_step_up_returns_a_link_for_this_agent_session():
 
 
 def test_request_standing_authorization_validates_then_links():
+    from app.db.database import InMemoryDatabaseClient
+    from app.services.goals import consent
+
     bad = _gql("mutation { requestStandingAuthorization(recipients: []) { url } }")
     assert bad.errors and "between 1 and 20" in bad.errors[0].message
-    ok = _gql(
+    db = InMemoryDatabaseClient()
+    query = (
         'mutation { requestStandingAuthorization(recipients: ["@Ana"], maxPerWeek: 2, days: 14) '
         "{ url checkWith } }"
     )
+    stranger = _gql(query, db)
+    assert stranger.errors and "not on your contact list" in stranger.errors[0].message
+    consent.add(db, "u1", "ana", basis="customer")
+    ok = _gql(query, db)
     assert not ok.errors, ok.errors
     handoff = handoffs.read(ok.data["requestStandingAuthorization"]["url"].split("?t=", 1)[1])
     assert handoff.params["recipients"] == ["ana"] and handoff.params["days"] == 14
