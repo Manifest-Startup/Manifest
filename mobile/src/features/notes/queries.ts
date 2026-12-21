@@ -65,6 +65,8 @@ export function useSaveNote() {
   });
 }
 
+export const useUpvote = () => useMutation({ mutationFn: (id: string) => API.upvote(id) });
+
 export function useDeleteNote() {
   const client = useQueryClient();
   return useMutation({

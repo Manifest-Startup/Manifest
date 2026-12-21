@@ -186,3 +186,60 @@ export interface SocialStats {
   followingCount: number;
   isFollowing: boolean;
 }
+
+/** One turn of the idea guide conversation. */
+export interface GuideTurn {
+  role: 'user' | 'assistant' | string;
+  content: string;
+}
+
+/** An idea guide conversation (the server calls it a qualification session). */
+export interface GuideSession {
+  id: string;
+  ideaId: string | null;
+  status: string;
+  transcript: GuideTurn[];
+  turnCount: number;
+  qualificationScore: number | null;
+  qualificationExplanation: string | null;
+  ideaMarketNeed: number | null;
+  ideaFeasibility: number | null;
+  ideaDefensibility: number | null;
+  ideaRevenuePotential: number | null;
+  ideaTargetCustomer: string | null;
+  ideaRisks: string | null;
+  ideaCompetition: string | null;
+  userGoals: string | null;
+  userBudget: string | null;
+  userTimeline: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+/** Something Manifest or one of the person's agents remembers. */
+export interface Memory {
+  id: string;
+  text: string;
+  kind: string;
+  ideaId: string | null;
+  ideaTitle: string | null;
+  source: string | null;
+  createdAt: string | null;
+  updatedAt: string | null;
+}
+
+export type WarnLevel = 'ok' | 'elevated' | 'critical' | 'over';
+
+export interface CostDashboard {
+  remainingUsd: number | null;
+  pctOfCap: number;
+  warnLevel: WarnLevel | string;
+  limits: { monthlyVariableCapUsd: number | null; paused: boolean; currency: string | null };
+  spend: { totalBillableUsd: number; eventCount: number; byAgentKind: { label: string; billableUsd: number }[] };
+}
+
+export interface VoteResult {
+  voted: boolean;
+  ideaId: string;
+  voteCount: number;
+}

@@ -2,11 +2,14 @@ import { field } from './client';
 import type {
   MessagePerson,
   AIKeyStatus,
+  CostDashboard,
+  GuideSession,
   Idea,
   IdeaOwner,
   IdeaSummary,
   InboxConversation,
   InboxThread,
+  Memory,
   OpenMediaLink,
   PitchReel,
   PitchReelComment,
@@ -14,6 +17,7 @@ import type {
   SharedIdea,
   SocialStats,
   User,
+  VoteResult,
 } from './types';
 
 /**
@@ -217,3 +221,55 @@ export const blockAuthor = (authorId: string, label: string) =>
   field<boolean>('mutation Block($a: String!, $l: String!) { blockAuthor(authorId: $a, label: $l) }', { a: authorId, l: label });
 
 export const blockedAuthorIds = () => field<string[]>('query Blocked { blockedAuthorIds }');
+
+// Idea guide. The guide's replies come from Manifest's AI, so turns get a longer timeout.
+const guideFields = `id ideaId status transcript { role content } turnCount qualificationScore qualificationExplanation
+  ideaMarketNeed ideaFeasibility ideaDefensibility ideaRevenuePotential ideaTargetCustomer ideaRisks ideaCompetition
+  userGoals userBudget userTimeline createdAt updatedAt`;
+const guideTimeout = { timeoutMs: 120_000 };
+
+export const guideSessions = () =>
+  field<GuideSession[]>(`query QS { myIdeaQualificationSessions { ${guideFields} } }`);
+
+export const startGuide = (ideaId: string) =>
+  field<GuideSession>(
+    `mutation SQ($id: String) { startIdeaQualification(ideaId: $id) { ${guideFields} } }`,
+    { id: ideaId },
+    guideTimeout,
+  );
+
+export const continueGuide = (sessionId: string, message: string) =>
+  field<GuideSession>(
+    `mutation CQ($s: String!, $m: String!) { continueIdeaQualification(sessionId: $s, userMessage: $m) { ${guideFields} } }`,
+    { s: sessionId, m: message },
+    guideTimeout,
+  );
+
+export const upvote = (ideaId: string) =>
+  field<VoteResult>('mutation Vote($id: String!) { toggleUpvote(ideaId: $id) { voted ideaId voteCount } }', { id: ideaId });
+
+// Memory, shared by every agent the person uses.
+const memoryFields = 'id text kind ideaId ideaTitle source createdAt updatedAt';
+
+export const memories = () => field<Memory[]>(`query Memories { memories { ${memoryFields} } }`);
+
+export const updateMemory = (id: string, text: string) =>
+  field<Memory>(`mutation UM($id: String!, $t: String!) { updateMemory(memoryId: $id, text: $t) { ${memoryFields} } }`, {
+    id,
+    t: text,
+  });
+
+export const forgetMemory = (id: string) =>
+  field<Memory>(`mutation FM($id: String!) { forgetMemory(memoryId: $id) { ${memoryFields} } }`, { id });
+
+// Spend and limits for Manifest's AI.
+export const costDashboard = () =>
+  field<CostDashboard>(`query Spend { myCostDashboard { remainingUsd pctOfCap warnLevel
+    limits { monthlyVariableCapUsd paused currency }
+    spend { totalBillableUsd eventCount byAgentKind { label billableUsd } } } }`);
+
+export const setCostCap = (patch: { monthlyUsd?: number; paused?: boolean }) =>
+  field<{ paused: boolean }>(
+    'mutation SetCap($cap: Float, $p: Boolean) { setVariableCostCap(monthlyCapUsd: $cap, paused: $p) { paused } }',
+    { cap: patch.monthlyUsd ?? null, p: patch.paused ?? null },
+  );

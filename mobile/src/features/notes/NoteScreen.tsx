@@ -17,7 +17,7 @@ import { useDictation } from '@/features/voice/useDictation';
 import { VoiceDock } from '@/features/voice/VoiceDock';
 
 import { appendDictated, htmlToMarkdown, previewOf } from './markdown';
-import { useCachedNote, useDeleteNote, useNote, useNoteOwner, useSharedNotes } from './queries';
+import { useCachedNote, useDeleteNote, useNote, useNoteOwner, useSharedNotes, useUpvote } from './queries';
 import { useAutosave } from './useAutosave';
 
 /** Body text as the web editor sets it: 17 pt with a relaxed 1.62 line height. */
@@ -80,6 +80,13 @@ function NoteEditor({ initialId, initialTitle, initialBody, autoDictate, canDele
   return (
     <View style={{ flex: 1, backgroundColor: colors.background }}>
       <Stack.Toolbar placement="right">
+        {id ? (
+          <Stack.Toolbar.Button
+            icon="bubble.left.and.text.bubble.right"
+            accessibilityLabel="Think it through with the idea guide"
+            onPress={() => router.push({ pathname: '/guide/[ideaId]', params: { ideaId: id } })}
+          />
+        ) : null}
         <Stack.Toolbar.Menu icon="ellipsis" accessibilityLabel="More">
           <Stack.Toolbar.MenuAction icon="square.and.arrow.up" onPress={() => shareNote(id, title, body)}>
             Share
@@ -151,7 +158,7 @@ function MessageFounder({ ideaId }: { ideaId: string }) {
       symbol="paperplane.fill"
       kind="secondary"
       loading={start.isPending}
-      style={{ marginTop: space.xxl }}
+      style={{ marginTop: space.m }}
       onPress={() =>
         start.mutate(
           { userId: o.userId, ideaId },
@@ -165,7 +172,24 @@ function MessageFounder({ ideaId }: { ideaId: string }) {
   );
 }
 
-/** Someone else's idea (from Shorts): read it, message the founder, report or block. */
+/** Upvote someone else's idea. The count is known once the server answers the first tap. */
+function Upvote({ ideaId }: { ideaId: string }) {
+  const vote = useUpvote();
+  const result = vote.data;
+  return (
+    <Button
+      title={result ? `${result.voted ? 'Upvoted' : 'Upvote'} · ${result.voteCount}` : 'Upvote'}
+      symbol={result?.voted ? 'arrowshape.up.fill' : 'arrowshape.up'}
+      kind="secondary"
+      loading={vote.isPending}
+      accessibilityLabel={result?.voted ? `Remove upvote. ${result.voteCount} upvotes` : 'Upvote this idea'}
+      style={{ marginTop: space.xxl }}
+      onPress={() => vote.mutate(ideaId, { onSuccess: (r) => (r.voted ? haptics.success() : haptics.tap()), onError: (e) => Alert.alert('Could not upvote', messageFor(e)) })}
+    />
+  );
+}
+
+/** Someone else's idea (from Shorts): read it, upvote it, message the founder, report or block. */
 function NoteReader({ note }: { note: IdeaSummary }) {
   const router = useRouter();
   const colors = useColors();
@@ -192,6 +216,7 @@ function NoteReader({ note }: { note: IdeaSummary }) {
           {note.title || 'Untitled idea'}
         </T>
         {body ? <Markdown source={body} /> : <T tone="secondary">No text yet.</T>}
+        <Upvote ideaId={note.ideaId} />
         <MessageFounder ideaId={note.ideaId} />
       </ScrollView>
     </View>

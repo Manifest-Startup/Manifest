@@ -9,11 +9,12 @@ The native SwiftUI app in [`../ios`](../ios) is a separate, Apple-only codebase.
 | Screen | What it does |
 |---|---|
 | **Ideas** | Every idea as a note, newest first, grouped like Apple Notes (Today, Previous 7 Days, months). Long-press to delete. Ideas shared with you are listed last. |
-| **Idea** | A title and the text under it. Saved a moment after you stop typing and on leaving, to the same idea the web app and your vault folder (`Manifest/Ideas/<Title>.md`) show. Someone else's idea opens read-only, with Message founder, Report and Block. |
+| **Idea** | A title and the text under it. Saved a moment after you stop typing and on leaving, to the same idea the web app and your vault folder (`Manifest/Ideas/<Title>.md`) show. Someone else's idea opens read-only, with Upvote, Message founder, Report and Block. |
+| **Idea guide** | The speech-bubble button on your idea opens an open conversation with Manifest's AI: who it's for, what already exists, why you. No fixed questions; it resumes where you left off and ends with a score, ratings, risks and founder fit (needs your OpenAI key). |
 | **Voice dock** | The black capsule from the web, bottom right. The mic dictates into the note (on-device speech recognition). The blue orb talks to Manifest through the same live voice agent as the web (`/api/voice-agent/live`, needs your OpenAI key). |
 | **Shorts** | Full-screen vertical pitch videos. Double-tap to like, comment, reshare, follow, open the idea. |
 | **Inbox** | Founder messages through Open Media, with optimistic sending and unread badges on the tab. |
-| **Account** | Profile, your own OpenAI key, Open Media, signed-in devices, feedback, sign out, delete account. |
+| **Account** | Profile, your own OpenAI key, Memory (what you and your agents remember; edit or forget), Spend and limits (this month's AI spend, a monthly cap and a pause switch), Open Media, signed-in devices, feedback, sign out, delete account. |
 
 ## Architecture
 
