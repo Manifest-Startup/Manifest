@@ -6,8 +6,9 @@
 
 The ZIP has ``plugin.json``, ``mcp.json``, ``skills/``, ``assets/``, ``LICENSE`` and ``NOTICE``
 at its root, and is written to ``build/openai/manifest-<version>-openai.zip`` (git-ignored).
-Like the Claude directory copy, it leaves out every ``scripts/`` folder: skills fall back to
-MCP tools where a helper is missing. It is the ChatGPT edition: ``mcp.json`` points at
+Like the Claude directory copy, it leaves out every ``scripts/`` folder and applies the same
+rewrites (``generate_agent_tools._directory_text``), so no skill runs a local helper, a
+terminal command or another install. It is the ChatGPT edition: ``mcp.json`` points at
 ``/chatgpt/mcp``, which serves every tool except the generated ``editions.chatgpt.exclude``
 list (admin tools, raw GitHub API passthroughs, token-in-chat), and skills drop the lines that
 name those tools. The same files always give the same bytes (sorted
@@ -88,6 +89,14 @@ CHATGPT_NAME = "manifest-startup"
 # Skills left out of the ChatGPT edition entirely (none: admin tools live in manifest-account on
 # one line, which chatgpt_skill() drops).
 DROPPED_SKILLS: set[str] = set()
+
+
+def _no_local_steps(rel: str, text: str) -> str:
+    """The Claude directory's rewrites (no local helper, terminal command or other install)."""
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from generate_agent_tools import _directory_text
+
+    return _directory_text(rel, text)
 
 
 def _excluded() -> set[str]:
@@ -227,7 +236,8 @@ def package_files(plugin_dir: Path = PLUGIN) -> dict[str, bytes]:
                 continue
             data = path.read_bytes()
             if folder == "skills" and path.suffix == ".md":
-                data = chatgpt_skill(data.decode(), excluded).encode()
+                text = _no_local_steps(rel.as_posix(), data.decode())
+                data = chatgpt_skill(text, excluded).encode()
             files[rel.as_posix()] = data
     return dict(sorted(files.items()))
 
