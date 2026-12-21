@@ -16,4 +16,7 @@ export const keys = {
   openMedia: ['openMedia'] as const,
   social: (userId: string) => ['social', userId] as const,
   blocked: ['blocked'] as const,
+  guide: (ideaId: string) => ['guide', ideaId] as const,
+  memories: ['memories'] as const,
+  spend: ['spend'] as const,
 };

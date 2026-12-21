@@ -21,7 +21,7 @@ export class APIError extends Error {
       case 'cancelled':
         return '';
       case 'needsAIKey':
-        return 'Add your OpenAI key in Account → AI to generate documents.';
+        return "Add your OpenAI key in Account → AI to use Manifest's AI.";
       case 'timeout':
         return 'That took too long. Try again in a moment.';
       case 'rateLimited':

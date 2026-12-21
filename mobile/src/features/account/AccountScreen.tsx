@@ -104,7 +104,7 @@ function AIKeySection() {
   const [key, setKey] = useState('');
   const configured = status.data?.configured;
   return (
-    <Group header="AI" footer="Talking to Manifest uses your own OpenAI key, so you only pay for what you use. It's stored encrypted and never shown again.">
+    <Group header="AI" footer="Manifest's AI runs on your own OpenAI key, so you only pay for what you use. It's stored encrypted and never shown again.">
       {configured ? (
         <>
           <Row title="OpenAI key" symbol="key.fill" symbolColor="#30B0C7" value={status.data?.last4 ? `•••• ${status.data.last4}` : 'Connected'} />
@@ -163,6 +163,18 @@ function ConnectionsSection() {
           void link.refetch();
         }}
       />
+    </Group>
+  );
+}
+
+/** Memory and spend: what the person's agents keep, and what Manifest's AI may cost. */
+function WorkspaceSection() {
+  const router = useRouter();
+  return (
+    <Group header="Your workspace" footer="Memory is shared by Manifest and the agents you use, like Claude or ChatGPT. They don't need your OpenAI key.">
+      <Row title="Memory" subtitle="Facts and decisions your agents remember" symbol="brain" symbolColor="#AF52DE" onPress={() => router.push('/memory')} />
+      <Divider inset={58} />
+      <Row title="Spend and limits" subtitle="This month's AI spend and your cap" symbol="gauge.with.dots.needle.33percent" symbolColor="#FF9500" onPress={() => router.push('/spend')} />
     </Group>
   );
 }
@@ -353,6 +365,7 @@ export function AccountScreen() {
           <>
             <ProfileSection />
             <AIKeySection />
+            <WorkspaceSection />
             <ConnectionsSection />
             <DevicesSection />
           </>

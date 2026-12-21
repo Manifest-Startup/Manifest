@@ -68,6 +68,9 @@ function RootNavigator() {
         <Stack.Screen name="conversation/[id]" options={{ title: '', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="new-message" options={{ title: 'New Message', headerTransparent: false, headerShadowVisible: false, headerStyle: { backgroundColor: colors.background } }} />
         <Stack.Screen name="account" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="guide/[ideaId]" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="memory" options={{ presentation: 'modal', headerShown: false }} />
+        <Stack.Screen name="spend" options={{ presentation: 'modal', headerShown: false }} />
         <Stack.Screen name="comments/[reelId]" options={{ ...sheet, sheetAllowedDetents: [0.6, 1] }} />
       </Stack.Protected>
     </Stack>
