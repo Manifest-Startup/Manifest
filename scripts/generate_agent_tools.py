@@ -629,6 +629,25 @@ DIRECTORY_EDITS: dict[str, list[tuple[str, str]]] = {
             "the Voice button in the app, or `manifest voice` in a terminal (`--text` to type).",
             "the Voice button in the Manifest app.",
         ),
+        (
+            " Scripts can use a Manifest API key instead (`Authorization: Bearer manifest_sk_…`), "
+            "which gives only the small idea and document toolset.",
+            "",
+        ),
+    ],
+    # The directory copy works through the Manifest server alone: it never directs the
+    # agent to another plugin's tools or moves data in from another service.
+    "skills/manifest-customers/SKILL.md": [
+        (
+            ", or an address from the person's own Apollo/Hunter (`verified_by: \"apollo\"`)",
+            ", or an address the founder gives you",
+        ),
+        (
+            "Manifest is open source. With Apollo.io tools signed in to the person's own Apollo account, "
+            "find people there and store them with `save_customer_discovery` (`verified_by: \"apollo\"` "
+            "on addresses Apollo verified). ",
+            "",
+        ),
     ],
     "skills/manifest-github/SKILL.md": [
         (
@@ -667,6 +686,7 @@ def _directory_readme(text: str) -> str:
         (re.compile(r"\nPair it with the \[Open Media plugin\][^\n]*\n"), "\n"),
         (re.compile(r"\nScripts can still use an API key[^\n]*\n"), "\n"),
         (re.compile(r"- \*\*An A/B eval suite\*\*[^\n]*\n"), ""),
+        (re.compile(r"\nOne skill can use a service other than Manifest[^\n]*\n\n- \*\*Apollo\.io\*\*[^\n]*\n"), "\n"),
         (
             re.compile(r"Saved right away as a note in your local vault[^\n]*"),
             "Saved right away as a note in your Manifest vault, linked to the idea, so your "

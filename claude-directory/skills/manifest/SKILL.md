@@ -11,7 +11,7 @@ Manifest (https://manifeststartup.com) helps a person find out whether an idea i
 
 The `manifest` server uses OAuth. On first use the host opens a browser page: the person signs in with Open Media (Manifest's only sign-in, with passkeys) and clicks **Allow**. You never see a password or a token. The connection shows up in Manifest under Account → Security → Active sessions as "AI agent · <your app>", where the person can disconnect it.
 
-If tools answer that sign-in expired, ask the person to reconnect Manifest in their AI app. Scripts can use a Manifest API key instead (`Authorization: Bearer manifest_sk_…`), which gives only the small idea and document toolset.
+If tools answer that sign-in expired, ask the person to reconnect Manifest in their AI app.
 
 ## Which skill for which job
 
