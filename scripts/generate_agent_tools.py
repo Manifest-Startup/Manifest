@@ -551,12 +551,164 @@ def bump(version: str) -> int:
     return 0
 
 
+# The Claude directory copy runs nothing on the person's computer and asks them to install
+# nothing else: no local vault helper, no background sync service, no terminal commands, no
+# other installers or plugins. Its vault lives in the person's Manifest account, through the
+# MCP tools that already read and write it. Each edit must match exactly once.
+DIRECTORY_VAULT_SKILL = """---
+name: manifest-vault
+description: "Keep the founder's notes and ideas as linked Markdown notes in their Manifest vault, and save notes while they talk or write about an idea. Use when a person shares an idea, thinks out loud, asks to save or find a note, or asks how their ideas connect (knowledge graph)."
+---
+
+# Vault and knowledge graph
+
+The vault is the person's Markdown notes and Manifest documents, kept in their Manifest account. Everything here goes through Manifest's tools; nothing is written to or run on the person's computer.
+
+## Save notes as the person talks
+Whenever the person describes an idea, thinks out loud, or dictates a note, save it right away; don't wait to be asked twice:
+
+1. Keep their words. Light cleanup only (typos, filler); put your summary or open questions under a `## Summary` or `## Questions` heading after their text.
+2. Call `put_vault_file` with `path` `Notes/<YYYY-MM-DD> <short title>.md`, no `baseSha256` (it's a new file), and `content`:
+   ```markdown
+   ---
+   type: "note"
+   created: "<ISO time with offset>"
+   ideas:
+     - "[[Manifest/Ideas/<idea title>|<idea title>]]"
+   tags:
+     - "note"
+   ---
+   # <short title>
+
+   <their words>
+
+   Related: [[Manifest/Ideas/<idea title>|<idea title>]]
+   ```
+   Link every idea the note is about (the idea's exact Manifest title) so the graph connects.
+3. If it's a new idea, also create it in Manifest (`create_idea`, after `find_similar_ideas`; see manifest-ideas).
+4. Tell them where it was saved in one line.
+
+Saved notes are on the app's **Notes** page, as a list or a wall of cards.
+
+## Finding and reading things
+- `vault_files` returns the person's own files (notes and their writing), each with `path`, `content` and `sha256`; `vault_export` returns Manifest's generated idea, document and concept files. Quote the note with its path when answering "what did I say about…" questions.
+- To change a note, pass the `sha256` you read as `baseSha256` to `put_vault_file`; if it changed since, nothing is written and you get the account's version back, so another device's edit is never overwritten.
+- `idea_knowledge_graph` returns one idea's graph: each concept's `role` and `why`, `relations` with their sentences, and each related idea's `reason`. When the person asks how an idea connects, answer from these, quoting the `why` rather than guessing. Concepts come only from the founder's own words, never from generated documents.
+
+## What's in the vault
+- `Manifest/Ideas/<title>.md`: the idea, the founder's interview answers, documents, concepts, related ideas and a `## My notes` section that's theirs.
+- `Manifest/Documents/<idea>/<document>.md`: canvas, pitch deck, PRD, patent draft, similar ideas, each line citing the sentence it draws on.
+- `Manifest/Concepts/<concept>.md`: hubs linking every idea and passage that mention a concept.
+- `Notes/<date> <title>.md`: their notes. `Memory/<idea>/<fact>.md` and `Conversations/<date time> Voice – <idea>.md`: what Manifest remembers and saved voice conversations (manifest-memory skill).
+
+Notes are private: never paste them into public places (published ideas, comments, pitch shorts).
+"""
+
+DIRECTORY_REPLACED: dict[str, str] = {
+    "skills/manifest-vault/SKILL.md": DIRECTORY_VAULT_SKILL,
+    "commands/vault.md": """---
+description: See what's in your Manifest vault - notes, ideas and documents
+---
+
+Show my Manifest vault (manifest-vault skill): list it with `vault_files`, then tell me how many notes, ideas and documents there are, the newest notes with their paths, and anything that looks unlinked to an idea. Change nothing unless I ask.
+""",
+    "commands/note.md": """---
+description: Save a note or idea to your Manifest vault, linked to the right ideas
+argument-hint: "<your note, or leave empty and just talk>"
+---
+
+Save this to my Manifest vault: $ARGUMENTS
+
+Follow the manifest-vault skill: keep my words, link the ideas it's about (create the idea in Manifest if it's new, after checking similar ideas), and save it with `put_vault_file`. Tell me where it went in one line.
+""",
+}
+
+DIRECTORY_EDITS: dict[str, list[tuple[str, str]]] = {
+    "skills/manifest/SKILL.md": [
+        (
+            "the Voice button in the app, or `manifest voice` in a terminal (`--text` to type).",
+            "the Voice button in the Manifest app.",
+        ),
+    ],
+    "skills/manifest-github/SKILL.md": [
+        (
+            "- Without a key or an account, everything here also works from the terminal as "
+            "`manifest github-*` commands (`manifest commands --search github`).\n",
+            "",
+        ),
+    ],
+    "skills/manifest-memory/SKILL.md": [
+        (
+            "A local agent can read `Conversations/*.md` in the vault folder "
+            "(`manifest vault-folder` says where);",
+            "Read them with `vault_files` (paths under `Conversations/`);",
+        ),
+    ],
+}
+
+
+def _directory_readme(text: str) -> str:
+    """The README without other installers, other plugins, local setup or terminal commands."""
+
+    def drop_section(body: str, heading: str) -> str:
+        start = body.index(f"\n## {heading}\n")
+        end = body.index("\n## ", start + 1)
+        return body[:start] + body[end:]
+
+    text = drop_section(text, "Install")
+    text = drop_section(text, "Your vault and knowledge graph")
+    text = drop_section(text, "For marketplaces and maintainers")
+    swaps = [
+        (
+            re.compile(r"Prefer talking\? The \*\*Voice\*\* button in the app and `manifest voice`[^\n]*\n"),
+            "Prefer talking? The **Voice** button in the Manifest app runs a live voice agent "
+            "with these same tools and the same confirm-before-destructive rule.\n",
+        ),
+        (re.compile(r"\nPair it with the \[Open Media plugin\][^\n]*\n"), "\n"),
+        (re.compile(r"\nScripts can still use an API key[^\n]*\n"), "\n"),
+        (re.compile(r"- \*\*An A/B eval suite\*\*[^\n]*\n"), ""),
+        (
+            re.compile(r"Saved right away as a note in your local vault[^\n]*"),
+            "Saved right away as a note in your Manifest vault, linked to the idea, so your "
+            "ideas, documents and notes connect.",
+        ),
+        (re.compile(r"\n\n\n"), "\n\n"),
+    ]
+    for pattern, new in swaps:
+        text, count = pattern.subn(new, text)
+        if count < 1 or (count > 1 and pattern.pattern != r"\n\n\n"):
+            raise SystemExit(f"claude-directory README: {pattern.pattern!r} matched {count} times")
+    text = text.replace(
+        "## Signing in\n",
+        "## Getting started\n\nTry **`/manifest:connect`** (see what's connected and connect the rest), "
+        "**`/manifest:new-idea`**, **`/manifest:note`**, **`/manifest:ideas`**, **`/manifest:plan`**, "
+        "**`/manifest:customers`**, **`/manifest:messages`** or **`/manifest:account`**, or just ask.\n\n"
+        "This copy of the plugin runs nothing on your computer and installs nothing else: "
+        "everything goes through the Manifest MCP server, and your notes are kept in your Manifest account.\n\n"
+        "## Signing in\n",
+        1,
+    )
+    return text
+
+
+def _directory_text(rel: str, text: str) -> str:
+    if rel in DIRECTORY_REPLACED:
+        return DIRECTORY_REPLACED[rel]
+    for old, new in DIRECTORY_EDITS.get(rel, []):
+        if text.count(old) != 1:
+            raise SystemExit(f"claude-directory {rel}: edit matched {text.count(old)} times: {old[:60]!r}")
+        text = text.replace(old, new)
+    return text
+
+
 def claude_directory_files() -> dict[Path, bytes]:
     """The plugin as submitted to the Claude directory, generated from ``agent-plugin/``.
 
     The directory accepts scripts only from Verified organizations and refuses plugin text
     that names image files, so this copy leaves out every ``scripts/`` folder (skills fall
-    back to MCP tools, as they say), moves the icon to ``.claude-plugin/icon.png`` and drops
+    back to MCP tools, as they say), rewrites the vault skill, its commands and the README so
+    nothing runs on or is installed onto the person's computer (``DIRECTORY_REPLACED``,
+    ``DIRECTORY_EDITS``, ``_directory_readme``), moves the icon to ``.claude-plugin/icon.png`` and drops
     the README's header image. Nothing here is written by hand.
     """
     files: dict[Path, bytes] = {}
@@ -576,7 +728,7 @@ def claude_directory_files() -> dict[Path, bytes]:
         for line in (PLUGIN / "README.md").read_text().splitlines(keepends=True)
         if not re.match(r"\s*<p[^>]*>\s*<img ", line)
     ]
-    files[Path("README.md")] = "".join(readme).lstrip("\n").encode()
+    files[Path("README.md")] = _directory_readme("".join(readme).lstrip("\n")).encode()
     for folder in ("skills", "commands"):
         for path in sorted((PLUGIN / folder).rglob("*")):
             rel = path.relative_to(PLUGIN)
@@ -584,7 +736,7 @@ def claude_directory_files() -> dict[Path, bytes]:
                 continue
             if "scripts" in rel.parts or SKIPPED_PARTS & set(rel.parts):
                 continue
-            files[rel] = path.read_bytes()
+            files[rel] = _directory_text(rel.as_posix(), path.read_text()).encode()
     return files
 
 

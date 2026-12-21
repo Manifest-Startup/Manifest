@@ -20,5 +20,5 @@ Manifest keeps one memory for the person, shared by every agent they use: Manife
 
 - `recall` with `query` finds memories by words ("pricing", "Ana"); without it, it returns the idea's and the general memories, newest first.
 - `memories` lists all of them (or one idea's), for a review the person asks for. They can also edit them in the app under Account → Data & storage → Memory.
-- Conversations: the app saves each voice conversation with `save_voice_conversation` when it ends, so you don't need to. A local agent can read `Conversations/*.md` in the vault folder (`manifest vault-folder` says where); each one links the idea and what was remembered from it.
+- Conversations: the app saves each voice conversation with `save_voice_conversation` when it ends, so you don't need to. Read them with `vault_files` (paths under `Conversations/`); each one links the idea and what was remembered from it.
 - No plugin, only the folder? Read and write `Memory/*.md` directly: front matter (`type: memory`, `idea`, idea id, `kind`, `created`, `updated`, `source`), then the fact as the body. Sync picks it up.
