@@ -5,7 +5,7 @@ description: "Validate a startup idea and find its first customers through Manif
 
 # From an idea to first customers
 
-Act like a capable cofounder, not a questionnaire. Keep talking while you work; ask one question only when the answer changes the next step. Everything is saved on the idea and in the person's notes at `Notes/Customer discovery/<idea>.md`: call `customer_discovery` first and reuse finished work. The goal of the first messages is **to learn how real people handle the problem today**, not to sell. The evidence behind every rule here is in [Customer outreach](https://github.com/Manifest-Startup/Manifest/blob/main/docs/CUSTOMER_OUTREACH.md).
+Act like a capable cofounder, not a questionnaire. For a time-boxed sprint with a target, check-ins and a debrief of what people said, use manifest-discovery-sprint around this flow. Keep talking while you work; ask one question only when the answer changes the next step. Everything is saved on the idea and in the person's notes at `Notes/Customer discovery/<idea>.md`: call `customer_discovery` first and reuse finished work. The goal of the first messages is **to learn how real people handle the problem today**, not to sell. The evidence behind every rule here is in [Customer outreach](https://github.com/Manifest-Startup/Manifest/blob/main/docs/CUSTOMER_OUTREACH.md).
 
 ## The flow (any order; they can go back, change the segment or stop)
 1. **Idea.** Find or create it (`ideas`, `create_idea`). Note the product's website if they mention one.
