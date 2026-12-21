@@ -29,6 +29,8 @@ KINDS: dict[str, float] = {
 }
 SUBJECT_TYPES = {"person", "organization", "goal", "idea", "conversation", "requirement"}
 MAX_VALUE = 2000
+# Written only by app.services.goals.consent (the person's contact list), never by a correction.
+RESERVED_PREDICATES = {"outreach_consent"}
 
 
 class KnowledgeError(ValueError):
@@ -129,6 +131,8 @@ def correct(
     """The person corrects a fact ("they're our technology partner, not a customer")."""
     s_type, s_key = _subject(subject_type, subject_key)
     pred = (predicate or "").strip().lower().replace(" ", "_")[:80]
+    if pred in RESERVED_PREDICATES:
+        raise KnowledgeError("Change the contact list with add_outreach_contact instead.")
     old = [f for f in facts_about(db, user_id, s_type, s_key) if f["predicate"] == pred]
     new = record(
         db,

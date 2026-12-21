@@ -12,7 +12,7 @@ from datetime import timedelta
 
 import pytest
 from app.db.database import InMemoryDatabaseClient
-from app.services.goals import capabilities, engine, knowledge, policy, store
+from app.services.goals import capabilities, consent, engine, knowledge, policy, store
 from app.services.integrations.open_media.client import (
     OpenMediaError,
     OpenMediaNotLinked,
@@ -131,6 +131,18 @@ def db(request, monkeypatch):
     return client
 
 
+@pytest.fixture(autouse=True)
+def ana_is_a_customer(db):
+    """Ana is on the person's contact list; consent itself is tested in test_outreach_consent."""
+    consent.add(db, USER, "ana", basis="customer", note="buys our pilot")
+
+
+def _facts(db, handle, **kw):
+    """Facts about someone, without their contact-list entry."""
+    rows = knowledge.facts_about(db, USER, "person", handle, **kw)
+    return [f for f in rows if f["predicate"] != consent.PREDICATE]
+
+
 def _outreach(db, **kw):
     return engine.create_goal(
         db,
@@ -171,7 +183,7 @@ def test_outreach_runs_until_approval_and_sends_nothing(db, om):
         "Prepare the message",
     ]
     # The handle was verified against Open Media and remembered with its source.
-    fact = knowledge.facts_about(db, USER, "person", "ana")[0]
+    fact = _facts(db, "ana")[0]
     assert fact["kind"] == "verified" and fact["source_type"] == "open_media_profile"
 
 
@@ -420,10 +432,10 @@ def test_correction_supersedes_and_keeps_history(db):
         predicate="relationship",
         value="technology partner",
     )
-    current = knowledge.facts_about(db, USER, "person", "ana")
+    current = _facts(db, "ana")
     assert [f["object_value"] for f in current] == ["technology partner"]
     assert current[0]["kind"] == "stated_by_user" and current[0]["confidence"] == 1.0
-    history = knowledge.facts_about(db, USER, "person", "ana", include_history=True)
+    history = _facts(db, "ana", include_history=True)
     old = next(f for f in history if f["object_value"] == "customer")
     assert old["status"] == "superseded" and old["superseded_by"] == result["fact"]["id"]
 
@@ -554,6 +566,7 @@ def test_a_stuck_last_step_blocks_the_goal_and_retry_reopens_it(db, om):
     assert again["existing"] is True  # a blocked goal is still the same goal
 
     om.profiles["zed"] = {"id": "om-zed", "handle": "zed", "display_name": "Zed"}
+    consent.add(db, USER, "zed", basis="opted_in")
     view = engine.retry_step(db, USER, view["goal"]["id"], "find")
     assert view["goal"]["status"] == "achieved"
 
@@ -593,6 +606,7 @@ def test_standing_approval_respects_the_weekly_cap(db, om):
 
 def test_standing_approval_only_covers_named_people(db, om):
     om.profiles["lee"] = {"id": "om-lee", "handle": "lee", "display_name": "Lee"}
+    consent.add(db, USER, "lee", basis="customer")
     _grant(db, recipients=["ana"])
     view = engine.create_goal(db, USER, title="Lee", steps=engine.outreach_plan("lee", "Hi"))
     assert _status(view)["send"] == "awaiting_authorization" and om.sends == []

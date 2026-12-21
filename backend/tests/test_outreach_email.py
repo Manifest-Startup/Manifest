@@ -382,9 +382,18 @@ def test_open_media_handles_are_checked_and_become_direct_messages(db, web, mail
         "prospects": [_prospect(handle="@Priya")],
         "outreach": [{"prospect_name": "Priya Shah", "subject": "", "body": BODY}],
     }
+    from app.services.goals import consent
+
+    # A handle found while researching is not consent: nothing goes to Messages for it.
     result = cd.save_agent_work(db=db, user_id=USER, idea=IDEA, work=work)
     draft = result["state"]["outreach"][0]
     assert draft["channel"] == "open_media" and draft["to"] == "priya"
+    assert engine.list_goals(db, USER) == []
+    assert any("isn't on your contact list" in x for x in result["limitations"])
+
+    # Once the person says Priya is their customer, her message waits for their yes.
+    consent.add(db, USER, "priya", basis="customer")
+    result = cd.save_agent_work(db=db, user_id=USER, idea=IDEA, work=work)
     goal = engine.list_goals(db, USER)[0]
     assert goal["title"] == "Message Priya Shah"
     pending = engine.pending_approvals(db, USER)

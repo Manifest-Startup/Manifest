@@ -1220,6 +1220,13 @@ def set_recipient(
     state = load_state(db, user_id, idea)
     target = next(p for p in state["prospects"] if p["id"] == found[0]["id"])
     value = address.strip()
+    if value.startswith("@"):
+        from app.services.goals import consent
+
+        try:
+            consent.require(db, user_id, value)
+        except consent.ConsentError as exc:
+            raise DiscoveryError(str(exc)) from None
     method = "Open Media" if value.startswith("@") else "given by you"
     contact = _contact({"value": value, "method": method, "verified_by": "person"})
     if not contact or contact["kind"] == "other":

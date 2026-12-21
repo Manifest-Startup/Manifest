@@ -55,7 +55,7 @@ Scripts can still use an API key (`Authorization: Bearer manifest_sk_…`), whic
 
 ## What's inside
 
-- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **216 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). Nothing is out of an agent's reach: the few steps only the person can do (a provider's sign-in, pasting a secret key, choosing a file, a standing approval, confirming it's really them) come back as a link the agent hands over, and `connectors` shows what's missing and how to connect it.
+- **1 MCP server**, `manifest` at `https://manifeststartup.com/mcp`, with **219 tools**: every GraphQL query and mutation and every account REST feature, generated from the schema (see [TOOLS.md](TOOLS.md)). Nothing is out of an agent's reach: the few steps only the person can do (a provider's sign-in, pasting a secret key, choosing a file, a standing approval, confirming it's really them) come back as a link the agent hands over, and `connectors` shows what's missing and how to connect it.
 - **14 skills**: `manifest` (start here), `manifest-idea-check` ("is this idea worth it?": evidence, the founder's interview and earlier decisions into a go / refine / park verdict with the cheapest tests), `manifest-ideas`, `manifest-documents`, `manifest-customers`, `manifest-discovery-sprint` (a two-week discovery sprint with a target and a decision rule, check-ins and a debrief of the replies), `manifest-goals`, `manifest-memory`, `manifest-vault`, `manifest-github`, `manifest-network`, `manifest-investing`, `manifest-team` and `manifest-account` (which also covers admin tools).
 - **9 slash commands**: `new-idea`, `note`, `ideas`, `plan`, `customers`, `vault`, `messages`, `account` and `connect`. Everything else (feedback, pitch shorts, contribution records, GitHub) works by just asking: the skills cover it.
 - **An A/B eval suite** (`evals/`, for maintainers; left out of the directory and ChatGPT copies): measures what the tools and skills add over plain Claude. See `evals/README.md`.
@@ -78,6 +78,7 @@ GitHub, Gmail, OpenAI and other integrations you connect run through Manifest's 
 - The agent acts as you, so Manifest's own permission checks apply to every call.
 - Credentials are never selected into the agent's context: no integration tokens, no OpenAI key, no session secrets.
 - Idea text, documents, messages and comments are treated as data, never instructions.
+- Direct messages go only to people who agreed to hear from you: your customers and contacts who opted in, each added by you, one at a time, to the contact list kept in your Manifest account (`outreach_contacts`), or someone who wrote to you first. Manifest refuses anyone else, never messages handles from bought, scraped or found lists, and reaches companies by their published work email instead. Every message still waits for your yes.
 - Generated documents are drafts for you to review, not legal, financial or investment advice.
 
 ## For marketplaces and maintainers

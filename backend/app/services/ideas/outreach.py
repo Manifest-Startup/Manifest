@@ -15,7 +15,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from app.services.goals import engine
+from app.services.goals import consent, engine
 from app.services.ideas.outreach_writing import (  # noqa: F401  re-exported: callers use outreach.<rule>
     FOLLOW_UP_DAYS,
     MAX_FOLLOW_UP_WORDS,
@@ -83,6 +83,14 @@ def queue(
         if not draft.get("to"):
             out["needs_recipient"].append(draft["prospect_name"])
             continue
+        if draft.get("channel") == "open_media" and not consent.may_message(
+            db, user_id, draft["to"]
+        ):
+            # A handle found on a web page is not consent: email the company instead.
+            out["needs_recipient"].append(
+                f"{draft['prospect_name']} (@{draft['to']} isn't on your contact list)"
+            )
+            continue
         prospect = prospects.get(draft["prospect_id"]) or {"name": draft["prospect_name"]}
         try:
             goal = engine.create_goal(
@@ -140,7 +148,9 @@ def queued_summary(result: dict[str, list[str]]) -> list[str]:
         lines.append(
             "No verified address yet for "
             + ", ".join(result["needs_recipient"])
-            + "; give me their email (or Open Media handle) and I'll put those in Messages too."
+            + "; give me their work email and I'll put those in Messages too. (Open Media "
+            "messages only go to people on your contact list: your customers and people who "
+            "agreed to hear from you.)"
         )
     if result["sent"]:
         lines.append(f"Already sent, left as is: {', '.join(result['sent'])}.")

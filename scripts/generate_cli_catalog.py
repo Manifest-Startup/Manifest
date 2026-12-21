@@ -36,6 +36,8 @@ _DESTRUCTIVE = re.compile(
     r"disconnect|unfollow|restore|logout|erase|withdraw)(?:_|$)"
 )
 _DESTRUCTIVE_EXTRA = {
+    # Says a person agreed to be messaged: only on the person's own word, shown first.
+    "add_outreach_contact",
     "admin_set_user_role",
     "update_collaborator_role",
     "toggle_publish_idea",
