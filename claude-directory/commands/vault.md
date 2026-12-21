@@ -1,5 +1,5 @@
 ---
-description: Sync your Manifest vault with your account (like iCloud Drive or OneDrive)
+description: See what's in your Manifest vault - notes, ideas and documents
 ---
 
-Sync my Manifest vault (manifest-vault skill). Run `manifest_vault.py status`; if this computer isn't signed in, run `manifest_vault.py login`. Then `manifest_vault.py sync`, and if background sync is off, offer `manifest_vault.py install`. Tell me what changed, any conflicted copies, and where the vault is; remind me to start at `Manifest/Home.md` in Obsidian. Without a local shell, fall back to `vault_export` + `manifest_vault.py sync <file>`.
+Show my Manifest vault (manifest-vault skill): list it with `vault_files`, then tell me how many notes, ideas and documents there are, the newest notes with their paths, and anything that looks unlinked to an idea. Change nothing unless I ask.
