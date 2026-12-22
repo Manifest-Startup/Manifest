@@ -340,6 +340,24 @@ def test_keys_connect_through_a_link_never_through_chat(monkeypatch):
     assert again.data["startIntegrationConnection"]["status"] == "already_connected"
 
 
+def test_apollo_connects_by_signing_in_when_that_is_switched_on(monkeypatch):
+    from app.services.integrations import discovery_connectors as connectors
+
+    monkeypatch.setattr(connectors, "apollo_signed_in", lambda uid: False)
+    monkeypatch.setattr(connectors, "apollo_sign_in_ready", lambda: True)
+    result = _gql(
+        'mutation { startIntegrationConnection(serviceId: "apollo") { status message connectUrl } }'
+    )
+    assert not result.errors, result.errors
+    connection = result.data["startIntegrationConnection"]
+    assert connection["status"] == "needs_browser"
+    assert connection["connectUrl"].endswith("/account#apollo-key")
+    assert "no key is pasted" in connection["message"]
+    monkeypatch.setattr(connectors, "apollo_signed_in", lambda uid: True)
+    again = _gql('mutation { startIntegrationConnection(serviceId: "apollo") { status } }')
+    assert again.data["startIntegrationConnection"]["status"] == "already_connected"
+
+
 def test_connectors_say_what_is_missing_and_how_to_connect_it(monkeypatch):
     from app.services.integrations import directory
 

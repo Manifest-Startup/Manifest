@@ -342,7 +342,7 @@
   {
    "name": "apollo_key_status",
    "title": "Apollo key status",
-   "description": "Whether you saved your own Apollo.io key for finding prospects (never the key).",
+   "description": "Whether Apollo.io is connected for finding prospects, and how: signed in with Apollo or a saved key (never the key or token). signInAvailable says whether Sign in with Apollo is switched on; connect with `start_integration_connection`(serviceId: \"apollo\"), disconnect a sign-in with `disconnect_integration`(serviceId: \"apollo_oauth\").",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -5516,7 +5516,7 @@
   {
    "name": "start_integration_connection",
    "title": "Start integration connection",
-   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, Apollo.io (by signing in with Apollo where that's switched on, else its key), your OpenAI key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks. Changes the person's Manifest account; say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {

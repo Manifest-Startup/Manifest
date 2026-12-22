@@ -57,6 +57,27 @@ def _key_connection(info: strawberry.Info, user_id: str, service_id: str) -> Int
     from app.services.web.agent_content import SITE_ORIGIN
 
     name = "OpenAI" if service_id == "openai" else "Apollo.io"
+    if service_id == "apollo":
+        from app.services.integrations import discovery_connectors as connectors
+
+        if connectors.apollo_signed_in(user_id):
+            return IntegrationConnection(
+                service_id=service_id,
+                status="already_connected",
+                message="Apollo.io is already connected (signed in with Apollo).",
+            )
+        if connectors.apollo_sign_in_ready():
+            # Sign in with Apollo replaces pasting a key; a key saved earlier keeps working.
+            origin = os.getenv("PUBLIC_SITE_ORIGIN", SITE_ORIGIN).rstrip("/")
+            return IntegrationConnection(
+                service_id=service_id,
+                status="needs_browser",
+                message=(
+                    "Open the link and choose Connect with Apollo. You approve Manifest on "
+                    "Apollo's own page; no key is pasted anywhere."
+                ),
+                connect_url=f"{origin}/account#apollo-key",
+            )
     if key_last4(user_id, service_id):
         return IntegrationConnection(
             service_id=service_id,
@@ -327,8 +348,9 @@ class IntegrationsMutation:
     async def start_integration_connection(
         self, info: strawberry.Info, service_id: str, name: str | None = None
     ) -> IntegrationConnection:
-        """Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or
-        Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social
+        """Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, Apollo.io (by
+        signing in with Apollo where that's switched on, else its key), your OpenAI key, or any
+        partner (Notion, Stripe…) so it appears in Key Partners. Social
         and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is
         linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's
         sign-in, or Manifest's page where they paste a key, never in chat), then check with

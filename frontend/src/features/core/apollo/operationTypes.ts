@@ -789,6 +789,10 @@ export interface RemoveOpenaiApiKeyData {
 export interface ApolloKeyStatus {
   connected: boolean;
   last4?: string | null;
+  /** "sign_in" (signed in with Apollo), "key" (a saved API key) or null. */
+  method?: string | null;
+  /** Whether Sign in with Apollo is switched on for this server. */
+  signInAvailable?: boolean;
 }
 
 export interface GetApolloKeyStatusData {

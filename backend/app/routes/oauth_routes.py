@@ -23,6 +23,7 @@ import urllib.parse
 from datetime import datetime, timedelta
 
 from app.db.database import get_db_connection
+from app.services.integrations import discovery_connectors as apollo
 from app.services.integrations.github_account import OAUTH_SCOPES as GITHUB_OAUTH_SCOPES
 from app.utils.logger import logger
 from fastapi import APIRouter, HTTPException, Request
@@ -233,6 +234,17 @@ OAUTH_PROVIDERS = {
         "scopes": [],
         "client_id_env": "NOTION_CLIENT_ID",
         "client_secret_env": "NOTION_CLIENT_SECRET",
+    },
+    # Apollo.io for customer discovery: sign in with Apollo instead of pasting a key. Saved
+    # under its own service_id so connecting never replaces a key someone saved earlier.
+    "apollo": {
+        "auth_url": apollo.APOLLO_AUTHORIZE_URL,
+        "token_url": apollo.APOLLO_TOKEN_URL,
+        "scopes": apollo.APOLLO_OAUTH_SCOPES,
+        "client_id_env": apollo.APOLLO_CLIENT_ID_ENV,
+        "client_secret_env": apollo.APOLLO_CLIENT_SECRET_ENV,
+        "service_id": apollo.APOLLO_OAUTH_SERVICE_ID,
+        "display_name": "Apollo.io",
     },
     "stripe": {
         "auth_url": "https://connect.stripe.com/oauth/authorize",
@@ -449,7 +461,7 @@ async def oauth_callback(request: Request, provider: str):  # noqa: C901
             },
         }
 
-        if save_integration(user_id, provider, integration_data):
+        if save_integration(user_id, config.get("service_id", provider), integration_data):
             logger.info(f"Successfully stored {provider} integration for user {user_id}")
         else:
             raise Exception("Failed to save integration to database")
@@ -490,7 +502,11 @@ def _render_callback_page(success: bool, provider: str, error: str | None = None
 
     import html as _html
 
-    display = "GitHub" if provider == "github" else provider.capitalize()
+    display = (
+        "GitHub"
+        if provider == "github"
+        else OAUTH_PROVIDERS.get(provider, {}).get("display_name") or provider.capitalize()
+    )
     if success:
         message = f"Successfully connected to {display}"
     html_message = _html.escape(message)

@@ -1,5 +1,5 @@
 ---
-description: See what Manifest is connected to and connect the rest - Open Media, GitHub, Gmail, OpenAI or Apollo.io keys, partners
+description: See what Manifest is connected to and connect the rest - Open Media, GitHub, Gmail, Apollo.io, your OpenAI key, partners
 argument-hint: "[service, e.g. gmail or openai]"
 ---
 

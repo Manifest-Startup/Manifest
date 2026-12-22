@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "f2e735028fbe1c02ab288c5a90562e4c905511811654a5c3802bbbaf506256a9",
+ "schema_sha256": "ff5cdad68f03544e178d0948a9fac54716cc8e7e2d0bb8381ca83795e80aa701",
  "operations": [
   {
    "name": "me",
@@ -1568,10 +1568,10 @@
    "name": "apolloKeyStatus",
    "command": "apollo-key-status",
    "kind": "query",
-   "description": "Whether you saved your own Apollo.io key for finding prospects (never the key).",
+   "description": "Whether Apollo.io is connected for finding prospects, and how: signed in with Apollo or a saved key (never the key or token). signInAvailable says whether Sign in with Apollo is switched on; connect with startIntegrationConnection(serviceId: \"apollo\"), disconnect a sign-in with disconnectIntegration(serviceId: \"apollo_oauth\").",
    "destructive": false,
    "returns": "ApolloKeyStatus!",
-   "selection": "{ connected last4 }",
+   "selection": "{ connected last4 method signInAvailable }",
    "args": []
   },
   {
@@ -2292,7 +2292,7 @@
    "name": "startIntegrationConnection",
    "command": "start-integration-connection",
    "kind": "mutation",
-   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, your OpenAI or Apollo.io key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks.",
+   "description": "Connect anything Manifest uses: GitHub, Gmail, Google, Open Media, Apollo.io (by signing in with Apollo where that's switched on, else its key), your OpenAI key, or any partner (Notion, Stripe…) so it appears in Key Partners. Social and chat networks (Slack, LinkedIn, X, Meta…) are connected in Open Media, which is linked to the account: they return its link. Status connected means done; needs_browser means give the person connectUrl (the provider's sign-in, or Manifest's page where they paste a key, never in chat), then check with connectors. See connectors for what each one unlocks.",
    "destructive": false,
    "returns": "IntegrationConnection!",
    "selection": "{ serviceId status message connectUrl }",
@@ -4602,7 +4602,7 @@
    "description": "Save your own Apollo.io API key (verified with Apollo, encrypted at rest). Prospect searches then use your Apollo account and credits. Never ask for it in chat: the person adds it in Account → AI settings.",
    "destructive": false,
    "returns": "ApolloKeyStatus!",
-   "selection": "{ connected last4 }",
+   "selection": "{ connected last4 method signInAvailable }",
    "args": [
     {
      "name": "apiKey",
@@ -4622,7 +4622,7 @@
    "description": "Remove your saved Apollo.io key; prospects then come from web search only.",
    "destructive": true,
    "returns": "ApolloKeyStatus!",
-   "selection": "{ connected last4 }",
+   "selection": "{ connected last4 method signInAvailable }",
    "args": []
   },
   {
