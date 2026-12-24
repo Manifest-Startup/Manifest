@@ -105,6 +105,7 @@ export const InsightRead: React.FC<{ data: IdeaLandscape; insight: LandscapeInsi
   return (
     <>
       <SourceSummary focus={focus} items={items} onFocus={setFocus} paragraphs={paragraphs} />
+      {insight.nextStep ? <p className="manifest-insight-next">{asSentence(insight.nextStep.text)}</p> : null}
       {data.summary.map((paragraph, index) => (
         <React.Fragment key={`${paragraph.lead}-${index}`}>
           <SourceSummary focus={focus} id={`more-${index}`} items={items} onFocus={setFocus} paragraphs={[paragraph]} />
@@ -118,7 +119,6 @@ export const InsightRead: React.FC<{ data: IdeaLandscape; insight: LandscapeInsi
           {insight.cards.map((card) => <Card card={card} compared={compared.has(card.source)} focus={focus} items={items} key={card.source} onFocus={setFocus} />)}
         </ul>
       ) : null}
-      {insight.nextStep ? <p className="manifest-insight-next">{asSentence(insight.nextStep.text)}</p> : null}
       <SourceList focus={focus} items={items} onFocus={setFocus} quotes={quotes} skip={carded} />
       <p className="manifest-source-footnote">
         I searched for {data.terms.join(", ")} in {answered.join(", ")}.

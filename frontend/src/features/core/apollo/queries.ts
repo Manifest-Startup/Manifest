@@ -456,6 +456,7 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
       query
       terms
       aiAvailable
+      aiProblem
       summaryBy
       summary {
         lead

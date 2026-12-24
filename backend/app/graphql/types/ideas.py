@@ -191,6 +191,10 @@ class IdeaLandscape:
         description="ai (written with the founder's key) or sources (their own words).",
     )
     insight: LandscapeInsight | None = None
+    ai_problem: str | None = strawberry.field(
+        default=None,
+        description="Why the founder's key didn't write the read, when it's set but failed.",
+    )
 
 
 @strawberry.type

@@ -427,6 +427,7 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
             "filter": "type:article|review|preprint|book-chapter|dissertation,"
             f"from_publication_date:{date.today().year - 20}-01-01",
             "per-page": PER_SOURCE * 3,
+            **public_data.openalex_key(),
             "select": "id,display_name,publication_year,cited_by_count,doi,primary_location,abstract_inverted_index",
         },
     )
@@ -449,11 +450,20 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
     return items
 
 
+# "I've never had an issue with it" shares the words of a complaint and says the opposite.
+_CONTENT = re.compile(
+    r"\b(never|not|haven'?t|didn'?t|don'?t|no|without)\b( \w+){0,3} (issues?|problems?|complaints?|trouble)\b",
+    re.IGNORECASE,
+)
 _FRUSTRATION = re.compile(
     r"\b(i|we|my|our)\b.*\b(wish|hate|struggl\w*|annoy\w*|frustrat\w*|tedious|hard to|too much"
     r"|gave up|stopped using|waste\w*|can'?t|never|expensive|pain)\b",
     re.IGNORECASE,
 )
+
+
+def _complains(text: str) -> bool:
+    return bool(_FRUSTRATION.search(_CONTENT.sub("", text)))
 
 
 async def _hacker_news(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
@@ -500,7 +510,7 @@ async def _hacker_news_comments(client: httpx.AsyncClient, query: str) -> list[L
         text = html.unescape(re.sub(r"<[^>]+>", " ", hit.get("comment_text") or ""))
         sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text).strip())
         # The sentence with the frustration in it; a comment without one says little here.
-        said = next((s for s in sentences if _FRUSTRATION.search(s) and len(s) >= 40), None)
+        said = next((s for s in sentences if _complains(s) and len(s) >= 40), None)
         story = hit.get("story_title") or ""
         if not said or not hit.get("objectID") or "hiring" in story.lower():
             continue
@@ -528,11 +538,12 @@ def _github_headers() -> dict[str, str]:
 
 
 async def _github(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
-    response = await client.get(
-        "https://api.github.com/search/repositories",
-        params={"q": query, "sort": "stars", "order": "desc", "per_page": PER_SOURCE},
-        headers=_github_headers(),
-    )
+    url = "https://api.github.com/search/repositories"
+    params = {"q": query, "sort": "stars", "order": "desc", "per_page": PER_SOURCE}
+    response = await client.get(url, params=params, headers=_github_headers())
+    if response.status_code == 401:  # an expired token shouldn't hide what anyone can search
+        logger.warning("[landscape] GitHub rejected this server's token; searching without it")
+        response = await client.get(url, params=params)
     response.raise_for_status()
     return [
         LandscapeItem(
@@ -895,20 +906,6 @@ def traction(item: LandscapeItem) -> float:
     return count / 100 if match.group(3) == "weekly downloads" else count
 
 
-def _first_sentence(text: str | None, limit: int = 180) -> str | None:
-    if not text:
-        return None
-    sentence = re.split(r"(?<=[.!?])\s", text.strip(), maxsplit=1)[0].rstrip("…")
-    return _clip(sentence, limit)
-
-
-def _product_name(item: LandscapeItem) -> str:
-    if item.source == "GitHub":
-        name = item.title.split("/")[-1]
-        return re.sub(r"[-_]+", " ", name).strip()
-    return re.split(r"\s[–—-]\s", item.title, maxsplit=1)[0].strip()
-
-
 _QUOTE_MARKS = "\"'“”‘’"
 
 
@@ -916,11 +913,6 @@ def _quoted(title: str) -> str:
     """“Title”, without doubling quotes a title already carries."""
     inner = title.strip().strip(_QUOTE_MARKS).strip()
     return f"“{inner}”"
-
-
-def _lower_first(text: str) -> str:
-    """'Equity crowdfunding…' -> 'equity crowdfunding…', but 'IPO registration…' stays."""
-    return text[:1].lower() + text[1:] if text[1:2].islower() else text
 
 
 # Short words real English uses; anything else that short is usually a fragment of a broken word.
@@ -936,146 +928,150 @@ def _garbled(text: str) -> bool:
     return len(fragments) >= 4 and len(fragments) / max(len(words), 1) > 0.12
 
 
-_LAUNCH_NOTE = re.compile(r"Domain first archived in (\d{4}) \(Wayback Machine\)\.")
+# The pictures and source cards carry ratings, amounts and dates; these sentences only say what
+# they mean, so none of them needs brackets.
+Found = list[tuple[int, LandscapeItem]]
 
 
-def _product_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    detail = _first_sentence(item.snippet) if item.source == "GitHub" else None
-    if item.source == "Hacker News":
-        detail = item.title[len(_product_name(item)) :].strip(" –—-") or None
-    name = _product_name(item)
-    if detail and detail.lower().startswith(name.lower()):
-        detail = detail[len(name) :].lstrip(" :–—-") or None
-    if detail:
-        detail = _LAUNCH_NOTE.sub("", detail).strip(" ·") or None
-    if detail and re.match(r"(is|are)\s", detail):  # "flagsmith: is an open-source…"
-        detail = re.sub(r"^(is|are)\s+", "", detail)
-    text = f"{name}: {detail}" if detail else item.title
-    launched = _LAUNCH_NOTE.search(item.snippet or "")
-    facts = "; ".join(
-        x
-        for x in (item.metric, f"domain first archived {launched.group(1)}" if launched else None)
-        if x
-    )
-    if facts:
-        text = f"{text} ({item.source}: {facts})"
-    return SummarySentence(text=text, citations=[n], quote=detail or item.title)
+def _sentence(text: str, cited: Found, quote: str | None = None) -> SummarySentence:
+    return SummarySentence(text=text, citations=[n for n, _ in cited], quote=quote)
 
 
-def _money_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
-    if not item.snippet:
-        return None
-    return SummarySentence(
-        text=f"{item.title} — {_lower_first(item.snippet)}", citations=[n], quote=item.snippet
-    )
+_COMPANY_SUFFIX = re.compile(r",? (inc|llc|ltd|corp|co)\.?$", re.IGNORECASE)
 
 
-def _complaint_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
-    words = landscape_insight.complaint_words(item)
-    if len(words) < 25:  # "Watch Apple" says nothing a founder can use
-        return None
-    about = f" ({item.source if item.metric == 'comment' else item.metric})" if item.metric else ""
-    return SummarySentence(text=f"{_quoted(words)}{about}", citations=[n], quote=words.rstrip("…"))
+def _names(found: Found) -> str:
+    names = [_COMPANY_SUFFIX.sub("", landscape_insight.short_name(i)) for _, i in found]
+    names = [re.sub(r"^The (?=\w)", "the ", name) for name in names]
+    return landscape_insight.join_words(list(dict.fromkeys(names)))
 
 
-def _thread_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    where = ", ".join(x for x in (item.source, item.metric) if x)
-    return SummarySentence(text=f"{_quoted(item.title)} ({where})", citations=[n], quote=item.title)
+def _titles(found: Found) -> str:
+    return landscape_insight.join_words([_quoted(_clip(i.title, 90) or "") for _, i in found])
 
 
-def _market_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    if item.kind == "adoption":
-        about = (_first_sentence(item.snippet, 90) or "").rstrip(".")
-        what = f": {about}" if about else ""
-        return SummarySentence(
-            text=f"{item.title} (npm{what}): {item.metric}", citations=[n], quote=item.title
-        )
-    if item.kind == "signal":
-        return SummarySentence(
-            text=f"{item.title}; {_lower_first(item.snippet)}" if item.snippet else item.title,
-            citations=[n],
-            quote=item.snippet,
-        )
-    return SummarySentence(text=item.snippet or item.title, citations=[n], quote=item.snippet)
+def _say_products(found: Found) -> list[SummarySentence]:
+    ranked = sorted(found, key=lambda pair: -traction(pair[1]))
+    apps = [pair for pair in ranked if pair[1].source == "App Store"]
+    first, *rest = (apps if len(apps) > 1 else ranked)[:4]
+    name = landscape_insight.short_name(first[1])
+    said = [_sentence(f"{name} looks like the most used option nearby", [first], first[1].title)]
+    if rest:
+        said.append(_sentence(f"{_names(rest)} come{'s' * (len(rest) == 1)} next", rest))
+    return said
 
 
-# Section labels abstracts open with ("Aim:", "Background:"), which say nothing on their own.
-_STUDY_LABEL = re.compile(
-    r"^\s*(aims?|background|objectives?|purpose|introduction|context|abstract)\s*[:.]\s*",
-    re.IGNORECASE,
-)
+def _say_money(found: Found) -> list[SummarySentence]:
+    said = []
+    for kind, words in (
+        ("grant", "Federal money has gone to {}"),
+        ("funding", "{} filed to raise money from the public"),
+        ("company", "It also comes up in filings from {}"),
+    ):
+        some = list({i.title: (n, i) for n, i in reversed(found) if i.kind == kind}.values())
+        some = sorted(some, key=lambda pair: pair[0])[:2]
+        if some:
+            text = words.format(_names(some))
+            said.append(_sentence(text[:1].upper() + text[1:], some))
+    return said
 
 
-def _paper_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
-    if item.kind == "trial":
-        context = ", ".join(str(x) for x in (item.year, item.metric) if x)
-        label = f"Clinical study ({context})" if context else "Clinical study"
-        return SummarySentence(
-            text=f"{label}: {_quoted(item.title)}", citations=[n], quote=item.title
-        )
-    if not item.snippet or _garbled(item.snippet):
-        return None
-    finding = _first_sentence(_STUDY_LABEL.sub("", item.snippet), 130)
-    year = f" ({item.year})" if item.year else ""
-    return SummarySentence(
-        text=f"Published research{year}: {finding}", citations=[n], quote=finding
-    )
+def _readable(text: str) -> bool:
+    """Mostly Latin letters: the panel is in English, and so is the search."""
+    letters = [c for c in text if c.isalpha()]
+    return sum(c < "\u0250" for c in letters) > len(letters) * 0.8
 
 
-def _rule_sentence(n: int, item: LandscapeItem) -> SummarySentence:
-    if item.kind == "patent":
-        what, detail = "Patent", item.metric
-    else:
-        kind, _, agency = (item.metric or "Federal rule").partition(" · ")
-        what = {"Rule": "Final rule", "Proposed Rule": "Proposed rule"}.get(kind, kind)
-        detail = agency or None
-    context = ", ".join(str(x) for x in (item.year, detail) if x)
-    label = f"{what} ({context})" if context else what
-    return SummarySentence(text=f"{label}: {_quoted(item.title)}", citations=[n], quote=item.title)
+def _say_complaints(found: Found) -> list[SummarySentence]:
+    said = []
+    for n, item in found:
+        words = landscape_insight.complaint_words(item, 130)
+        if len(words) < 25 or not _readable(words):  # "Watch Apple" says nothing useful
+            continue
+        article = "An" if (item.topic or "")[:1].lower() in "aeiou" else "A"
+        who = f"{article} {item.topic} user" if item.topic else "Someone on Hacker News"
+        said.append(_sentence(f"{who} wrote {_quoted(words)}", [(n, item)], words.rstrip("…")))
+    return said[:2]
 
 
-# (lead, kinds, how many sentences, sentence builder, whether the most-engaged results lead)
+def _say_threads(found: Found) -> list[SummarySentence]:
+    top = sorted(found, key=lambda pair: -traction(pair[1]))[:2]
+    return [_sentence(f"On Hacker News, people discussed {_titles(top)}", top, top[0][1].title)]
+
+
+def _say_market(found: Found) -> list[SummarySentence]:
+    n, item = found[0]
+    return [_sentence(re.sub(r"\s*\([^)]*\)", "", item.snippet or item.title), [(n, item)])]
+
+
+def _say_interest(found: Found) -> list[SummarySentence]:
+    said = []
+    for n, item in found:
+        text = item.title
+        if item.kind == "adoption":
+            text = f"The {item.title} package gets {item.metric} on npm"
+        elif item.source == "Wikipedia page views":
+            change = re.search(r"(up|down) \d+%", item.snippet or "")
+            text = item.title.replace(": ", " gets ", 1)
+            text += f", {change.group(0)} on the year before" if change else ""
+        elif item.snippet:
+            before = re.search(r"[\d,]*\d", item.snippet)
+            text += f", against {before.group(0)} the year before" if before else ""
+        said.append(_sentence(text, [(n, item)], item.title))
+    return said[:3]
+
+
+def _say_research(found: Found) -> list[SummarySentence]:
+    # A title alone says little, so papers with an abstract lead.
+    top = sorted(found, key=lambda pair: not pair[1].snippet or _garbled(pair[1].snippet))[:2]
+    return [_sentence(f"Worth a look: {_titles(top)}", top, top[0][1].title)]
+
+
+def _say_rules(found: Found) -> list[SummarySentence]:
+    said = []
+    for n, item in found[:2]:
+        when, title = f" in {item.year}" if item.year else "", _quoted(_clip(item.title, 90) or "")
+        metric = item.metric or ""
+        if metric.startswith("FDA 510(k)"):
+            text = f"The FDA cleared {title}{when}"
+        elif item.kind == "patent":
+            text = f"A patent covers {title}"
+        else:
+            verb = "proposed" if metric.startswith("Proposed") else "published"
+            text = f"Regulators {verb} {title}{when}"
+        said.append(_sentence(text, [(n, item)], item.title))
+    return said
+
+
+# (how the paragraph opens, the evidence it covers, how it's said)
 _MONEY = ("funding", "company", "grant")
 _SOURCE_SECTIONS = (
-    ("The most used products nearby are these", ("product",), 4, _product_sentence, True),
-    (
-        "There's money moving around this too",
-        _MONEY,
-        4,
-        _money_sentence,
-        False,
-    ),
-    (
-        "People aren't fully happy with what they have",
-        ("complaint",),
-        3,
-        _complaint_sentence,
-        False,
-    ),
-    ("It comes up in conversation", ("discussion",), 2, _thread_sentence, False),
-    ("On the size of it", ("market",), 1, _market_sentence, False),
-    ("There are some signs of interest", ("signal", "adoption"), 3, _market_sentence, True),
-    ("Researchers have looked at this as well", ("research", "trial"), 3, _paper_sentence, False),
-    ("A few rules and patents to know about", ("regulation", "patent"), 2, _rule_sentence, False),
+    ("", ("product",), _say_products),
+    ("There's money moving around this too", _MONEY, _say_money),
+    ("People aren't fully happy with what they have", ("complaint",), _say_complaints),
+    ("", ("discussion",), _say_threads),
+    ("On the size of it", ("market",), _say_market),
+    ("There are some signs of interest", ("signal", "adoption"), _say_interest),
+    ("Researchers have looked at this as well", ("research", "trial"), _say_research),
+    ("A few rules and patents to know about", ("regulation", "patent"), _say_rules),
 )
 
 
 def summarize_from_sources(
-    items: list[LandscapeItem], terms: list[str] | None = None
+    items: list[LandscapeItem], terms: list[str] | None = None, said: set[int] | None = None
 ) -> list[SummaryParagraph]:
     """Built only from the sources' own words (no AI): who does it, who funds it, what customers
-    complain about, what people discuss, the market's size, what research shows, which rules apply."""
+    complain about, what people discuss, the market's size, what research shows, which rules apply.
+    ``said`` holds the reviews the opening already quotes."""
     numbered = list(enumerate(items, start=1))
     paragraphs: list[SummaryParagraph] = []
-    for lead, kinds, limit, build, by_traction in _SOURCE_SECTIONS:
-        matches = [(n, i) for n, i in numbered if i.kind in kinds]
+    for lead, kinds, say in _SOURCE_SECTIONS:
+        found = [(n, i) for n, i in numbered if i.kind in kinds]
         if kinds == _MONEY and terms:
-            matches = [(n, i) for n, i in matches if _on_topic(i, terms)]
-        if "research" in kinds:  # a title alone says little, so papers with an abstract lead
-            matches.sort(key=lambda pair: not pair[1].snippet)
-        if by_traction:
-            matches.sort(key=lambda pair: (-traction(pair[1]), pair[0]))
-        sentences = [s for s in (build(n, i) for n, i in matches) if s][:limit]
+            found = [(n, i) for n, i in found if _on_topic(i, terms)]
+        if kinds == ("complaint",):
+            found = [(n, i) for n, i in found if n not in (said or set())]
+        sentences = say(found) if found else []
         if sentences:
             paragraphs.append(SummaryParagraph(lead=lead, sentences=sentences))
 

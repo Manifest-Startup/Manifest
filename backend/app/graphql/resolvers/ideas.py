@@ -318,10 +318,12 @@ class IdeasQuery:
         found.items.extend(_published_ideas(info, user_id, found))
         ordered = service.mix_items(found.items)
         summary_by = "sources"
-        paragraphs = service.summarize_from_sources(ordered, found.terms)
         insight = service.read_from_sources(ordered, found.sources, found.terms)
+        said = {n for sentence in insight.take for n in sentence.citations}
+        paragraphs = service.summarize_from_sources(ordered, found.terms, said)
+        problem = None
         if has_key and ordered:
-            written = await _read_cached(text or query or "", ordered)
+            written, problem = await _read_cached(text or query or "", ordered)
             if written and written[0].take:
                 summary_by = "ai"
                 insight, paragraphs = written
@@ -346,6 +348,7 @@ class IdeasQuery:
             ],
             summary_by=summary_by,
             insight=_insight_type(insight),
+            ai_problem=problem,
         )
 
 
@@ -376,7 +379,7 @@ async def _search_cached(text: str, title: str, query: str | None, has_key: bool
 
 
 async def _read_cached(text: str, items: list):
-    """The AI read of these exact sources, or None when it could not be written."""
+    """(the AI read of these exact sources, None), or (None, why it could not be written)."""
     from app.services.ideas import landscape as service
 
     key = "\x1f".join(["insight-2", text, *(i.url or i.title for i in items)])
@@ -386,9 +389,18 @@ async def _read_cached(text: str, items: list):
             data = await service.ask_for_read(text, items)
         except Exception as exc:
             logger.warning(f"[idea_landscape] AI read failed: {exc}")
-            return None
+            return None, _key_problem(str(exc))
         _set_ai_cache("idea_landscape_insight", key, data)
-    return service.check_read(data, items, text)
+    return service.check_read(data, items, text), None
+
+
+def _key_problem(error: str) -> str:
+    """What the founder can act on; the provider's own message stays in the log."""
+    if "401" in error or "expired" in error or "invalid_api_key" in error:
+        return "OpenAI didn't accept your key, so AI hasn't read these for your idea."
+    if "insufficient_quota" in error:
+        return "Your OpenAI account is out of credit, so AI hasn't read these for your idea."
+    return "AI couldn't read these for your idea this time."
 
 
 def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:

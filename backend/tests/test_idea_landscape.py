@@ -353,8 +353,8 @@ def _items():
 def test_source_summary_cites_every_sentence_with_real_quotes():
     paragraphs = landscape.summarize_from_sources(_items())
     assert [p.lead for p in paragraphs] == [
-        "The most used products nearby are these",
-        "It comes up in conversation",
+        "",
+        "",
         "Researchers have looked at this as well",
     ]
     for paragraph in paragraphs:
@@ -363,18 +363,11 @@ def test_source_summary_cites_every_sentence_with_real_quotes():
             source = _items()[sentence.citations[0] - 1]
             if sentence.quote:
                 assert sentence.quote.lower() in f"{source.title} {source.snippet or ''}".lower()
-    assert (
-        paragraphs[0].sentences[0].text
-        == "Planner: meal plans from your pantry (Hacker News: 747 points)"
-    )
-    assert (
-        paragraphs[1].sentences[0].text
-        == "“AI recipe bot suggests chlorine gas” (Hacker News, 340 points)"
-    )
-    assert (
-        paragraphs[2].sentences[0].text
-        == "Published research (2025): Shopping frequency drives food waste."
-    )
+    assert [p.sentences[0].text for p in paragraphs] == [
+        "Planner looks like the most used option nearby",
+        "On Hacker News, people discussed “AI recipe bot suggests chlorine gas”",
+        "Worth a look: “Food waste study”",
+    ]
 
 
 def test_ai_summary_drops_invented_citations_and_quotes():
@@ -490,6 +483,7 @@ def test_source_summary_covers_money_complaints_market_and_rules():
             source="App Store reviews",
             snippet="I was charged after cancelling. Never again.",
             metric="1★ review · Big app",
+            topic="Big app",
         ),
         L(
             kind="market",
@@ -507,20 +501,21 @@ def test_source_summary_covers_money_complaints_market_and_rules():
     ]
     paragraphs = landscape.summarize_from_sources(items)
     assert [p.lead for p in paragraphs] == [
-        "The most used products nearby are these",
+        "",
         "There's money moving around this too",
         "People aren't fully happy with what they have",
         "On the size of it",
         "A few rules and patents to know about",
     ]
-    assert paragraphs[0].sentences[0].text.startswith("Big app")  # most traction leads
-    assert (
-        paragraphs[2].sentences[0].text == "“I was charged after cancelling.” (1★ review · Big app)"
-    )
-    assert paragraphs[1].sentences[0].text == (
-        "Mealthy, LLC — equity crowdfunding offering (Form C, 2022) referencing “meal plan”."
-    )
-    assert paragraphs[4].sentences[0].text == "Final rule (2025, FDA): “Food labeling”"
+    assert [[x.text for x in p.sentences] for p in paragraphs] == [
+        ["Big app looks like the most used option nearby", "Small launch comes next"],
+        ["Mealthy filed to raise money from the public"],
+        ["A Big app user wrote “I was charged after cancelling.”"],
+        ["9 US business locations."],
+        ["Regulators published “Food labeling” in 2025"],
+    ]
+    # A review the opening already quotes isn't repeated.
+    assert len(landscape.summarize_from_sources(items, said={4})) == 4
     for paragraph in paragraphs:
         for sentence in paragraph.sentences:
             source = items[sentence.citations[0] - 1]
@@ -535,21 +530,9 @@ def test_complaints_quote_the_complaint_not_the_polite_opener():
         source="App Store reviews",
         snippet="The concept for this app is perfect. But it crashes every time I scan a receipt.",
     )
-    sentence = landscape._complaint_sentence(1, item)
-    assert sentence.text == "“But it crashes every time I scan a receipt.”"
+    [sentence] = landscape._say_complaints([(1, item)])
+    assert sentence.text.endswith("wrote “But it crashes every time I scan a receipt.”")
     assert sentence.quote in item.snippet
-
-
-def test_study_labels_are_dropped_from_findings():
-    item = landscape.LandscapeItem(
-        kind="research",
-        title="Study",
-        source="OpenAlex",
-        snippet="Aim: Families plan meals weekly. More.",
-    )
-    assert (
-        landscape._paper_sentence(1, item).text == "Published research: Families plan meals weekly."
-    )
 
 
 @pytest.mark.asyncio
@@ -619,35 +602,48 @@ def test_garbled_abstracts_and_short_reviews_are_skipped():
         source="OpenAlex",
         snippet="The ef fect of the fee ding his to ry of dogs and of the ad di ti on",
     )
-    assert landscape._paper_sentence(1, scanned) is None
+    clear = L(kind="research", title="Diets", source="OpenAlex", snippet="Dogs eat more in winter.")
+    [papers] = landscape._say_research([(1, scanned), (2, clear)])
+    assert papers.citations == [2, 1]  # the readable one leads
     short = L(
         kind="complaint", title="Watch Apple", source="App Store reviews", snippet="Watch Apple"
     )
-    assert landscape._complaint_sentence(1, short) is None
+    assert landscape._say_complaints([(1, short)]) == []
 
 
-def test_sentences_keep_acronyms_and_put_launch_years_with_traction():
+def test_evidence_reads_as_plain_sentences_without_brackets():
     L = landscape.LandscapeItem
-    filing = L(
-        kind="company",
-        title="Know Labs, Inc.",
-        source="SEC EDGAR",
-        snippet="IPO registration statement (S-1, 2024) referencing “glucose monitor”.",
-    )
-    assert landscape._money_sentence(1, filing).text.startswith(
-        "Know Labs, Inc. — IPO registration"
-    )
-    repo = L(
-        kind="product",
-        title="growthbook/growthbook",
-        source="GitHub",
-        snippet="is an open source feature flags tool. Domain first archived in 2021 (Wayback Machine).",
-        metric="8.7k stars",
-    )
-    assert (
-        landscape._product_sentence(1, repo).text
-        == "growthbook: an open source feature flags tool. (GitHub: 8.7k stars; domain first archived 2021)"
-    )
+    items = [
+        L(
+            "product",
+            "Too Good To Go: End Food Waste",
+            "App Store",
+            metric="4.9★ from 625.2k ratings",
+        ),
+        L("product", "Samsung Food: Meal Planner", "App Store", metric="4.8★ from 6.5k ratings"),
+        L("product", "MealBoard - Meal Planner", "App Store", metric="4.7★ from 3.3k ratings"),
+        L(
+            "complaint",
+            "Bad",
+            "App Store reviews",
+            snippet="Не работает, второй и третий день нет.",
+        ),
+        L(
+            "regulation",
+            "Sleep feature",
+            "openFDA",
+            year=2026,
+            metric="FDA 510(k) clearance · Acme",
+        ),
+        L("company", "Know Labs, Inc.", "SEC EDGAR", snippet="IPO registration statement."),
+    ]
+    paragraphs = landscape.summarize_from_sources(items)
+    assert [x.text for p in paragraphs for x in p.sentences] == [
+        "Too Good To Go looks like the most used option nearby",
+        "Samsung Food and MealBoard come next",
+        "It also comes up in filings from Know Labs",
+        "The FDA cleared “Sleep feature” in 2026",
+    ]
 
 
 def test_compact_numbers_and_download_traction():

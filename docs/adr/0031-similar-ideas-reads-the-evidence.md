@@ -18,6 +18,8 @@ The panel had good cited sources but left the thinking to the founder: a list of
 - **One small picture per kind of evidence**, placed under its paragraph: ratings, public money, revenue, low reviews, threads, industry size and papers by year. Each plots one stated measure and says what it can't show; money that only shares a phrase with the note isn't drawn.
 - **The panel is titled "Market research"** because it covers far more than similar ideas. API names stay.
 
+- **It takes about a third of the window** (420 to 560px, drag to change, never over half), so lines hold 50 or more characters and the note stays first. The edge is a fading hairline, the next step sits under the opening read, and nothing in the panel animates while the founder writes.
+
 ## Consequences
 
 - `summary` stays for existing callers as the detail behind the read; its thirteen fixed leads are gone.

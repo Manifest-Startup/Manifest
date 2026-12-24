@@ -1,6 +1,7 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
+import PanelResizeHandle from 'features/ideas/components/PanelResizeHandle';
 import SimilarIdeas from 'features/ideas/components/SimilarIdeas';
 import { landscapeVar } from 'features/core/apollo/localState';
 import type { IdeaLandscape, LandscapeItem } from 'features/core/apollo/operationTypes';
@@ -42,7 +43,7 @@ const show = (shown = data) => {
   return render(<MemoryRouter><SimilarIdeas ideaId="one" /></MemoryRouter>);
 };
 
-describe('Similar ideas, read', () => {
+describe('Market research', () => {
   it('reads as one conversation, with no headings or labels', () => {
     const { container } = show();
     const [read] = Array.from(container.querySelectorAll('.manifest-summary p'));
@@ -69,6 +70,22 @@ describe('Similar ideas, read', () => {
     expect(list.closest('details')).toBeNull();
     expect(Array.from(list.querySelectorAll('.manifest-source-number')).map((n) => n.textContent)).toEqual(['2', '3']);
     expect(screen.getByText(/npm didn’t answer/)).toBeInTheDocument();
+  });
+
+  it('says when a saved key failed, and where to fix it', () => {
+    show({ ...data, aiAvailable: true, aiProblem: "OpenAI didn't accept your key." });
+    expect(screen.getByText(/didn't accept your key/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Check your key' })).toHaveAttribute('href', '/account#ai-key');
+  });
+
+  it('resizes from the keyboard within its limits, and resets', () => {
+    const onResize = jest.fn();
+    render(<PanelResizeHandle width={350} onResize={onResize} />);
+    const edge = screen.getByRole('separator', { name: 'Resize market research' });
+    fireEvent.keyDown(edge, { key: 'ArrowLeft' });
+    fireEvent.keyDown(edge, { key: 'ArrowRight' });
+    fireEvent.doubleClick(edge);
+    expect(onResize.mock.calls).toEqual([[374], [340], [null]]);
   });
 
   it('draws each picture under the paragraph about the same evidence', () => {

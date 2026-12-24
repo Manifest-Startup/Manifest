@@ -224,3 +224,52 @@ def test_one_giant_is_named_in_the_caption_so_the_other_bars_stay_readable():
     bars = next(v for v in insight.insight_from_sources(items, []).visuals if v.kind == "bars")
     assert bars.takeaway == "Giant is far ahead at 625.2K ratings. Here's everyone else"
     assert [(p.label, p.y) for p in bars.points] == [("Big", 6500), ("Middle", 2200), ("Small", 90)]
+
+
+@pytest.mark.asyncio
+async def test_a_rejected_github_token_falls_back_to_public_search(monkeypatch):
+    monkeypatch.setenv("MANIFEST_GITHUB_TOKEN", "expired")
+    repos = {"items": [{"full_name": "a/pantry", "stargazers_count": 5}]}
+
+    def handler(request):
+        rejected = "authorization" in request.headers
+        return httpx.Response(401 if rejected else 200, json=repos)
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        assert [i.title for i in await landscape._github(client, "pantry")] == ["a/pantry"]
+
+
+@pytest.mark.asyncio
+async def test_a_single_npm_package_is_counted():
+    package = {"name": "meal-plan", "description": "A meal plan kit", "links": {}}
+
+    def handler(request):
+        if request.url.host == "api.npmjs.org":
+            return httpx.Response(200, json={"downloads": 52000, "package": "meal-plan"})
+        return httpx.Response(200, json={"objects": [{"package": package}]})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        [found] = await public_data.npm_packages(client, "meal plan")
+    assert found.metric == "52k weekly downloads"
+
+
+def test_a_failed_key_is_explained_without_the_providers_message():
+    from app.graphql.resolvers.ideas import _key_problem
+
+    assert "didn't accept your key" in _key_problem("Error code: 401 - expired_secret_key sk-abc")
+    assert "sk-abc" not in _key_problem("Error code: 401 - expired_secret_key sk-abc")
+    assert "out of credit" in _key_problem("Error code: 429 - insufficient_quota")
+
+
+def test_agents_get_the_whole_read():
+    import json
+    from pathlib import Path
+
+    catalog = Path(__file__).parents[2] / "mcp_server/src/manifest_cli/catalog.json"
+    text = json.dumps(json.loads(catalog.read_text()))
+    assert "insight { take { text" in text and "points { label x y source }" in text
+
+
+def test_someone_who_is_happy_is_not_counted_as_complaining():
+    assert landscape._complains("I hate typing every item in by hand")
+    assert not landscape._complains("I have had it for years and never had an issue finding one")
