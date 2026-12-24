@@ -632,6 +632,36 @@ type Idea {
   updatedAt: DateTime
 }
 
+type IdeaDeckFile {
+  filename: String!
+
+  """
+  Downloads the file without signing in. Anyone with it can, until it expires.
+  """
+  url: String!
+  expiresAt: String!
+}
+
+type IdeaDeckShare {
+  ideaId: String!
+  title: String!
+
+  """The slides as they are now, in Markdown."""
+  deck: String!
+
+  """
+  True when no pitch deck is written yet and the slides come from the note.
+  """
+  fromNote: Boolean!
+  canShare: Boolean!
+
+  """Anyone with this link sees the shared slides, and only those."""
+  url: String
+
+  """False when the link still shows older slides."""
+  upToDate: Boolean!
+}
+
 type IdeaGuideBrief {
   """The guide's persona and rules."""
   instructions: String!
@@ -1176,6 +1206,8 @@ type Mutation {
   respondToInvitation(ideaId: String!, accept: Boolean!): Boolean!
   updateCollaboratorRole(ideaId: String!, targetUserId: String!, newRole: String!): Boolean!
   removeCollaborator(ideaId: String!, targetUserId: String!): Boolean!
+  shareIdeaDeck(ideaId: String!): IdeaDeckShare!
+  stopSharingIdeaDeck(ideaId: String!): IdeaDeckShare!
   createIdeaVersion(ideaId: String!, changeSummary: String = null): IdeaVersion!
   restoreIdeaVersion(ideaId: String!, versionId: String!): Boolean!
   adminSetUserRole(targetUserId: String!, role: String!): Boolean!
@@ -1475,6 +1507,14 @@ type Query {
   ideaLivePresence(ideaId: String!): [LiveNoteParticipant!]!
   mySharedIdeas: [SharedIdea!]!
   myCollaborationInvitations: [CollaborationInvitation!]!
+  ideaDeckShare(ideaId: String!): IdeaDeckShare!
+  ideaDeckFile(
+    ideaId: String!
+
+    """pdf or pptx (PowerPoint)"""
+    format: String! = "pdf"
+  ): IdeaDeckFile!
+  sharedDeck(token: String!): SharedDeck
   ideaVersions(ideaId: String!): [IdeaVersion!]!
   checkIdeaAccess(ideaId: String!): AccessCheckResult!
   ideaQualificationSession(sessionId: String!): IdeaQualificationSession
@@ -1567,6 +1607,11 @@ type SessionInfo {
   `browser` or `cli` (a Manifest CLI session; `userAgent` holds its label).
   """
   kind: String!
+}
+
+type SharedDeck {
+  title: String!
+  deck: String!
 }
 
 type SharedIdea {

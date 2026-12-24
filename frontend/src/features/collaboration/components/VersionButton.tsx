@@ -1,19 +1,20 @@
 import React, { useEffect, useState } from 'react';
-import Button from 'features/common-ui/Button';
 import { HistoryIcon } from 'features/common-ui/icons';
 import { subscribeToVoiceCollaborationCommand } from 'features/voice/voiceCommandEvents';
-import VersionHistory from './VersionHistory';
+import VersionHistory, { type CurrentNote } from './VersionHistory';
 
 interface VersionButtonProps {
   ideaId: string;
   className?: string;
   onVersionRestored?: () => void;
+  getCurrentNote?: () => CurrentNote;
 }
 
 export const VersionButton: React.FC<VersionButtonProps> = ({ 
   ideaId, 
   className = '',
-  onVersionRestored 
+  onVersionRestored,
+  getCurrentNote,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -27,23 +28,25 @@ export const VersionButton: React.FC<VersionButtonProps> = ({
 
   return (
     <>
-      <Button
+      <button
         aria-label="Open history"
         onClick={() => setIsOpen(true)}
         data-testid="version-button"
-        className={`h-11 w-11 p-0 text-gray500 dark:text-gray400 ${className}`}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        className={`manifest-sidebar-icon ${className}`}
         title="Version history"
         type="button"
-        variant="ghost"
       >
-        <HistoryIcon className="h-4 w-4" />
-      </Button>
+        <HistoryIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+      </button>
 
       <VersionHistory 
         ideaId={ideaId} 
         isOpen={isOpen} 
         onClose={() => setIsOpen(false)}
         onVersionRestored={onVersionRestored}
+        getCurrentNote={getCurrentNote}
       />
     </>
   );

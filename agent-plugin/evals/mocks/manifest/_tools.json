@@ -3036,6 +3036,61 @@
    }
   },
   {
+   "name": "idea_deck_file",
+   "title": "Idea deck file",
+   "description": "The idea's pitch deck as a PDF or PowerPoint file: a download link good for 10 minutes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "format": {
+      "type": "string",
+      "description": "pdf or pptx (PowerPoint)",
+      "default": "pdf"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea deck file",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "idea_deck_share",
+   "title": "Idea deck share",
+   "description": "The idea as a pitch deck, and its share link if the owner turned one on.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea deck share",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "idea_guide_brief",
    "title": "Idea guide brief",
    "description": "For AI agents: write the idea guide's next message with your own model, no OpenAI key needed. To start, pass ideaId (or initialIdeaText); to reply, pass sessionId and the founder's userMessage. Follow instructions, write the reply in replyFormat, then send it as guideReply to start_idea_qualification or continue_idea_qualification (with the same userMessage). Saves nothing.",
@@ -5438,6 +5493,59 @@
    }
   },
   {
+   "name": "share_idea_deck",
+   "title": "Share idea deck",
+   "description": "Turn on the link to an idea's pitch deck, or update the slides it shows. Anyone with the link can see those slides without an account; the note stays private. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Share idea deck",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": true
+   }
+  },
+  {
+   "name": "shared_deck",
+   "title": "Shared deck",
+   "description": "The slides behind a deck link. No account needed; null when the link is off.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "token": {
+      "type": "string"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "token"
+    ]
+   },
+   "annotations": {
+    "title": "Shared deck",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "standing_authorizations",
    "title": "Standing authorizations",
    "description": "What Manifest may do without asking each time (ADR 0022), with this week's uses.",
@@ -5583,6 +5691,35 @@
     "destructiveHint": false,
     "idempotentHint": false,
     "openWorldHint": true
+   }
+  },
+  {
+   "name": "stop_sharing_idea_deck",
+   "title": "Stop sharing idea deck",
+   "description": "Turn off the link to an idea's pitch deck. The old link stops working for good. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Stop sharing idea deck",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
    }
   },
   {

@@ -255,6 +255,8 @@ Messaging/collaboration:
 - `respondToInvitation(ideaId, accept)`
 - `updateCollaboratorRole(ideaId, targetUserId, newRole)`
 - `removeCollaborator(ideaId, targetUserId)`
+- `shareIdeaDeck(ideaId)` — turns on the link to the idea's pitch deck, or updates the slides it shows; owner only. `ideaDeckShare(ideaId)` reads the deck and the link, `ideaDeckFile(ideaId, format)` returns a 10-minute download link to the PDF or PowerPoint file, and `sharedDeck(token)` is public (ADR 0032)
+- `stopSharingIdeaDeck(ideaId)` — turns the link off for good
 - `createIdeaVersion(ideaId, changeSummary)`
 - `restoreIdeaVersion(ideaId, versionId)`
 
@@ -269,6 +271,17 @@ Messaging/collaboration:
 - `PATCH /api/v1/ideas/{idea_id}`
 - `DELETE /api/v1/ideas/{idea_id}`
 - `POST /api/v1/ideas/{idea_id}/generate`
+- `GET /api/v1/ideas/{idea_id}/versions` - every saved version, newest first; saving adds to it.
+- `POST /api/v1/ideas/{idea_id}/versions/{version_id}/restore` - put an earlier version back.
+- `GET /api/v1/ideas/{idea_id}/deck` - the idea as a pitch deck, and its share link if one is on.
+- `GET /api/v1/ideas/{idea_id}/deck.pdf` or `deck.pptx` - the deck as a PDF or PowerPoint file.
+- `PUT /api/v1/ideas/{idea_id}/deck/share` - turn on the public link, or update its slides;
+  `DELETE` turns it off for good.
+- `GET /api/v1/ideas/{idea_id}/collaborators` - who works on the idea; `POST` invites by `email`
+  and `role`; `PATCH` and `DELETE` on `/collaborators/{user_id}` change or remove someone.
+- `GET /api/v1/ideas/{idea_id}/market-research` - competitors, prices, market size and the
+  evidence gap, each with its source. Optional `query`.
+- `GET /api/deck-files/{token}` — the file behind an `ideaDeckFile` link; no sign-in, 10 minutes
 - `GET /api/v1/usage`
 
 ### `/api/privacy` (browser privacy preferences)

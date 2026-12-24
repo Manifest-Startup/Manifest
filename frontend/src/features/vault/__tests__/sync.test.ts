@@ -140,6 +140,16 @@ describe("a vault synced with the Manifest account", () => {
 });
 
 describe("vault version history", () => {
+  it("lists the note as it is saved now, once", async () => {
+    const { store } = await setup();
+    const idea = await store.create("History", "<p>First draft.</p>");
+    await store.update(idea.ideaId, { description: "<p>Second draft.</p>" });
+    await store.update(idea.ideaId, { description: "<p>Final words.</p>" });
+    const versions = await store.versions(idea.ideaId);
+    expect(versions[0].description).toContain("Final words.");
+    expect(await store.versions(idea.ideaId)).toHaveLength(versions.length);
+  });
+
   it("saves, lists and restores versions, keeping the replaced one", async () => {
     const { store } = await setup();
     const idea = await store.create("History", "<p>First draft.</p>");

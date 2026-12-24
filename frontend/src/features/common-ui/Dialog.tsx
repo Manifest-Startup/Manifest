@@ -1,4 +1,5 @@
 import React, { ReactNode, RefObject, useId } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "./hooks/useDialog";
 
 interface DialogProps {
@@ -31,7 +32,8 @@ export const Dialog: React.FC<DialogProps> = ({
   const titleId = useId();
   const descriptionId = useId();
   if (!open) return null;
-  return (
+  // On the body, so a sticky or layered parent can never cover part of it.
+  return createPortal(
     <div className="manifest-modal-backdrop" role="presentation" onClick={onClose}>
       <div
         ref={ref}
@@ -69,7 +71,8 @@ export const Dialog: React.FC<DialogProps> = ({
         </div>
         <div className="manifest-modal-body">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

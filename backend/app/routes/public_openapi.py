@@ -13,6 +13,7 @@ import copy
 from functools import lru_cache
 from typing import Any
 
+from app.services.documents import deck_files
 from app.services.web.agent_content import SITE_ORIGIN
 from fastapi.openapi.utils import get_openapi
 
@@ -86,6 +87,88 @@ _COMPONENT_SCHEMAS: dict[str, Any] = {
         "properties": {"object": {"type": "string", "enum": ["usage"]}},
         "additionalProperties": True,
     },
+    "IdeaVersionList": {
+        "type": "object",
+        "description": "Every saved version of the idea, newest first.",
+        "properties": {
+            "object": {"type": "string", "enum": ["list"]},
+            "data": {
+                "type": "array",
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "object": {"type": "string", "enum": ["idea_version"]},
+                        "version_id": {"type": "string"},
+                        "version_number": {"type": "integer"},
+                        "title": {"type": ["string", "null"]},
+                        "description": {"type": ["string", "null"]},
+                        "created_at": {"type": ["string", "null"], "format": "date-time"},
+                        "change_summary": {"type": ["string", "null"]},
+                        "kind": {"type": ["string", "null"]},
+                    },
+                },
+            },
+        },
+    },
+    "Deck": {
+        "type": "object",
+        "description": "The idea as a pitch deck, and its public link if one is on.",
+        "properties": {
+            "object": {"type": "string", "enum": ["deck"]},
+            "idea_id": {"type": "string"},
+            "title": {"type": "string"},
+            "deck": {"type": "string", "description": "The slides, in Markdown."},
+            "from_note": {
+                "type": "boolean",
+                "description": "True when no deck is written yet and the slides come from the note.",
+            },
+            "can_share": {"type": "boolean"},
+            "url": {"type": ["string", "null"], "description": "Null while the link is off."},
+            "up_to_date": {
+                "type": "boolean",
+                "description": "False when the link still shows older slides.",
+            },
+        },
+    },
+    "CollaboratorList": {
+        "type": "object",
+        "properties": {
+            "object": {"type": "string", "enum": ["list"]},
+            "data": {"type": "array", "items": {"$ref": "#/components/schemas/Collaborator"}},
+        },
+    },
+    "Collaborator": {
+        "type": "object",
+        "properties": {
+            "object": {"type": "string", "enum": ["collaborator"]},
+            "user_id": {"type": "string"},
+            "role": {"type": "string", "enum": ["owner", "editor", "commenter", "viewer"]},
+            "status": {"type": "string", "enum": ["accepted", "pending"]},
+            "user_name": {"type": ["string", "null"]},
+            "user_email": {"type": ["string", "null"]},
+        },
+    },
+    "Invitation": {
+        "type": "object",
+        "properties": {
+            "object": {"type": "string", "enum": ["invitation"]},
+            "email": {"type": "string"},
+            "role": {"type": "string"},
+        },
+    },
+    "CollaboratorRemoved": {
+        "type": "object",
+        "properties": {"deleted": {"type": "boolean"}, "user_id": {"type": "string"}},
+    },
+    "MarketResearch": {
+        "type": "object",
+        "description": (
+            "What the app's Market research panel shows: `insight` (the short read, its charts "
+            "and the evidence gap), `items` (every result with its link) and `sources`."
+        ),
+        "properties": {"object": {"type": "string", "enum": ["market_research"]}},
+        "additionalProperties": True,
+    },
     "ApiInfo": {
         "type": "object",
         "properties": {
@@ -138,6 +221,17 @@ _OPERATIONS: dict[str, tuple[str, str, str | None]] = {
     "delete_idea": ("200", "IdeaDeleted", "ideas.write"),
     "generate_documents": ("200", "GenerationResult", "ideas.write"),
     "get_usage": ("200", "Usage", None),
+    "list_versions": ("200", "IdeaVersionList", "ideas.read"),
+    "restore_version": ("200", "Idea", "ideas.write"),
+    "get_deck_file": ("200", "", "ideas.read"),  # before get_deck: matched by prefix
+    "get_deck": ("200", "Deck", "ideas.read"),
+    "share_deck": ("200", "Deck", "ideas.write"),
+    "stop_sharing_deck": ("200", "Deck", "ideas.write"),
+    "list_collaborators": ("200", "CollaboratorList", "ideas.read"),
+    "invite_collaborator": ("200", "Invitation", "ideas.write"),
+    "update_collaborator": ("200", "Collaborator", "ideas.write"),
+    "remove_collaborator": ("200", "CollaboratorRemoved", "ideas.write"),
+    "market_research": ("200", "MarketResearch", "ideas.read"),
 }
 
 
@@ -195,7 +289,7 @@ def _build() -> dict[str, Any]:
                 raise ValueError(f"duplicate operationId {op_id}")
             seen_ids.add(op_id)
             operation["operationId"] = op_id
-            operation["tags"] = ["Ideas"] if "idea" in op_id else ["API"]
+            operation["tags"] = ["Ideas"] if "/ideas" in _path else ["API"]
 
             # Auth travels in the security scheme, not as a header parameter.
             params = [
@@ -213,6 +307,9 @@ def _build() -> dict[str, Any]:
             success: dict[str, Any] = {"description": "Successful response."}
             if schema_name:
                 success["content"] = _json(schema_name)
+            elif op_id == "get_deck_file":
+                binary = {"schema": {"type": "string", "format": "binary"}}
+                success["content"] = dict.fromkeys(deck_files.FORMATS.values(), binary)
             responses[status] = success
             if "422" in operation.get("responses", {}):
                 responses["422"] = operation["responses"]["422"]

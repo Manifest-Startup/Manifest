@@ -65,19 +65,20 @@ export const FocusIcon: React.FC<IconProps> = ({ className = "h-5 w-5", strokeWi
   </svg>
 );
 
+/* History and share sit side by side: both fill 16 by 16 of the 24 box, so neither looks smaller. */
 export const HistoryIcon: React.FC<IconProps> = ({ className = "h-5 w-5", strokeWidth = 1.9 }) => (
-  <svg className={className} {...baseSvgProps}>
-    <path d="M4 5v4h4" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
-    <path d="M4.8 12a7.2 7.2 0 1 0 2.1-5.1L4 9" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
-    <path d="M12 8.5V12l2.4 1.6" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  <svg className={className} {...baseSvgProps} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth}>
+    <path d="M4 12a8 8 0 1 0 2.7-5.99L4 8.5" />
+    <path d="M4 4.25V8.5h4.25" />
+    <path d="M12 7.75V12l2.9 1.75" />
   </svg>
 );
 
 export const ShareIcon: React.FC<IconProps> = ({ className = "h-5 w-5", strokeWidth = 1.9 }) => (
-  <svg className={className} {...baseSvgProps}>
-    <path d="M12 15V4.5" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
-    <path d="m8.5 8 3.5-3.5L15.5 8" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
-    <path d="M7.5 11.5v5A2.5 2.5 0 0 0 10 19h4a2.5 2.5 0 0 0 2.5-2.5v-5" strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth} />
+  <svg className={className} {...baseSvgProps} strokeLinecap="round" strokeLinejoin="round" strokeWidth={strokeWidth}>
+    <path d="M12 14V3.75" />
+    <path d="M8.25 7.25 12 3.5l3.75 3.75" />
+    <path d="M8 10H7a2.25 2.25 0 0 0-2.25 2.25v5.5A2.25 2.25 0 0 0 7 20h10a2.25 2.25 0 0 0 2.25-2.25v-5.5A2.25 2.25 0 0 0 17 10h-1" />
   </svg>
 );
 

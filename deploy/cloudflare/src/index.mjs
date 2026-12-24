@@ -129,9 +129,10 @@ async function handleRequest(request, env, ctx) {
       ]);
       const isIdeaRoute = /^\/ideas\/[^/]+(?:\/[^/]+)?$/.test(pathname);
       const isMessageRoute = /^\/messages\/[^/]+$/.test(pathname);
+      const isDeckRoute = /^\/deck\/[^/]+$/.test(pathname);
       const hasAssetExtension = /\.[a-zA-Z0-9]{1,10}$/.test(pathname);
       let response;
-      if (knownSpaRoutes.has(pathname) || isIdeaRoute || isMessageRoute) {
+      if (knownSpaRoutes.has(pathname) || isIdeaRoute || isMessageRoute || isDeckRoute) {
         response = await env.ASSETS.fetch(new Request(new URL("/", request.url), request));
         if (pathname !== "/" && response.ok && (response.headers.get("content-type") || "").includes("text/html")) {
           const headers = new Headers(response.headers);

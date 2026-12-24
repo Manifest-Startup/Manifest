@@ -4,7 +4,7 @@
  *   Manifest/.history/<manifest_id>/<2026-11-19T10-05-00-000Z> <kind>.md
  *
  * Each snapshot is the whole idea file as it was, so it opens in any editor. Snapshots are
- * taken while you write (at most every few minutes), when you save a version yourself,
+ * taken while you write (at most every few minutes), when you open the history,
  * before a restore, and for whichever side lost a sync conflict, so nothing is ever lost.
  * Git isn't used because a .git folder inside iCloud Drive gets corrupted by sync, and it
  * would need a heavy library in the browser.
@@ -62,6 +62,18 @@ export class VaultHistory {
     const files = await this.fs.list(this.dir(ideaId));
     const times = files.map((f) => Date.parse(fromStamp(f.path.split("/").pop()!.split(" ")[0])));
     return times.length ? Math.max(...times.filter(Number.isFinite)) : 0;
+  }
+
+  /** Snapshot the note as it is now, unless the newest snapshot already says the same. */
+  async keepCurrent(ideaId: string, content: string): Promise<void> {
+    const newest = (await this.fs.list(this.dir(ideaId))).map((f) => f.path).sort().pop();
+    if (newest) {
+      const now = parseIdeaFile(content, "");
+      const kept = parseIdeaFile((await this.fs.read(newest)) ?? "", "");
+      const same = (["title", "body", "skills"] as const).every((k) => JSON.stringify(now[k]) === JSON.stringify(kept[k]));
+      if (same) return;
+    }
+    await this.save(ideaId, content, "auto");
   }
 
   async list(ideaId: string): Promise<Snapshot[]> {

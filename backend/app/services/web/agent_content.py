@@ -261,6 +261,16 @@ keys default to `read`.
 - `POST /api/v1/ideas/{idea_id}/generate` - generate documents; `document_types` is any of
   `business_model_canvas`, `pitch_deck`, `prd`, `patent`. The call is synchronous and can
   take a while because it runs AI generation.
+- `GET /api/v1/ideas/{idea_id}/versions` - every saved version, newest first; saving adds to it.
+- `POST /api/v1/ideas/{idea_id}/versions/{version_id}/restore` - put an earlier version back.
+- `GET /api/v1/ideas/{idea_id}/deck` - the idea as a pitch deck, and its share link if one is on.
+- `GET /api/v1/ideas/{idea_id}/deck.pdf` or `deck.pptx` - the deck as a PDF or PowerPoint file.
+- `PUT /api/v1/ideas/{idea_id}/deck/share` - turn on the public link, or update its slides;
+  `DELETE` turns it off for good.
+- `GET /api/v1/ideas/{idea_id}/collaborators` - who works on the idea; `POST` invites by `email`
+  and `role`; `PATCH` and `DELETE` on `/collaborators/{user_id}` change or remove someone.
+- `GET /api/v1/ideas/{idea_id}/market-research` - competitors, prices, market size and the
+  evidence gap, each with its source. Optional `query`.
 - `GET /api/v1/usage` - usage statistics for your API client.
 
 ## Quickstart

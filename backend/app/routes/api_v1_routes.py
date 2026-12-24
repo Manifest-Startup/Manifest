@@ -5,19 +5,22 @@ REST API endpoints for programmatic access to Manifest features.
 Similar to OpenAI's API structure.
 """
 
+import dataclasses
 import time
 import uuid
-from collections.abc import Callable
+from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any, TypedDict
 
 from app.db.database import db_client
 from app.managers.manifest_manager import ManifestManager
 from app.services.documents.provisional_patent import ProvisionalPatent
+from app.services.ideas.collaboration import create_collaboration_service
+from app.services.ideas.deck_share import DeckShareService
 from app.services.identity.api_keys import api_key_service, api_usage_service
 from app.utils.logger import logger
-from fastapi import APIRouter, Depends, Header, HTTPException
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Depends, Header, HTTPException, Request
+from fastapi.responses import JSONResponse, Response
 from pydantic import BaseModel, Field
 
 router = APIRouter(prefix="/api/v1", tags=["API v1"])
@@ -209,6 +212,15 @@ class IdeaCreate(BaseModel):
 class IdeaUpdate(BaseModel):
     title: str | None = Field(None, description="New title for the idea")
     description: str | None = Field(None, description="New description for the idea")
+
+
+class CollaboratorInvite(BaseModel):
+    email: str = Field(..., description="Who to invite", min_length=3, max_length=320)
+    role: str = Field("viewer", description="viewer, commenter or editor")
+
+
+class CollaboratorUpdate(BaseModel):
+    role: str = Field(..., description="viewer, commenter or editor")
 
 
 class DocumentGenerate(BaseModel):
@@ -490,6 +502,256 @@ async def generate_documents(
             error_type="server_error",
             code="internal_error",
         ) from e
+
+
+async def _for_idea(
+    auth_info: AuthInfo, idea_id: str, endpoint: str, work: Callable[[dict], Awaitable[Any]]
+) -> Any:
+    """Run ``work`` on the caller's idea: one place for ownership, usage and error replies."""
+    start_time = time.time()
+    try:
+        result = await work(_get_user_idea_or_raise(idea_id, auth_info))
+    except HTTPException:
+        raise
+    except PermissionError as e:
+        raise _api_error(403, str(e), "permission_error", "forbidden") from e
+    except ValueError as e:
+        raise _api_error(400, str(e), "invalid_request_error", "invalid_request") from e
+    except Exception as e:
+        logger.error(f"Error in {endpoint}: {e}")
+        raise _api_error(
+            500, "Something went wrong. Try again.", "server_error", "internal_error"
+        ) from e
+    _record_usage(auth_info, endpoint=endpoint, response_code=200, start_time=start_time)
+    return result
+
+
+def _require_full_account(auth_info: AuthInfo) -> None:
+    from app.services.identity.guest_workspace import fetch_user_is_guest
+
+    if fetch_user_is_guest(db_client, auth_info["user_id"]):
+        raise PermissionError("Create an account to use this feature.")
+
+
+@router.get("/ideas/{idea_id}/versions")
+async def list_versions(idea_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.read"))):
+    """Every saved version of an idea, newest first. Saving an idea adds to it on its own."""
+
+    async def work(_idea: dict) -> dict:
+        versions = await create_collaboration_service(db_client).get_versions(
+            idea_id, auth_info["user_id"]
+        )
+        keep = ("version_id", "version_number", "title", "description", "created_at")
+        return {
+            "object": "list",
+            "data": [
+                {
+                    "object": "idea_version",
+                    **{key: version.get(key) for key in keep},
+                    "change_summary": version.get("change_summary"),
+                    "kind": version.get("version_kind"),
+                }
+                for version in versions
+            ],
+        }
+
+    return await _for_idea(auth_info, idea_id, "GET /ideas/{id}/versions", work)
+
+
+@router.post("/ideas/{idea_id}/versions/{version_id}/restore")
+async def restore_version(
+    idea_id: str,
+    version_id: str,
+    request: Request,
+    auth_info: AuthInfo = Depends(require_scope("ideas.write")),
+):
+    """Put an earlier version back. What was there before is kept as a version."""
+
+    async def work(_idea: dict) -> dict:
+        from app.graphql.resolvers.collaboration import after_restore
+
+        user_id = auth_info["user_id"]
+        await create_collaboration_service(db_client).restore_version(idea_id, version_id, user_id)
+        await after_restore(db_client, request, idea_id, user_id)
+        return {"object": "idea", **format_idea(_get_user_idea_or_raise(idea_id, auth_info))}
+
+    return await _for_idea(auth_info, idea_id, "POST /ideas/{id}/versions/{id}/restore", work)
+
+
+@router.get("/ideas/{idea_id}/deck")
+async def get_deck(idea_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.read"))):
+    """The idea as a pitch deck, and its share link if one is on."""
+
+    async def work(_idea: dict) -> dict:
+        state = await DeckShareService(db_client).get(idea_id, auth_info["user_id"])
+        return {"object": "deck", **state}
+
+    return await _for_idea(auth_info, idea_id, "GET /ideas/{id}/deck", work)
+
+
+@router.get("/ideas/{idea_id}/deck.{file_format}")
+async def get_deck_file(
+    idea_id: str, file_format: str, auth_info: AuthInfo = Depends(require_scope("ideas.read"))
+):
+    """The pitch deck as a file: ``deck.pdf`` or ``deck.pptx``."""
+
+    async def work(_idea: dict) -> Response:
+        return deck_file_response(
+            *await DeckShareService(db_client).file(idea_id, auth_info["user_id"], file_format)
+        )
+
+    return await _for_idea(auth_info, idea_id, "GET /ideas/{id}/deck.{format}", work)
+
+
+@router.put("/ideas/{idea_id}/deck/share")
+async def share_deck(idea_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.write"))):
+    """Turn on the public link to the deck, or update the slides it shows."""
+
+    async def work(_idea: dict) -> dict:
+        _require_full_account(auth_info)
+        state = await DeckShareService(db_client).share(idea_id, auth_info["user_id"])
+        return {"object": "deck", **state}
+
+    return await _for_idea(auth_info, idea_id, "PUT /ideas/{id}/deck/share", work)
+
+
+@router.delete("/ideas/{idea_id}/deck/share")
+async def stop_sharing_deck(
+    idea_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.write"))
+):
+    """Turn the public link off for good."""
+
+    async def work(_idea: dict) -> dict:
+        state = await DeckShareService(db_client).stop(idea_id, auth_info["user_id"])
+        return {"object": "deck", **state}
+
+    return await _for_idea(auth_info, idea_id, "DELETE /ideas/{id}/deck/share", work)
+
+
+@router.get("/ideas/{idea_id}/collaborators")
+async def list_collaborators(
+    idea_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.read"))
+):
+    """Everyone working on an idea, the owner included."""
+
+    async def work(_idea: dict) -> dict:
+        people = await create_collaboration_service(db_client).collaborators_for_viewer(
+            idea_id, auth_info["user_id"]
+        )
+        keep = ("user_id", "role", "status", "user_name", "user_email")
+        return {
+            "object": "list",
+            "data": [
+                {"object": "collaborator", **{key: person.get(key) for key in keep}}
+                for person in people
+            ],
+        }
+
+    return await _for_idea(auth_info, idea_id, "GET /ideas/{id}/collaborators", work)
+
+
+@router.post("/ideas/{idea_id}/collaborators")
+async def invite_collaborator(
+    idea_id: str,
+    invite: CollaboratorInvite,
+    auth_info: AuthInfo = Depends(require_scope("ideas.write")),
+):
+    """Invite someone by email to work on an idea."""
+
+    async def work(_idea: dict) -> dict:
+        _require_full_account(auth_info)
+        await create_collaboration_service(db_client).invite_collaborator(
+            idea_id=idea_id,
+            inviter_id=auth_info["user_id"],
+            invitee_email=invite.email,
+            role=invite.role,
+        )
+        return {"object": "invitation", "email": invite.email, "role": invite.role}
+
+    return await _for_idea(auth_info, idea_id, "POST /ideas/{id}/collaborators", work)
+
+
+@router.patch("/ideas/{idea_id}/collaborators/{user_id}")
+async def update_collaborator(
+    idea_id: str,
+    user_id: str,
+    change: CollaboratorUpdate,
+    auth_info: AuthInfo = Depends(require_scope("ideas.write")),
+):
+    """Change what someone can do on an idea."""
+
+    async def work(_idea: dict) -> dict:
+        await create_collaboration_service(db_client).update_collaborator_role(
+            idea_id, auth_info["user_id"], user_id, change.role
+        )
+        return {"object": "collaborator", "user_id": user_id, "role": change.role}
+
+    return await _for_idea(auth_info, idea_id, "PATCH /ideas/{id}/collaborators/{id}", work)
+
+
+@router.delete("/ideas/{idea_id}/collaborators/{user_id}")
+async def remove_collaborator(
+    idea_id: str, user_id: str, auth_info: AuthInfo = Depends(require_scope("ideas.write"))
+):
+    """Take someone off an idea."""
+
+    async def work(_idea: dict) -> dict:
+        await create_collaboration_service(db_client).remove_collaborator(
+            idea_id, auth_info["user_id"], user_id
+        )
+        return {"deleted": True, "user_id": user_id}
+
+    return await _for_idea(auth_info, idea_id, "DELETE /ideas/{id}/collaborators/{id}", work)
+
+
+@router.get("/ideas/{idea_id}/market-research")
+async def market_research(
+    idea_id: str,
+    query: str | None = None,
+    auth_info: AuthInfo = Depends(require_scope("ideas.read")),
+):
+    """The app's Market research panel: what exists, what people pay and what's missing, cited."""
+
+    async def work(idea: dict) -> dict:
+        from app.graphql.resolvers.ideas import read_landscape
+        from app.services.ai.credentials import use_openai_key
+        from app.services.ai.user_keys import load_user_key
+
+        with use_openai_key(load_user_key(auth_info["user_id"])):
+            found = await read_landscape(
+                db_client,
+                auth_info["user_id"],
+                idea.get("description") or "",
+                idea.get("title"),
+                query,
+            )
+        return {"object": "market_research", **dataclasses.asdict(found)}
+
+    return await _for_idea(auth_info, idea_id, "GET /ideas/{id}/market-research", work)
+
+
+def deck_file_response(name: str, media_type: str, content: bytes) -> Response:
+    return Response(
+        content,
+        media_type=media_type,
+        headers={
+            "Content-Disposition": f'attachment; filename="{name}"',
+            "Cache-Control": "private, no-store",
+            "X-Robots-Tag": "noindex",
+        },
+    )
+
+
+files_router = APIRouter(tags=["Deck files"])
+
+
+@files_router.get("/api/deck-files/{token}")
+async def download_deck_file(token: str) -> Response:
+    """The file behind a link from ``idea_deck_file``. The link itself is the permission."""
+    found = await DeckShareService(db_client).file_from_link(token)
+    if not found:
+        raise HTTPException(404, "This download link has expired. Ask for a new one.")
+    return deck_file_response(*found)
 
 
 @router.get("/usage")

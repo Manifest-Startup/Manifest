@@ -65,6 +65,40 @@ class IdeaVersion:
 
 
 @strawberry.type
+class IdeaDeckShare:
+    """An idea's pitch deck and its share link, if one is on."""
+
+    idea_id: str
+    title: str
+    deck: str = strawberry.field(description="The slides as they are now, in Markdown.")
+    from_note: bool = strawberry.field(
+        description="True when no pitch deck is written yet and the slides come from the note."
+    )
+    can_share: bool
+    url: str | None = strawberry.field(
+        default=None, description="Anyone with this link sees the shared slides, and only those."
+    )
+    up_to_date: bool = strawberry.field(
+        default=False, description="False when the link still shows older slides."
+    )
+
+
+@strawberry.type
+class IdeaDeckFile:
+    filename: str
+    url: str = strawberry.field(
+        description="Downloads the file without signing in. Anyone with it can, until it expires."
+    )
+    expires_at: str
+
+
+@strawberry.type
+class SharedDeck:
+    title: str
+    deck: str
+
+
+@strawberry.type
 class CollaborationInvitation:
     collaborator_id: str
     idea_id: str

@@ -1,11 +1,10 @@
 import React from 'react';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { MockedProvider } from '@apollo/client/testing/react';
+
+import { GET_IDEA_DECK_FILE } from 'features/core/apollo/queries';
 
 import { MarkdownDisplay } from '../MarkdownDisplay';
-
-jest.mock('../../../utils/exportPitchDeckPptx', () => ({
-  exportPitchDeckPptx: jest.fn().mockResolvedValue(undefined),
-}));
 
 const SAMPLE_DECK = `# Slide 1: Company Purpose
 We help retailers retain customers with blockchain-backed loyalty rewards.
@@ -34,7 +33,6 @@ describe('MarkdownDisplay pitch deck', () => {
     );
 
     expect(screen.getByText('Blockchain Loyalty Rewards Program')).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Download PowerPoint/i })).toBeInTheDocument();
     expect(screen.getByText('Slide 1')).toBeInTheDocument();
     expect(screen.getByText('Slide 2')).toBeInTheDocument();
     expect(screen.getByText('Slide 3')).toBeInTheDocument();
@@ -57,5 +55,23 @@ describe('MarkdownDisplay pitch deck', () => {
 
     expect(screen.getAllByText(/blockchain-backed loyalty rewards/i).length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText('Unified wallet')).toBeInTheDocument();
+  });
+
+  it('downloads the PowerPoint file the server made', async () => {
+    const click = jest.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (this: HTMLAnchorElement) {
+      expect([this.href, this.download]).toEqual(['https://m.test/api/deck-files/t', 'pantry-pitch-deck.pptx']);
+    });
+    const file = {
+      request: { query: GET_IDEA_DECK_FILE, variables: { ideaId: 'i', format: 'pptx' } },
+      result: { data: { ideaDeckFile: { filename: 'pantry-pitch-deck.pptx', url: 'https://m.test/api/deck-files/t' } } },
+    };
+    render(
+      <MockedProvider mocks={[file]}>
+        <MarkdownDisplay content={SAMPLE_DECK} fallbackMessage="" variant="pitch-deck" ideaId="i" />
+      </MockedProvider>,
+    );
+    fireEvent.click(screen.getByRole('button', { name: /Download PowerPoint/i }));
+    await waitFor(() => expect(click).toHaveBeenCalledTimes(1));
+    click.mockRestore();
   });
 });

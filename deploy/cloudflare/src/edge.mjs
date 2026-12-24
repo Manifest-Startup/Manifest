@@ -173,7 +173,7 @@ export const ROUTE_SHELLS = {
   "/login": ["Sign in to Manifest", "Sign in to Manifest with Open Media to keep exploring your ideas."],
   "/signup": ["Create your Manifest account", "Start with a thought. See where it takes you."],
 };
-const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin)(\/|$)/;
+const PRIVATE_SHELL_ROUTES = /^\/(ideas|account|messages|portfolio|admin|deck)(\/|$)/;
 
 function escapeHtml(value) {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");

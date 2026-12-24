@@ -1,10 +1,10 @@
 """
 Product rules for Google Docs–style idea version history:
 
-- **manual**: User clicked "Save Version" (named checkpoint).
-- **auto**: Created after user-driven edits when content changed and the min interval
-  since the last **auto** version has elapsed; duplicates (same content hash as latest
-  version) are skipped.
+- **auto**: Every user-driven save that changed something is in the history. Saves by the
+  same person update the newest **auto** version until its time window ends, then a new one
+  starts; saves that match the newest version are skipped.
+- **manual**: A named checkpoint from an agent or the iOS app. The web app has no button for it.
 - **system**: Restore flow and similar; not shown as a user "checkpoint" in the same sense.
 
 Background AI document writes (`_update_idea_documents`) do **not** call this module
@@ -12,7 +12,8 @@ unless explicitly added later (avoids flooding history).
 
 Env:
 
-- ``AUTO_VERSION_MIN_INTERVAL_SECONDS`` — min seconds between **auto** snapshots (default 90).
+- ``AUTO_VERSION_MIN_INTERVAL_SECONDS`` — how long one **auto** version keeps
+  following the saves (default 90).
 - ``AUTO_VERSION_MAX_AUTO_PER_IDEA`` — max **auto** rows to keep per idea; oldest auto rows
   are deleted after each new auto insert when over limit (0 = unlimited).
 """

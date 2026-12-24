@@ -247,7 +247,12 @@ export class VaultStore {
 
   // -- version history (ADR 0012) -----------------------------------------------------
 
+  /** The history, with the note as it is saved now: edits since the last snapshot are kept first. */
   async versions(id: string): Promise<Snapshot[]> {
+    await this.refresh();
+    const path = this.entries.get(id)?.path;
+    const current = path ? await this.fs.read(path) : null;
+    if (current !== null) await this.history.keepCurrent(id, current);
     return this.history.list(id);
   }
 

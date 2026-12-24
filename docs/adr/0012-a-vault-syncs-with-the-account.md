@@ -18,7 +18,7 @@ People want one set of ideas: open a vault folder (offline, synced by iCloud Dri
   - **Deleted on one side and untouched on the other:** deleted on the other side too. The vault's copy goes to `Manifest/.trash`.
   - **Edited after being deleted elsewhere:** the edit wins and the idea comes back.
   - A failure on one idea is reported and doesn't stop the rest.
-- **Version history without git.** `Manifest/.history/<manifest_id>/<time> <kind>.md` keeps the whole idea file as it was. Snapshots are taken while writing (at most every 90 s, like the account's checkpoints), on *Save version*, before a restore, and for the side that lost a sync or conflict. The existing Versions panel lists and restores them in vault mode. Git isn't used: a `.git` folder inside iCloud Drive is corrupted by file-level sync, and a browser git would add a large library for little gain over readable snapshots.
+- **Version history without git.** `Manifest/.history/<manifest_id>/<time> <kind>.md` keeps the whole idea file as it was. Snapshots are taken while writing (at most every 90 s, like the account's checkpoints), when the history is opened if the note has changed since, before a restore, and for the side that lost a sync or conflict. The existing Versions panel lists and restores them in vault mode. Git isn't used: a `.git` folder inside iCloud Drive is corrupted by file-level sync, and a browser git would add a large library for little gain over readable snapshots.
 
 ## Consequences
 

@@ -72,6 +72,7 @@ SPA_PATTERN_ROUTES: tuple[str, ...] = (
     "/ideas/:idea_id",
     "/ideas/:idea_id/:ideaAspect",
     "/messages/:conversationId",
+    "/deck/:token",  # rendered by App.tsx before its router: public, in every layout
 )
 
 _SEGMENT = r"[^/]+"

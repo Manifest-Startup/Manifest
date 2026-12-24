@@ -12,6 +12,7 @@ from app.services.ideas.versioning_policy import (
     VERSION_KIND_AUTO,
     VERSION_KIND_MANUAL,
     VERSION_KIND_SYSTEM,
+    VERSION_SNAPSHOT_FIELDS,
     auto_version_max_auto_per_idea,
     auto_version_min_interval_seconds,
     compute_content_hash,
@@ -584,17 +585,20 @@ class CollaborationService:
             if not response.data:
                 return []
 
+            # One read for all the authors, however long the history is.
+            people = (
+                self.db.table("users")
+                .select("user_id, email, username, first_name, last_name, profile_picture_url")
+                .in_("user_id", sorted({str(ver["created_by"]) for ver in response.data}))
+                .execute()
+            ).data or []
+            if isinstance(people, dict):
+                people = [people]
+            people_by_id = {str(person.get("user_id")): person for person in people}
+
             versions = []
             for ver in response.data:
-                user_response = (
-                    self.db.table("users")
-                    .select("email, username, first_name, last_name, profile_picture_url")
-                    .eq("user_id", ver["created_by"])
-                    .single()
-                    .execute()
-                )
-
-                user = user_response.data or {}
+                user = people_by_id.get(str(ver["created_by"])) or {}
                 versions.append(
                     {
                         **ver,
@@ -716,70 +720,82 @@ class CollaborationService:
             logger.warning(f"[CollaborationService] Auto-version prune skipped: {e}")
         return deleted
 
-    def _auto_version_hash_if_due(self, idea_id: str, idea: dict[str, Any] | None) -> str | None:
-        """The content hash to snapshot, or None when no auto version is due.
+    def _auto_version_plan(
+        self, idea_id: str, user_id: str, idea: dict[str, Any] | None
+    ) -> tuple[dict[str, Any], str, str | None] | None:
+        """What this save should do to the history: (idea row, content hash, version to update).
 
-        The cheap interval check runs first: autosaves arrive every few seconds, so most
-        return after one small read. ``idea`` is the row the save just wrote (UPDATE ...
-        RETURNING); without it the idea is read.
+        None means the newest version already holds this content. A version id means the
+        newest version is this person's own, still inside its time window, so it follows
+        the save. Otherwise a new version starts. The first version after a pause is left
+        as it is, so clearing a note right after a big paste can't erase the paste.
+        ``idea`` is the row the save just wrote; without it the idea is read.
         """
-        latest_auto = (
+        rows = (
             self.db.table(self.versions_table)
-            .select("created_at")
+            .select("version_id,version_number,version_kind,content_hash,created_by,created_at")
             .eq("idea_id", idea_id)
-            .eq("version_kind", VERSION_KIND_AUTO)
-            .order("created_at", desc=True)
-            .limit(1)
+            .order("version_number", desc=True)
+            .limit(2)
             .execute()
-        )
-        auto_rows = latest_auto.data
-        if isinstance(auto_rows, dict):
-            auto_rows = [auto_rows]
-        if auto_rows:
-            last_auto_raw = (
-                auto_rows[0].get("created_at") if isinstance(auto_rows[0], dict) else None
-            )
-            last_auto = self._parse_to_naive_utc(last_auto_raw)
-            if last_auto is not None:
-                min_sec = auto_version_min_interval_seconds()
-                if datetime.utcnow() - last_auto < timedelta(seconds=min_sec):
-                    return None
+        ).data or []
+        if isinstance(rows, dict):
+            rows = [rows]
 
         if not idea:
-            idea_response = (
+            idea = (
                 self.db.table(self.ideas_table)
                 .select("*")
                 .eq("idea_id", idea_id)
                 .single()
                 .execute()
-            )
-            if not idea_response.data:
+            ).data
+            if not idea:
                 return None
-            idea = idea_response.data
         current_hash = compute_content_hash(idea)
+        if not rows:
+            return idea, current_hash, None
 
-        latest = (
-            self.db.table(self.versions_table)
-            .select(
-                "version_number,content_hash,title,description,business_model_canvas,"
-                "pitch_deck,product_requirements_document,provisional_patent"
-            )
-            .eq("idea_id", idea_id)
-            .order("version_number", desc=True)
-            .limit(1)
-            .execute()
+        latest = rows[0]
+        latest_hash = latest.get("content_hash")
+        if not latest_hash:  # written before versions kept a hash
+            old = (
+                self.db.table(self.versions_table)
+                .select("*")
+                .eq("version_id", latest["version_id"])
+                .single()
+                .execute()
+            ).data
+            latest_hash = compute_content_hash_from_version_row(old or {})
+        if latest_hash == current_hash:
+            return None
+
+        started = self._parse_to_naive_utc(latest.get("created_at"))
+        before = self._parse_to_naive_utc(rows[1].get("created_at")) if len(rows) > 1 else None
+        window = timedelta(seconds=auto_version_min_interval_seconds())
+        follows_save = (
+            latest.get("version_kind") == VERSION_KIND_AUTO
+            and str(latest.get("created_by")) == str(user_id)
+            and started is not None
+            and before is not None
+            and datetime.utcnow() - started < window
+            and started - before < 2 * window
         )
-        rows = latest.data
-        if isinstance(rows, dict):
-            rows = [rows]
-        if rows:
-            ver = rows[0]
-            prev_hash = ver.get("content_hash") if isinstance(ver, dict) else None
-            if not prev_hash:
-                prev_hash = compute_content_hash_from_version_row(ver)
-            if prev_hash == current_hash:
-                return None
-        return current_hash
+        return idea, current_hash, latest["version_id"] if follows_save else None
+
+    def _update_auto_version(
+        self, version_id: str, idea: dict[str, Any], content_hash: str
+    ) -> dict[str, Any] | None:
+        content = {field: idea.get(field) for field in VERSION_SNAPSHOT_FIELDS}
+        rows = (
+            self.db.table(self.versions_table)
+            .update({**content, "content_hash": content_hash})
+            .eq("version_id", version_id)
+            .execute()
+        ).data
+        if isinstance(rows, list):
+            return rows[0] if rows else None
+        return rows
 
     async def maybe_record_auto_version_after_user_edit(
         self,
@@ -790,9 +806,8 @@ class CollaborationService:
         access_checked: bool = False,
     ) -> dict[str, Any] | None:
         """
-        After a successful user-driven save (GraphQL/REST), record an auto snapshot when
-        content changed vs the latest version and the min interval since the last *auto*
-        snapshot has elapsed.
+        After a successful user-driven save (GraphQL/REST), put the saved content in the
+        history: in the newest auto version while its time window lasts, else in a new one.
 
         ``access_checked`` skips the edit check when the caller has just done it;
         ``idea`` is the saved row, so it is not read again.
@@ -805,9 +820,14 @@ class CollaborationService:
                     return None
 
         try:
-            current_hash = await asyncio.to_thread(self._auto_version_hash_if_due, idea_id, idea)
-            if current_hash is None:
+            plan = await asyncio.to_thread(self._auto_version_plan, idea_id, user_id, idea)
+            if plan is None:
                 return None
+            idea, current_hash, version_id = plan
+            if version_id:
+                return await asyncio.to_thread(
+                    self._update_auto_version, version_id, idea, current_hash
+                )
 
             created = await self.create_version(
                 idea_id,

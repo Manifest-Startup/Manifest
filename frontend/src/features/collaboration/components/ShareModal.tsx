@@ -1,9 +1,9 @@
-import React, { useState } from "react";
+import React, { useCallback, useState } from "react";
+import { createPortal } from "react-dom";
 import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import Button from "features/common-ui/Button";
-import Input from "features/common-ui/Input";
 import {
   GET_IDEA_COLLABORATORS,
   INVITE_COLLABORATOR,
@@ -17,6 +17,8 @@ import { userFacingError } from "features/core/userFacingError";
 import LoadingState from "features/common-ui/LoadingState";
 import { useConfirm } from "features/common-ui/ConfirmDialog";
 
+import { ShareDeck } from "./ShareDeck";
+
 interface ShareModalProps {
   ideaId: string;
   isOpen: boolean;
@@ -24,14 +26,18 @@ interface ShareModalProps {
 }
 
 const ROLE_OPTIONS = [
-  { value: "viewer", label: "Viewer", description: "Can view only" },
-  { value: "commenter", label: "Commenter", description: "Can view and comment" },
-  { value: "editor", label: "Editor", description: "Can view and edit" },
+  { value: "viewer", label: "Can view" },
+  { value: "commenter", label: "Can comment" },
+  { value: "editor", label: "Can edit" },
 ];
+
+const nameOf = (person: Collaborator) => person.userName || person.userEmail || "Unknown";
 
 export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose }) => {
   const [email, setEmail] = useState("");
   const [role, setRole] = useState("viewer");
+  const [canShare, setCanShare] = useState(false);
+  const onDeckLoaded = useCallback((share: { canShare: boolean }) => setCanShare(share.canShare), []);
   const { setMessage } = useMessage();
   const confirm = useConfirm();
 
@@ -112,142 +118,99 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
     return null;
   }
 
-  return (
+  // On the body: the note's header is sticky on small screens and would trap it under the page.
+  return createPortal(
     <div className="manifest-modal-backdrop" role="presentation" onClick={onClose}>
       <div
         ref={dialogRef}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
-        className="manifest-modal"
+        className="manifest-modal manifest-share"
         role="dialog"
         aria-modal="true"
         aria-labelledby="share-idea-modal-title"
       >
-        <div className="manifest-modal-header">
-          <div>
-            <p className="text-[0.72rem] font-medium text-gray500 dark:text-gray400">Collaboration</p>
-            <h2 className="mt-2 text-2xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white" id="share-idea-modal-title">
-              Share Idea
-            </h2>
-          </div>
-          <button type="button"
-            onClick={onClose}
-            data-testid="close-modal"
-            aria-label="Close"
-            className="rounded-xl p-2 text-gray500 hover:bg-white/70 hover:text-neutral900 dark:hover:bg-neutral800 dark:hover:text-white dark:text-gray400"
-          >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
+        <header className="manifest-versions-header">
+          <h2 id="share-idea-modal-title">Share your pitch deck</h2>
+          <button type="button" onClick={onClose} data-testid="close-modal" aria-label="Close" className="manifest-sidebar-icon">
+            <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+              <path strokeLinecap="round" strokeWidth={1.6} d="M6.5 17.5l11-11M6.5 6.5l11 11" />
             </svg>
           </button>
-        </div>
+        </header>
 
-        <div className="manifest-modal-body space-y-5">
-          <form onSubmit={handleInvite} className="manifest-panel-muted space-y-4 p-4">
-            <div className="flex flex-col gap-3 md:flex-row">
-              <Input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                placeholder="Enter email address"
-                className="flex-1"
-              />
-              <select
-                aria-label="Role for the person you invite"
-                value={role}
-                onChange={(event) => setRole(event.target.value)}
-                className="h-12 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
-              >
-                {ROLE_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </div>
+        <div className="manifest-share-body">
+          <ShareDeck ideaId={ideaId} onLoaded={onDeckLoaded} />
 
-            <div className="manifest-card px-4 py-4">
-              <p className="text-sm font-semibold text-neutral900 dark:text-white">
-                {ROLE_OPTIONS.find((option) => option.value === role)?.label}
-              </p>
-              <p className="mt-1 text-sm text-gray500 dark:text-gray400">
-                {ROLE_OPTIONS.find((option) => option.value === role)?.description}
-              </p>
-            </div>
-
-            <Button type="submit" variant="primary" className="w-full" disabled={inviting || !email.trim()}>
-              {inviting ? "Sending…" : "Send Invite"}
-            </Button>
-          </form>
-
-          <section>
-            <div className="mb-3 flex items-center justify-between gap-3">
-              <div>
-                <h3 className="text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">People with access</h3>
-              </div>
-            </div>
+          <section className="manifest-share-people">
+            <h3>People working on the idea</h3>
+            {canShare ? (
+              <form onSubmit={handleInvite}>
+                <input
+                  type="email"
+                  aria-label="Email of the person to invite"
+                  value={email}
+                  onChange={(event) => setEmail(event.target.value)}
+                  placeholder="Invite by email"
+                  className="manifest-share-field"
+                />
+                <select
+                  aria-label="Role for the person you invite"
+                  value={role}
+                  onChange={(event) => setRole(event.target.value)}
+                  className="manifest-share-field"
+                >
+                  {ROLE_OPTIONS.map((option) => (
+                    <option key={option.value} value={option.value}>{option.label}</option>
+                  ))}
+                </select>
+                <Button type="submit" variant="secondary" disabled={inviting || !email.trim()}>
+                  {inviting ? "Sending…" : "Invite"}
+                </Button>
+              </form>
+            ) : null}
 
             {loading ? (
-              <LoadingState variant="block" label="Loading collaborators…" />
+              <LoadingState variant="block" label="Loading people…" />
             ) : (
-              <div className="space-y-3">
-                {collaborators.map((collaborator) => (
-                  <article className="manifest-card px-4 py-4" key={collaborator.userId}>
-                    <div className="flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
-                      <div className="flex items-center gap-3">
-                        {collaborator.userAvatar ? (
-                          <img
-                            src={resolveBackendAssetUrl(collaborator.userAvatar)}
-                            alt={collaborator.userName || ""}
-                            className="h-11 w-11 rounded-lg object-cover shadow-none"
-                          />
-                        ) : (
-                          <div className="flex h-11 w-11 items-center justify-center rounded-lg bg-neutral900 text-sm font-bold text-white shadow-none">
-                            {(collaborator.userName || collaborator.userEmail || "U")[0].toUpperCase()}
-                          </div>
-                        )}
-
-                        <div>
-                          <p className="text-sm font-semibold text-neutral900 dark:text-white">
-                            {collaborator.userName || collaborator.userEmail || "Unknown"}
-                          </p>
-                          <div className="mt-1 flex flex-wrap gap-2">
-                            <span className="manifest-pill">
-                              {collaborator.status === "pending" ? "Pending invite" : collaborator.role}
-                            </span>
-                            {collaborator.role === "owner" ? <span className="manifest-pill">Owner</span> : null}
-                          </div>
-                        </div>
-                      </div>
-
-                      {collaborator.role !== "owner" ? (
-                        <div className="flex flex-col gap-2 sm:flex-row">
-                          <select
-                            aria-label={`Role for ${collaborator.userName || collaborator.userEmail || "this collaborator"}`}
-                            value={collaborator.role}
-                            onChange={(event) => handleRoleChange(collaborator.userId, event.target.value)}
-                            className="h-11 rounded-xl border border-stone200 bg-white/90 px-4 text-sm font-semibold text-neutral900 outline-none focus:border-accent-400 focus:ring-4 focus:ring-accent-100 dark:border-neutral700 dark:bg-neutral900/90 dark:text-white dark:focus:border-accent-300 dark:focus:ring-accent-900/30"
-                          >
-                            {ROLE_OPTIONS.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))}
-                          </select>
-                          <Button variant="ghost" onClick={() => handleRemove(collaborator.userId, collaborator.userName || "")}>
-                            Remove
-                          </Button>
-                        </div>
-                      ) : null}
-                    </div>
-                  </article>
-                ))}
-              </div>
+              collaborators.map((person) => (
+                <div className="manifest-share-person" key={person.userId}>
+                  {person.userAvatar ? (
+                    <img src={resolveBackendAssetUrl(person.userAvatar)} alt="" className="manifest-share-avatar" />
+                  ) : (
+                    <span className="manifest-share-avatar" aria-hidden="true">{nameOf(person)[0].toUpperCase()}</span>
+                  )}
+                  <div>
+                    <p>{nameOf(person)}</p>
+                    {person.status === "pending" ? <p>Invited, not joined yet</p> : null}
+                  </div>
+                  {person.role === "owner" || !canShare ? (
+                    <span>{person.role === "owner" ? "Owner" : ROLE_OPTIONS.find((option) => option.value === person.role)?.label}</span>
+                  ) : (
+                    <select
+                      aria-label={`Role for ${nameOf(person)}`}
+                      value={person.role}
+                      onChange={(event) =>
+                        event.target.value === "remove"
+                          ? handleRemove(person.userId, nameOf(person))
+                          : handleRoleChange(person.userId, event.target.value)
+                      }
+                      className="manifest-share-field"
+                    >
+                      {ROLE_OPTIONS.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                      <option value="remove">Remove</option>
+                    </select>
+                  )}
+                </div>
+              ))
             )}
           </section>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 };
 

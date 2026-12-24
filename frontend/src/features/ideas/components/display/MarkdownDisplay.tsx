@@ -1,4 +1,4 @@
-import React, { useCallback, useId, useState } from "react";
+import React, { useId, useState } from "react";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 import { FiDownload } from "react-icons/fi";
@@ -18,6 +18,7 @@ import {
   WikiAnchor,
 } from "../../knowledge/WikiLinkContext";
 import { citedFor } from "../../knowledge/wikiLinks";
+import { usePowerPoint } from "features/decks/usePowerPoint";
 import InlineMessage from "features/common-ui/InlineMessage";
 
 type MarkdownDisplayVariant = "default" | "pitch-deck" | "prd" | "legal";
@@ -32,6 +33,8 @@ interface MarkdownDisplayProps {
   emptyState?: React.ReactNode;
   /** Backend document type; when the idea's knowledge graph has a cited copy, show that. */
   documentType?: string;
+  /** The idea whose deck this is; lets it be downloaded as PowerPoint. */
+  ideaId?: string;
 }
 
 // Keep source Markdown intact: headings inside code fences are not document sections.
@@ -77,30 +80,48 @@ const DocumentMarkdownBody: React.FC<{ content: string }> = ({ content }) => (
   </ReactMarkdown>
 );
 
-// `content` is what the slides show (citations as links); `source` is the stored deck,
-// which is what the PowerPoint export uses.
-const PitchDeck: React.FC<{ content: string; source: string; title?: string }> = ({
+const PowerPointButton: React.FC<{
+  deck: string;
+  ideaId: string;
+  onError: (message: string) => void;
+  title: string;
+}> = ({
+  deck,
+  ideaId,
+  onError,
+  title,
+}) => {
+  const { download, preparing } = usePowerPoint(ideaId, title, deck);
+  return (
+    <button
+      type="button"
+      className="manifest-document-button"
+      disabled={preparing}
+      onClick={() => {
+        onError("");
+        download().catch(() => onError("Couldn't download the deck. Try again."));
+      }}
+    >
+      <FiDownload aria-hidden="true" />
+      {preparing ? "Preparing…" : "Download PowerPoint"}
+    </button>
+  );
+};
+
+// `content` is what the slides show (citations as links); `source` is the stored deck.
+const PitchDeck: React.FC<{
+  content: string;
+  ideaId?: string;
+  source: string;
+  title?: string;
+}> = ({
   content,
+  ideaId,
   source,
   title,
 }) => {
   const parsed = parsePitchDeckDocument(content, title);
-  const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState("");
-  const download = useCallback(async () => {
-    setIsExporting(true);
-    setExportError("");
-    try {
-      const { exportPitchDeckPptx } = await import(
-        "../../utils/exportPitchDeckPptx"
-      );
-      await exportPitchDeckPptx(source, parsed.documentTitle);
-    } catch {
-      setExportError("Couldn't download the deck. Try again.");
-    } finally {
-      setIsExporting(false);
-    }
-  }, [source, parsed.documentTitle]);
   return (
     <div className="manifest-deck">
       <header className="manifest-document-header">
@@ -108,15 +129,7 @@ const PitchDeck: React.FC<{ content: string; source: string; title?: string }> =
           <h3>{parsed.documentTitle}</h3>
           <p>{parsed.sections.length} slides · Pitch deck draft</p>
         </div>
-        <button
-          type="button"
-          className="manifest-document-button"
-          disabled={isExporting}
-          onClick={download}
-        >
-          <FiDownload aria-hidden="true" />
-          {isExporting ? "Preparing…" : "Download PowerPoint"}
-        </button>
+        {ideaId ? <PowerPointButton deck={source} ideaId={ideaId} onError={setExportError} title={parsed.documentTitle} /> : null}
       </header>
       {exportError && <InlineMessage tone="error">{exportError}</InlineMessage>}
       {parsed.sections.map((section, index) => {
@@ -150,6 +163,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
   variant = "default",
   generationState,
   documentType,
+  ideaId,
   emptyState,
 }) => {
   const prefix = useId();
@@ -200,7 +214,7 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
     return (
       <div className={className}>
         {notice}
-        <PitchDeck content={markdown} source={content} title={title} />
+        <PitchDeck content={markdown} ideaId={ideaId} source={content} title={title} />
       </div>
     );
   return (

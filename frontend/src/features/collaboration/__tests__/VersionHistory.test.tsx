@@ -1,166 +1,138 @@
 import React from 'react';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { VersionHistory } from '../components/VersionHistory';
-import { GET_IDEA_VERSIONS, CREATE_IDEA_VERSION, RESTORE_IDEA_VERSION } from 'features/core/apollo/queries';
+import { previewVersion } from '../versionPreview';
+import { GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from 'features/core/apollo/queries';
+import { ConfirmProvider } from 'features/common-ui/ConfirmDialog';
 import { MessageProvider } from 'features/notifications/context/MessageContext';
 
-const mockVersions = [
-  {
-    versionId: 'v-3',
-    ideaId: 'idea-123',
-    versionNumber: 3,
-    title: 'Latest Title',
-    description: 'Latest description',
-    createdBy: 'user-123',
-    createdAt: new Date().toISOString(),
-    changeSummary: 'Updated description',
-    creatorName: 'John Doe',
-    creatorAvatar: null,
-    versionKind: 'manual',
-  },
-  {
-    versionId: 'v-2',
-    ideaId: 'idea-123',
-    versionNumber: 2,
-    title: 'Previous Title',
-    description: 'Previous description',
-    createdBy: 'user-123',
-    createdAt: new Date(Date.now() - 3600000).toISOString(),
-    changeSummary: 'Initial draft',
-    creatorName: 'John Doe',
-    creatorAvatar: null,
-    versionKind: 'auto',
-  },
-  {
-    versionId: 'v-1',
-    ideaId: 'idea-123',
-    versionNumber: 1,
-    title: 'First Title',
-    description: 'First description',
-    createdBy: 'user-123',
-    createdAt: new Date(Date.now() - 86400000).toISOString(),
-    changeSummary: 'Version 1',
-    creatorName: 'John Doe',
-    creatorAvatar: null,
-    versionKind: 'manual',
-  },
+// jest.setup.js stubs useMutation; these tests follow a mutation through to the screen.
+jest.mock('@apollo/client/react', () => jest.requireActual('@apollo/client/react'));
+
+const version = (versionNumber: number, description: string, extra = {}) => ({
+  versionId: `v-${versionNumber}`,
+  ideaId: 'idea-123',
+  versionNumber,
+  title: 'Pantry',
+  description,
+  createdBy: 'user-123',
+  createdAt: new Date(Date.now() - (10 - versionNumber) * 86400000 * 30).toISOString(),
+  changeSummary: 'Auto-saved',
+  creatorName: 'John Doe',
+  creatorAvatar: null,
+  versionKind: 'auto',
+  ...extra,
+});
+
+// Newest first, as the server sends them.
+const versions = [
+  version(3, '<p>One.</p><p>Two.</p><p>Three.</p>'),
+  version(2, '<p>One.</p><p>Two.</p>', { versionKind: 'manual', changeSummary: 'Before the rewrite' }),
+  version(1, '<p>One.</p>'),
 ];
 
-const mocks = [
-  {
-    request: {
-      query: GET_IDEA_VERSIONS,
-      variables: { ideaId: 'idea-123' },
-    },
-    result: {
-      data: {
-        ideaVersions: mockVersions,
-      },
-    },
-  },
-  {
-    request: {
-      query: CREATE_IDEA_VERSION,
-      variables: { ideaId: 'idea-123', changeSummary: 'Test save' },
-    },
-    result: {
-      data: {
-        createIdeaVersion: {
-          versionId: 'v-4',
-          versionNumber: 4,
-          changeSummary: 'Test save',
-          createdAt: new Date().toISOString(),
-          versionKind: 'manual',
-        },
-      },
-    },
-  },
-];
+const answer = (ideaVersions: unknown[]) => ({
+  request: { query: GET_IDEA_VERSIONS, variables: { ideaId: 'idea-123' } },
+  result: { data: { ideaVersions } },
+});
+const restoreMock = {
+  request: { query: RESTORE_IDEA_VERSION, variables: { ideaId: 'idea-123', versionId: 'v-2' } },
+  result: { data: { restoreIdeaVersion: true } },
+};
 
-const emptyMocks = [
-  {
-    request: {
-      query: GET_IDEA_VERSIONS,
-      variables: { ideaId: 'idea-empty' },
-    },
-    result: {
-      data: {
-        ideaVersions: [],
-      },
-    },
-  },
-];
-
-const renderVersionHistory = (ideaId = 'idea-123', isOpen = true, customMocks = mocks) => {
-  return render(
-    <MockedProvider mocks={customMocks} addTypename={false}>
+const show = (props: Partial<React.ComponentProps<typeof VersionHistory>> = {}, mocks: any[] = [answer(versions), restoreMock]) => {
+  const wrapper = ({ children }: { children: React.ReactNode }) => (
+    <MockedProvider mocks={mocks}>
       <MessageProvider>
-        <VersionHistory 
-          ideaId={ideaId} 
-          isOpen={isOpen} 
-          onClose={() => {}} 
-          onVersionRestored={() => {}}
-        />
+        <ConfirmProvider>{children}</ConfirmProvider>
       </MessageProvider>
     </MockedProvider>
   );
+  const panel = (extra = {}) => <VersionHistory ideaId="idea-123" isOpen onClose={() => {}} {...props} {...extra} />;
+  const view = render(panel(), { wrapper });
+  return { ...view, update: (extra: object) => view.rerender(panel(extra)) };
 };
+const slider = () => screen.findByRole('slider', { name: 'Version' });
+const page = () => screen.getByTestId('version-preview');
 
 describe('VersionHistory', () => {
   it('renders nothing when closed', () => {
-    const { container } = renderVersionHistory('idea-123', false);
-    expect(container.firstChild).toBeNull();
+    show({ isOpen: false });
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('renders modal when open', () => {
-    renderVersionHistory();
-    expect(screen.getByText('Version History')).toBeInTheDocument();
+  it('opens on the newest version, with the slider at the end and focused', async () => {
+    show();
+    expect(await slider()).toHaveValue('2');
+    expect(await slider()).toHaveFocus();
+    expect(screen.getByTestId('version-when')).toHaveTextContent('Now');
+    expect(page()).toHaveTextContent('Three.');
+    expect(screen.getByRole('button', { name: 'Restore' })).toBeDisabled();
   });
 
-  it('displays loading state initially', () => {
-    renderVersionHistory();
-    expect(screen.getByText('Loading versions…')).toBeInTheDocument();
+  it('shows a version the moment the slider moves, with what is new in it marked', async () => {
+    show();
+    fireEvent.change(await slider(), { target: { value: '1' } });
+    expect(page()).toHaveTextContent('One.Two.');
+    expect(page()).not.toHaveTextContent('Three.');
+    expect(page().querySelector('.manifest-version-new')).toHaveTextContent('Two.');
+    expect(screen.getByText(/Before the rewrite/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Older version' }));
+    expect(page()).toHaveTextContent('One.');
+    expect(screen.getByRole('button', { name: 'Older version' })).toBeDisabled();
   });
 
-  it('displays versions after loading', async () => {
-    renderVersionHistory();
-    await waitFor(() => {
-      expect(screen.getByText('Updated description')).toBeInTheDocument();
-    });
-    expect(screen.getByText('Initial draft')).toBeInTheDocument();
+  it('ends on the note as it is on screen when that is newer than the last version', async () => {
+    show({ getCurrentNote: () => ({ title: 'Pantry', description: '<p>Typing now</p>' }) });
+    expect(page()).toHaveTextContent('Typing now'); // before the versions load
+    expect(await slider()).toHaveValue('3');
+    expect(page()).toHaveTextContent('Typing now');
   });
 
-  it('shows version numbers', async () => {
-    renderVersionHistory();
-    await waitFor(() => {
-      expect(screen.getByText('v3')).toBeInTheDocument();
-    });
-    expect(screen.getByText('v2')).toBeInTheDocument();
-    expect(screen.getByText('v1')).toBeInTheDocument();
+  it('restores the version on the slider after a yes, then closes', async () => {
+    const onClose = jest.fn();
+    const onVersionRestored = jest.fn();
+    show({ onClose, onVersionRestored });
+    fireEvent.change(await slider(), { target: { value: '1' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Restore' }));
+    await screen.findByText('Restore this version?');
+    expect(onVersionRestored).not.toHaveBeenCalled();
+    const buttons = screen.getAllByRole('button', { name: 'Restore' });
+    fireEvent.click(buttons[buttons.length - 1]);
+    await waitFor(() => expect(onClose).toHaveBeenCalled());
+    expect(onVersionRestored).toHaveBeenCalledTimes(1);
   });
 
-  it('shows empty state when no versions', async () => {
-    renderVersionHistory('idea-empty', true, emptyMocks);
-    await waitFor(() => {
-      expect(screen.getByText('No version history yet')).toBeInTheDocument();
-    });
+  it('has no save button or note field, and says so when there is no history', async () => {
+    show({}, [answer([])]);
+    expect(await screen.findByText(/No versions yet/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('has version note input', () => {
-    renderVersionHistory();
-    expect(screen.getByPlaceholderText('Version note (optional)')).toBeInTheDocument();
+  it('looks for new versions each time it opens', async () => {
+    const { update } = show({}, [answer(versions.slice(1)), answer(versions)]);
+    expect(await slider()).toHaveValue('1');
+    update({ isOpen: false });
+    update({ isOpen: true });
+    await waitFor(async () => expect(await slider()).toHaveValue('2'));
+  });
+});
+
+describe('previewVersion', () => {
+  it('drops scripts, handlers and working links', () => {
+    const { html } = previewVersion('<p onclick="x()">Hi <a href="https://a.test">link</a><script>x()</script><img src=x onerror="x()"></p>', null);
+    expect(html).toBe('<p>Hi <a>link</a></p>');
   });
 
-  it('has save version button', () => {
-    renderVersionHistory();
-    expect(screen.getByText('Save Version')).toBeInTheDocument();
-  });
-
-  it('shows restore button on hover', async () => {
-    renderVersionHistory();
-    await waitFor(() => {
-      expect(screen.getAllByText('Restore').length).toBeGreaterThan(0);
-    });
+  it('says what kind of change a version made', () => {
+    expect(previewVersion('<p>A</p>', null).change).toBe('first');
+    expect(previewVersion('<p>A</p><p>A</p>', '<p>A</p>').change).toBe('new');
+    expect(previewVersion('<p>A</p>', '<p>A</p><p>B</p>').change).toBe('removed');
+    expect(previewVersion('<p>A</p>', '<p>A</p>').change).toBe('same');
+    expect(previewVersion('<ul><li><p>A</p></li><li><p>B</p></li></ul>', '<ul><li><p>A</p></li></ul>').html).toContain(
+      '<li><p>A</p></li><li><p class="manifest-version-new">B</p></li>',
+    );
   });
 });

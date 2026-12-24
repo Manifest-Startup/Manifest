@@ -250,6 +250,7 @@ OPEN_WORLD = frozenset(
         "createPitchReelComment",
         "resharePitchReel",
         "togglePublishIdea",
+        "shareIdeaDeck",
         "inviteCollaborator",
         "submitContactForm",
         "findProspects",

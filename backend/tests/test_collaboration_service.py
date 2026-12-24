@@ -27,6 +27,9 @@ class MockQueryBuilder:
     def neq(self, *args):
         return self
     
+    def in_(self, *args):
+        return self
+    
     def order(self, *args, **kwargs):
         return self
     
