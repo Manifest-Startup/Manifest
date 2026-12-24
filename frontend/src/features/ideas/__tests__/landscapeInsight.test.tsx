@@ -34,7 +34,13 @@ const data: IdeaLandscape = {
       kind: 'comparison', takeaway: 'Both are free', note: null, columns: ['Price'], points: [],
       rows: [{ source: 1, cells: ['Free'] }, { source: 2, cells: ['Free'] }],
     }],
-    nextStep: { text: 'Ask a few people who use Planner' },
+    gap: {
+      sentences: [{ text: 'Price bothers people most', citations: [3], quote: null, basis: 'observed' }],
+      visual: {
+        kind: 'bars', takeaway: 'What those low reviews mention', note: null, columns: ['reviews'], rows: [],
+        points: [{ label: 'price', x: 0, y: 24, source: 3 }, { label: 'ads', x: 1, y: 9, source: 3 }],
+      },
+    },
   },
 };
 
@@ -50,6 +56,14 @@ describe('Market research', () => {
     expect(read).toHaveTextContent(/People can already use Planner.*Typing may be the opening.*Nobody knows if people would pay/);
     expect(container.textContent).not.toMatch(/Our reading|Still open/);
     expect(screen.getAllByRole('heading')).toHaveLength(1);
+  });
+
+  it('shows the gap as cited evidence with its picture', () => {
+    const { container } = show();
+    const gap = container.querySelector('.manifest-insight-gap')!;
+    expect(gap).toHaveTextContent('Price bothers people most');
+    expect(gap.querySelector('.manifest-cite')).toHaveTextContent('3');
+    expect(gap).toHaveTextContent('What those low reviews mention');
   });
 
   it('gives each product its audience, difference and reviews, and links to the source', () => {
@@ -94,14 +108,28 @@ describe('Market research', () => {
       points: [{ label: 'Planner', x: 0, y: 40, source: data.items.findIndex((i) => i.kind === 'product') + 1 }],
     };
     const { container } = show({ ...data, insight: { ...data.insight!, visuals: [...data.insight!.visuals, bars] } });
-    const figure = container.querySelector('[data-kind="bars"]')!;
+    const figure = container.querySelector('.manifest-summary + [data-kind="bars"]:not(.manifest-insight-gap *)')!;
     expect(figure).toHaveTextContent('Planner40%');
     expect(figure.previousElementSibling).toHaveTextContent(/Planner plans/);
   });
 
-  it('ends with one next step and leaves questions to universal search', () => {
+  it('draws who spends the money, with the total and the three sizes', () => {
+    const donut = {
+      kind: 'donut', takeaway: "Here's who spends it", note: 'Not a forecast', columns: ['$', '$896B'],
+      rows: [{ source: 1, cells: ['Everyone (TAM)', '$896B'] }, { source: 1, cells: ['Your customers (SAM)', '$300B'] }],
+      points: [{ label: 'Singles', x: 0, y: 600e9, source: 1 }, { label: 'Families', x: 1, y: 300e9, source: 1 }],
+    };
+    const { container } = show({ ...data, insight: { ...data.insight!, visuals: [donut] } });
+    const figure = container.querySelector('[data-kind="donut"]')!;
+    expect(figure.querySelectorAll('circle')).toHaveLength(2);
+    expect(figure.querySelector('text')).toHaveTextContent('$896B');
+    expect(figure.querySelector('li')).toHaveTextContent('Families$300B · 33%');
+    expect(figure).toHaveTextContent('Your customers (SAM)$300B');
+  });
+
+  it('shows the gap and leaves questions to universal search', () => {
     show();
-    expect(screen.getByText('Ask a few people who use Planner.')).toBeInTheDocument();
+    expect(screen.getByText(/Price bothers people most/)).toBeInTheDocument();
     expect(screen.queryByRole('textbox')).toBeNull();
     expect(screen.queryByRole('button')).toBeNull();
   });

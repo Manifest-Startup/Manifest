@@ -2,7 +2,7 @@
 
 import httpx
 import pytest
-from app.services.ideas import landscape, market_sources, public_data
+from app.services.ideas import landscape, market_size, market_sources, public_data
 from app.services.ideas import landscape_insight as insight
 from app.services.ideas.landscape_base import LandscapeItem, SourceStatus
 
@@ -34,7 +34,7 @@ def test_the_keyless_read_cites_what_it_observes_and_says_what_is_open():
     opened = " ".join(s.text for s in read.take if s.basis == "open")
     assert "whether people would pay" in opened and "GitHub didn't answer" in opened
     assert [c.source for c in read.cards] == [1, 2]
-    assert read.next_step and "Planner" in read.next_step.text
+    assert read.gap is None  # one review with no counts shows no gap
 
 
 def test_finding_no_product_is_never_reported_as_proof():
@@ -74,7 +74,10 @@ def test_the_ai_read_drops_invented_numbers_citations_and_quotes():
                 {"source": 50, "problem": "Not a source"},
             ],
             "lead_visual": "positioning",
-            "next": {"text": "Ask three families"},
+            "gap": [
+                {"text": "Nobody reads receipts.", "basis": "reading", "citations": [1, 2]},
+                {"text": "800 people want it.", "basis": "observed", "citations": [1]},
+            ],
         },
         _items(),
         "Ask 3 families",
@@ -87,12 +90,13 @@ def test_the_ai_read_drops_invented_numbers_citations_and_quotes():
     assert read.take[2].quote is None
     assert [(c.source, c.problem, c.difference) for c in read.cards] == [(2, "Tracks food", None)]
     assert [v.kind for v in read.visuals] == ["comparison"]
+    assert [s.text for s in read.gap.sentences] == ["Nobody reads receipts."]
 
 
-@pytest.mark.parametrize("junk", [None, [], "text", {"take": "x", "cards": [1], "next": []}])
+@pytest.mark.parametrize("junk", [None, [], "text", {"take": "x", "cards": [1], "gap": "x"}])
 def test_a_malformed_answer_is_an_empty_read_not_an_error(junk):
     read = insight.clean_insight(junk, _items())
-    assert read.take == [] and read.cards == [] and read.next_step is None
+    assert read.take == [] and read.cards == [] and read.gap is None
 
 
 def test_a_positioning_map_is_coarse_and_needs_three_products():
@@ -273,3 +277,116 @@ def test_agents_get_the_whole_read():
 def test_someone_who_is_happy_is_not_counted_as_complaining():
     assert landscape._complains("I hate typing every item in by hand")
     assert not landscape._complains("I have had it for years and never had an issue finding one")
+
+
+def _reviewed(app, low, everyone, paid, **pains):
+    counts = [["low", low], ["all", everyone], ["paid", paid]]
+    counts += [[name.replace("_", " "), n] for name, n in pains.items()]
+    return LandscapeItem(
+        "complaint",
+        "Meh",
+        "App Store reviews",
+        snippet="It keeps charging me every month.",
+        topic=app,
+        series=counts,
+    )
+
+
+def test_the_gap_counts_shared_pains_and_who_pays_and_never_gives_orders():
+    items = [
+        _reviewed("Planner", 30, 50, 4, price_or_subscriptions=20, ads=3),
+        _reviewed("Planner", 30, 50, 4, price_or_subscriptions=20, ads=3),  # same app, same counts
+        _reviewed("Pantry Pal", 10, 50, 1, price_or_subscriptions=4, ads=6),
+    ]
+    gap = insight.insight_from_sources(items, []).gap
+    assert [(s.text, s.citations) for s in gap.sentences] == [
+        (
+            "The complaint people share most is price or subscriptions, "
+            "in 24 of the 40 low reviews I read",
+            [1, 3],
+        ),
+        ("Still, some do pay: 5 of 100 reviewers say they did", [1, 3]),
+    ]
+    assert [(p.label, p.y) for p in gap.visual.points] == [
+        ("Price or subscriptions", 24),
+        ("Ads", 9),
+    ]
+    assert "approximate" in gap.visual.note
+
+
+def test_a_thin_gap_says_so_instead_of_naming_a_pattern():
+    gap = insight.insight_from_sources([_reviewed("Planner", 4, 50, 0, ads=3)], []).gap
+    assert all(s.basis == "open" for s in gap.sentences) and gap.visual is None
+    assert "too few" in gap.sentences[0].text
+
+
+def test_what_no_listing_mentions_may_be_open_space_or_no_demand():
+    apps = [_app(f"App {n}", listing="Plan meals for the week") for n in range(4)]
+    terms = ["meal plan", "grocery receipt"]
+    [missing] = insight.gap_from_reviews(apps, terms).sentences
+    assert "None of the 4" in missing.text and "grocery receipt" in missing.text
+    assert "few people look for it" in missing.text and missing.basis == "reading"
+    assert insight.gap_from_reviews(apps[:3], terms) is None  # too few listings to say
+
+
+def test_the_model_adds_to_the_counted_gap_and_cannot_replace_it():
+    items = [_reviewed("Planner", 30, 50, 4, price_or_subscriptions=20)]
+    measured = insight.gap_from_reviews(items)
+    raw = {"gap": [{"text": "Nobody fixes billing.", "basis": "reading", "citations": [1]}]}
+    said = insight.clean_insight(raw, items, measured=measured).gap.sentences
+    assert said[:2] == measured.sentences and said[2].text == "Nobody fixes billing."
+    assert "price or subscriptions 20" in insight.review_facts(items[0])
+
+
+def test_reviews_are_sorted_by_what_they_are_about():
+    assert market_sources._pains("The subscription is a scam. It crashed.") == [
+        "price or subscriptions",
+        "crashes and bugs",
+    ]
+    assert market_sources._pains("I bought groceries and it was lovely") == []
+    assert market_sources._PAID.search("Super happy I bought it")
+    assert not market_sources._PAID.search("I bought groceries last week")
+
+
+def test_papers_must_name_the_topic_not_just_share_its_words():
+    traffic = LandscapeItem("research", "Traffic calming and driving habits", "OpenAlex")
+    tracker = LandscapeItem("research", "Habit trackers for adults", "OpenAlex")
+    terms = ["calm habit", "habit tracker"]
+    assert not landscape._names_topic(traffic, terms) and landscape._names_topic(tracker, terms)
+
+
+def test_the_market_picture_uses_published_spending_and_the_customers_in_the_note():
+    item = market_size.household_market("An app that reads grocery receipts for busy families")
+    spending = market_size._survey()["spending"]["FOODHOME"]
+    whole = market_size.dollars(spending["total"])
+    marked = {name for name, _, theirs in item.series if theirs}
+    assert marked == {"Couples with children", "Single parents"}
+    [donut] = [v for v in insight.insight_from_sources([item], []).visuals if v.kind == "donut"]
+    theirs = sum(spending["household"][name] for name in marked)
+    assert donut.columns == ["$", whole] and whole in item.snippet
+    assert [row.cells[1] for row in donut.rows] == [
+        whole,
+        market_size.dollars(theirs),
+        market_size.dollars(theirs / 1000),
+    ]
+    assert "not on products like yours" in donut.note and "not a forecast" in donut.note
+
+
+def test_no_customer_in_the_note_means_no_customer_slice():
+    item = market_size.household_market("Meal planning for people with cats")
+    [donut] = [v for v in insight.insight_from_sources([item], []).visuals if v.kind == "donut"]
+    assert donut.rows == [] and not any(p.x for p in donut.points)
+
+
+@pytest.mark.parametrize(
+    "note", ["A calm habit tracker", "Payroll for small businesses that run restaurants"]
+)
+def test_household_spending_is_not_guessed(note):
+    assert market_size.household_market(note) is None
+
+
+def test_every_split_of_spending_adds_up_to_its_total():
+    for spending in market_size._survey()["spending"].values():
+        for cut in ("household", "age"):
+            if cut in spending:
+                assert sum(spending[cut].values()) == pytest.approx(spending["total"], rel=0.03)

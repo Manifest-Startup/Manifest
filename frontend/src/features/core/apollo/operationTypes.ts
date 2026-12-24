@@ -171,7 +171,7 @@ export interface LandscapeInsight {
   take: InsightSentence[];
   cards: InsightCard[];
   visuals: InsightVisual[];
-  nextStep: { text: string } | null;
+  gap: { sentences: InsightSentence[]; visual: InsightVisual | null } | null;
 }
 
 export interface IdeaLandscape {

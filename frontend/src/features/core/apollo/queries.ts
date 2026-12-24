@@ -509,8 +509,29 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
             source
           }
         }
-        nextStep {
-          text
+        gap {
+          sentences {
+            text
+            citations
+            quote
+            basis
+          }
+          visual {
+            kind
+            takeaway
+            note
+            columns
+            rows {
+              source
+              cells
+            }
+            points {
+              label
+              x
+              y
+              source
+            }
+          }
         }
       }
       sources {

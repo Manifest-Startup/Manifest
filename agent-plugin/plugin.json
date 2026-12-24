@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "manifest",
-  "version": "2.27.0",
+  "version": "2.28.0",
   "description": "Manifest for AI agents: find out whether an idea is worth pursuing before you commit real time or money. Create and qualify ideas; generate Business Model Canvas, pitch deck, PRD and provisional patent drafts; find first customers and email them; message founders and only the people who agreed to hear from you (your customers and contacts who opted in, on a list kept in your account); browse pitch shorts; keep a record of contributions to an idea (a record, not an investment); manage collaborators, privacy and your account. Everything you can do in Manifest, with every destructive change confirmed first.",
   "author": {
     "name": "Anyfound, Inc.",

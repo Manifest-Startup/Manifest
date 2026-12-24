@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "25438f9ef437de8213e118246c7cecca5a60b8794d08755badc44854a587e286",
+ "catalog_sha256": "d6dc8fe5345e0a2a70b8fb420be896f99eaf7b64ed1d97602b2867dc073184e0",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -4177,7 +4177,7 @@
    "_call": {
     "via": "graphql",
     "field": "ideaLandscape",
-    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } nextStep { text } } aiProblem } }",
+    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } gap { sentences { text citations quote basis } visual { kind takeaway note columns rows { source cells } points { label x y source } } } nextStep { text } } aiProblem } }",
     "variables": [
      "text",
      "title",

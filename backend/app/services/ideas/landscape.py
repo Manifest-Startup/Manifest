@@ -24,7 +24,7 @@ from datetime import date
 from typing import Any
 
 import httpx
-from app.services.ideas import landscape_insight, market_sources, public_data
+from app.services.ideas import landscape_insight, market_size, market_sources, public_data
 from app.services.ideas.landscape_base import (
     LandscapeItem,
     SourceStatus,
@@ -696,7 +696,7 @@ async def _follow_ups(
     went online, and the size of the closest industry."""
     # Reviews of the closest apps, so what people say is about the products being compared.
     apps = [item for item in items if item.source == "App Store"]
-    apps = sorted(apps, key=lambda item: _closeness(item, terms), reverse=True)[:4]
+    apps = sorted(apps, key=lambda item: _closeness(item, terms), reverse=True)[:6]
     statuses: list[SourceStatus] = []
 
     async def reviews():
@@ -814,6 +814,9 @@ async def search_landscape(
                 seen.add(key)
                 landscape.items.append(item)
                 by_name[status.name].count += 1
+    if size := market_size.household_market(f"{title}\n{text}"):
+        landscape.sources.append(SourceStatus(size.source, True, 1))
+        landscape.items.append(size)
     landscape.sources.extend(follow_statuses)
     landscape.items.extend(follow_items)
     return landscape
@@ -851,6 +854,7 @@ SOURCE_ORDER = (
     "GitHub",
     "App Store reviews",
     "Hacker News comments",
+    "Bureau of Labor Statistics",
     "US Census",
     "OpenAlex",
     "USAspending",
@@ -1000,8 +1004,10 @@ def _say_threads(found: Found) -> list[SummarySentence]:
 
 
 def _say_market(found: Found) -> list[SummarySentence]:
-    n, item = found[0]
-    return [_sentence(re.sub(r"\s*\([^)]*\)", "", item.snippet or item.title), [(n, item)])]
+    return [
+        _sentence(re.sub(r"\s*\([^)]*\)", "", item.snippet or item.title), [(n, item)])
+        for n, item in found[:2]
+    ]
 
 
 def _say_interest(found: Found) -> list[SummarySentence]:
@@ -1046,11 +1052,11 @@ def _say_rules(found: Found) -> list[SummarySentence]:
 # (how the paragraph opens, the evidence it covers, how it's said)
 _MONEY = ("funding", "company", "grant")
 _SOURCE_SECTIONS = (
+    ("", ("market",), _say_market),
     ("", ("product",), _say_products),
     ("There's money moving around this too", _MONEY, _say_money),
     ("People aren't fully happy with what they have", ("complaint",), _say_complaints),
     ("", ("discussion",), _say_threads),
-    ("On the size of it", ("market",), _say_market),
     ("There are some signs of interest", ("signal", "adoption"), _say_interest),
     ("Researchers have looked at this as well", ("research", "trial"), _say_research),
     ("A few rules and patents to know about", ("regulation", "patent"), _say_rules),
@@ -1071,6 +1077,8 @@ def summarize_from_sources(
             found = [(n, i) for n, i in found if _on_topic(i, terms)]
         if kinds == ("complaint",):
             found = [(n, i) for n, i in found if n not in (said or set())]
+        if "research" in kinds and terms:
+            found = [(n, i) for n, i in found if _names_topic(i, terms)]
         sentences = say(found) if found else []
         if sentences:
             paragraphs.append(SummaryParagraph(lead=lead, sentences=sentences))
@@ -1100,7 +1108,9 @@ def _source_block(items: list[LandscapeItem]) -> str:
     lines = []
     for n, item in enumerate(items, start=1):
         meta = " · ".join(str(x) for x in (item.source, item.kind, item.year, item.metric) if x)
-        lines.append(f"[{n}] {item.title} ({meta})\n    {item.snippet or ''}")
+        facts = landscape_insight.review_facts(item)
+        about = " ".join(x for x in (item.snippet, facts) if x)
+        lines.append(f"[{n}] {item.title} ({meta})\n    {about}")
     return "\n".join(lines)
 
 
@@ -1156,7 +1166,13 @@ def check_read(
     """What survives checking against the sources. ``said`` is the founder's own words."""
     read = items[:AI_SOURCES]
     terms = extract_terms(said)
-    insight = landscape_insight.clean_insight(data, read, said, lambda item: _on_topic(item, terms))
+    insight = landscape_insight.clean_insight(
+        data,
+        read,
+        said,
+        lambda item: _on_topic(item, terms),
+        landscape_insight.gap_from_reviews(items, terms),
+    )
     return insight, _clean_ai_summary(data, read)
 
 
@@ -1169,6 +1185,8 @@ def read_from_sources(
         sources,
         lambda item: (_closeness(item, terms), traction(item)),
         lambda item: _on_topic(item, terms),
+        terms,
+        lambda item: _names_topic(item, terms),
     )
 
 
@@ -1179,6 +1197,15 @@ def _on_topic(item: LandscapeItem, terms: list[str]) -> bool:
     topics = list(dict.fromkeys(frozenset(_stem(w) for w in term.split()) for term in terms))
     hits = [all(re.search(rf"\b{re.escape(stem)}", text) for stem in topic) for topic in topics]
     return bool(hits) and (hits[0] or sum(hits) > 1)
+
+
+def _names_topic(item: LandscapeItem, terms: list[str]) -> bool:
+    """One of the note's phrases appears intact. Papers share loose words with anything: "calm" and
+    "habit" are both in a study of traffic calming."""
+    phrases = [term for term in terms if " " in term]
+    text = f"{item.title} {item.snippet or ''}".lower()
+    found = (r"\W+".join(rf"{re.escape(_stem(w))}\w*" for w in term.split()) for term in phrases)
+    return not phrases or any(re.search(rf"\b{pattern}", text) for pattern in found)
 
 
 def _closeness(item: LandscapeItem, terms: list[str]) -> int:

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "c824e109e25e9c956f2c678e051f785fab337dcf1a97891d5184336aee426fca",
+ "schema_sha256": "f929d8fe4d35c6ee12be4f7c7b48a32be42bfc985bb6ebe888dc638101ade06e",
  "operations": [
   {
    "name": "me",
@@ -241,7 +241,7 @@
    "description": "The world around a note: what exists, what people say, what's unknown, all cited.",
    "destructive": false,
    "returns": "IdeaLandscape!",
-   "selection": "{ query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } nextStep { text } } aiProblem }",
+   "selection": "{ query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } gap { sentences { text citations quote basis } visual { kind takeaway note columns rows { source cells } points { label x y source } } } nextStep { text } } aiProblem }",
    "args": [
     {
      "name": "text",
