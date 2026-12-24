@@ -242,6 +242,7 @@ async def test_search_landscape_keeps_relevant_cited_results():
     assert {s.name for s in result.sources} == {
         "OpenAlex",
         "Hacker News",
+        "Hacker News comments",
         "GitHub",
         "Wikipedia",
         "App Store",
@@ -280,7 +281,7 @@ async def test_custom_query_replaces_note_terms():
 async def test_resolver_works_without_an_ai_key(monkeypatch):
     from app.graphql.resolvers.ideas import IdeasQuery
 
-    async def fake_search(text, title="", query=None, client=None):
+    async def fake_search(text, title="", query=None, client=None, angles=None):
         return landscape.Landscape(
             query="meal plan",
             terms=["meal plan"],

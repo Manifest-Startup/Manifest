@@ -123,6 +123,9 @@ export interface LandscapeItem {
   year: number | null;
   metric: string | null;
   ideaId: string | null;
+  image?: string | null;
+  screenshot?: string | null;
+  price?: string | null;
 }
 
 export interface LandscapeSource {
@@ -142,6 +145,35 @@ export interface LandscapeParagraph {
   sentences: LandscapeSentence[];
 }
 
+/** observed: a source says so. reading: our interpretation. open: nothing found settles it. */
+export interface InsightSentence extends LandscapeSentence {
+  basis: "observed" | "reading" | "open" | string;
+}
+
+export interface InsightCard {
+  source: number;
+  problem: string | null;
+  audience: string | null;
+  relation: string | null;
+  difference: string | null;
+}
+
+export interface InsightVisual {
+  kind: "comparison" | "trend" | "quotes" | "positioning" | string;
+  takeaway: string;
+  note: string | null;
+  columns: string[];
+  rows: Array<{ source: number; cells: string[] }>;
+  points: Array<{ label: string; x: number; y: number; source: number | null }>;
+}
+
+export interface LandscapeInsight {
+  take: InsightSentence[];
+  cards: InsightCard[];
+  visuals: InsightVisual[];
+  nextStep: { text: string; question: string } | null;
+}
+
 export interface IdeaLandscape {
   summary: LandscapeParagraph[];
   summaryBy: "ai" | "sources" | string;
@@ -150,6 +182,7 @@ export interface IdeaLandscape {
   items: LandscapeItem[];
   sources: LandscapeSource[];
   aiAvailable: boolean;
+  insight?: LandscapeInsight | null;
 }
 
 export interface IdeaLandscapeData {
@@ -160,6 +193,8 @@ export interface IdeaLandscapeVariables {
   text: string;
   title?: string | null;
   query?: string | null;
+  question?: string | null;
+  earlier?: string[] | null;
 }
 
 export interface ExportIdeasData {

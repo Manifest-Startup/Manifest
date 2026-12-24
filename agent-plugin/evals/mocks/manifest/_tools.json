@@ -3120,7 +3120,7 @@
   {
    "name": "idea_landscape",
    "title": "Idea landscape",
-   "description": "The market around a note: competitors, money, complaints, research and rules, cited.",
+   "description": "The world around a note: what exists, what people say, what's unknown, all cited.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -3133,6 +3133,15 @@
      "query": {
       "type": "string",
       "description": "What to look for, in plain words."
+     },
+     "question": {
+      "type": "string"
+     },
+     "earlier": {
+      "type": "array",
+      "items": {
+       "type": "string"
+      }
      }
     },
     "additionalProperties": false,

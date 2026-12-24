@@ -84,6 +84,13 @@ class LandscapeItem:
         default=None, description="Ratings, stars, points, citations or the filing type."
     )
     idea_id: str | None = strawberry.field(default=None, description="Set for Manifest ideas.")
+    image: str | None = strawberry.field(
+        default=None, description="The product's own icon, from its listing."
+    )
+    screenshot: str | None = strawberry.field(
+        default=None, description="A real screenshot from the product's listing."
+    )
+    price: str | None = strawberry.field(default=None, description="Listed price, when stated.")
 
 
 @strawberry.type(description="Whether one source answered and how many results it gave.")
@@ -108,6 +115,65 @@ class LandscapeParagraph:
     sentences: list[LandscapeSentence]
 
 
+@strawberry.type(description="One sentence of the read, saying what kind of claim it is.")
+class InsightSentence:
+    text: str
+    citations: list[int] = strawberry.field(description="1-based positions in `items`.")
+    quote: str | None
+    basis: str = strawberry.field(
+        description="observed (a source says so), reading (interpretation) or open (unknown)."
+    )
+
+
+@strawberry.type(description="A result worth comparing with the idea.")
+class InsightCard:
+    source: int = strawberry.field(description="1-based position in `items`.")
+    problem: str | None
+    audience: str | None
+    relation: str | None
+    difference: str | None
+
+
+@strawberry.type
+class VisualRow:
+    source: int
+    cells: list[str]
+
+
+@strawberry.type
+class VisualPoint:
+    label: str
+    x: float
+    y: float
+    source: int | None
+
+
+@strawberry.type(description="A picture of the evidence. Its numbers come from the sources.")
+class InsightVisual:
+    kind: str = strawberry.field(description="comparison, trend, quotes or positioning.")
+    takeaway: str
+    note: str | None = strawberry.field(description="What it measures and its limits.")
+    columns: list[str] = strawberry.field(
+        description="Column names; for positioning, the low and high ends of x, then of y."
+    )
+    rows: list[VisualRow]
+    points: list[VisualPoint]
+
+
+@strawberry.type(description="One thing to do next, and a question that continues the research.")
+class NextStep:
+    text: str
+    question: str
+
+
+@strawberry.type(description="What the landscape means for the idea.")
+class LandscapeInsight:
+    take: list[InsightSentence]
+    cards: list[InsightCard] = strawberry.field(description="Most useful to the decision first.")
+    visuals: list[InsightVisual] = strawberry.field(description="The first one is the lead.")
+    next_step: NextStep | None
+
+
 @strawberry.type(description="Competitors, research and discussion around an idea, with sources.")
 class IdeaLandscape:
     query: str = strawberry.field(description="The search that was run.")
@@ -122,6 +188,7 @@ class IdeaLandscape:
         default="sources",
         description="ai (written with the founder's key) or sources (their own words).",
     )
+    insight: LandscapeInsight | None = None
 
 
 @strawberry.type

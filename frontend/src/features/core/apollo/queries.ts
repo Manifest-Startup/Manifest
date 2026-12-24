@@ -451,8 +451,8 @@ export const SUBMIT_SURVEY = gql`
 `;
 
 export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeVariables> = gql`
-  query IdeaLandscape($text: String!, $title: String, $query: String) {
-    ideaLandscape(text: $text, title: $title, query: $query) {
+  query IdeaLandscape($text: String!, $title: String, $query: String, $question: String, $earlier: [String!]) {
+    ideaLandscape(text: $text, title: $title, query: $query, question: $question, earlier: $earlier) {
       query
       terms
       aiAvailable
@@ -474,6 +474,44 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
         year
         metric
         ideaId
+        image
+        screenshot
+        price
+      }
+      insight {
+        take {
+          text
+          citations
+          quote
+          basis
+        }
+        cards {
+          source
+          problem
+          audience
+          relation
+          difference
+        }
+        visuals {
+          kind
+          takeaway
+          note
+          columns
+          rows {
+            source
+            cells
+          }
+          points {
+            label
+            x
+            y
+            source
+          }
+        }
+        nextStep {
+          text
+          question
+        }
       }
       sources {
         name

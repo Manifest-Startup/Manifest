@@ -1,6 +1,7 @@
 """GraphQL resolvers for ideas: list, read, create, update, delete, publish, votes, import and export."""
 
 import asyncio
+import dataclasses
 import re
 import uuid
 from datetime import datetime, timezone
@@ -21,12 +22,19 @@ from app.graphql.types.ideas import (
     IdeaLandscape,
     IdeaSummary,
     ImportResult,
+    InsightCard,
+    InsightSentence,
+    InsightVisual,
+    LandscapeInsight,
     LandscapeItem,
     LandscapeParagraph,
     LandscapeSentence,
     LandscapeSource,
+    NextStep,
     PublishResult,
     SimilarIdeas,
+    VisualPoint,
+    VisualRow,
     VoteResult,
 )
 from app.services.documents.legacy_templates import without_template
@@ -283,109 +291,64 @@ class IdeasQuery:
         text: str,
         title: str | None = None,
         query: str | None = None,
+        question: str | None = None,
+        earlier: list[str] | None = None,
     ) -> IdeaLandscape:
-        """The market around a note: competitors, money, complaints, research and rules, cited.
+        """The world around a note: what exists, what people say, what's unknown, all cited.
 
-        Needs no AI key: searches the App Store (apps and their low-star reviews), SEC
+        Needs no AI key: searches the App Store (apps, prices and their low-star reviews), SEC
         EDGAR (crowdfunding and public-company filings, with revenue), USAspending (federal
-        grants and contracts), Hacker News, GitHub, npm, OpenAlex, ClinicalTrials.gov,
-        openFDA, the Federal Register, Wikipedia (with readership trend) and published
-        Manifest ideas, and notes when each competitor's site went online (Wayback Machine).
-        When this server has their free keys, it adds US Census industry counts and recent
-        patents worldwide (European Patent Office). With an OpenAI key, `summary` is an
-        incubator-grade market assessment: positioning, differentiation, risks and next steps. Pass `query` to search your own words instead of the
-        terms taken from the note.
+        grants and contracts), Hacker News (launches, threads and comments), GitHub, npm,
+        OpenAlex, ClinicalTrials.gov, openFDA, the Federal Register, Wikipedia (with readership
+        trend) and published Manifest ideas, and notes when each competitor's site went online
+        (Wayback Machine). When this server has their free keys, it adds US Census industry
+        counts and recent patents worldwide (European Patent Office). `insight` is the short
+        read: `take` marks each sentence observed, reading or open; `cards` are the results worth
+        comparing; `visuals` hold comparable facts; `nextStep` is one thing to do. `summary`
+        holds more detail. With an OpenAI key the read is written for this idea and the problem
+        behind it is searched too. Pass `query` to search your own words instead of the terms
+        taken from the note, or `question` (with `earlier` questions) to ask a follow-up about
+        the note's landscape.
         """
-        from app.graphql.resolvers.search import _search_idea_records
         from app.services.ai.credentials import current_openai_key
-        from app.services.ideas import landscape as landscape_service
+        from app.services.ideas import landscape as service
 
         user_id = get_current_user_id(info.context["request"])
         text = (text or "")[:20000]
-        # Cache on the search terms, not the text: small edits reuse the same results.
-        terms = (
-            landscape_service.extract_terms(query, limit=8)
-            if query and query.strip()
-            else landscape_service.extract_terms(text, title or "")
-        )
-        cache_key = "\x1f".join(terms)
-        cached = _get_ai_cache("idea_landscape", cache_key) if terms else None
-        if cached is None:
-            result = await landscape_service.search_landscape(text, title or "", query)
-            cached = landscape_service.as_dict(result)
-            if terms:
-                _set_ai_cache("idea_landscape", cache_key, cached)
-
-        items = [LandscapeItem(**item) for item in cached["items"]]
-        sources = [LandscapeSource(**status) for status in cached["sources"]]
-
-        # Published Manifest ideas from other founders (never the caller's own, never private).
-        if cached["terms"]:
-            try:
-                db = info.context["db"]
-                rows = (
-                    db.table("ideas")
-                    .select("idea_id, user_id, title, description, created_at, is_published")
-                    .eq("is_published", True)
-                    .neq("user_id", user_id)
-                    .order("created_at", desc=True)
-                    .limit(200)
-                    .execute()
-                ).data or []
-                matches = _search_idea_records(rows, " ".join(cached["terms"][:3]), 4)
-                for row in matches:
-                    items.append(
-                        LandscapeItem(
-                            kind="idea",
-                            title=str(row.get("title") or "Untitled idea"),
-                            source="Manifest",
-                            url=f"/ideas/{row.get('idea_id')}",
-                            snippet=str(row.get("snippet") or "")[:220] or None,
-                            year=_coerce_datetime(row.get("created_at")).year,
-                            idea_id=str(row.get("idea_id") or ""),
-                        )
-                    )
-                sources.append(LandscapeSource(name="Manifest", ok=True, count=len(matches)))
-            except Exception as exc:
-                logger.warning(f"[idea_landscape] published idea search failed: {exc}")
-                sources.append(LandscapeSource(name="Manifest", ok=False, count=0))
-
-        # One mixed list (numbered as the panel shows it), then a summary that cites it.
-        ordered = landscape_service.mix_items(
-            [landscape_service.LandscapeItem(**item.__dict__) for item in items]
-        )
+        question = (question or "").strip()[:500] or None
+        earlier = [q[:500] for q in (earlier or [])[-3:]]
         has_key = bool(current_openai_key())
+
+        found = await _search_cached(text, title or "", query, has_key)
+        found.items.extend(_published_ideas(info, user_id, found))
+        ordered = service.mix_items(found.items)
+        terms = found.terms
+        if question:
+            asked = await _search_cached(
+                text, "", question, has_key, question=question, earlier=earlier
+            )
+            ordered = service.for_question(asked, ordered, widen=has_key)
+            found.sources, terms = asked.sources, asked.terms
+
         summary_by = "sources"
-        paragraphs = landscape_service.summarize_from_sources(ordered)
+        paragraphs = service.summarize_from_sources(ordered)
+        insight = service.read_from_sources(ordered, found.sources, terms, bool(question))
         if has_key and ordered:
-            summary_key = "\x1f".join([cache_key, *(i.url or i.title for i in ordered)])
-            written = _get_ai_cache("idea_landscape_summary", summary_key)
-            if written is None:
-                try:
-                    result = await landscape_service.summarize_with_ai(text or query or "", ordered)
-                    written = [
-                        {"lead": p.lead, "sentences": [s.__dict__ for s in p.sentences]}
-                        for p in result
-                    ]
-                    _set_ai_cache("idea_landscape_summary", summary_key, written)
-                except Exception as exc:
-                    logger.warning(f"[idea_landscape] AI summary failed: {exc}")
-                    written = []
-            if written:
+            written = await _read_cached(text or query or "", ordered, question, earlier)
+            if written and written[0].take:
                 summary_by = "ai"
-                paragraphs = [
-                    landscape_service.SummaryParagraph(
-                        lead=p["lead"],
-                        sentences=[landscape_service.SummarySentence(**s) for s in p["sentences"]],
-                    )
-                    for p in written
-                ]
+                insight, paragraphs = written
 
         return IdeaLandscape(
-            query=cached["query"],
-            terms=cached["terms"],
-            items=[LandscapeItem(**item.__dict__) for item in ordered],
-            sources=sources,
+            query=question or found.query,
+            terms=terms,
+            items=[
+                LandscapeItem(
+                    **{f.name: getattr(item, f.name) for f in dataclasses.fields(LandscapeItem)}
+                )
+                for item in ordered
+            ],
+            sources=[LandscapeSource(**status.__dict__) for status in found.sources],
             ai_available=has_key,
             summary=[
                 LandscapeParagraph(
@@ -395,7 +358,120 @@ class IdeasQuery:
                 for p in paragraphs
             ],
             summary_by=summary_by,
+            insight=_insight_type(insight),
         )
+
+
+async def _search_cached(
+    text: str,
+    title: str,
+    query: str | None,
+    has_key: bool,
+    question: str | None = None,
+    earlier: list[str] | None = None,
+):
+    """One search of the public sources. Cached on its search terms, not the text, so small
+    edits reuse the same results; follow-up questions are cached with what came before them."""
+    from app.services.ideas import landscape as service
+
+    terms = (
+        service.extract_terms(query, limit=8)
+        if query and query.strip()
+        else service.extract_terms(text, title)
+    )
+    key = "\x1f".join(
+        ["insight-1", "ai" if has_key else "", *terms, *(earlier or []), question or ""]
+        + ([text] if question else [])
+    )
+    cached = _get_ai_cache("idea_landscape", key) if terms else None
+    if cached is None:
+        angles: list[str] = []
+        if has_key and terms:
+            try:
+                angles = await service.problem_angles(text or query or "", question, earlier)
+            except Exception as exc:  # the note's own words still get searched
+                logger.warning(f"[idea_landscape] problem search failed: {exc}")
+        result = await service.search_landscape(text, title, query, angles=angles)
+        cached = service.as_dict(result)
+        if terms:
+            _set_ai_cache("idea_landscape", key, cached)
+    return service.from_dict(cached)
+
+
+async def _read_cached(text: str, items: list, question: str | None, earlier: list[str]):
+    """The AI read of these exact sources, or None when it could not be written."""
+    from app.services.ideas import landscape as service
+
+    key = "\x1f".join(
+        ["insight-1", text, *earlier, question or "", *(i.url or i.title for i in items)]
+    )
+    data = _get_ai_cache("idea_landscape_insight", key)
+    if data is None:
+        try:
+            data = await service.ask_for_read(text, items, question, earlier)
+        except Exception as exc:
+            logger.warning(f"[idea_landscape] AI read failed: {exc}")
+            return None
+        _set_ai_cache("idea_landscape_insight", key, data)
+    return service.check_read(data, items, " ".join([text, question or ""]))
+
+
+def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:
+    """Published Manifest ideas from other founders (never the caller's own, never private)."""
+    from app.graphql.resolvers.search import _search_idea_records
+    from app.services.ideas import landscape as service
+
+    if not found.terms:
+        return []
+    try:
+        rows = (
+            info.context["db"]
+            .table("ideas")
+            .select("idea_id, user_id, title, description, created_at, is_published")
+            .eq("is_published", True)
+            .neq("user_id", user_id)
+            .order("created_at", desc=True)
+            .limit(200)
+            .execute()
+        ).data or []
+        matches = _search_idea_records(rows, " ".join(found.terms[:3]), 4)
+        ideas = [
+            service.LandscapeItem(
+                kind="idea",
+                title=str(row.get("title") or "Untitled idea"),
+                source="Manifest",
+                url=f"/ideas/{row.get('idea_id')}",
+                snippet=str(row.get("snippet") or "")[:220] or None,
+                year=_coerce_datetime(row.get("created_at")).year,
+                idea_id=str(row.get("idea_id") or ""),
+            )
+            for row in matches
+        ]
+        found.sources.append(service.SourceStatus(name="Manifest", ok=True, count=len(ideas)))
+        return ideas
+    except Exception as exc:
+        logger.warning(f"[idea_landscape] published idea search failed: {exc}")
+        found.sources.append(service.SourceStatus(name="Manifest", ok=False, count=0))
+        return []
+
+
+def _insight_type(insight) -> LandscapeInsight:
+    return LandscapeInsight(
+        take=[InsightSentence(**s.__dict__) for s in insight.take],
+        cards=[InsightCard(**c.__dict__) for c in insight.cards],
+        visuals=[
+            InsightVisual(
+                kind=v.kind,
+                takeaway=v.takeaway,
+                note=v.note,
+                columns=v.columns,
+                rows=[VisualRow(**r.__dict__) for r in v.rows],
+                points=[VisualPoint(**p.__dict__) for p in v.points],
+            )
+            for v in insight.visuals
+        ],
+        next_step=NextStep(**insight.next_step.__dict__) if insight.next_step else None,
+    )
 
 
 @strawberry.type

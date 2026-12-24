@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "f2e735028fbe1c02ab288c5a90562e4c905511811654a5c3802bbbaf506256a9",
+ "schema_sha256": "3afda6648d2202cd858d6f6e0256142e40bfb18695997b14b345e18f75d6ae7d",
  "operations": [
   {
    "name": "me",
@@ -238,10 +238,10 @@
    "name": "ideaLandscape",
    "command": "idea-landscape",
    "kind": "query",
-   "description": "The market around a note: competitors, money, complaints, research and rules, cited.",
+   "description": "The world around a note: what exists, what people say, what's unknown, all cited.",
    "destructive": false,
    "returns": "IdeaLandscape!",
-   "selection": "{ query terms items { kind title source url snippet year metric ideaId } sources { name ok count } aiAvailable summary { lead } summaryBy }",
+   "selection": "{ query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead } summaryBy insight { __typename } }",
    "args": [
     {
      "name": "text",
@@ -266,6 +266,24 @@
      "flag": "--query",
      "type": "String",
      "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "question",
+     "flag": "--question",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "earlier",
+     "flag": "--earlier",
+     "type": "[String!]",
+     "kind": "list",
      "required": false,
      "default": null,
      "description": ""

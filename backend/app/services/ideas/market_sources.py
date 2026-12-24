@@ -91,6 +91,10 @@ async def app_store(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
                 snippet=" · ".join(x for x in (seller, about) if x) or None,
                 year=_year(app.get("releaseDate")),
                 metric=" · ".join(x for x in (traction, price) if x) or None,
+                image=app.get("artworkUrl100"),
+                screenshot=next(iter(app.get("screenshotUrls") or []), None),
+                price=price,
+                rating=f"{float(rating):.1f}★ ({_compact(ratings)})" if traction else None,
             )
         )
     return items
@@ -134,6 +138,8 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
                     url=app.url,
                     snippet=_clip(body, 260),
                     metric=f"{stars}★ review · {app.title}",
+                    year=_year((entry.get("updated") or {}).get("label")),
+                    topic=re.split(r"\s[–—-]\s|:\s", app.title, maxsplit=1)[0].strip(),
                 )
             )
             if len(found) >= REVIEWS_PER_APP:

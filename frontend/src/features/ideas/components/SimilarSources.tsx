@@ -20,7 +20,7 @@ export interface Focus {
 export const NO_FOCUS: Focus = { sources: [], sentence: null };
 
 /** The site's icon, or the source's initial while it loads or when there is none. */
-const Favicon: React.FC<{ item: LandscapeItem }> = ({ item }) => {
+export const Favicon: React.FC<{ item: LandscapeItem }> = ({ item }) => {
   const [failed, setFailed] = useState(false);
   const host = hostOf(item.url);
   return (
@@ -46,7 +46,7 @@ const Marked: React.FC<{ text: string; quote?: string | null }> = ({ text, quote
   );
 };
 
-const External: React.FC<{ url?: string | null; className: string; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>> = ({
+export const External: React.FC<{ url?: string | null; className?: string; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>> = ({
   url,
   className,
   children,
@@ -210,7 +210,7 @@ export const SourceList: React.FC<{
         quote={quotes[index + 1] ?? null}
         lit={focus.sources.includes(index + 1)}
         onFocus={onFocus}
-        key={`${item.source}-${item.url || item.title}`}
+        key={`${item.source}-${item.url}-${item.title}-${item.snippet}`}
       />
     ))}
   </ol>

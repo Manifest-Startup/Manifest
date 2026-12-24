@@ -1,0 +1,172 @@
+"""The read of a landscape: what it may claim, what it must drop, and which facts it compares."""
+
+import httpx
+import pytest
+from app.services.ideas import landscape
+from app.services.ideas import landscape_insight as insight
+from app.services.ideas.landscape_base import LandscapeItem, SourceStatus
+
+
+def _app(title, **facts):
+    return LandscapeItem(kind="product", title=title, source="App Store", **facts)
+
+
+def _items():
+    return [
+        _app("Planner: Meals", price="Free", rating="4.8★ (2k)", year=2016),
+        _app("Pantry Pal", price="Free", rating="4.1★ (90)", year=2021),
+        LandscapeItem(
+            kind="complaint",
+            title="Too slow",
+            source="App Store reviews",
+            snippet="I have to type every item by hand.",
+            topic="Planner",
+        ),
+    ]
+
+
+def test_the_keyless_read_cites_what_it_observes_and_says_what_is_open():
+    read = insight.insight_from_sources(
+        _items(), [SourceStatus("GitHub", ok=False), SourceStatus("npm", ok=False)]
+    )
+    assert all(s.citations for s in read.take if s.basis == "observed")
+    assert read.take[0].text == "People can already use Planner and Pantry Pal"
+    opened = " ".join(s.text for s in read.take if s.basis == "open")
+    assert "whether people would pay" in opened and "GitHub didn't answer" in opened
+    assert [c.source for c in read.cards] == [1, 2]
+    assert read.next_step and "Planner" in read.next_step.question
+
+
+def test_finding_no_product_is_never_reported_as_proof():
+    read = insight.insight_from_sources(
+        [LandscapeItem(kind="research", title="A study", source="OpenAlex", year=2024)], []
+    )
+    assert read.take[0].basis == "open" and "doesn't mean" in read.take[0].text
+
+
+def test_comparisons_use_only_stated_facts():
+    [comparison] = insight.insight_from_sources(_items(), []).visuals
+    assert comparison.kind == "comparison"
+    assert [row.cells for row in comparison.rows] == [
+        ["Free", "4.8★ (2k)", "2016"],
+        ["Free", "4.1★ (90)", "2021"],
+    ]
+    assert insight.insight_from_sources([_app("Only one", price="Free")], []).visuals == []
+
+
+def test_the_ai_read_drops_invented_numbers_citations_and_quotes():
+    read = insight.clean_insight(
+        {
+            "take": [
+                {"text": "Planner is free.", "basis": "observed", "citations": [1, 99]},
+                {"text": "The market is worth 40 billion.", "basis": "observed", "citations": [1]},
+                {"text": "Nobody cites this.", "basis": "observed", "citations": []},
+                {
+                    "text": "Typing hurts.",
+                    "basis": "observed",
+                    "citations": [3],
+                    "quote": "made up",
+                },
+            ],
+            "cards": [
+                {"source": 2, "problem": "Tracks food", "difference": "Used by 5000 families"},
+                {"source": 2, "problem": "Twice"},
+                {"source": 50, "problem": "Not a source"},
+            ],
+            "lead_visual": "positioning",
+            "next": {"text": "Ask three families", "question": "Who throws food away most?"},
+        },
+        _items(),
+        "Ask 3 families",
+    )
+    assert [(s.text, s.citations, s.basis) for s in read.take] == [
+        ("Planner is free.", [1], "observed"),
+        ("Nobody cites this.", [], "reading"),
+        ("Typing hurts.", [3], "observed"),
+    ]
+    assert read.take[2].quote is None
+    assert [(c.source, c.problem, c.difference) for c in read.cards] == [(2, "Tracks food", None)]
+    assert [v.kind for v in read.visuals] == ["comparison"]
+
+
+@pytest.mark.parametrize("junk", [None, [], "text", {"take": "x", "cards": [1], "next": []}])
+def test_a_malformed_answer_is_an_empty_read_not_an_error(junk):
+    read = insight.clean_insight(junk, _items())
+    assert read.take == [] and read.cards == [] and read.next_step is None
+
+
+def test_a_positioning_map_is_coarse_and_needs_three_products():
+    def places(n):
+        return [{"source": i + 1, "x": "low", "y": "high"} for i in range(n)]
+
+    raw = {"x": ["Manual", "Automatic"], "y": ["Solo", "Family"], "takeaway": "Few are automatic"}
+    assert insight._positioning({**raw, "places": places(2)}, _items()) is None
+    mapped = insight._positioning({**raw, "places": places(3)}, _items())
+    assert {(p.x, p.y) for p in mapped.points} == {(0.0, 1.0)}
+    assert "not a measurement" in mapped.note
+
+
+def test_problem_searches_stay_short_and_plain():
+    assert insight.clean_angles({"searches": ["Food waste!", "one two three four five", 7]}) == [
+        "food waste"
+    ]
+    assert insight.clean_angles(None) == []
+
+
+def test_a_follow_up_keeps_what_was_already_found_about_it():
+    before = _items()
+    asked = landscape.Landscape(
+        query="pantry", terms=["pantry"], items=[_app("Pantry Check", url="https://c.example")]
+    )
+    titles = [i.title for i in landscape.for_question(asked, before)]
+    assert titles == ["Pantry Pal", "Pantry Check"]
+    assert len(landscape.for_question(asked, before, widen=True)) == 4
+
+
+@pytest.mark.asyncio
+async def test_comments_keep_only_the_sentence_with_the_frustration():
+    def handler(request):
+        assert request.url.params["tags"] == "comment"
+        return httpx.Response(
+            200,
+            json={
+                "hits": [
+                    {
+                        "objectID": "7",
+                        "story_title": "Meal planning",
+                        "comment_text": "<p>Nice post. I hate meal planning because it&#x27;s tedious every week.",
+                        "created_at": "2025-01-01T00:00:00Z",
+                    },
+                    {"objectID": "8", "comment_text": "Meal planning is a topic."},
+                ]
+            },
+        )
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        [item] = await landscape._hacker_news_comments(client, "meal planning")
+    assert item.snippet == "I hate meal planning because it's tedious every week."
+    assert (item.kind, item.year, item.url) == (
+        "complaint",
+        2025,
+        "https://news.ycombinator.com/item?id=7",
+    )
+
+
+def test_a_follow_up_answers_from_reviews_of_the_product_it_names():
+    items = [
+        *_items(),
+        LandscapeItem(
+            kind="complaint",
+            title="Lost data",
+            source="App Store reviews",
+            snippet="It deleted my whole list after the update.",
+            topic="Planner",
+        ),
+    ]
+    asked = landscape.Landscape(query="planner", terms=["planner"])
+    evidence = landscape.for_question(asked, items)
+    assert [i.topic for i in evidence if i.kind == "complaint"] == ["Planner", "Planner"]
+    read = landscape.read_from_sources(evidence, [], ["planner"], asked=True)
+    assert read.take[0].text.startswith("One review of Planner says")
+    assert read.take[1].text.startswith("Another of Planner:")
+    assert not any("can already use" in s.text for s in read.take)

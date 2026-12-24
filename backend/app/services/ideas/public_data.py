@@ -336,7 +336,8 @@ async def wikipedia_interest(
         f"{start:%Y%m}0100/{first_of_month - timedelta(days=1):%Y%m%d}00"
     )
     response.raise_for_status()
-    views = [int(row.get("views") or 0) for row in response.json().get("items", [])]
+    rows = response.json().get("items", [])
+    views = [int(row.get("views") or 0) for row in rows]
     if len(views) < 24:
         return []
     before, recent = sum(views[-24:-12]), sum(views[-12:])
@@ -356,5 +357,10 @@ async def wikipedia_interest(
             ),
             year=date.today().year,
             metric=f"{'+' if change >= 0 else ''}{change}% year on year",
+            topic=title,
+            series=[
+                [f"{str(row.get('timestamp') or '')[:4]}-{str(row.get('timestamp') or '')[4:6]}", n]
+                for row, n in zip(rows[-24:], views[-24:], strict=True)
+            ],
         )
     ]

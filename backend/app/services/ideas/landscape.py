@@ -15,6 +15,7 @@ owns database access.
 from __future__ import annotations
 
 import asyncio
+import html
 import os
 import re
 from collections import Counter
@@ -22,7 +23,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import httpx
-from app.services.ideas import market_sources, public_data
+from app.services.ideas import landscape_insight, market_sources, public_data
 from app.services.ideas.landscape_base import (
     LandscapeItem,
     SourceStatus,
@@ -300,6 +301,18 @@ _STOPWORDS = frozenset(
         "item",
         "items",
         "stuff",
+        "never",
+        "always",
+        "anything",
+        "everything",
+        "nothing",
+        "tells",
+        "tell",
+        "already",
+        "versus",
+        "compare",
+        "differ",
+        "dislike",
         "lot",
         "thing",
     ]
@@ -436,6 +449,13 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
     return items
 
 
+_FRUSTRATION = re.compile(
+    r"\b(i|we|my|our)\b.*\b(wish|hate|struggl\w*|annoy\w*|frustrat\w*|tedious|hard to|too much"
+    r"|gave up|stopped using|waste\w*|can'?t|never|expensive|pain)\b",
+    re.IGNORECASE,
+)
+
+
 async def _hacker_news(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
     response = await client.get(
         "https://hn.algolia.com/api/v1/search",
@@ -463,6 +483,36 @@ async def _hacker_news(client: httpx.AsyncClient, query: str) -> list[LandscapeI
                 ),
                 year=_year(hit.get("created_at")),
                 metric=_count(int(hit.get("points") or 0), "point"),
+            )
+        )
+    return items
+
+
+async def _hacker_news_comments(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
+    """People describing the problem in their own words, not announcing a product."""
+    response = await client.get(
+        "https://hn.algolia.com/api/v1/search",
+        params={"query": query, "tags": "comment", "hitsPerPage": PER_SOURCE * 3},
+    )
+    response.raise_for_status()
+    items = []
+    for hit in response.json().get("hits", []):
+        text = html.unescape(re.sub(r"<[^>]+>", " ", hit.get("comment_text") or ""))
+        sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text).strip())
+        # The sentence with the frustration in it; a comment without one says little here.
+        said = next((s for s in sentences if _FRUSTRATION.search(s) and len(s) >= 40), None)
+        story = hit.get("story_title") or ""
+        if not said or not hit.get("objectID") or "hiring" in story.lower():
+            continue
+        items.append(
+            LandscapeItem(
+                kind="complaint",
+                title=story or "Hacker News comment",
+                source="Hacker News comments",
+                url=f"https://news.ycombinator.com/item?id={hit['objectID']}",
+                snippet=_clip(said, 260),
+                year=_year(hit.get("created_at")),
+                metric="comment",
             )
         )
     return items
@@ -523,6 +573,7 @@ async def _wikipedia(client: httpx.AsyncClient, query: str) -> list[LandscapeIte
 _SOURCES = (
     ("OpenAlex", _openalex, 4, "filter"),
     ("Hacker News", _hacker_news, 2, "filter"),
+    ("Hacker News comments", _hacker_news_comments, 2, "filter"),
     ("GitHub", _github, 2, "filter"),
     ("App Store", market_sources.app_store, 2, "filter"),
     ("SEC EDGAR", market_sources.sec_filings, 1, "exact"),
@@ -533,6 +584,9 @@ _SOURCES = (
     ("npm", public_data.npm_packages, 2, "filter"),
     ("Wikipedia", _wikipedia, 2, "filter"),
 )
+# Where the problem behind the idea shows up: products, people's words and research.
+_ANGLE_SOURCES = ("App Store", "Hacker News", "Hacker News comments", "GitHub", "OpenAlex")
+PER_ANGLE = 2
 # Sources that need a free key on this server; asked only when the key is set.
 _KEYED_SOURCES = (("European Patent Office", market_sources.patents, 1, "exact"),)
 
@@ -673,10 +727,29 @@ async def _follow_ups(
     return statuses, extra
 
 
+async def _search_angles(
+    client: httpx.AsyncClient, angles: list[str]
+) -> list[tuple[SourceStatus, list[LandscapeItem]]]:
+    """The problem in other words: a few results each, judged against their own words."""
+    asked = [(angle, s) for angle in angles for s in _SOURCES if s[0] in _ANGLE_SOURCES]
+    results = await asyncio.gather(
+        *(
+            _ask(client, name, fetch, [angle], [angle], mode)
+            for angle, (name, fetch, _, mode) in asked
+        )
+    )
+    return [(status, items[:PER_ANGLE]) for status, items in results]
+
+
 async def search_landscape(
-    text: str, title: str = "", query: str | None = None, client: httpx.AsyncClient | None = None
+    text: str,
+    title: str = "",
+    query: str | None = None,
+    client: httpx.AsyncClient | None = None,
+    angles: list[str] | None = None,
 ) -> Landscape:
-    """Search every public source at once. ``query`` overrides the terms taken from the note."""
+    """Search every public source at once. ``query`` overrides the terms taken from the note;
+    ``angles`` add searches for the underlying problem in other words."""
     terms = extract_terms(query, limit=8) if query and query.strip() else extract_terms(text, title)
     landscape = Landscape(query=(query or "").strip() or " ".join(terms), terms=terms)
     if not terms:
@@ -687,11 +760,14 @@ async def search_landscape(
         timeout=TIMEOUT_SECONDS, headers={"User-Agent": USER_AGENT}, follow_redirects=True
     )
     try:
-        results = await asyncio.gather(
-            *(
-                _ask(client, name, fetch, terms[:width], terms, mode)
-                for name, fetch, width, mode in _active_sources()
-            )
+        results, extra = await asyncio.gather(
+            asyncio.gather(
+                *(
+                    _ask(client, name, fetch, terms[:width], terms, mode)
+                    for name, fetch, width, mode in _active_sources()
+                )
+            ),
+            _search_angles(client, angles or []),
         )
         found = [item for _, items in results for item in items]
         follow_statuses, follow_items = await _follow_ups(client, found, terms)
@@ -711,6 +787,14 @@ async def search_landscape(
         status.count = len(kept)
         landscape.sources.append(status)
         landscape.items.extend(kept)
+    by_name = {status.name: status for status in landscape.sources}
+    for status, items in extra:
+        for item in items:
+            key = (item.url or item.title).lower().rstrip("/")
+            if key not in seen:
+                seen.add(key)
+                landscape.items.append(item)
+                by_name[status.name].count += 1
     landscape.sources.extend(follow_statuses)
     landscape.items.extend(follow_items)
     return landscape
@@ -726,6 +810,15 @@ def as_dict(landscape: Landscape) -> dict[str, Any]:
     }
 
 
+def from_dict(data: dict[str, Any]) -> Landscape:
+    return Landscape(
+        query=data["query"],
+        terms=data["terms"],
+        items=[LandscapeItem(**item) for item in data["items"]],
+        sources=[SourceStatus(**status) for status in data["sources"]],
+    )
+
+
 # --------------------------- Summary ---------------------------------------
 # A short read of the landscape from a customer's point of view. Every sentence
 # cites numbered sources (1-based positions in the mixed list) and, where it
@@ -738,6 +831,7 @@ SOURCE_ORDER = (
     "SEC EDGAR",
     "GitHub",
     "App Store reviews",
+    "Hacker News comments",
     "US Census",
     "OpenAlex",
     "USAspending",
@@ -868,27 +962,11 @@ def _money_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
     )
 
 
-# Words that mark the sentence of a review where the complaint is, not the polite opener.
-_COMPLAINT_CUES = re.compile(
-    r"\b(but|however|wish|doesn'?t|don'?t|can'?t|won'?t|isn'?t|not|no longer|never|charged|crash"
-    r"|bug|broken|slow|annoying|frustrat|useless|missing|lack|needs work|too many|ads?|subscription"
-    r"|paywall|expensive|refund)",
-    re.IGNORECASE,
-)
-
-
-def _complaint_words(item: LandscapeItem) -> str:
-    sentences = re.split(r"(?<=[.!?])\s+", (item.snippet or "").strip())
-    pick = next((s for s in sentences if _COMPLAINT_CUES.search(s)), None)
-    pick = pick or (sentences[0] if sentences and sentences[0] else None)
-    return _clip(pick.rstrip("…"), 140) if pick else item.title
-
-
 def _complaint_sentence(n: int, item: LandscapeItem) -> SummarySentence | None:
-    words = _complaint_words(item)
+    words = landscape_insight.complaint_words(item)
     if len(words) < 25:  # "Watch Apple" says nothing a founder can use
         return None
-    about = f" ({item.metric})" if item.metric else ""
+    about = f" ({item.source if item.metric == 'comment' else item.metric})" if item.metric else ""
     return SummarySentence(text=f"{_quoted(words)}{about}", citations=[n], quote=words.rstrip("…"))
 
 
@@ -991,35 +1069,6 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
     return paragraphs
 
 
-_SUMMARY_PROMPT = """You are a partner at a startup incubator who has built and sold companies, writing with a senior market researcher. Write the market assessment a founder would take into a pitch deck: who competes, how the market is moving, where the opening is and how to win it. Use the register of a professional market memo: precise, neutral and evidence-led, in plain English with no slang, hype or filler.
-
-Idea (the founder's note):
-{idea}
-
-Numbered sources (use only these; never invent facts, names, numbers or sources). Each line gives its source and kind:
-{sources}
-
-Write these sections in this order, with exactly these leads, skipping any the sources cannot support:
-1. "Executive summary": two sentences: how contested the market is, and the most credible opening for this idea.
-2. "Competitive landscape": the direct competitors, with traction where a source shows it (ratings, stars, points, filings).
-3. "Substitutes and status quo": what customers use or do today instead (manual workarounds, adjacent products).
-4. "Funding and market activity": capital raised, public incumbents and their revenue and growth (SEC filings), and federal grants or contracts (USAspending), and what they indicate about the market.
-5. "Customer pain points": the unmet needs and complaints in reviews and discussions, quoted briefly.
-6. "Market sizing and demand": industry counts (US Census), incumbents' revenue, public interest over time (Wikipedia readership; read a fall with care, since Wikipedia readership has declined across many topics), developer adoption (npm downloads) and research on how many people have this need. No figures a source does not give.
-7. "Why now": what has changed (technology, behaviour, regulation, cost) that makes this timely, from the sources.
-8. "Regulatory and IP considerations": rules, FDA clearances, clinical studies or patents that could slow, block or shape the product, and what a newcomer would need to clear.
-9. "White space": the gap the evidence points to. State that it is your assessment.
-10. "Differentiation and defensibility": how this idea could stand apart (the customer segment to start with, the wedge, the pricing or business model, the workflow) and what could make the advantage durable (proprietary data, network effects, distribution, switching costs). Name the competitors it must beat on each point.
-11. "Positioning for the pitch deck": a one-sentence positioning statement ("For [segment] who [need], [idea] is a [category] that [benefit]; unlike [named competitor], it [differentiator].") and the two axes the competition slide should compare on, with where the leading competitors sit.
-12. "Key risks and open questions": the assumptions most likely to be wrong, and what the founder must believe for this to work.
-13. "Recommended next steps": the two or three cheapest experiments that would test those assumptions (whom to ask, what to measure, what result would change the plan).
-
-Return JSON only:
-{{"paragraphs": [{{"lead": "Executive summary", "sentences": [{{"text": "One sentence.", "citations": [1, 3], "quote": "exact words copied from the first cited source's title or snippet"}}]}}]}}
-
-Rules: every factual sentence cites at least one source number. Sections 1 and 9 to 13 are your professional judgement: cite the evidence they rest on where there is some, and never present judgement as fact. Quotes are copied exactly from the source text. At most 3 sentences a section, each concise and specific. State numbers only when a source gives them. No forecasts of returns, never call an idea "investable" or "investor-ready", and never suggest investing."""
-
-
 # The brief reads more evidence now that the landscape spans markets, money and rules.
 AI_SOURCES = 28
 
@@ -1034,13 +1083,13 @@ def _source_block(items: list[LandscapeItem]) -> str:
 
 def _clean_ai_summary(data: Any, items: list[LandscapeItem]) -> list[SummaryParagraph]:
     paragraphs: list[SummaryParagraph] = []
-    for raw in (data or {}).get("paragraphs", [])[:13]:
+    for raw in (data or {}).get("paragraphs", [])[:4]:
         sentences = []
         for s in raw.get("sentences", [])[:4]:
             text = str(s.get("text") or "").strip()
             cites = [int(c) for c in s.get("citations", []) if str(c).isdigit()]
             cites = [c for c in cites if 1 <= c <= len(items)]
-            if not text:
+            if not text or not landscape_insight.supported_numbers(text, cites, items):
                 continue
             quote = str(s.get("quote") or "").strip() or None
             if quote and cites:
@@ -1055,14 +1104,87 @@ def _clean_ai_summary(data: Any, items: list[LandscapeItem]) -> list[SummaryPara
     return paragraphs
 
 
-async def summarize_with_ai(idea: str, items: list[LandscapeItem]) -> list[SummaryParagraph]:
-    """A written read of the sources with the founder's own OpenAI key."""
+async def _ask_model(prompt: str) -> Any:
     from app.services.ai.layer import shared_ai_layer
 
-    prompt = _SUMMARY_PROMPT.format(
-        idea=_clip(idea, 1500), sources=_source_block(items[:AI_SOURCES])
-    )
-    data = await asyncio.to_thread(
+    return await asyncio.to_thread(
         shared_ai_layer().generate_structured_response, [{"role": "user", "content": prompt}]
     )
-    return _clean_ai_summary(data, items[:AI_SOURCES])
+
+
+def _conversation(question: str | None, earlier: list[str] | None) -> str:
+    if not question:
+        return ""
+    before = "".join(f"\nThey asked before: {_clip(q, 200)}" for q in (earlier or [])[-3:])
+    return f"{before}\nThe founder now asks: {_clip(question, 300)}\n"
+
+
+async def problem_angles(
+    idea: str, question: str | None = None, earlier: list[str] | None = None
+) -> list[str]:
+    """Two general searches for the problem behind the note, written with the founder's key."""
+    data = await _ask_model(
+        landscape_insight.ANGLES_PROMPT.format(
+            idea=_clip(idea, 1500),
+            question=_conversation(question, earlier),
+            focus=", both aimed at what they now ask" if question else "",
+        )
+    )
+    return landscape_insight.clean_angles(data)
+
+
+async def ask_for_read(
+    idea: str,
+    items: list[LandscapeItem],
+    question: str | None = None,
+    earlier: list[str] | None = None,
+) -> Any:
+    """The model's raw read of the sources, in one call on the founder's own OpenAI key."""
+    return await _ask_model(
+        landscape_insight.INSIGHT_PROMPT.format(
+            idea=_clip(idea, 1500),
+            question=_conversation(question, earlier),
+            opening="answer their question first, or say the sources don't, then"
+            if question
+            else "what already exists,",
+            sources=_source_block(items[:AI_SOURCES]),
+        )
+    )
+
+
+def check_read(
+    data: Any, items: list[LandscapeItem], said: str
+) -> tuple[landscape_insight.Insight, list[SummaryParagraph]]:
+    """What survives checking against the sources. ``said`` is the founder's own words."""
+    read = items[:AI_SOURCES]
+    return landscape_insight.clean_insight(data, read, said), _clean_ai_summary(data, read)
+
+
+def read_from_sources(
+    items: list[LandscapeItem], sources: list[SourceStatus], terms: list[str], asked: bool = False
+) -> landscape_insight.Insight:
+    """Closeness to the idea decides what leads; how many people use it only breaks ties."""
+    return landscape_insight.insight_from_sources(
+        items, sources, lambda item: (_closeness(item, terms), traction(item)), asked
+    )
+
+
+def _closeness(item: LandscapeItem, terms: list[str]) -> int:
+    """Shared words, counting what a review or trend is about as well as what it says."""
+    about = LandscapeItem(item.kind, f"{item.title} {item.topic or ''}", item.source)
+    about.snippet = item.snippet
+    return relevance(about, terms)[0]
+
+
+def for_question(
+    asked: Landscape, before: list[LandscapeItem], widen: bool = False
+) -> list[LandscapeItem]:
+    """Evidence for a follow-up: what was already found about it, then what the question found.
+
+    ``widen`` keeps the rest of the earlier evidence too, for a model that can tell what matters.
+    """
+    known = [item for item in before if _closeness(item, asked.terms)]
+    fresh = mix_items([item for item in asked.items if item not in before])
+    half = AI_SOURCES // 2
+    rest = [item for item in before if item not in known] if widen else []
+    return (known[:half] + fresh[:half] + rest)[:AI_SOURCES]
