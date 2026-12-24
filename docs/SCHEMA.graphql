@@ -2,12 +2,12 @@
 # Regenerate: cd backend && ../.venv/bin/python -c "from app.graphql.schema import schema; print(schema.as_str())"
 # and paste below these header lines. Subscriptions: see docs/REALTIME.md.
 
-[2026-12-24 10:32:33,070] [WARNING] manifest: database.py:171 - DATABASE_URL is not set. Using in-memory DB when supported.
-[2026-12-24 10:32:33,071] [WARNING] manifest: database.py:557 - Using in-memory database client (DATABASE_URL not configured). Data will not persist across restarts.
-[2026-12-24 10:32:33,072] [WARNING] manifest: config.py:64 - [security_config] SESSION_SECRET is not set; using a development-only fallback. Set SESSION_SECRET before exposing this service publicly.
-[2026-12-24 10:32:33,072] [INFO] manifest: current_user.py:59 - [auth_utils] DEMO_MODE auto-enabled for non-production local development
-[2026-12-24 10:32:33,177] [INFO] manifest: document_generation.py:25 - idea_utils loaded with PostgreSQL database
-[2026-12-24 10:32:33,221] [WARNING] manifest: schema.py:77 - DATABASE_URL is not set. Database operations may fail.
+[2026-12-24 10:41:10,383] [WARNING] manifest: database.py:171 - DATABASE_URL is not set. Using in-memory DB when supported.
+[2026-12-24 10:41:10,383] [WARNING] manifest: database.py:557 - Using in-memory database client (DATABASE_URL not configured). Data will not persist across restarts.
+[2026-12-24 10:41:10,384] [WARNING] manifest: config.py:64 - [security_config] SESSION_SECRET is not set; using a development-only fallback. Set SESSION_SECRET before exposing this service publicly.
+[2026-12-24 10:41:10,384] [INFO] manifest: current_user.py:59 - [auth_utils] DEMO_MODE auto-enabled for non-production local development
+[2026-12-24 10:41:10,490] [INFO] manifest: document_generation.py:25 - idea_utils loaded with PostgreSQL database
+[2026-12-24 10:41:10,534] [WARNING] manifest: schema.py:77 - DATABASE_URL is not set. Database operations may fail.
 type AccessCheckResult {
   hasAccess: Boolean!
   role: String
@@ -678,6 +678,9 @@ type IdeaLandscape {
   """ai (written with the founder's key) or sources (their own words)."""
   summaryBy: String!
   insight: LandscapeInsight
+
+  """Why the founder's key didn't write the read, when it's set but failed."""
+  aiProblem: String
 }
 
 type IdeaOwner {

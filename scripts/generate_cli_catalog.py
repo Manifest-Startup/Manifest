@@ -28,6 +28,8 @@ ROOT = Path(__file__).resolve().parents[1]
 CATALOG = ROOT / "mcp_server" / "src" / "manifest_cli" / "catalog.json"
 CATALOG_VERSION = 1
 MAX_DEPTH = 2
+# Read whole: cut at MAX_DEPTH these came back as an empty shell.
+WHOLE_TYPES = {"LandscapeInsight", "LandscapeParagraph", "InsightVisual"}
 
 # Mutations that delete, revoke, spend or change who can see or own something
 # ask for confirmation (or --yes) before they run.
@@ -186,7 +188,7 @@ def _selection(gql_type, depth: int = 1) -> str:
             continue
         if _is_leaf(field.type):
             parts.append(name)
-        elif depth < MAX_DEPTH:
+        elif depth < MAX_DEPTH or named.name in WHOLE_TYPES:
             inner = _selection(field.type, depth + 1)
             if inner:
                 parts.append(f"{name} {inner}")

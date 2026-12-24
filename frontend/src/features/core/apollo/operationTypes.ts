@@ -182,6 +182,8 @@ export interface IdeaLandscape {
   items: LandscapeItem[];
   sources: LandscapeSource[];
   aiAvailable: boolean;
+  /** Why a saved key didn't write the read. */
+  aiProblem?: string | null;
   insight?: LandscapeInsight | null;
 }
 

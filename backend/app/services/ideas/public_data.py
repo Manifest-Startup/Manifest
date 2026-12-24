@@ -15,6 +15,7 @@ Only search words taken from the note are sent; never anything about the person.
 from __future__ import annotations
 
 import asyncio
+import os
 import re
 from datetime import date, timedelta
 from urllib.parse import quote, unquote, urlparse
@@ -230,11 +231,10 @@ async def npm_packages(client: httpx.AsyncClient, query: str) -> list[LandscapeI
         return []
     counts = await client.get(f"https://api.npmjs.org/downloads/point/last-week/{','.join(names)}")
     counts.raise_for_status()
-    weekly = {
-        name: int((row or {}).get("downloads") or 0) for name, row in (counts.json() or {}).items()
-    }
+    rows = counts.json() or {}
     if len(names) == 1:  # a single package answers without the name map
-        weekly = {names[0]: int((counts.json() or {}).get("downloads") or 0)}
+        rows = {names[0]: rows}
+    weekly = {name: int((row or {}).get("downloads") or 0) for name, row in rows.items()}
     items = []
     for package in packages:
         downloads = weekly.get(package.get("name") or "", 0)
@@ -316,6 +316,12 @@ async def add_company_revenue(client: httpx.AsyncClient, items: list[LandscapeIt
 MIN_PAPERS = 100
 
 
+def openalex_key() -> dict[str, str]:
+    """OpenAlex answers about 100 searches a day without a key; a free key allows more."""
+    key = os.getenv("OPENALEX_API_KEY", "").strip()
+    return {"api_key": key} if key else {}
+
+
 async def papers_by_year(client: httpx.AsyncClient, terms: list[str]) -> list[LandscapeItem]:
     """How many papers mention the topic each full year, for the first phrase researchers use."""
     last = date.today().year - 1
@@ -326,6 +332,7 @@ async def papers_by_year(client: httpx.AsyncClient, terms: list[str]) -> list[La
             params={
                 "filter": f'title_and_abstract.search:"{phrase}"',
                 "group_by": "publication_year",
+                **openalex_key(),
             },
         )
         response.raise_for_status()
@@ -333,9 +340,9 @@ async def papers_by_year(client: httpx.AsyncClient, terms: list[str]) -> list[La
         return [[str(year), found.get(str(year), 0)] for year in range(last - 9, last + 1)]
 
     # One word ("kitchen") is too broad to say anything about the idea.
-    phrases = [term for term in terms if " " in term][:3]
-    counts = await asyncio.gather(*(count(phrase) for phrase in phrases))
-    for phrase, years in zip(phrases, counts, strict=True):
+    # Asked one at a time: OpenAlex allows few searches a day.
+    for phrase in [term for term in terms if " " in term][:3]:
+        years = await count(phrase)
         if sum(n for _, n in years) < MIN_PAPERS:
             continue
         before, latest = years[-2][1], years[-1][1]

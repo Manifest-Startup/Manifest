@@ -3496,20 +3496,40 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-memory-empty { font-size: 14px; opacity: 0.7; }
 .manifest-memory-error { color: var(--danger); font-size: 0.875rem; flex-basis: 100%; }
 
+/* The research beside a note takes about a third of the window: wide enough for a comfortable line
+   (50 characters or more), never more than half. The founder can drag its edge. */
 @media (min-width: 1280px) {
-  .manifest-workspace-grid[data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: minmax(0, 1fr) 380px; }
-  .manifest-workspace-grid[data-library-open="true"][data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: 248px minmax(0, 1fr) 380px; }
+  .manifest-workspace-grid { --context: min(var(--context-width, clamp(420px, 34vw, 560px)), 50vw); }
+  .manifest-workspace-grid[data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: minmax(0, 1fr) var(--context); }
+  .manifest-workspace-grid[data-library-open="true"][data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: 248px minmax(0, 1fr) var(--context); }
 }
-/* Similar ideas: part of the note. Same canvas and the note's own type (--read-size), with 13px for
-   details. Titles are medium, not semibold: bold in a narrow column reads larger than the note. */
-.manifest-workspace-context:has(.manifest-similar-panel) {
-  background: var(--bg-primary);
-  /* A border, not an inset shadow: the panel's own header would paint over a shadow. */
-  border-inline-start: 1px solid var(--read-rule);
+/* Part of the note: same canvas, same type (--read-size), with 13px for details. Titles are medium,
+   not semibold: bold in a narrow column reads larger than the note. */
+.manifest-workspace-context:has(.manifest-similar-panel) { position: relative; background: var(--bg-primary); }
+/* A margin, not a wall: a hairline that fades out at both ends, and answers when it can be dragged. */
+.manifest-panel-resize { display: none; }
+@media (min-width: 1024px) {
+  .manifest-workspace-context:has(.manifest-similar-panel)::before {
+    content: ""; position: absolute; inset: 0 auto 0 0; z-index: 2; width: 1px; pointer-events: none;
+    background: linear-gradient(to bottom, transparent, var(--border-secondary) 18%, var(--border-secondary) 82%, transparent);
+  }
 }
+@media (min-width: 1280px) {
+  .manifest-panel-resize { display: block; position: absolute; inset: 0 auto 0 0; z-index: 3; width: 12px; cursor: col-resize; touch-action: none; }
+  .manifest-panel-resize::after {
+    content: ""; position: absolute; top: 50%; left: 4px; width: 4px; height: 44px; border-radius: 4px;
+    background: var(--read-text-3); opacity: 0; transform: translateY(-50%); transition: opacity 160ms ease;
+  }
+  .manifest-panel-resize:is(:hover, :active, :focus-visible)::after { opacity: 1; }
+  .manifest-panel-resize:focus-visible { outline: none; }
+}
+/* Nothing moves at the edge of the eye while the founder writes. */
+.manifest-similar-panel .manifest-source { animation: none; }
+.manifest-workspace-context:has(.manifest-similar-panel) :is(.manifest-context-content, .manifest-related-body) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+.manifest-workspace-context:has(.manifest-similar-panel):is(:hover, :focus-within) :is(.manifest-context-content, .manifest-related-body) { scrollbar-color: var(--border-secondary) transparent; }
 .manifest-related.manifest-similar-panel { height: 100%; background: var(--bg-primary); }
-.manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 20px; }
-.manifest-similar-panel .manifest-related-body { padding: 4px 20px 28px; }
+.manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 28px; }
+.manifest-similar-panel .manifest-related-body { padding: 4px 24px 40px 28px; }
 .manifest-similar-panel .manifest-related-title {
   color: var(--read-text); font-family: var(--read-sans); font-size: var(--read-size); font-weight: 600; letter-spacing: var(--read-tracking);
 }
@@ -4565,4 +4585,10 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-insight-more blockquote span { display: block; color: var(--read-text-3); }
 .manifest-insight-more img { width: 140px; border: 1px solid var(--read-rule); border-radius: 12px; }
 
-.manifest-insight-next { padding: 0 0 20px; }
+.manifest-insight-next { margin: 0 0 24px; padding: 14px 16px; border-radius: 12px; background: var(--read-surface); }
+/* Stacked above the note on small screens: the note's own margins, and a hairline between them. */
+@media (max-width: 1023px) { .manifest-workspace-context:has(.manifest-similar-panel) { border-bottom: 1px solid var(--border-secondary); } }
+@media (max-width: 640px) {
+  .manifest-similar-panel .manifest-related-header { padding-left: 16px; }
+  .manifest-similar-panel .manifest-related-body { padding-inline: 16px; }
+}

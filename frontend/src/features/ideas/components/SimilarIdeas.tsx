@@ -466,7 +466,7 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
           </div>
         ) : null}
 
-        {(!insight && answered.length) || (publicData && !publicData.aiAvailable) ? (
+        {(!insight && answered.length) || (publicData && !publicData.aiAvailable) || publicData?.aiProblem ? (
           <p className="manifest-source-footnote">
             {!insight && answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
             {publicData && !publicData.aiAvailable ? (
@@ -474,6 +474,9 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
                 {' '}
                 <Link to="/account#ai-key">Add your OpenAI key</Link> to have these findings read for your idea.
               </>
+            ) : null}
+            {publicData?.aiProblem ? (
+              <> {publicData.aiProblem} <Link to="/account#ai-key">Check your key</Link></>
             ) : null}
           </p>
         ) : null}

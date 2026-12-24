@@ -427,6 +427,7 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
             "filter": "type:article|review|preprint|book-chapter|dissertation,"
             f"from_publication_date:{date.today().year - 20}-01-01",
             "per-page": PER_SOURCE * 3,
+            **public_data.openalex_key(),
             "select": "id,display_name,publication_year,cited_by_count,doi,primary_location,abstract_inverted_index",
         },
     )
@@ -449,11 +450,20 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
     return items
 
 
+# "I've never had an issue with it" shares the words of a complaint and says the opposite.
+_CONTENT = re.compile(
+    r"\b(never|not|haven'?t|didn'?t|don'?t|no|without)\b( \w+){0,3} (issues?|problems?|complaints?|trouble)\b",
+    re.IGNORECASE,
+)
 _FRUSTRATION = re.compile(
     r"\b(i|we|my|our)\b.*\b(wish|hate|struggl\w*|annoy\w*|frustrat\w*|tedious|hard to|too much"
     r"|gave up|stopped using|waste\w*|can'?t|never|expensive|pain)\b",
     re.IGNORECASE,
 )
+
+
+def _complains(text: str) -> bool:
+    return bool(_FRUSTRATION.search(_CONTENT.sub("", text)))
 
 
 async def _hacker_news(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
@@ -500,7 +510,7 @@ async def _hacker_news_comments(client: httpx.AsyncClient, query: str) -> list[L
         text = html.unescape(re.sub(r"<[^>]+>", " ", hit.get("comment_text") or ""))
         sentences = re.split(r"(?<=[.!?])\s+", re.sub(r"\s+", " ", text).strip())
         # The sentence with the frustration in it; a comment without one says little here.
-        said = next((s for s in sentences if _FRUSTRATION.search(s) and len(s) >= 40), None)
+        said = next((s for s in sentences if _complains(s) and len(s) >= 40), None)
         story = hit.get("story_title") or ""
         if not said or not hit.get("objectID") or "hiring" in story.lower():
             continue
@@ -528,11 +538,12 @@ def _github_headers() -> dict[str, str]:
 
 
 async def _github(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
-    response = await client.get(
-        "https://api.github.com/search/repositories",
-        params={"q": query, "sort": "stars", "order": "desc", "per_page": PER_SOURCE},
-        headers=_github_headers(),
-    )
+    url = "https://api.github.com/search/repositories"
+    params = {"q": query, "sort": "stars", "order": "desc", "per_page": PER_SOURCE}
+    response = await client.get(url, params=params, headers=_github_headers())
+    if response.status_code == 401:  # an expired token shouldn't hide what anyone can search
+        logger.warning("[landscape] GitHub rejected this server's token; searching without it")
+        response = await client.get(url, params=params)
     response.raise_for_status()
     return [
         LandscapeItem(

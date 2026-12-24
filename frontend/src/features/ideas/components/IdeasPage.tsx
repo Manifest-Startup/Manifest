@@ -14,6 +14,7 @@ import { SidebarLeftIcon, SidebarRightIcon } from "features/common-ui/icons";
 
 import IdeasEmptyState from "./IdeasEmptyState";
 import IdeasList from "./IdeasList";
+import PanelResizeHandle from "./PanelResizeHandle";
 
 const Idea = lazy(() => import("./Idea").then((module) => ({ default: module.Idea })));
 
@@ -24,6 +25,8 @@ interface WorkspaceLayoutState {
   libraryCollapsed: boolean;
   contextCollapsed: boolean;
   focusMode: boolean;
+  /** The research panel's width once dragged; null keeps the default third. */
+  contextWidth: number | null;
 }
 
 const defaultWorkspaceLayout = (): WorkspaceLayoutState => ({
@@ -31,6 +34,7 @@ const defaultWorkspaceLayout = (): WorkspaceLayoutState => ({
   // Similar ideas sit beside the note wherever there is room for them.
   contextCollapsed: typeof window === "undefined" || window.innerWidth < 1280,
   focusMode: false,
+  contextWidth: null,
 });
 
 
@@ -168,6 +172,7 @@ const IdeasPage: React.FC = () => {
       {shortcuts}
       <div className="manifest-workspace-shell">
         <div className="manifest-workspace-grid" data-focus-mode={layout.focusMode}
+          style={layout.contextWidth ? { "--context-width": `${layout.contextWidth}px` } as React.CSSProperties : undefined}
           data-library-open={!layout.focusMode && !layout.libraryCollapsed}
           data-context-open={!layout.focusMode && !layout.contextCollapsed}>
           <div id="workspace-library" className="manifest-workspace-library" hidden={layout.focusMode || layout.libraryCollapsed}>
@@ -190,13 +195,14 @@ const IdeasPage: React.FC = () => {
             </Suspense>
           </div>
           <div id="workspace-context" className="manifest-workspace-context" hidden={layout.focusMode || layout.contextCollapsed}>
-            {!layout.focusMode && !layout.contextCollapsed && (
+            {!layout.focusMode && !layout.contextCollapsed && (<>
+              <PanelResizeHandle width={layout.contextWidth} onResize={(contextWidth) => setLayoutValue({ contextWidth })} />
               <IdeaOwnerPanel
                 ideaId={idea_id}
                 onToggleCollapse={() => setLayoutValue({ contextCollapsed: !layout.contextCollapsed, focusMode: false })}
                 similarIdeas={similarIdeas}
               />
-            )}
+            </>)}
           </div>
         </div>
       </div>

@@ -400,7 +400,7 @@ def insight_from_sources(
         )
         take.append(
             InsightSentence(
-                "That could be an opening for you, though one review isn't a pattern",
+                "That could be an opening for you, though one voice isn't a pattern",
                 [n],
                 basis="reading",
             )
