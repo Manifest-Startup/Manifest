@@ -309,10 +309,6 @@ _STOPWORDS = frozenset(
         "tells",
         "tell",
         "already",
-        "versus",
-        "compare",
-        "differ",
-        "dislike",
         "lot",
         "thing",
     ]
@@ -683,7 +679,9 @@ async def _follow_ups(
 ) -> tuple[list[SourceStatus], list[LandscapeItem]]:
     """Sources that build on the first round: reviews of the apps found, when each competitor
     went online, and the size of the closest industry."""
+    # Reviews of the closest apps, so what people say is about the products being compared.
     apps = [item for item in items if item.source == "App Store"]
+    apps = sorted(apps, key=lambda item: _closeness(item, terms), reverse=True)[:4]
     statuses: list[SourceStatus] = []
 
     async def reviews():
@@ -692,12 +690,13 @@ async def _follow_ups(
     async def census():
         return await market_sources.census_market(client, terms)
 
-    found_reviews, archive_ok, market, revenue_ok, interest = await asyncio.gather(
+    found_reviews, archive_ok, market, revenue_ok, interest, papers = await asyncio.gather(
         reviews(),
         market_sources.add_launch_years(client, items),
         census(),
         public_data.add_company_revenue(client, items),
         public_data.wikipedia_interest(client, items),
+        public_data.papers_by_year(client, terms),
         return_exceptions=True,
     )
     extra: list[LandscapeItem] = []
@@ -714,6 +713,11 @@ async def _follow_ups(
         interest_list = interest if ok else []
         statuses.append(SourceStatus("Wikipedia page views", ok, len(interest_list)))
         extra += interest_list
+    if any(" " in term for term in terms):
+        ok = not isinstance(papers, Exception)
+        papers_list = papers if ok else []
+        statuses.append(SourceStatus("OpenAlex by year", ok, len(papers_list)))
+        extra += papers_list
     if market_sources.keyed_sources()["US Census"]:
         ok = not isinstance(market, Exception)
         if not ok:
@@ -1027,25 +1031,42 @@ def _rule_sentence(n: int, item: LandscapeItem) -> SummarySentence:
 
 
 # (lead, kinds, how many sentences, sentence builder, whether the most-engaged results lead)
+_MONEY = ("funding", "company", "grant")
 _SOURCE_SECTIONS = (
-    ("Competitive landscape", ("product",), 4, _product_sentence, True),
-    ("Funding and market activity", ("funding", "company", "grant"), 4, _money_sentence, False),
-    ("Customer pain points", ("complaint",), 3, _complaint_sentence, False),
-    ("Market conversation", ("discussion",), 2, _thread_sentence, False),
-    ("Market sizing", ("market",), 1, _market_sentence, False),
-    ("Demand signals", ("signal", "adoption"), 3, _market_sentence, True),
-    ("Research evidence", ("research", "trial"), 3, _paper_sentence, False),
-    ("Regulatory and IP considerations", ("regulation", "patent"), 2, _rule_sentence, False),
+    ("The most used products nearby are these", ("product",), 4, _product_sentence, True),
+    (
+        "There's money moving around this too",
+        _MONEY,
+        4,
+        _money_sentence,
+        False,
+    ),
+    (
+        "People aren't fully happy with what they have",
+        ("complaint",),
+        3,
+        _complaint_sentence,
+        False,
+    ),
+    ("It comes up in conversation", ("discussion",), 2, _thread_sentence, False),
+    ("On the size of it", ("market",), 1, _market_sentence, False),
+    ("There are some signs of interest", ("signal", "adoption"), 3, _market_sentence, True),
+    ("Researchers have looked at this as well", ("research", "trial"), 3, _paper_sentence, False),
+    ("A few rules and patents to know about", ("regulation", "patent"), 2, _rule_sentence, False),
 )
 
 
-def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]:
+def summarize_from_sources(
+    items: list[LandscapeItem], terms: list[str] | None = None
+) -> list[SummaryParagraph]:
     """Built only from the sources' own words (no AI): who does it, who funds it, what customers
     complain about, what people discuss, the market's size, what research shows, which rules apply."""
     numbered = list(enumerate(items, start=1))
     paragraphs: list[SummaryParagraph] = []
     for lead, kinds, limit, build, by_traction in _SOURCE_SECTIONS:
         matches = [(n, i) for n, i in numbered if i.kind in kinds]
+        if kinds == _MONEY and terms:
+            matches = [(n, i) for n, i in matches if _on_topic(i, terms)]
         if by_traction:
             matches.sort(key=lambda pair: (-traction(pair[1]), pair[0]))
         sentences = [s for s in (build(n, i) for n, i in matches) if s][:limit]
@@ -1057,7 +1078,7 @@ def summarize_from_sources(items: list[LandscapeItem]) -> list[SummaryParagraph]
         names = " and ".join(_quoted(item.title) for _, item in ideas)
         paragraphs.append(
             SummaryParagraph(
-                lead="Related ideas on Manifest",
+                lead="You're not the only one here thinking about it",
                 sentences=[
                     SummarySentence(
                         text=f"Other founders have published {names}.",
@@ -1112,42 +1133,17 @@ async def _ask_model(prompt: str) -> Any:
     )
 
 
-def _conversation(question: str | None, earlier: list[str] | None) -> str:
-    if not question:
-        return ""
-    before = "".join(f"\nThey asked before: {_clip(q, 200)}" for q in (earlier or [])[-3:])
-    return f"{before}\nThe founder now asks: {_clip(question, 300)}\n"
-
-
-async def problem_angles(
-    idea: str, question: str | None = None, earlier: list[str] | None = None
-) -> list[str]:
+async def problem_angles(idea: str) -> list[str]:
     """Two general searches for the problem behind the note, written with the founder's key."""
-    data = await _ask_model(
-        landscape_insight.ANGLES_PROMPT.format(
-            idea=_clip(idea, 1500),
-            question=_conversation(question, earlier),
-            focus=", both aimed at what they now ask" if question else "",
-        )
-    )
+    data = await _ask_model(landscape_insight.ANGLES_PROMPT.format(idea=_clip(idea, 1500)))
     return landscape_insight.clean_angles(data)
 
 
-async def ask_for_read(
-    idea: str,
-    items: list[LandscapeItem],
-    question: str | None = None,
-    earlier: list[str] | None = None,
-) -> Any:
+async def ask_for_read(idea: str, items: list[LandscapeItem]) -> Any:
     """The model's raw read of the sources, in one call on the founder's own OpenAI key."""
     return await _ask_model(
         landscape_insight.INSIGHT_PROMPT.format(
-            idea=_clip(idea, 1500),
-            question=_conversation(question, earlier),
-            opening="answer their question first, or say the sources don't, then"
-            if question
-            else "what already exists,",
-            sources=_source_block(items[:AI_SOURCES]),
+            idea=_clip(idea, 1500), sources=_source_block(items[:AI_SOURCES])
         )
     )
 
@@ -1157,34 +1153,34 @@ def check_read(
 ) -> tuple[landscape_insight.Insight, list[SummaryParagraph]]:
     """What survives checking against the sources. ``said`` is the founder's own words."""
     read = items[:AI_SOURCES]
-    return landscape_insight.clean_insight(data, read, said), _clean_ai_summary(data, read)
+    terms = extract_terms(said)
+    insight = landscape_insight.clean_insight(data, read, said, lambda item: _on_topic(item, terms))
+    return insight, _clean_ai_summary(data, read)
 
 
 def read_from_sources(
-    items: list[LandscapeItem], sources: list[SourceStatus], terms: list[str], asked: bool = False
+    items: list[LandscapeItem], sources: list[SourceStatus], terms: list[str]
 ) -> landscape_insight.Insight:
     """Closeness to the idea decides what leads; how many people use it only breaks ties."""
     return landscape_insight.insight_from_sources(
-        items, sources, lambda item: (_closeness(item, terms), traction(item)), asked
+        items,
+        sources,
+        lambda item: (_closeness(item, terms), traction(item)),
+        lambda item: _on_topic(item, terms),
     )
 
 
+def _on_topic(item: LandscapeItem, terms: list[str]) -> bool:
+    """Mentions the note's main subject, or two of its others: money for something that shares one
+    phrase ("meal plan" in a dormitory contract) says nothing about this market."""
+    text = f"{item.title} {item.snippet or ''}".lower()
+    topics = list(dict.fromkeys(frozenset(_stem(w) for w in term.split()) for term in terms))
+    hits = [all(re.search(rf"\b{re.escape(stem)}", text) for stem in topic) for topic in topics]
+    return bool(hits) and (hits[0] or sum(hits) > 1)
+
+
 def _closeness(item: LandscapeItem, terms: list[str]) -> int:
-    """Shared words, counting what a review or trend is about as well as what it says."""
+    """Shared words, the title's counting double, with what a review or trend is about included."""
     about = LandscapeItem(item.kind, f"{item.title} {item.topic or ''}", item.source)
     about.snippet = item.snippet
-    return relevance(about, terms)[0]
-
-
-def for_question(
-    asked: Landscape, before: list[LandscapeItem], widen: bool = False
-) -> list[LandscapeItem]:
-    """Evidence for a follow-up: what was already found about it, then what the question found.
-
-    ``widen`` keeps the rest of the earlier evidence too, for a model that can tell what matters.
-    """
-    known = [item for item in before if _closeness(item, asked.terms)]
-    fresh = mix_items([item for item in asked.items if item not in before])
-    half = AI_SOURCES // 2
-    rest = [item for item in before if item not in known] if widen else []
-    return (known[:half] + fresh[:half] + rest)[:AI_SOURCES]
+    return relevance(about, terms)[1]

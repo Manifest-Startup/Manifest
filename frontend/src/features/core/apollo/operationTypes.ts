@@ -171,7 +171,7 @@ export interface LandscapeInsight {
   take: InsightSentence[];
   cards: InsightCard[];
   visuals: InsightVisual[];
-  nextStep: { text: string; question: string } | null;
+  nextStep: { text: string } | null;
 }
 
 export interface IdeaLandscape {
@@ -193,8 +193,6 @@ export interface IdeaLandscapeVariables {
   text: string;
   title?: string | null;
   query?: string | null;
-  question?: string | null;
-  earlier?: string[] | null;
 }
 
 export interface ExportIdeasData {

@@ -311,6 +311,50 @@ async def add_company_revenue(client: httpx.AsyncClient, items: list[LandscapeIt
     return answered
 
 
+# ---------------------------- Papers by year -------------------------------
+
+MIN_PAPERS = 100
+
+
+async def papers_by_year(client: httpx.AsyncClient, terms: list[str]) -> list[LandscapeItem]:
+    """How many papers mention the topic each full year, for the first phrase researchers use."""
+    last = date.today().year - 1
+
+    async def count(phrase: str) -> list[list]:
+        response = await client.get(
+            "https://api.openalex.org/works",
+            params={
+                "filter": f'title_and_abstract.search:"{phrase}"',
+                "group_by": "publication_year",
+            },
+        )
+        response.raise_for_status()
+        found = {str(g.get("key")): int(g.get("count") or 0) for g in response.json()["group_by"]}
+        return [[str(year), found.get(str(year), 0)] for year in range(last - 9, last + 1)]
+
+    # One word ("kitchen") is too broad to say anything about the idea.
+    phrases = [term for term in terms if " " in term][:3]
+    counts = await asyncio.gather(*(count(phrase) for phrase in phrases))
+    for phrase, years in zip(phrases, counts, strict=True):
+        if sum(n for _, n in years) < MIN_PAPERS:
+            continue
+        before, latest = years[-2][1], years[-1][1]
+        return [
+            LandscapeItem(
+                kind="signal",
+                title=f"{latest:,} papers mentioned “{phrase}” in {last}",
+                source="OpenAlex by year",
+                url="https://openalex.org/works?filter="
+                + quote(f'title_and_abstract.search:"{phrase}"'),
+                snippet=f"There were {before:,} the year before.",
+                year=last,
+                topic=phrase,
+                series=years,
+            )
+        ]
+    return []
+
+
 # ---------------------------- Wikipedia interest ---------------------------
 
 

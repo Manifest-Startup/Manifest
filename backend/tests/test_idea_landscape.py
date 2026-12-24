@@ -241,6 +241,7 @@ async def test_search_landscape_keeps_relevant_cited_results():
     assert paper.url == "https://doi.org/10.1/abc"
     assert {s.name for s in result.sources} == {
         "OpenAlex",
+        "OpenAlex by year",
         "Hacker News",
         "Hacker News comments",
         "GitHub",
@@ -352,9 +353,9 @@ def _items():
 def test_source_summary_cites_every_sentence_with_real_quotes():
     paragraphs = landscape.summarize_from_sources(_items())
     assert [p.lead for p in paragraphs] == [
-        "Competitive landscape",
-        "Market conversation",
-        "Research evidence",
+        "The most used products nearby are these",
+        "It comes up in conversation",
+        "Researchers have looked at this as well",
     ]
     for paragraph in paragraphs:
         for sentence in paragraph.sentences:
@@ -506,11 +507,11 @@ def test_source_summary_covers_money_complaints_market_and_rules():
     ]
     paragraphs = landscape.summarize_from_sources(items)
     assert [p.lead for p in paragraphs] == [
-        "Competitive landscape",
-        "Funding and market activity",
-        "Customer pain points",
-        "Market sizing",
-        "Regulatory and IP considerations",
+        "The most used products nearby are these",
+        "There's money moving around this too",
+        "People aren't fully happy with what they have",
+        "On the size of it",
+        "A few rules and patents to know about",
     ]
     assert paragraphs[0].sentences[0].text.startswith("Big app")  # most traction leads
     assert (

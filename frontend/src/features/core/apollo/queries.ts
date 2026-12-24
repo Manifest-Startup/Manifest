@@ -451,8 +451,8 @@ export const SUBMIT_SURVEY = gql`
 `;
 
 export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeVariables> = gql`
-  query IdeaLandscape($text: String!, $title: String, $query: String, $question: String, $earlier: [String!]) {
-    ideaLandscape(text: $text, title: $title, query: $query, question: $question, earlier: $earlier) {
+  query IdeaLandscape($text: String!, $title: String, $query: String) {
+    ideaLandscape(text: $text, title: $title, query: $query) {
       query
       terms
       aiAvailable
@@ -510,7 +510,6 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
         }
         nextStep {
           text
-          question
         }
       }
       sources {

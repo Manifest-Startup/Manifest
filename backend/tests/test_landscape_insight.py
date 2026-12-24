@@ -2,7 +2,7 @@
 
 import httpx
 import pytest
-from app.services.ideas import landscape
+from app.services.ideas import landscape, market_sources, public_data
 from app.services.ideas import landscape_insight as insight
 from app.services.ideas.landscape_base import LandscapeItem, SourceStatus
 
@@ -30,11 +30,11 @@ def test_the_keyless_read_cites_what_it_observes_and_says_what_is_open():
         _items(), [SourceStatus("GitHub", ok=False), SourceStatus("npm", ok=False)]
     )
     assert all(s.citations for s in read.take if s.basis == "observed")
-    assert read.take[0].text == "People can already use Planner and Pantry Pal"
+    assert read.take[0].text == "People can already turn to Planner and Pantry Pal"
     opened = " ".join(s.text for s in read.take if s.basis == "open")
     assert "whether people would pay" in opened and "GitHub didn't answer" in opened
     assert [c.source for c in read.cards] == [1, 2]
-    assert read.next_step and "Planner" in read.next_step.question
+    assert read.next_step and "Planner" in read.next_step.text
 
 
 def test_finding_no_product_is_never_reported_as_proof():
@@ -74,7 +74,7 @@ def test_the_ai_read_drops_invented_numbers_citations_and_quotes():
                 {"source": 50, "problem": "Not a source"},
             ],
             "lead_visual": "positioning",
-            "next": {"text": "Ask three families", "question": "Who throws food away most?"},
+            "next": {"text": "Ask three families"},
         },
         _items(),
         "Ask 3 families",
@@ -113,16 +113,6 @@ def test_problem_searches_stay_short_and_plain():
     assert insight.clean_angles(None) == []
 
 
-def test_a_follow_up_keeps_what_was_already_found_about_it():
-    before = _items()
-    asked = landscape.Landscape(
-        query="pantry", terms=["pantry"], items=[_app("Pantry Check", url="https://c.example")]
-    )
-    titles = [i.title for i in landscape.for_question(asked, before)]
-    assert titles == ["Pantry Pal", "Pantry Check"]
-    assert len(landscape.for_question(asked, before, widen=True)) == 4
-
-
 @pytest.mark.asyncio
 async def test_comments_keep_only_the_sentence_with_the_frustration():
     def handler(request):
@@ -152,21 +142,77 @@ async def test_comments_keep_only_the_sentence_with_the_frustration():
     )
 
 
-def test_a_follow_up_answers_from_reviews_of_the_product_it_names():
+def test_store_copy_gives_the_sentence_that_says_what_the_app_does():
+    copy = "You've tried meal planning before.\nThis plan is where takeout stops winning again.\n"
+    does = "Chow builds a weekly meal plan and a grocery list from your pantry."
+    assert market_sources._what_it_does(copy + does, "grocery receipt meal plan") == does
+    assert market_sources._what_it_does("A calm timer. More.", "meal plan") == "A calm timer."
+
+
+def test_each_kind_of_evidence_gets_a_picture_from_its_own_numbers():
+    def app(name, count):
+        return _app(name, metric=f"4.5★ from {count} ratings · Free")
+
+    def award(name, amount, about):
+        return LandscapeItem(
+            "grant", name, "USAspending", snippet=about, metric=f"{amount} federal grant"
+        )
+
+    def review(topic, low):
+        spread = [["low", low], ["all", 50]]
+        return LandscapeItem("complaint", "Slow", "App Store reviews", topic=topic, series=spread)
+
     items = [
-        *_items(),
+        app("Small", "90"),
+        app("Big", "6.5k"),
+        app("Middle", "2.2k"),
+        award("A lab", "$3.9M", "Sleep apnea wearables"),
+        award("B lab", "$298.4k", "Treating sleep apnea"),
+        award("A dormitory", "$9M", "Sleep furniture"),
+        review("Big", 10),
+        review("Small", 25),
         LandscapeItem(
-            kind="complaint",
-            title="Lost data",
-            source="App Store reviews",
-            snippet="It deleted my whole list after the update.",
-            topic="Planner",
+            "signal",
+            "Papers",
+            "OpenAlex by year",
+            topic="sleep apnea",
+            series=[["2024", 4], ["2025", 6]],
+        ),
+        LandscapeItem(
+            "market",
+            "Pharmacies: 9 US business locations",
+            "US Census",
+            year=2022,
+            series=[["business locations", 9], ["paid in wages a year", 2_000_000]],
         ),
     ]
-    asked = landscape.Landscape(query="planner", terms=["planner"])
-    evidence = landscape.for_question(asked, items)
-    assert [i.topic for i in evidence if i.kind == "complaint"] == ["Planner", "Planner"]
-    read = landscape.read_from_sources(evidence, [], ["planner"], asked=True)
-    assert read.take[0].text.startswith("One review of Planner says")
-    assert read.take[1].text.startswith("Another of Planner:")
-    assert not any("can already use" in s.text for s in read.take)
+    read = landscape.read_from_sources(items, [], ["sleep apnea", "wearable"])
+    drawn = {v.takeaway: [(p.label, p.y) for p in v.points] for v in read.visuals}
+    assert list(drawn.values()) == [
+        [("Big", 6500), ("Middle", 2200), ("Small", 90)],
+        [("A lab", 3_900_000), ("B lab", 298_400)],  # the dormitory is off the subject
+        [("Small", 50), ("Big", 20)],
+        [("business locations", 9), ("paid in wages a year", 2_000_000)],
+        [("2024", 4), ("2025", 6)],
+    ]
+    assert all(v.note for v in read.visuals)
+    words = str(landscape.summarize_from_sources(items, ["sleep apnea", "wearable"]))
+    assert "A lab" in words and "A dormitory" not in words
+
+
+@pytest.mark.asyncio
+async def test_papers_by_year_skips_phrases_researchers_do_not_use():
+    last = public_data.date.today().year - 1
+
+    def handler(request):
+        busy = "meal plan" in request.url.params["filter"]
+        groups = [{"key": str(last - 1), "count": 90}, {"key": str(last), "count": 120}]
+        groups.append({"key": str(last + 1), "count": 5})  # this year isn't over
+        return httpx.Response(200, json={"group_by": groups if busy else []})
+
+    async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as client:
+        found = await public_data.papers_by_year(
+            client, ["grocery receipt", "meal plan", "kitchen"]
+        )
+    assert [i.topic for i in found] == ["meal plan"]
+    assert found[0].series[-2:] == [[str(last - 1), 90], [str(last), 120]]

@@ -1,6 +1,6 @@
 import type { ApolloClient } from "@apollo/client";
 import { IDEA_LANDSCAPE } from "features/core/apollo/queries";
-import { landscapeVar, type LandscapeEntry, type LandscapeTurn } from "features/core/apollo/localState";
+import { landscapeVar, type LandscapeEntry } from "features/core/apollo/localState";
 import type { LandscapeItem } from "features/core/apollo/operationTypes";
 import { logError } from "features/core/logError";
 
@@ -30,7 +30,7 @@ export async function refreshLandscape(
   const plain = plainNoteText(text);
   if (plain.length < 10) return;
 
-  patch(ideaId, { loading: true, error: null, text: plain });
+  patch(ideaId, { loading: true, error: null });
   try {
     const { data } = await client.query({
       query: IDEA_LANDSCAPE,
@@ -41,30 +41,6 @@ export async function refreshLandscape(
   } catch (error) {
     logError("Failed to load similar ideas", error);
     patch(ideaId, { loading: false, error: error instanceof Error ? error.message : String(error) });
-  }
-}
-
-/** Ask a follow-up about an idea's landscape; the note and earlier questions go with it. */
-export async function askLandscape(client: ApolloClient, ideaId: string, question: string): Promise<void> {
-  const asked = question.trim();
-  const { text, thread = [] } = getLandscapeEntry(landscapeVar(), ideaId);
-  if (!asked || !text || thread.some((turn) => turn.loading)) return;
-
-  // A question asked again (after an error) replaces its earlier try.
-  const before = thread.filter((turn) => turn.question !== asked);
-  const show = (turn: Omit<LandscapeTurn, "question">) =>
-    patch(ideaId, { thread: [...before, { question: asked, ...turn }] });
-  show({ loading: true, error: null, data: null });
-  try {
-    const { data } = await client.query({
-      query: IDEA_LANDSCAPE,
-      variables: { text, question: asked, earlier: before.slice(-3).map((turn) => turn.question) },
-      fetchPolicy: "network-only",
-    });
-    show({ loading: false, error: null, data: data?.ideaLandscape ?? null });
-  } catch (error) {
-    logError("Failed to answer a landscape question", error);
-    show({ loading: false, error: "That didn't go through. Try asking again.", data: null });
   }
 }
 

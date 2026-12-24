@@ -66,6 +66,22 @@ def _first_sentence(text: str | None, limit: int = 160) -> str | None:
 # ------------------------------- App Store ---------------------------------
 
 
+def _what_it_does(description: str | None, query: str) -> str | None:
+    """The sentence that says what the product does; store copy often opens with a slogan."""
+    words = {w[:5].lower() for w in query.split()}
+    lines = re.split(r"(?<=[.!?])\s+|\n+", (description or "").strip())
+    best, most = None, 0
+    for line in lines[:20]:
+        text = line.strip(" •-–—*\t")
+        if not 40 <= len(text) <= 240 or text.endswith("?") or text.isupper():
+            continue
+        shared = sum(1 for w in words if w in text.lower())
+        if shared > most:
+            best, most = text, shared
+    enough = most >= min(2, len(words))
+    return _clip(best, 160) if best and enough else _first_sentence(description)
+
+
 async def app_store(client: httpx.AsyncClient, query: str) -> list[LandscapeItem]:
     response = await client.get(
         "https://itunes.apple.com/search",
@@ -81,7 +97,7 @@ async def app_store(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
             f"{float(rating):.1f}★ from {_compact(ratings)} ratings" if rating and ratings else None
         )
         seller = app.get("sellerName") or app.get("artistName")
-        about = _first_sentence(app.get("description"))
+        about = _what_it_does(app.get("description"), query)
         items.append(
             LandscapeItem(
                 kind="product",
@@ -123,6 +139,9 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
         entries = (response.json().get("feed") or {}).get("entry") or []
         if isinstance(entries, dict):
             entries = [entries]
+        rated = [int(((e.get("im:rating") or {}).get("label")) or 0) for e in entries]
+        rated = [stars for stars in rated if stars]
+        spread = [["low", sum(1 for stars in rated if stars <= 3)], ["all", len(rated)]]
         found = []
         for entry in entries:
             stars = int(((entry.get("im:rating") or {}).get("label")) or 0)
@@ -140,6 +159,7 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
                     metric=f"{stars}★ review · {app.title}",
                     year=_year((entry.get("updated") or {}).get("label")),
                     topic=re.split(r"\s[–—-]\s|:\s", app.title, maxsplit=1)[0].strip(),
+                    series=spread,
                 )
             )
             if len(found) >= REVIEWS_PER_APP:
@@ -398,6 +418,11 @@ async def census_market(client: httpx.AsyncClient, terms: list[str]) -> list[Lan
             + f" (NAICS {code}, County Business Patterns 2022).",
             year=2022,
             metric=f"NAICS {code}",
+            series=[
+                ["business locations", int(establishments or 0)],
+                ["people employed", int(employees or 0)],
+                ["paid in wages a year", pay],
+            ],
         )
     ]
 

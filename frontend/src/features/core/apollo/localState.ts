@@ -96,17 +96,6 @@ export interface LandscapeEntry {
   loading: boolean;
   error: string | null;
   data: IdeaLandscape | null;
-  /** The note these results answer, so follow-up questions keep its context. */
-  text?: string;
-  /** Follow-up questions and what was found, oldest first. */
-  thread?: LandscapeTurn[];
-}
-
-export interface LandscapeTurn {
-  question: string;
-  loading: boolean;
-  error: string | null;
-  data: IdeaLandscape | null;
 }
 
 export const landscapeVar = makeVar<Record<string, LandscapeEntry>>({});

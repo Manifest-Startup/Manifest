@@ -1,21 +1,10 @@
 import React, { useMemo, useState } from "react";
-import { useApolloClient } from "@apollo/client/react";
-import Button from "features/common-ui/Button";
-import type { LandscapeTurn } from "features/core/apollo/localState";
-import type { IdeaLandscape, InsightCard, LandscapeInsight, LandscapeItem, LandscapeParagraph } from "features/core/apollo/operationTypes";
+import type { IdeaLandscape, InsightCard, InsightVisual, LandscapeInsight, LandscapeItem, LandscapeParagraph } from "features/core/apollo/operationTypes";
 import InsightFigure, { ProductIcon, shortName } from "features/ideas/components/InsightVisuals";
-import { External, NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from "features/ideas/components/SimilarSources";
-import { askLandscape } from "features/ideas/utils/landscape";
+import { External, NO_FOCUS, SourceList, SourceSummary, asSentence, quotesBySource, type Focus } from "features/ideas/components/SimilarSources";
 
-/** What sources say, then what we make of it, then what nobody knows: never mixed together. */
-const asParagraphs = (insight: LandscapeInsight): LandscapeParagraph[] =>
-  [
-    { lead: "", basis: "observed" },
-    { lead: "Our reading", basis: "reading" },
-    { lead: "Still open", basis: "open" },
-  ]
-    .map(({ lead, basis }) => ({ lead, sentences: insight.take.filter((sentence) => sentence.basis === basis) }))
-    .filter((paragraph) => paragraph.sentences.length);
+/** One conversation, in order: each sentence's own words say whether it's a fact, a hunch or unknown. */
+const asParagraphs = (insight: LandscapeInsight): LandscapeParagraph[] => [{ lead: "", sentences: insight.take }];
 
 /** What the listing says, without the seller's name in front. */
 const aboutOf = (item: LandscapeItem) =>
@@ -59,7 +48,7 @@ const Card: React.FC<{
           {shortName(item)}
         </External>
         <p className="manifest-source-meta">
-          {[card.audience, compared ? null : item.metric, item.source, compared ? null : item.year].filter(Boolean).join(" · ")}
+          {[card.source, card.audience, compared ? null : item.metric, item.source, compared ? null : item.year].filter(Boolean).join(" · ")}
         </p>
         {lead ? <p className="manifest-insight-lead">{lead}</p> : null}
         {card.difference ? <p>{card.difference}</p> : null}
@@ -81,95 +70,61 @@ const Card: React.FC<{
   );
 };
 
+/** These compare the products in the cards, so they lead into them. */
+const BESIDE_CARDS = new Set(["comparison", "positioning"]);
+
+/** Puts each picture under the first paragraph about the same kind of evidence; the rest follow. */
+const placeVisuals = (visuals: InsightVisual[], paragraphs: LandscapeParagraph[], items: LandscapeItem[]) => {
+  const kindOf = (source?: number | null) => (source ? items[source - 1]?.kind : undefined);
+  const placed: InsightVisual[][] = paragraphs.map(() => []);
+  const rest = visuals.filter((visual) => {
+    const kind = kindOf(visual.points[0]?.source ?? visual.rows[0]?.source);
+    const at = paragraphs.findIndex((p) => p.sentences.some((s) => s.citations.some((n) => kind && kindOf(n) === kind)));
+    if (at >= 0) placed[at].push(visual);
+    return at < 0;
+  });
+  return [placed, rest] as const;
+};
+
 /** The read itself: a few sentences, one picture, the results worth comparing. */
 export const InsightRead: React.FC<{ data: IdeaLandscape; insight: LandscapeInsight }> = ({ data, insight }) => {
   const [focus, setFocus] = useState<Focus>(NO_FOCUS);
   const { items } = data;
   const paragraphs = useMemo(() => asParagraphs(insight), [insight]);
-  const [lead, ...otherVisuals] = insight.visuals;
+  // The summary already quotes people.
+  const visuals = insight.visuals.filter((visual) => visual.kind !== "quotes" || !data.summary.length);
+  const beside = visuals.filter((visual) => BESIDE_CARDS.has(visual.kind));
+  const [placed, rest] = placeVisuals(visuals.filter((visual) => !BESIDE_CARDS.has(visual.kind)), data.summary, items);
   const quotes = useMemo(() => quotesBySource(paragraphs), [paragraphs]);
-  const compared = new Set(lead?.kind === "comparison" ? lead.rows.map((row) => row.source) : []);
+  const compared = new Set(beside.flatMap((visual) => visual.kind === "comparison" ? visual.rows.map((row) => row.source) : []));
+  const carded = new Set(insight.cards.map((card) => card.source));
   const answered = data.sources.filter((source) => source.ok).map((source) => source.name);
   const silent = data.sources.filter((source) => !source.ok).map((source) => source.name);
+  const figures = (list: InsightVisual[]) =>
+    list.map((visual) => <InsightFigure items={items} key={visual.takeaway} visual={visual} />);
   return (
     <>
       <SourceSummary focus={focus} items={items} onFocus={setFocus} paragraphs={paragraphs} />
-      {lead ? <InsightFigure items={items} visual={lead} /> : null}
+      {data.summary.map((paragraph, index) => (
+        <React.Fragment key={`${paragraph.lead}-${index}`}>
+          <SourceSummary focus={focus} id={`more-${index}`} items={items} onFocus={setFocus} paragraphs={[paragraph]} />
+          {figures(placed[index])}
+        </React.Fragment>
+      ))}
+      {figures(rest)}
+      {figures(beside)}
       {insight.cards.length ? (
         <ul className="manifest-insight-cards">
           {insight.cards.map((card) => <Card card={card} compared={compared.has(card.source)} focus={focus} items={items} key={card.source} onFocus={setFocus} />)}
         </ul>
       ) : null}
-      {items.length ? (
-        <details className="manifest-insight-evidence">
-          <summary>All the evidence ({items.length})</summary>
-          {otherVisuals.map((visual) => <InsightFigure items={items} key={visual.kind} visual={visual} />)}
-          {data.summary.length ? <SourceSummary focus={focus} items={items} onFocus={setFocus} paragraphs={data.summary} /> : null}
-          <SourceList focus={focus} items={items} onFocus={setFocus} quotes={quotes} />
-          <p className="manifest-source-footnote">
-            Searched for {data.terms.join(", ")} in {answered.join(", ")}.
-            {silent.length ? ` No answer from ${silent.join(", ")}.` : ""}
-            {data.summaryBy === "ai" ? " AI wrote the summary from these sources, so check one before you rely on it." : ""}
-          </p>
-        </details>
-      ) : null}
+      {insight.nextStep ? <p className="manifest-insight-next">{asSentence(insight.nextStep.text)}</p> : null}
+      <SourceList focus={focus} items={items} onFocus={setFocus} quotes={quotes} skip={carded} />
+      <p className="manifest-source-footnote">
+        I searched for {data.terms.join(", ")} in {answered.join(", ")}.
+        {silent.length ? ` ${silent.join(", ")} didn’t answer.` : ""}
+        {data.summaryBy === "ai" ? " AI wrote this from the sources, so check one before you rely on it." : ""}
+      </p>
     </>
-  );
-};
-
-const Turn: React.FC<{ turn: LandscapeTurn }> = ({ turn }) => (
-  <section className="manifest-insight-turn">
-    <h4>{turn.question}</h4>
-    {turn.loading ? <p className="manifest-insight-status" role="status">Looking into it…</p> : null}
-    {turn.error ? <p className="manifest-insight-status" role="alert">{turn.error}</p> : null}
-    {turn.data?.insight?.take.length ? <InsightRead data={turn.data} insight={turn.data.insight} /> : null}
-    {turn.data && !turn.data.insight?.take.length ? (
-      <p className="manifest-insight-status">These sources had nothing on that. That doesn’t settle it; other words may find more.</p>
-    ) : null}
-  </section>
-);
-
-/** Follow-up questions about this idea, and one suggested next step. Nothing here contacts anyone. */
-export const InsightFollowUp: React.FC<{ ideaId: string; insight: LandscapeInsight; thread: LandscapeTurn[] }> = ({
-  ideaId,
-  insight,
-  thread,
-}) => {
-  const client = useApolloClient();
-  const [question, setQuestion] = useState("");
-  const busy = thread.some((turn) => turn.loading);
-  const next = [...thread].reverse().find((turn) => turn.data?.insight?.nextStep)?.data?.insight?.nextStep ?? insight.nextStep;
-  const suggestion = next && !thread.some((turn) => turn.question === next.question) ? next : null;
-  const ask = (text: string) => {
-    setQuestion("");
-    void askLandscape(client, ideaId, text);
-  };
-  return (
-    <div className="manifest-insight-follow">
-      {thread.map((turn) => <Turn key={turn.question} turn={turn} />)}
-      {suggestion && !busy ? (
-        <div className="manifest-insight-next">
-          <p>{suggestion.text}.</p>
-          <Button onClick={() => ask(suggestion.question)} variant="secondary">{suggestion.question}</Button>
-        </div>
-      ) : null}
-      <form
-        className="manifest-insight-ask"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (question.trim() && !busy) ask(question);
-        }}
-      >
-        <input
-          aria-label="Ask about these findings"
-          disabled={busy}
-          maxLength={300}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder="Ask about these findings"
-          value={question}
-        />
-        <Button disabled={busy || !question.trim()} type="submit" variant="ghost">Ask</Button>
-      </form>
-    </div>
   );
 };

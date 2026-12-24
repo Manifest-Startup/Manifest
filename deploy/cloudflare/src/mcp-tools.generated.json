@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "56c3beeadc40b9471d077e81905e14f008d33f412c7158979fc1badb7d6ceb2a",
+ "catalog_sha256": "c8013bfbe0d01baa85ec8799147089268fd5460fd2aac52586bde3bcce0e7f2a",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -4160,15 +4160,6 @@
      "query": {
       "type": "string",
       "description": "What to look for, in plain words."
-     },
-     "question": {
-      "type": "string"
-     },
-     "earlier": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
      }
     },
     "additionalProperties": false,
@@ -4186,13 +4177,11 @@
    "_call": {
     "via": "graphql",
     "field": "ideaLandscape",
-    "document": "query IdeaLandscape($text: String!, $title: String, $query: String, $question: String, $earlier: [String!]) { ideaLandscape(text: $text, title: $title, query: $query, question: $question, earlier: $earlier) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead } summaryBy insight { __typename } } }",
+    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead } summaryBy insight { __typename } } }",
     "variables": [
      "text",
      "title",
-     "query",
-     "question",
-     "earlier"
+     "query"
     ]
    }
   },

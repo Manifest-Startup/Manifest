@@ -1,10 +1,8 @@
 import React from 'react';
-import { MockedProvider } from '@apollo/client/testing/react';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import SimilarIdeas from 'features/ideas/components/SimilarIdeas';
 import { landscapeVar } from 'features/core/apollo/localState';
-import { IDEA_LANDSCAPE } from 'features/core/apollo/queries';
 import type { IdeaLandscape, LandscapeItem } from 'features/core/apollo/operationTypes';
 
 jest.mock('react-markdown', () => ({ __esModule: true, default: () => null }));
@@ -35,33 +33,28 @@ const data: IdeaLandscape = {
       kind: 'comparison', takeaway: 'Both are free', note: null, columns: ['Price'], points: [],
       rows: [{ source: 1, cells: ['Free'] }, { source: 2, cells: ['Free'] }],
     }],
-    nextStep: { text: 'Ask a few people who use Planner', question: 'What do people dislike about Planner?' },
+    nextStep: { text: 'Ask a few people who use Planner' },
   },
 };
 
-const variables = { text: 'my note', question: 'What do people dislike about Planner?', earlier: [] };
-const show = (mocks: React.ComponentProps<typeof MockedProvider>['mocks'] = []) => {
-  landscapeVar({ one: { loading: false, error: null, data, text: 'my note' } });
-  return render(
-    <MockedProvider mocks={mocks}>
-      <MemoryRouter><SimilarIdeas ideaId="one" /></MemoryRouter>
-    </MockedProvider>,
-  );
+const show = (shown = data) => {
+  landscapeVar({ one: { loading: false, error: null, data: shown } });
+  return render(<MemoryRouter><SimilarIdeas ideaId="one" /></MemoryRouter>);
 };
 
 describe('Similar ideas, read', () => {
-  it('keeps what sources say apart from our reading and what is unknown', () => {
+  it('reads as one conversation, with no headings or labels', () => {
     const { container } = show();
-    const read = Array.from(container.querySelector('.manifest-summary')!.querySelectorAll('p')).map((p) => p.textContent);
-    expect(read[0]).toContain('People can already use Planner');
-    expect(read[1]).toContain('Our reading. Typing may be the opening');
-    expect(read[2]).toContain('Still open. Nobody knows if people would pay');
+    const [read] = Array.from(container.querySelectorAll('.manifest-summary p'));
+    expect(read).toHaveTextContent(/People can already use Planner.*Typing may be the opening.*Nobody knows if people would pay/);
+    expect(container.textContent).not.toMatch(/Our reading|Still open/);
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
   });
 
   it('gives each product its audience, difference and reviews, and links to the source', () => {
     const { container } = show();
     const card = container.querySelector('.manifest-insight-card')!;
-    expect(card).toHaveTextContent('Busy families · App Store');
+    expect(card).toHaveTextContent('1 · Busy families · App Store');
     expect(card).toHaveTextContent('Plans your week.');
     expect(card).toHaveTextContent('No receipt scanning');
     expect(card).toHaveTextContent('I type everything by hand.');
@@ -69,28 +62,30 @@ describe('Similar ideas, read', () => {
     expect(card.querySelector('a')).toHaveAttribute('href', 'https://a.example');
   });
 
-  it('keeps the evidence one step away and names the sources that did not answer', () => {
+  it('shows the summary and every other source in the open, keeping cited numbers', () => {
     const { container } = show();
-    const evidence = container.querySelector('.manifest-insight-evidence')!;
-    expect(evidence).not.toHaveAttribute('open');
-    expect(screen.getByText('All the evidence (3)')).toBeInTheDocument();
-    expect(evidence).toHaveTextContent('No answer from npm.');
+    const list = container.querySelector('.manifest-source-list')!;
+    expect(screen.getByText(/Planner plans/).closest('details')).toBeNull();
+    expect(list.closest('details')).toBeNull();
+    expect(Array.from(list.querySelectorAll('.manifest-source-number')).map((n) => n.textContent)).toEqual(['2', '3']);
+    expect(screen.getByText(/npm didn’t answer/)).toBeInTheDocument();
   });
 
-  it('asks the suggested question with the note as context and keeps the first read', async () => {
-    const answer = { ...data, insight: { ...data.insight!, take: [{ text: 'They dislike the typing', citations: [3], quote: null, basis: 'observed' }], nextStep: null } };
-    show([{ request: { query: IDEA_LANDSCAPE, variables }, result: { data: { ideaLandscape: answer } } }]);
-    fireEvent.click(screen.getByRole('button', { name: 'What do people dislike about Planner?' }));
-    expect(screen.getByRole('status')).toHaveTextContent('Looking into it');
-    expect(await screen.findByText(/They dislike the typing/)).toBeInTheDocument();
-    expect(screen.getByRole('heading', { name: 'What do people dislike about Planner?' })).toBeInTheDocument();
-    expect(screen.getByText(/People can already use Planner/)).toBeInTheDocument();
+  it('draws each picture under the paragraph about the same evidence', () => {
+    const bars = {
+      kind: 'bars', takeaway: 'Where complaints pile up', note: null, columns: ['%'], rows: [],
+      points: [{ label: 'Planner', x: 0, y: 40, source: data.items.findIndex((i) => i.kind === 'product') + 1 }],
+    };
+    const { container } = show({ ...data, insight: { ...data.insight!, visuals: [...data.insight!.visuals, bars] } });
+    const figure = container.querySelector('[data-kind="bars"]')!;
+    expect(figure).toHaveTextContent('Planner40%');
+    expect(figure.previousElementSibling).toHaveTextContent(/Planner plans/);
   });
 
-  it('says so when a question fails and lets it be asked again', async () => {
-    show([{ request: { query: IDEA_LANDSCAPE, variables }, error: new Error('offline') }]);
-    fireEvent.click(screen.getByRole('button', { name: 'What do people dislike about Planner?' }));
-    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('Try asking again'));
-    expect(screen.getByRole('textbox', { name: 'Ask about these findings' })).toBeEnabled();
+  it('ends with one next step and leaves questions to universal search', () => {
+    show();
+    expect(screen.getByText('Ask a few people who use Planner.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
   });
 });

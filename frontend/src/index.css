@@ -3578,7 +3578,6 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
   font-family: var(--read-sans); font-size: var(--read-size); line-height: var(--read-leading); letter-spacing: var(--read-tracking);
 }
 .manifest-summary p { margin: 0; }
-.manifest-summary-lead { font-weight: 600; }
 .manifest-summary-sentence {
   border-radius: 3px; box-decoration-break: clone; -webkit-box-decoration-break: clone;
   transition: background-color 160ms var(--sb-ease);
@@ -4513,12 +4512,12 @@ html:not(.dark) .mf-landing .mf-consent {
 }
 
 /* Similar ideas, read: the note's type for reading, 13px for details, ink only. */
-.manifest-similar-panel :is(.manifest-insight-card, .manifest-visual, .manifest-insight-follow, .manifest-insight-evidence) {
+.manifest-similar-panel :is(.manifest-insight-card, .manifest-visual, p.manifest-insight-next) {
   color: var(--read-text); font-family: var(--read-sans);
   font-size: var(--read-size); line-height: 1.5; letter-spacing: var(--read-tracking);
 }
 .manifest-visual { margin: 0 0 24px; }
-.manifest-visual figcaption { margin-bottom: 10px; font-weight: 500; }
+.manifest-visual figcaption { margin-bottom: 10px; }
 .manifest-visual-note { margin-top: 10px; color: var(--read-text-3); font-size: 13px; line-height: 1.5; letter-spacing: 0; }
 .manifest-visual-table { width: 100%; border-collapse: collapse; font-size: 13px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
 .manifest-visual-table :is(th, td) { padding: 8px 0 8px 10px; border-bottom: 1px solid var(--read-rule); text-align: right; font-weight: 400; white-space: nowrap; }
@@ -4532,6 +4531,19 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-visual-axis { stroke: var(--read-rule); stroke-width: 1; }
 .manifest-visual-line { fill: none; stroke: var(--read-text); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .manifest-visual-dot { fill: var(--read-text); stroke: var(--bg-primary); stroke-width: 2; }
+.manifest-visual-column { fill: var(--read-text-3); opacity: 0.55; }
+.manifest-visual-column[data-lit] { fill: var(--read-text); opacity: 1; }
+.manifest-visual-bars { display: grid; gap: 10px; }
+.manifest-visual-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; line-height: 1.4; letter-spacing: 0; }
+.manifest-visual-bars li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manifest-visual-bars li > span { font-weight: 500; font-variant-numeric: tabular-nums; }
+.manifest-visual-bars li > div { grid-column: 1 / -1; height: 8px; }
+.manifest-visual-bars i { display: block; min-width: 2px; height: 100%; border-radius: 0 4px 4px 0; background: var(--read-text); }
+.manifest-visual-bars a:hover { text-decoration: underline; text-underline-offset: 0.18em; }
+.manifest-visual-stats { display: flex; flex-wrap: wrap; gap: 14px 28px; }
+.manifest-visual-stats > div { display: flex; flex-direction: column-reverse; }
+.manifest-visual-stats dt { color: var(--read-text-2); font-size: 13px; letter-spacing: 0; }
+.manifest-visual-stats dd { margin: 0; font-size: 26px; font-weight: 600; line-height: 1.2; }
 .manifest-visual-ends { display: flex; justify-content: space-between; gap: 12px; color: var(--read-text-3); font-size: 13px; letter-spacing: 0; }
 .manifest-visual-quotes { display: grid; gap: 14px; }
 .manifest-visual-quotes blockquote { margin: 0; color: var(--read-text); }
@@ -4540,7 +4552,7 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-visual-cells > div { display: grid; align-content: center; gap: 4px; min-height: 60px; padding: 6px; background: var(--bg-primary); }
 .manifest-visual-cells span { font-size: 13px; font-weight: 500; line-height: 1.3; letter-spacing: 0; text-align: center; overflow-wrap: anywhere; }
 
-.manifest-insight-cards { border-top: 1px solid var(--read-rule); }
+.manifest-insight-cards { margin-bottom: 20px; border-top: 1px solid var(--read-rule); }
 .manifest-insight-card { display: flex; gap: 12px; padding: 14px 0; border-bottom: 1px solid var(--read-rule); }
 .manifest-insight-card[data-lit] .manifest-insight-name { text-decoration: underline; text-underline-offset: 0.18em; }
 .manifest-insight-icon { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 40px; height: 40px; border-radius: 9px; background: var(--read-surface); object-fit: cover; }
@@ -4548,21 +4560,9 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-insight-card-text .manifest-source-meta { white-space: normal; letter-spacing: 0; line-height: 1.4; }
 .manifest-insight-name { justify-self: start; font-weight: 500; }
 .manifest-insight-lead { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; color: var(--read-text-2); }
-.manifest-insight-more, .manifest-insight-evidence { font-size: 13px; }
-.manifest-insight-more summary, .manifest-insight-evidence > summary { width: fit-content; padding: 6px 0; color: var(--read-link); font-size: 13px; letter-spacing: 0; cursor: pointer; }
+.manifest-insight-more, .manifest-insight-more summary { width: fit-content; padding: 6px 0; color: var(--read-link); font-size: 13px; letter-spacing: 0; cursor: pointer; }
 .manifest-insight-more > :not(summary) { margin: 0 0 10px; color: var(--read-text-2); font-size: 13px; line-height: 1.5; letter-spacing: 0; }
 .manifest-insight-more blockquote span { display: block; color: var(--read-text-3); }
 .manifest-insight-more img { width: 140px; border: 1px solid var(--read-rule); border-radius: 12px; }
-.manifest-insight-evidence { padding: 8px 0 4px; }
-.manifest-insight-evidence[open] > summary { margin-bottom: 14px; }
 
-.manifest-insight-follow { padding-top: 16px; }
-.manifest-insight-turn { padding: 18px 0 4px; border-top: 1px solid var(--read-rule); }
-.manifest-insight-turn h4 { margin-bottom: 10px; font-weight: 600; }
-.manifest-insight-status { padding-bottom: 14px; color: var(--read-text-2); }
-.manifest-insight-next { display: grid; gap: 10px; justify-items: start; padding: 16px 0; border-top: 1px solid var(--read-rule); }
-.manifest-insight-next button { height: auto; min-height: 40px; padding-block: 8px; white-space: normal; text-align: left; }
-.manifest-insight-ask { display: flex; align-items: center; gap: 4px; padding: 2px 4px 2px 14px; border: 1px solid var(--read-rule); border-radius: 12px; }
-.manifest-insight-ask:focus-within { border-color: var(--accent); }
-.manifest-insight-ask input { flex: 1; min-width: 0; height: 42px; border: 0; background: transparent; color: var(--read-text); font: inherit; outline: none; }
-.manifest-insight-ask input::placeholder { color: var(--read-text-3); }
+.manifest-insight-next { padding: 0 0 20px; }

@@ -3133,15 +3133,6 @@
      "query": {
       "type": "string",
       "description": "What to look for, in plain words."
-     },
-     "question": {
-      "type": "string"
-     },
-     "earlier": {
-      "type": "array",
-      "items": {
-       "type": "string"
-      }
      }
     },
     "additionalProperties": false,

@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import type { InsightVisual, LandscapeItem } from "features/core/apollo/operationTypes";
-import { External, Favicon } from "features/ideas/components/SimilarSources";
+import { External, Favicon, asSentence } from "features/ideas/components/SimilarSources";
 
 /** "MealBoard - Meal Planner" → "MealBoard"; "owner/repo" → "repo". */
 export const shortName = (item: LandscapeItem) =>
@@ -48,11 +48,17 @@ const Trend: React.FC<{ visual: InsightVisual }> = ({ visual }) => {
   const top = Math.max(...points.map((point) => point.y)) || 1;
   const x = (index: number) => (index / (points.length - 1)) * W;
   const y = (value: number) => H - (value / top) * (H - 6);
+  // A column with a rounded top, standing on the baseline.
+  const step = W / points.length;
+  const column = (index: number, to: number) => {
+    const [from, end, r] = [index * step + 1, (index + 1) * step - 1, Math.min(4, H - to)];
+    return `M${from},${H}V${to + r}Q${from},${to} ${from + r},${to}H${end - r}Q${end},${to} ${end},${to + r}V${H}Z`;
+  };
   const shown = points[at ?? points.length - 1];
   return (
     <div className="manifest-visual-trend">
       <p className="manifest-visual-readout" aria-hidden="true">
-        <strong>{compact.format(shown.y)}</strong> readers in {monthLabel(shown.label)}
+        <strong>{compact.format(shown.y)}</strong> {visual.columns[0] || "readers"} in {monthLabel(shown.label)}
       </p>
       <svg
         viewBox={`-5 -4 ${W + 10} ${H + 6}`}
@@ -60,15 +66,22 @@ const Trend: React.FC<{ visual: InsightVisual }> = ({ visual }) => {
         aria-label={`${visual.takeaway}. From ${compact.format(points[0].y)} in ${monthLabel(points[0].label)} to ${compact.format(points[points.length - 1].y)} in ${monthLabel(points[points.length - 1].label)}.`}
         onPointerMove={(event) => {
           const box = event.currentTarget.getBoundingClientRect();
-          const index = Math.round(((event.clientX - box.left) / box.width) * (points.length - 1));
+          const along = (event.clientX - box.left) / box.width;
+          const index = visual.kind === "columns" ? Math.floor(along * points.length) : Math.round(along * (points.length - 1));
           setAt(Math.min(points.length - 1, Math.max(0, index)));
         }}
         onPointerLeave={() => setAt(null)}
       >
         <line className="manifest-visual-axis" x1={0} x2={W} y1={H} y2={H} />
-        {at !== null ? <line className="manifest-visual-axis" x1={x(at)} x2={x(at)} y1={0} y2={H} /> : null}
-        <polyline className="manifest-visual-line" points={points.map((point, i) => `${x(i)},${y(point.y)}`).join(" ")} />
-        <circle className="manifest-visual-dot" cx={x(at ?? points.length - 1)} cy={y(shown.y)} r={4} />
+        {visual.kind === "columns" ? points.map((point, i) => (
+          <path className="manifest-visual-column" data-lit={i === (at ?? points.length - 1) || undefined} d={column(i, y(point.y))} key={point.label} />
+        )) : (
+          <>
+            {at !== null ? <line className="manifest-visual-axis" x1={x(at)} x2={x(at)} y1={0} y2={H} /> : null}
+            <polyline className="manifest-visual-line" points={points.map((point, i) => `${x(i)},${y(point.y)}`).join(" ")} />
+            <circle className="manifest-visual-dot" cx={x(at ?? points.length - 1)} cy={y(shown.y)} r={4} />
+          </>
+        )}
       </svg>
       <p className="manifest-visual-ends" aria-hidden="true">
         <span>{monthLabel(points[0].label)}</span>
@@ -77,6 +90,36 @@ const Trend: React.FC<{ visual: InsightVisual }> = ({ visual }) => {
     </div>
   );
 };
+
+/** 3900000 with "$" → "$3.9M"; 50 with "%" → "50%". */
+const amount = (value: number, unit = "") =>
+  unit === "$" ? `$${compact.format(value)}` : unit === "%" ? `${value}%` : compact.format(value);
+
+/** One measure, longest first: the name and its number above each bar. */
+const Bars: React.FC<{ visual: InsightVisual; items: LandscapeItem[] }> = ({ visual, items }) => {
+  const [unit] = visual.columns;
+  const top = unit === "%" ? 100 : Math.max(...visual.points.map((point) => point.y)) || 1;
+  return (
+    <ul className="manifest-visual-bars">
+      {visual.points.map((point) => (
+        <li key={point.label}>
+          <External url={items[(point.source ?? 0) - 1]?.url ?? null}>{point.label}</External>
+          <span>{amount(point.y, unit)}</span>
+          <div aria-hidden="true"><i style={{ width: `${(point.y / top) * 100}%` }} /></div>
+        </li>
+      ))}
+    </ul>
+  );
+};
+
+/** A few headline numbers, each with what it counts. */
+const Stats: React.FC<{ visual: InsightVisual }> = ({ visual }) => (
+  <dl className="manifest-visual-stats">
+    {visual.points.map((point, index) => (
+      <div key={point.label}><dt>{point.label}</dt><dd>{amount(point.y, visual.columns[index])}</dd></div>
+    ))}
+  </dl>
+);
 
 const Quotes: React.FC<{ visual: InsightVisual; items: LandscapeItem[] }> = ({ visual, items }) => (
   <ul className="manifest-visual-quotes">
@@ -118,13 +161,15 @@ const Positioning: React.FC<{ visual: InsightVisual }> = ({ visual }) => {
 const InsightFigure: React.FC<{ visual: InsightVisual; items: LandscapeItem[] }> = ({ visual, items }) => {
   const body =
     visual.kind === "comparison" ? <Comparison items={items} visual={visual} />
-    : visual.kind === "trend" && visual.points.length > 1 ? <Trend visual={visual} />
+    : visual.kind === "bars" ? <Bars items={items} visual={visual} />
+    : visual.kind === "stats" ? <Stats visual={visual} />
+    : (visual.kind === "trend" || visual.kind === "columns") && visual.points.length > 1 ? <Trend visual={visual} />
     : visual.kind === "quotes" ? <Quotes items={items} visual={visual} />
     : visual.kind === "positioning" ? <Positioning visual={visual} />
     : null;
   return body ? (
     <figure className="manifest-visual" data-kind={visual.kind}>
-      <figcaption>{visual.takeaway}</figcaption>
+      <figcaption>{asSentence(visual.takeaway)}</figcaption>
       {body}
       {visual.note ? <p className="manifest-visual-note">{visual.note}</p> : null}
     </figure>

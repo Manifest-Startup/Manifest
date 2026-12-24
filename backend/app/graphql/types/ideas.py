@@ -150,20 +150,22 @@ class VisualPoint:
 
 @strawberry.type(description="A picture of the evidence. Its numbers come from the sources.")
 class InsightVisual:
-    kind: str = strawberry.field(description="comparison, trend, quotes or positioning.")
+    kind: str = strawberry.field(
+        description="comparison, bars, columns, stats, trend, quotes or positioning."
+    )
     takeaway: str
     note: str | None = strawberry.field(description="What it measures and its limits.")
     columns: list[str] = strawberry.field(
-        description="Column names; for positioning, the low and high ends of x, then of y."
+        description="Column names; for positioning, the low and high ends of x, then of y; for bars, "
+        "columns, stats and trend, the unit of each number ($, % or a plural noun)."
     )
     rows: list[VisualRow]
     points: list[VisualPoint]
 
 
-@strawberry.type(description="One thing to do next, and a question that continues the research.")
+@strawberry.type(description="One thing to do next.")
 class NextStep:
     text: str
-    question: str
 
 
 @strawberry.type(description="What the landscape means for the idea.")

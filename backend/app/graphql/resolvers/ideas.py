@@ -291,8 +291,6 @@ class IdeasQuery:
         text: str,
         title: str | None = None,
         query: str | None = None,
-        question: str | None = None,
-        earlier: list[str] | None = None,
     ) -> IdeaLandscape:
         """The world around a note: what exists, what people say, what's unknown, all cited.
 
@@ -307,41 +305,30 @@ class IdeasQuery:
         comparing; `visuals` hold comparable facts; `nextStep` is one thing to do. `summary`
         holds more detail. With an OpenAI key the read is written for this idea and the problem
         behind it is searched too. Pass `query` to search your own words instead of the terms
-        taken from the note, or `question` (with `earlier` questions) to ask a follow-up about
-        the note's landscape.
+        taken from the note.
         """
         from app.services.ai.credentials import current_openai_key
         from app.services.ideas import landscape as service
 
         user_id = get_current_user_id(info.context["request"])
         text = (text or "")[:20000]
-        question = (question or "").strip()[:500] or None
-        earlier = [q[:500] for q in (earlier or [])[-3:]]
         has_key = bool(current_openai_key())
 
         found = await _search_cached(text, title or "", query, has_key)
         found.items.extend(_published_ideas(info, user_id, found))
         ordered = service.mix_items(found.items)
-        terms = found.terms
-        if question:
-            asked = await _search_cached(
-                text, "", question, has_key, question=question, earlier=earlier
-            )
-            ordered = service.for_question(asked, ordered, widen=has_key)
-            found.sources, terms = asked.sources, asked.terms
-
         summary_by = "sources"
-        paragraphs = service.summarize_from_sources(ordered)
-        insight = service.read_from_sources(ordered, found.sources, terms, bool(question))
+        paragraphs = service.summarize_from_sources(ordered, found.terms)
+        insight = service.read_from_sources(ordered, found.sources, found.terms)
         if has_key and ordered:
-            written = await _read_cached(text or query or "", ordered, question, earlier)
+            written = await _read_cached(text or query or "", ordered)
             if written and written[0].take:
                 summary_by = "ai"
                 insight, paragraphs = written
 
         return IdeaLandscape(
-            query=question or found.query,
-            terms=terms,
+            query=found.query,
+            terms=found.terms,
             items=[
                 LandscapeItem(
                     **{f.name: getattr(item, f.name) for f in dataclasses.fields(LandscapeItem)}
@@ -362,16 +349,9 @@ class IdeasQuery:
         )
 
 
-async def _search_cached(
-    text: str,
-    title: str,
-    query: str | None,
-    has_key: bool,
-    question: str | None = None,
-    earlier: list[str] | None = None,
-):
+async def _search_cached(text: str, title: str, query: str | None, has_key: bool):
     """One search of the public sources. Cached on its search terms, not the text, so small
-    edits reuse the same results; follow-up questions are cached with what came before them."""
+    edits reuse the same results."""
     from app.services.ideas import landscape as service
 
     terms = (
@@ -379,16 +359,13 @@ async def _search_cached(
         if query and query.strip()
         else service.extract_terms(text, title)
     )
-    key = "\x1f".join(
-        ["insight-1", "ai" if has_key else "", *terms, *(earlier or []), question or ""]
-        + ([text] if question else [])
-    )
+    key = "\x1f".join(["insight-2", "ai" if has_key else "", *terms])
     cached = _get_ai_cache("idea_landscape", key) if terms else None
     if cached is None:
         angles: list[str] = []
         if has_key and terms:
             try:
-                angles = await service.problem_angles(text or query or "", question, earlier)
+                angles = await service.problem_angles(text or query or "")
             except Exception as exc:  # the note's own words still get searched
                 logger.warning(f"[idea_landscape] problem search failed: {exc}")
         result = await service.search_landscape(text, title, query, angles=angles)
@@ -398,22 +375,20 @@ async def _search_cached(
     return service.from_dict(cached)
 
 
-async def _read_cached(text: str, items: list, question: str | None, earlier: list[str]):
+async def _read_cached(text: str, items: list):
     """The AI read of these exact sources, or None when it could not be written."""
     from app.services.ideas import landscape as service
 
-    key = "\x1f".join(
-        ["insight-1", text, *earlier, question or "", *(i.url or i.title for i in items)]
-    )
+    key = "\x1f".join(["insight-2", text, *(i.url or i.title for i in items)])
     data = _get_ai_cache("idea_landscape_insight", key)
     if data is None:
         try:
-            data = await service.ask_for_read(text, items, question, earlier)
+            data = await service.ask_for_read(text, items)
         except Exception as exc:
             logger.warning(f"[idea_landscape] AI read failed: {exc}")
             return None
         _set_ai_cache("idea_landscape_insight", key, data)
-    return service.check_read(data, items, " ".join([text, question or ""]))
+    return service.check_read(data, items, text)
 
 
 def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:

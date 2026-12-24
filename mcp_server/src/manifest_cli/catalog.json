@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "3afda6648d2202cd858d6f6e0256142e40bfb18695997b14b345e18f75d6ae7d",
+ "schema_sha256": "012908b50a2dd05b9cd96d8d9fe887fb22486d956553ebde6478be97bd5d01ed",
  "operations": [
   {
    "name": "me",
@@ -266,24 +266,6 @@
      "flag": "--query",
      "type": "String",
      "kind": "scalar",
-     "required": false,
-     "default": null,
-     "description": ""
-    },
-    {
-     "name": "question",
-     "flag": "--question",
-     "type": "String",
-     "kind": "scalar",
-     "required": false,
-     "default": null,
-     "description": ""
-    },
-    {
-     "name": "earlier",
-     "flag": "--earlier",
-     "type": "[String!]",
-     "kind": "list",
      "required": false,
      "default": null,
      "description": ""
