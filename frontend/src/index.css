@@ -4811,8 +4811,16 @@ input.manifest-share-field { flex: 1; }
 .manifest-share-person p + p { color: var(--text-secondary); font-size: 0.75rem; }
 .manifest-share-avatar { flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--border-secondary); color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; }
 .manifest-share-person > span:last-child { padding-right: 12px; color: var(--text-secondary); font-size: 0.8125rem; }
-.manifest-share-person select { background: transparent; color: var(--text-secondary); font-size: 0.8125rem; }
-.manifest-share-person select:hover { background: var(--bg-tertiary); }
+/* Our own arrow: the browser's sits against the edge, whatever the padding. Grey reads in light and dark. */
+.manifest-share-people select {
+  appearance: none; -webkit-appearance: none;
+  field-sizing: content; /* the arrow stays beside the words */
+  padding-right: 32px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%2386868b' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m1 1 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 12px center; cursor: pointer;
+}
+.manifest-share-person select { background-color: transparent; color: var(--text-secondary); font-size: 0.8125rem; }
+.manifest-share-person select:hover { background-color: var(--bg-tertiary); }
 @media (max-width: 640px) {
   .manifest-share-body { padding: 4px 16px 16px; }
   .manifest-share-tools .manifest-share-action { padding: 0 7px; }
