@@ -1,6 +1,7 @@
 """GraphQL resolvers for idea collaborators, invitations and versions."""
 
 from datetime import datetime
+from typing import Optional
 
 import strawberry
 from app.auth.current_user import get_current_user_id
@@ -9,13 +10,16 @@ from app.graphql.types.collaboration import (
     AccessCheckResult,
     CollaborationInvitation,
     Collaborator,
+    IdeaDeckShare,
     IdeaVersion,
     InviteCollaboratorInput,
     InviteResult,
     LiveNoteParticipant,
+    SharedDeck,
     SharedIdea,
     live_note_participant_from_dict,
 )
+from app.services.ideas.deck_share import DeckShareService
 from app.services.ideas.versioning_policy import VERSION_KIND_MANUAL
 
 
@@ -146,6 +150,18 @@ class CollaborationQuery:
         return result
 
     @strawberry.field
+    async def idea_deck_share(self, info: strawberry.Info, idea_id: str) -> "IdeaDeckShare":
+        """The idea as a pitch deck, and its share link if the owner turned one on."""
+        user_id = get_current_user_id(info.context["request"])
+        return IdeaDeckShare(**await DeckShareService(info.context["db"]).get(idea_id, user_id))
+
+    @strawberry.field
+    def shared_deck(self, info: strawberry.Info, token: str) -> Optional["SharedDeck"]:
+        """The slides behind a deck link. No account needed; null when the link is off."""
+        deck = DeckShareService(info.context["db"]).open(token)
+        return SharedDeck(**deck) if deck else None
+
+    @strawberry.field
     async def idea_versions(self, info: strawberry.Info, idea_id: str) -> list["IdeaVersion"]:
         """Get version history for an idea"""
         user_id = get_current_user_id(info.context["request"])
@@ -258,6 +274,19 @@ class CollaborationMutation:
         service = create_collaboration_service(info.context["db"])
 
         return await service.remove_collaborator(idea_id, user_id, target_user_id)
+
+    @strawberry.mutation
+    async def share_idea_deck(self, info: strawberry.Info, idea_id: str) -> "IdeaDeckShare":
+        """Turn on the link to an idea's pitch deck, or update the slides it shows. Anyone with
+        the link can see those slides without an account; the note stays private."""
+        user_id = _require_full_account(info.context["db"], info.context["request"])
+        return IdeaDeckShare(**await DeckShareService(info.context["db"]).share(idea_id, user_id))
+
+    @strawberry.mutation
+    async def stop_sharing_idea_deck(self, info: strawberry.Info, idea_id: str) -> "IdeaDeckShare":
+        """Turn off the link to an idea's pitch deck. The old link stops working for good."""
+        user_id = _require_full_account(info.context["db"], info.context["request"])
+        return IdeaDeckShare(**await DeckShareService(info.context["db"]).stop(idea_id, user_id))
 
     @strawberry.mutation
     async def create_idea_version(

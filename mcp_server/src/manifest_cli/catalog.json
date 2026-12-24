@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "f929d8fe4d35c6ee12be4f7c7b48a32be42bfc985bb6ebe888dc638101ade06e",
+ "schema_sha256": "0a5dbb8ee04c87fa6a40ece222030ad1f31f4cb447b5158107b1c6a49ee78614",
  "operations": [
   {
    "name": "me",
@@ -1347,6 +1347,46 @@
    "returns": "[CollaborationInvitation!]!",
    "selection": "{ collaboratorId ideaId role status ideaTitle ideaDescription inviterName invitedAt }",
    "args": []
+  },
+  {
+   "name": "ideaDeckShare",
+   "command": "idea-deck-share",
+   "kind": "query",
+   "description": "The idea as a pitch deck, and its share link if the owner turned one on.",
+   "destructive": false,
+   "returns": "IdeaDeckShare!",
+   "selection": "{ ideaId title deck fromNote canShare url upToDate }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "sharedDeck",
+   "command": "shared-deck",
+   "kind": "query",
+   "description": "The slides behind a deck link. No account needed; null when the link is off.",
+   "destructive": false,
+   "returns": "SharedDeck",
+   "selection": "{ title deck }",
+   "args": [
+    {
+     "name": "token",
+     "flag": "--token",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
   },
   {
    "name": "ideaVersions",
@@ -4211,6 +4251,46 @@
     {
      "name": "targetUserId",
      "flag": "--target-user-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "shareIdeaDeck",
+   "command": "share-idea-deck",
+   "kind": "mutation",
+   "description": "Turn on the link to an idea's pitch deck, or update the slides it shows. Anyone with the link can see those slides without an account; the note stays private.",
+   "destructive": true,
+   "returns": "IdeaDeckShare!",
+   "selection": "{ ideaId title deck fromNote canShare url upToDate }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "stopSharingIdeaDeck",
+   "command": "stop-sharing-idea-deck",
+   "kind": "mutation",
+   "description": "Turn off the link to an idea's pitch deck. The old link stops working for good.",
+   "destructive": true,
+   "returns": "IdeaDeckShare!",
+   "selection": "{ ideaId title deck fromNote canShare url upToDate }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
      "type": "String!",
      "kind": "scalar",
      "required": true,

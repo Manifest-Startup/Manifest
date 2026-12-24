@@ -126,7 +126,9 @@ const sections: GuideSection[] = [
     intro:
       "Manifest supports idea sharing and collaboration without turning every draft into a public artifact too early. Invite collaborators when you need joint work, and publish when you want the idea to participate in broader discovery and pitch-reel flows.",
     steps: [
-      "Open the share controls from the active idea when you are ready to invite collaborators.",
+      "Select Share on an idea to see it as a pitch deck. Present it, save it as a PDF or PowerPoint, or copy a link that opens without an account.",
+      "The link shows the slides as they were when you shared them. Your note stays private, and you can update the slides or turn the link off at any time.",
+      "To work on the idea together, invite people by email below the deck.",
       "Review invitations and collaborator roles carefully so the right people have the right level of access.",
       "Once someone accepts, the note is live: everyone types into it at the same time and sees each other's cursors and photos at the top of the note. Viewers and commenters watch live but can't change the text.",
       "Publish an idea only when you want it exposed to broader product surfaces such as messaging eligibility for non-owners and pitch-reel distribution.",
@@ -139,7 +141,7 @@ const sections: GuideSection[] = [
     tip: "Invite collaborators during drafting. Publish only when the core note and generated materials are strong enough to represent the project well.",
     screenshot: {
       src: "/docs/images/guide/collaboration-share-modal.png",
-      alt: "Share modal open on an idea, showing collaboration invite options.",
+      alt: "The share dialog: the first slide of a pitch deck, its link, and the people working on the idea.",
       caption: "The share flow helps you control when an idea stays private, becomes collaborative, or is ready to publish.",
     },
   },

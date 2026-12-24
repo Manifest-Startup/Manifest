@@ -191,7 +191,7 @@ const VersionHistoryDialog: React.FC<Omit<VersionHistoryProps, "isOpen">> = ({
           </button>
         </header>
 
-        {/* eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- a scroll area needs the keyboard */}
+        {/* Focusable, so the keyboard can scroll it. */}
         <div ref={pageRef} className="manifest-versions-page manifest-note" tabIndex={0} role="region" aria-label="The note in this version">
           {stop && preview ? (
             <>

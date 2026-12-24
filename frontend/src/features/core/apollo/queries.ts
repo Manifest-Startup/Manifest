@@ -37,7 +37,9 @@ import type {
   GetIdeaCoreData,
   GetIdeaData,
   GetIdeaOwnerData,
+  GetIdeaDeckShareData,
   GetIdeaVersionsData,
+  GetSharedDeckData,
   GetIdeasData,
   GetIntegrationsData,
   StartIntegrationConnectionData,
@@ -73,6 +75,7 @@ import type {
   GetPrivacyStatusData,
   GetUnreadMessageCountData,
   LiveUpdatesData,
+  IdeaDeckShare,
   IdeaIdVariables,
   ImportIdeasData,
   ImportIdeasVariables,
@@ -1307,6 +1310,41 @@ export const GET_MY_COLLABORATION_INVITATIONS: TypedDocumentNode<GetMyCollaborat
       inviterName
       invitedAt
     }
+  }
+`;
+
+const IDEA_DECK_SHARE_FIELDS = `
+  ideaId
+  title
+  deck
+  fromNote
+  canShare
+  url
+  upToDate
+`;
+
+export const GET_IDEA_DECK_SHARE: TypedDocumentNode<GetIdeaDeckShareData, IdeaIdVariables> = gql`
+  query GetIdeaDeckShare($ideaId: String!) {
+    ideaDeckShare(ideaId: $ideaId) { ${IDEA_DECK_SHARE_FIELDS} }
+  }
+`;
+
+export const SHARE_IDEA_DECK: TypedDocumentNode<{ shareIdeaDeck: IdeaDeckShare }, IdeaIdVariables> = gql`
+  mutation ShareIdeaDeck($ideaId: String!) {
+    shareIdeaDeck(ideaId: $ideaId) { ${IDEA_DECK_SHARE_FIELDS} }
+  }
+`;
+
+export const STOP_SHARING_IDEA_DECK: TypedDocumentNode<{ stopSharingIdeaDeck: IdeaDeckShare }, IdeaIdVariables> = gql`
+  mutation StopSharingIdeaDeck($ideaId: String!) {
+    stopSharingIdeaDeck(ideaId: $ideaId) { ${IDEA_DECK_SHARE_FIELDS} }
+  }
+`;
+
+/** Public: the slides behind a deck link, or null when it is off. */
+export const GET_SHARED_DECK: TypedDocumentNode<GetSharedDeckData, { token: string }> = gql`
+  query GetSharedDeck($token: String!) {
+    sharedDeck(token: $token) { title deck }
   }
 `;
 

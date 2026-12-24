@@ -4682,3 +4682,142 @@ html:not(.dark) .mf-landing .mf-consent {
   .manifest-similar-panel .manifest-related-header { padding-left: 16px; }
   .manifest-similar-panel .manifest-related-body { padding-inline: 16px; }
 }
+
+/* ---------------------------------------------------------------------------
+   Pitch deck slides (ADR 0032). Every size is in cqw, a share of the slide's own width, so a
+   slide looks the same as a small preview, full screen and in a PDF. Slides stay white in dark
+   mode: a deck looks the same to everyone who opens it.
+   --------------------------------------------------------------------------- */
+.manifest-pitch-slide {
+  container-type: inline-size; position: relative; aspect-ratio: 16 / 9; width: 100%; overflow: hidden;
+  background: #fff; color: #1d1d1f; font-family: var(--read-sans); text-align: left; user-select: text;
+}
+.manifest-pitch-slide > div { position: absolute; inset: 0; display: flex; flex-direction: column; padding: 7cqw 7.5cqw 6.5cqw; }
+.manifest-pitch-slide h3 {
+  flex-shrink: 0; max-width: 24ch; font-family: var(--read-display); font-size: 4.4cqw; font-weight: 700;
+  line-height: 1.12; letter-spacing: -0.026em; text-wrap: balance;
+}
+.manifest-pitch-slide[data-cover="true"] > div { justify-content: center; }
+.manifest-pitch-slide[data-cover="true"] h3 { max-width: 16ch; font-size: 7cqw; line-height: 1.06; letter-spacing: -0.035em; }
+.manifest-pitch-body {
+  --fit: 1; flex: 0 1 auto; min-height: 0; margin-top: 3cqw; overflow: hidden;
+  font-size: calc(2.35cqw * var(--fit)); line-height: 1.45; letter-spacing: -0.012em; color: #424245;
+}
+.manifest-pitch-slide[data-cover="true"] .manifest-pitch-body { max-width: 46ch; margin-top: 2.6cqw; font-size: calc(2.6cqw * var(--fit)); color: #6e6e73; }
+.manifest-pitch-body > * + * { margin-top: 0.75em; }
+.manifest-pitch-body strong { font-weight: 600; color: #1d1d1f; }
+.manifest-pitch-body a { color: #0066cc; }
+.manifest-pitch-body ul, .manifest-pitch-body ol { padding-left: 1.2em; }
+.manifest-pitch-body ul { list-style: disc; }
+.manifest-pitch-body ol { list-style: decimal; }
+.manifest-pitch-body li + li { margin-top: 0.4em; }
+.manifest-pitch-body li::marker { color: #86868b; }
+.manifest-pitch-body :is(h1, h2, h3, h4) { max-width: none; font-size: 1.1em; font-weight: 600; letter-spacing: -0.015em; color: #1d1d1f; }
+.manifest-pitch-body table { width: 100%; border-collapse: collapse; font-size: 0.86em; line-height: 1.35; }
+.manifest-pitch-body th, .manifest-pitch-body td { padding: 0.5em 0.8em 0.5em 0; border-bottom: 1px solid #d2d2d7; text-align: left; vertical-align: top; }
+.manifest-pitch-body th { font-weight: 600; color: #1d1d1f; }
+.manifest-pitch-slide footer {
+  position: absolute; right: 7.5cqw; bottom: 3cqw; left: 7.5cqw; display: flex; justify-content: space-between; gap: 2cqw;
+  color: #86868b; font-size: 1.35cqw; font-variant-numeric: tabular-nums;
+}
+.manifest-pitch-slide footer span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Full screen: presenting, or a shared deck on a wide window. */
+.manifest-deck-stage {
+  position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; background: #000; color: #f5f5f7;
+}
+.manifest-deck-stage-slide { container-type: size; flex: 1; min-height: 0; display: grid; place-items: center; padding: 0; touch-action: pan-y; }
+.manifest-deck-stage-slide .manifest-pitch-slide { width: min(100cqw, 100cqh * 16 / 9); }
+.manifest-deck-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 52px; padding: 4px 12px; }
+.manifest-deck-bar > * { flex: 1; min-width: 0; display: flex; align-items: center; gap: 4px; }
+.manifest-deck-bar > :first-child { overflow: hidden; padding-left: 6px; font-size: 0.8125rem; color: #a1a1a6; }
+.manifest-deck-bar > :first-child > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.manifest-deck-bar > :nth-child(2) { flex: none; }
+.manifest-deck-bar > :last-child { justify-content: flex-end; }
+.manifest-deck-button { white-space: nowrap; }
+@media (max-width: 480px) {
+  /* The slide already names the idea; the buttons need the room. */
+  .manifest-deck-bar > :first-child { display: none; }
+}
+.manifest-deck-count { min-width: 64px; text-align: center; font-size: 0.8125rem; font-variant-numeric: tabular-nums; color: #a1a1a6; }
+.manifest-deck-button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-width: 44px; height: 44px; padding: 0 12px;
+  border-radius: 8px; color: #f5f5f7; font-size: 0.8125rem; font-weight: 500;
+}
+.manifest-deck-button:hover:not(:disabled) { background: rgba(255, 255, 255, 0.12); }
+.manifest-deck-button:focus-visible { outline: 2px solid #2997ff; outline-offset: -2px; }
+.manifest-deck-button:disabled { opacity: 0.3; }
+
+/* A shared deck on a phone: every slide in one scroll, at a size that reads. */
+.manifest-deck-scroll { min-height: 100dvh; padding: 0 0 32px; background: #f5f5f7; color: #1d1d1f; }
+.manifest-deck-scroll .manifest-pitch-slide { container-type: normal; aspect-ratio: auto; min-height: 54vw; margin-bottom: 8px; }
+.manifest-deck-scroll .manifest-pitch-slide > div { position: static; min-height: inherit; padding: 32px 24px 52px; }
+.manifest-deck-scroll .manifest-pitch-slide h3 { font-size: 26px; }
+.manifest-deck-scroll .manifest-pitch-slide[data-cover="true"] { min-height: 62dvh; display: grid; }
+.manifest-deck-scroll .manifest-pitch-slide[data-cover="true"] h3 { font-size: 40px; }
+.manifest-deck-scroll .manifest-pitch-slide .manifest-pitch-body { margin-top: 14px; overflow-x: auto; font-size: 17px; }
+.manifest-deck-scroll .manifest-pitch-slide footer { right: 24px; bottom: 18px; left: 24px; font-size: 12px; }
+.manifest-deck-message { min-height: 100dvh; display: grid; place-content: center; gap: 8px; padding: 24px; text-align: center; background: var(--bg-primary); color: var(--text-primary); }
+.manifest-deck-message p { max-width: 40ch; color: var(--text-secondary); font-size: 0.9375rem; line-height: 1.5; }
+.manifest-deck-message h1 { font-size: 1.25rem; font-weight: 600; letter-spacing: -0.02em; }
+
+/* Printing a deck (Save as PDF): one slide a page, nothing else. */
+/* Laid out off screen first, so long slides can be measured and set smaller before printing. */
+.manifest-deck-print { position: fixed; top: 0; left: -200vw; width: 13.333in; visibility: hidden; }
+@page manifest-deck { size: 13.333in 7.5in; margin: 0; }
+@media print {
+  body[data-printing-deck] > *:not(.manifest-deck-print) { display: none !important; }
+  body[data-printing-deck] .manifest-deck-print { position: static; width: auto; visibility: visible; }
+  .manifest-deck-print .manifest-pitch-slide {
+    page: manifest-deck; width: 13.333in; height: 7.5in; break-after: page; break-inside: avoid;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  .manifest-deck-print .manifest-pitch-slide:last-child { break-after: auto; }
+}
+
+/* Share dialog: the deck first, then its link, then the people working on the idea. */
+.manifest-share { --sb-ease: cubic-bezier(0.22, 1, 0.36, 1); --sb-active: rgba(0, 0, 0, 0.065); display: flex; flex-direction: column; width: min(100%, 36rem); max-height: 92dvh; }
+.dark .manifest-share { --sb-active: rgba(255, 255, 255, 0.09); }
+.manifest-share-body { overflow-y: auto; overscroll-behavior: contain; padding: 4px 20px 20px; }
+.manifest-share-slide { overflow: hidden; border-radius: 10px; box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.09), 0 6px 20px rgba(0, 0, 0, 0.07); }
+.manifest-share-loading { aspect-ratio: 16 / 9; display: grid; place-items: center; border-radius: 10px; background: var(--bg-tertiary); }
+.manifest-share-row { display: flex; align-items: center; gap: 8px; min-height: 44px; }
+.manifest-share-tools { justify-content: space-between; margin: 8px -6px 0; }
+.manifest-share-tools > div { display: flex; align-items: center; gap: 2px; }
+.manifest-share-count { min-width: 52px; text-align: center; color: var(--text-secondary); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+.manifest-share-tools .manifest-sidebar-icon:disabled { opacity: 0.3; pointer-events: none; }
+.manifest-share-action { position: relative; height: 32px; padding: 0 10px; border-radius: 8px; color: var(--text-secondary); font-size: 0.8125rem; font-weight: 500; white-space: nowrap; }
+.manifest-share-action::after { content: ""; position: absolute; inset: -6px 0; }
+.manifest-share-action:hover:not(:disabled) { background: var(--sb-active); color: var(--text-primary); }
+.manifest-share-action:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.manifest-share-action:disabled { opacity: 0.5; }
+.manifest-share-note { color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.5; }
+.manifest-share-link { margin-top: 10px; padding: 14px; border-radius: 10px; background: var(--bg-tertiary); }
+.manifest-share-link .manifest-share-row > :first-child { flex: 1; min-width: 0; }
+.manifest-share-url { height: 44px; padding: 0 12px; border: 0; border-radius: 8px; background: var(--bg-primary); color: var(--text-primary); font-size: 0.8125rem; text-overflow: ellipsis; }
+.manifest-share-url:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.manifest-share-link .manifest-control { flex-shrink: 0; }
+.manifest-share-status { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 32px; margin: 8px -10px -6px 0; }
+.manifest-share-people { margin-top: 22px; }
+.manifest-share-people h3 { margin-bottom: 8px; color: var(--text-primary); font-size: 0.875rem; font-weight: 600; letter-spacing: -0.015em; }
+.manifest-share-people form { display: flex; gap: 8px; margin-bottom: 8px; }
+.manifest-share-field { height: 44px; min-width: 0; padding: 0 12px; border: 0; border-radius: 8px; background: var(--bg-tertiary); color: var(--text-primary); font-size: 0.875rem; }
+.manifest-share-field::placeholder { color: var(--text-tertiary); }
+.manifest-share-field:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+input.manifest-share-field { flex: 1; }
+.manifest-share-person { display: flex; align-items: center; gap: 10px; min-height: 48px; }
+.manifest-share-person > div { flex: 1; min-width: 0; }
+.manifest-share-person p { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-primary); font-size: 0.875rem; }
+.manifest-share-person p + p { color: var(--text-secondary); font-size: 0.75rem; }
+.manifest-share-avatar { flex-shrink: 0; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; object-fit: cover; background: var(--border-secondary); color: var(--text-primary); font-size: 0.8125rem; font-weight: 600; }
+.manifest-share-person > span:last-child { padding-right: 12px; color: var(--text-secondary); font-size: 0.8125rem; }
+.manifest-share-person select { background: transparent; color: var(--text-secondary); font-size: 0.8125rem; }
+.manifest-share-person select:hover { background: var(--bg-tertiary); }
+@media (max-width: 640px) {
+  .manifest-share-body { padding: 4px 16px 16px; }
+  .manifest-share-tools .manifest-share-action { padding: 0 7px; }
+  .manifest-share-people form { flex-wrap: wrap; }
+  .manifest-share-people form input { flex-basis: 100%; }
+  .manifest-share-people form select { flex: 1; }
+  .manifest-share-field, .manifest-share-url { font-size: 16px; }
+}

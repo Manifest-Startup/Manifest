@@ -75,6 +75,8 @@ const CompanyInfoPage = lazy(() => import("features/docs/CompanyInfoPage"));
 
 const logger = createLogger("App");
 
+const SharedDeckPage = lazy(() => import("features/decks/SharedDeckPage"));
+
 const RouteFallback: React.FC = () => <LoadingState variant="page" label="Loading…" />;
 
 const IdeaDetailRedirect: React.FC = () => {
@@ -155,6 +157,20 @@ const App = () => {
   }, []);
 
   logger.log("Rendering App component", { viewMode });
+
+  // A pitch deck someone shared: only the slides, on every device, signed in or not (ADR 0032).
+  const sharedDeck = /^\/deck\/([^/]+)\/?$/.exec(location.pathname);
+  if (sharedDeck) {
+    return (
+      <ThemeProvider>
+        <ErrorBoundary>
+          <Suspense fallback={<RouteFallback />}>
+            <SharedDeckPage token={sharedDeck[1]} />
+          </Suspense>
+        </ErrorBoundary>
+      </ThemeProvider>
+    );
+  }
 
   if (viewMode === "ios") {
     return (

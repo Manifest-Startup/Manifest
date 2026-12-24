@@ -781,6 +781,25 @@ export interface IdeaVersion {
   versionKind?: string | null;
 }
 
+/** The idea as a pitch deck, and its share link when the owner turned one on (ADR 0032). */
+export interface IdeaDeckShare {
+  ideaId: string;
+  title: string;
+  deck: string;
+  fromNote: boolean;
+  canShare: boolean;
+  url: string | null;
+  upToDate: boolean;
+}
+
+export interface GetIdeaDeckShareData {
+  ideaDeckShare: IdeaDeckShare;
+}
+
+export interface GetSharedDeckData {
+  sharedDeck: { title: string; deck: string } | null;
+}
+
 export interface GetIdeaVersionsData {
   ideaVersions: IdeaVersion[];
 }

@@ -176,6 +176,9 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         # platform catalog (static skill pick-list for onboarding / idea forms)
         "available_skills",
         "availableSkills",
+        # a pitch deck behind its unguessable link (ADR 0032)
+        "shared_deck",
+        "sharedDeck",
         # introspection / playground utility
         "__schema",
         "__type",
@@ -330,6 +333,12 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "ideaOwner": "ideas.read",
         "idea_versions": "ideas.read",
         "ideaVersions": "ideas.read",
+        "idea_deck_share": "ideas.read",
+        "ideaDeckShare": "ideas.read",
+        "share_idea_deck": "ideas.write",
+        "shareIdeaDeck": "ideas.write",
+        "stop_sharing_idea_deck": "ideas.write",
+        "stopSharingIdeaDeck": "ideas.write",
         "my_shared_ideas": "ideas.read",
         "mySharedIdeas": "ideas.read",
         "universal_search": "ideas.read",

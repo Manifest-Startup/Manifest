@@ -287,6 +287,8 @@ Messaging/collaboration:
 - `respondToInvitation(ideaId, accept)`
 - `updateCollaboratorRole(ideaId, targetUserId, newRole)`
 - `removeCollaborator(ideaId, targetUserId)`
+- `shareIdeaDeck(ideaId)` — turns on the link to the idea's pitch deck, or updates the slides it shows; owner only. `ideaDeckShare(ideaId)` reads the deck and the link, and `sharedDeck(token)` is public ([ADR 0032](adr/0032-an-idea-is-shared-as-a-pitch-deck.md))
+- `stopSharingIdeaDeck(ideaId)` — turns the link off for good
 - `createIdeaVersion(ideaId, changeSummary)`
 - `restoreIdeaVersion(ideaId, versionId)`
 

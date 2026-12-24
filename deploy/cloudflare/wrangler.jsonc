@@ -33,6 +33,7 @@
       "/start",
       "/messages",
       "/messages/*",
+      "/deck/*",
       "/notes",
       "/pitch-reels",
       "/shorts",

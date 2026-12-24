@@ -43,6 +43,9 @@ _DESTRUCTIVE_EXTRA = {
     "admin_set_user_role",
     "update_collaborator_role",
     "toggle_publish_idea",
+    # Puts the slides on a link anyone can open, or breaks a link people already have.
+    "share_idea_deck",
+    "stop_sharing_idea_deck",
     # GitHub: merging, visibility/rename/archive and raw API calls change real code.
     "github_merge_pull_request",
     "github_update_repo",

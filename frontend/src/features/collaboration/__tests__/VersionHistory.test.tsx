@@ -7,6 +7,9 @@ import { GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from 'features/core/apollo/qu
 import { ConfirmProvider } from 'features/common-ui/ConfirmDialog';
 import { MessageProvider } from 'features/notifications/context/MessageContext';
 
+// jest.setup.js stubs useMutation; these tests follow a mutation through to the screen.
+jest.mock('@apollo/client/react', () => jest.requireActual('@apollo/client/react'));
+
 const version = (versionNumber: number, description: string, extra = {}) => ({
   versionId: `v-${versionNumber}`,
   ideaId: 'idea-123',
