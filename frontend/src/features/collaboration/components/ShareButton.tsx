@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from 'react';
-import Button from 'features/common-ui/Button';
 import { ShareIcon } from 'features/common-ui/icons';
 import { subscribeToVoiceCollaborationCommand } from 'features/voice/voiceCommandEvents';
 import ShareModal from './ShareModal';
@@ -22,17 +21,18 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ ideaId, className = ''
 
   return (
     <>
-      <Button
+      <button
         aria-label="Share idea"
         onClick={() => setIsOpen(true)}
         data-testid="share-button"
-        className={`h-11 w-11 p-0 text-gray500 dark:text-gray400 ${className}`}
+        aria-expanded={isOpen}
+        aria-haspopup="dialog"
+        className={`manifest-sidebar-icon ${className}`}
         title="Share"
         type="button"
-        variant="ghost"
       >
-        <ShareIcon className="h-4 w-4" />
-      </Button>
+        <ShareIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+      </button>
 
       <ShareModal ideaId={ideaId} isOpen={isOpen} onClose={() => setIsOpen(false)} />
     </>

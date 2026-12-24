@@ -1105,22 +1105,20 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   return (
     <div className="manifest-panel manifest-note flex h-full flex-col overflow-hidden">
       <div className="manifest-note-header">
-        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-          <div className="flex min-h-[1rem] flex-wrap items-center gap-2 text-xs font-medium text-gray500 dark:text-gray400">
+        <div className="manifest-note-toolbar">
+          <div className="manifest-note-tools text-xs font-medium text-gray500 dark:text-gray400">
             {panelActions}
             {showHeaderLabel ? <span>{currentAspectLabel}</span> : null}
           </div>
 
-          <div className="flex flex-wrap items-center gap-1">
           {currentIdeaId && (
-            <div className="flex flex-wrap items-center gap-1">
+            <div className="manifest-note-tools">
               {liveSession ? <LivePresence snapshot={liveSnapshot} /> : null}
               {/* A vault keeps its own history (ADR 0012); sharing lives in the account. */}
               <VersionButton ideaId={currentIdeaId} onVersionRestored={() => refetch()} />
               {isVaultMode() ? null : <ShareButton ideaId={currentIdeaId} />}
             </div>
           )}
-          </div>
         </div>
 
         <div className="flex flex-wrap items-end justify-between gap-2">

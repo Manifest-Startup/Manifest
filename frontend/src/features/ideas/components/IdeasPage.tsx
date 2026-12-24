@@ -9,7 +9,6 @@ import { sidebarVar, similarIdeasVar, getSimilarIdeasEntry } from "features/core
 import { createLogger } from "features/core/logError";
 import { IdeaOwnerPanel } from "features/messaging/components";
 import { subscribeToVoiceWorkspaceLayoutCommand } from "features/voice/voiceCommandEvents";
-import Button from "features/common-ui/Button";
 import { SidebarLeftIcon, SidebarRightIcon } from "features/common-ui/icons";
 
 import IdeasEmptyState from "./IdeasEmptyState";
@@ -184,12 +183,12 @@ const IdeasPage: React.FC = () => {
             <Suspense fallback={<div role="status" className="p-4">Opening idea…</div>}>
             <Idea
               panelActions={<>
-                {(layout.focusMode || layout.libraryCollapsed) && <Button variant="ghost" className="manifest-panel-toggle h-11 w-11 p-0"
+                {(layout.focusMode || layout.libraryCollapsed) && <button type="button" className="manifest-sidebar-icon"
                   aria-label="Show ideas" title="Show ideas" aria-expanded={false} aria-controls="workspace-library"
-                  onClick={() => setLayoutValue({ libraryCollapsed: false, focusMode: false })}><SidebarLeftIcon /></Button>}
-                {(layout.focusMode || layout.contextCollapsed) && <Button variant="ghost" className="manifest-panel-toggle h-11 w-11 p-0"
+                  onClick={() => setLayoutValue({ libraryCollapsed: false, focusMode: false })}><SidebarLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.6} /></button>}
+                {(layout.focusMode || layout.contextCollapsed) && <button type="button" className="manifest-sidebar-icon"
                   aria-label="Show market research" title="Show market research" aria-expanded={false} aria-controls="workspace-context"
-                  onClick={() => setLayoutValue({ contextCollapsed: false, focusMode: false })}><SidebarRightIcon /></Button>}
+                  onClick={() => setLayoutValue({ contextCollapsed: false, focusMode: false })}><SidebarRightIcon className="h-[18px] w-[18px]" strokeWidth={1.6} /></button>}
               </>}
             />
             </Suspense>

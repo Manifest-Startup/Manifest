@@ -2440,7 +2440,11 @@ summary:focus-visible,
 
 .manifest-library { background: var(--bg-tertiary); }
 
-.manifest-note-header { padding: 12px 20px 8px; }
+.manifest-note-header { padding: 10px 20px 8px; }
+/* Same row height as the side panels' headers, so all their icons share one line. The icons, not
+   their hover shapes, line up with the note's edges; the gap keeps the 44px hit areas apart. */
+.manifest-note-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0 -6px 8px; }
+.manifest-note-tools { display: flex; align-items: center; gap: 8px; }
 .manifest-note-content { padding: 8px 20px 20px; }
 .manifest-note-title {
   width: 100%;
@@ -2545,8 +2549,7 @@ summary:focus-visible,
 
 @media (max-width: 640px) {
   .manifest-note button,
-  .manifest-library button,
-  .manifest-panel-toggle { min-height: 44px; }
+  .manifest-library button { min-height: 44px; }
 }
 
 /* Shared page and control rhythm, including touch and keyboard use. */
@@ -2737,7 +2740,6 @@ summary:focus-visible,
 .voice-shell .voice-mode-primary-button:hover:not(:disabled) { transform: none; opacity: 0.9; }
 
 /* Side panels share the quiet, compact rhythm of the note canvas. */
-.manifest-panel-toggle { flex-shrink: 0; border-radius: 6px; color: var(--text-secondary); }
 .manifest-panel-description { display: flex; align-items: center; min-height: 44px; color: var(--text-secondary); font-size: 0.8125rem; }
 .manifest-similar-panel { background: var(--bg-tertiary); color: var(--text-primary); }
 @media (max-width: 1023px) {
@@ -2861,6 +2863,7 @@ summary:focus-visible,
    and opacity (compositor-only), runs once on mount, and is removed by the
    global prefers-reduced-motion rule. */
 .manifest-sidebar,
+.manifest-note-toolbar,
 .manifest-related {
   --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --sb-hover: rgba(0, 0, 0, 0.04);
@@ -2869,6 +2872,7 @@ summary:focus-visible,
   -webkit-font-smoothing: antialiased;
 }
 .dark .manifest-sidebar,
+.dark .manifest-note-toolbar,
 .dark .manifest-related {
   --sb-hover: rgba(255, 255, 255, 0.05);
   --sb-active: rgba(255, 255, 255, 0.09);
