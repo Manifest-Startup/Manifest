@@ -3604,11 +3604,11 @@ a.manifest-source-link:focus-visible { outline: 2px solid var(--accent); outline
 }
 .manifest-summary-sentence[data-lit] { background: var(--read-mark); }
 .dark .manifest-summary-sentence[data-lit] { background: rgba(255, 214, 10, 0.18); }
+/* Quiet until pointed at: the sentence comes first, its sources a glance away. */
 .manifest-cite {
-  display: inline-flex; align-items: center; justify-content: center; min-width: 18px; height: 18px;
-  margin-left: 3px; padding: 0 5px; border-radius: 9999px; vertical-align: 2px;
-  background: var(--read-surface-2); color: var(--read-text-2);
-  font-size: 11px; font-weight: 600; line-height: 1; text-decoration: none;
+  display: inline-flex; align-items: center; justify-content: center; min-width: 15px; height: 16px;
+  margin-left: 1px; padding: 0 3px; border-radius: 9999px; vertical-align: 4px;
+  color: var(--read-text-3); font-size: 11px; font-weight: 500; line-height: 1; letter-spacing: 0; text-decoration: none;
   transition: background-color 140ms var(--sb-ease), color 140ms var(--sb-ease);
 }
 .manifest-cite:hover, .manifest-summary-sentence[data-lit] .manifest-cite { background: var(--read-text); color: var(--bg-primary); }

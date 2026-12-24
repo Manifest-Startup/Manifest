@@ -318,8 +318,9 @@ class IdeasQuery:
         found.items.extend(_published_ideas(info, user_id, found))
         ordered = service.mix_items(found.items)
         summary_by = "sources"
-        paragraphs = service.summarize_from_sources(ordered, found.terms)
         insight = service.read_from_sources(ordered, found.sources, found.terms)
+        said = {n for sentence in insight.take for n in sentence.citations}
+        paragraphs = service.summarize_from_sources(ordered, found.terms, said)
         problem = None
         if has_key and ordered:
             written, problem = await _read_cached(text or query or "", ordered)

@@ -118,7 +118,7 @@ def _in_use(item: LandscapeItem) -> bool:
     return bool(stars) and (bool(stars.group(2)) or float(stars.group(1)) >= 100)
 
 
-def _join(words: list[str]) -> str:
+def join_words(words: list[str]) -> str:
     return " and ".join(words) if len(words) < 3 else f"{', '.join(words[:-1])} and {words[-1]}"
 
 
@@ -303,7 +303,6 @@ def _market(numbered: Numbered, related) -> list[InsightVisual | None]:
             "These threads got the most attention",
             "Points on Hacker News, where readers lean technical.",
             "points",
-            2,
         ),
         _industry(numbered),
         _papers(numbered),
@@ -381,7 +380,7 @@ def insight_from_sources(
     cited = [n for n, _ in products[:3]]
     if len(products) > 1:
         listed = [*names, "others"] if len(products) > 3 else names
-        take.append(InsightSentence(f"People can already turn to {_join(listed)}", cited))
+        take.append(InsightSentence(f"People can already turn to {join_words(listed)}", cited))
     elif products:
         take.append(InsightSentence(f"The one product I found close to this is {names[0]}", cited))
     else:
@@ -431,7 +430,8 @@ def insight_from_sources(
     if missing := _silent(sources):
         take.append(
             InsightSentence(
-                f"{_join(missing[:3])} didn't answer, so something may be missing", basis="open"
+                f"{join_words(missing[:3])} didn't answer, so something may be missing",
+                basis="open",
             )
         )
 
@@ -482,7 +482,7 @@ lead_visual: the one visual that explains the take fastest, or "none".
 next: cheap, specific to this idea, and may be to use an existing product instead of building.
 paragraphs: up to 4 that carry the conversation on, each opening naturally from the one before, with lead always empty: patterns across sources, who is underserved, what could make this fail. Skip any the sources can't support, and don't repeat the take.
 
-Style: plain words, contractions are fine, no headings, no jargon, no filler, no praise for the idea, no scores or percentages of your own. Use a number only if a source states it. Never suggest investing."""
+Style: short sentences in plain words, contractions are fine, no brackets or lists of figures (pictures beside the text show ratings, prices and amounts), no headings, no jargon, no filler, no praise for the idea, no scores or percentages of your own. Use a number only if a source states it. Never suggest investing."""
 
 
 def _norm(text: str) -> str:
