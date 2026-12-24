@@ -20,6 +20,7 @@ import os
 import re
 from collections import Counter
 from dataclasses import dataclass, field
+from datetime import date
 from typing import Any
 
 import httpx
@@ -422,6 +423,9 @@ async def _openalex(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
         "https://api.openalex.org/works",
         params={
             "search": query,
+            # Studies from the last 20 years, not scanned receipts and other archive records.
+            "filter": "type:article|review|preprint|book-chapter|dissertation,"
+            f"from_publication_date:{date.today().year - 20}-01-01",
             "per-page": PER_SOURCE * 3,
             "select": "id,display_name,publication_year,cited_by_count,doi,primary_location,abstract_inverted_index",
         },
@@ -1067,6 +1071,8 @@ def summarize_from_sources(
         matches = [(n, i) for n, i in numbered if i.kind in kinds]
         if kinds == _MONEY and terms:
             matches = [(n, i) for n, i in matches if _on_topic(i, terms)]
+        if "research" in kinds:  # a title alone says little, so papers with an abstract lead
+            matches.sort(key=lambda pair: not pair[1].snippet)
         if by_traction:
             matches.sort(key=lambda pair: (-traction(pair[1]), pair[0]))
         sentences = [s for s in (build(n, i) for n, i in matches) if s][:limit]

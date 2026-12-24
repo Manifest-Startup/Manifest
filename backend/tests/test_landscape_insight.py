@@ -216,3 +216,11 @@ async def test_papers_by_year_skips_phrases_researchers_do_not_use():
         )
     assert [i.topic for i in found] == ["meal plan"]
     assert found[0].series[-2:] == [[str(last - 1), 90], [str(last), 120]]
+
+
+def test_one_giant_is_named_in_the_caption_so_the_other_bars_stay_readable():
+    counts = {"Giant": "625.2k", "Big": "6.5k", "Middle": "2.2k", "Small": "90"}
+    items = [_app(name, metric=f"4.5★ from {n} ratings · Free") for name, n in counts.items()]
+    bars = next(v for v in insight.insight_from_sources(items, []).visuals if v.kind == "bars")
+    assert bars.takeaway == "Giant is far ahead at 625.2K ratings. Here's everyone else"
+    assert [(p.label, p.y) for p in bars.points] == [("Big", 6500), ("Middle", 2200), ("Small", 90)]

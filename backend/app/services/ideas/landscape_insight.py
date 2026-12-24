@@ -25,6 +25,7 @@ VISUALS = ("comparison", "trend", "quotes", "positioning")
 MAX_CARDS = 4
 MIN_TREND_POINTS = 12
 MAX_BARS = 5
+GIANT = 10  # times the next largest
 
 
 @dataclass
@@ -207,6 +208,12 @@ def _stated(pattern: re.Pattern, item: LandscapeItem) -> float:
     return float(match.group(1)) * _SCALE[match.group(2)] if match else 0
 
 
+def _amount(value: float, unit: str) -> str:
+    size, mark = next(((s, m) for m, s in reversed(_SCALE.items()) if value >= s), (1.0, ""))
+    number = f"{value / size:.1f}".removesuffix(".0") + mark.upper()
+    return f"${number}" if unit == "$" else f"{number} {unit or 'ratings'}"
+
+
 def _bars(
     pairs: Numbered, value, takeaway: str, note: str, unit: str = "", least: int = 3
 ) -> InsightVisual | None:
@@ -217,11 +224,18 @@ def _bars(
     points: list[VisualPoint] = []
     for n, item, amount in ranked:
         name = item.topic if item.kind == "complaint" and item.topic else short_name(item)
-        if name not in names and len(points) < MAX_BARS:
+        if name not in names and len(points) <= MAX_BARS:
             names.add(name)
             points.append(VisualPoint(name, float(len(points)), amount, n))
     if len(points) < least:
         return None
+    # One giant would flatten every other bar, so the caption gives its number instead.
+    if len(points) > 2 and points[0].y > points[1].y * GIANT:
+        giant = points.pop(0)
+        takeaway = f"{giant.label} is far ahead at {_amount(giant.y, unit)}. Here's everyone else"
+    points = [
+        VisualPoint(p.label, float(x), p.y, p.source) for x, p in enumerate(points[:MAX_BARS])
+    ]
     return InsightVisual(kind="bars", takeaway=takeaway, note=note, columns=[unit], points=points)
 
 
