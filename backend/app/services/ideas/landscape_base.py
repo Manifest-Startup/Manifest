@@ -27,6 +27,8 @@ class LandscapeItem:
     # What a review or a trend is about (the app's name, the article), and a trend's points.
     topic: str | None = None
     series: list[list] | None = None
+    # A store listing in full, to see what it never mentions. Not shown.
+    listing: str | None = None
 
 
 @dataclass

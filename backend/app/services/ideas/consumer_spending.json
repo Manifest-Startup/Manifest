@@ -1,0 +1,386 @@
+{
+ "year": 2025,
+ "households": 137994000,
+ "spending": {
+  "FOODHOME": {
+   "label": "groceries",
+   "total": 895719054000,
+   "household": {
+    "Couples without children": 198666260000,
+    "Couples with children": 307665860000,
+    "Other married households": 56822880000,
+    "Single parents": 36582742000,
+    "Singles and other households": 287032950000
+   },
+   "age": {
+    "Under 25": 25991875000,
+    "25 to 34": 113756825000,
+    "35 to 44": 177484215000,
+    "45 to 54": 210186860000,
+    "55 to 64": 153727413000,
+    "65 and over": 215660224000
+   }
+  },
+  "FOODAWAY": {
+   "label": "eating out and takeaway",
+   "total": 571571148000,
+   "household": {
+    "Couples without children": 135779306000,
+    "Couples with children": 193633902000,
+    "Other married households": 31494493000,
+    "Single parents": 22727243000,
+    "Singles and other households": 182971062000
+   },
+   "age": {
+    "Under 25": 21268780000,
+    "25 to 34": 94968601000,
+    "35 to 44": 123310038000,
+    "45 to 54": 129444484000,
+    "55 to 64": 90892200000,
+    "65 and over": 112376204000
+   }
+  },
+  "ALCBEVG": {
+   "label": "alcohol",
+   "total": 86936220000,
+   "household": {
+    "Couples without children": 28516826000,
+    "Couples with children": 23408684000,
+    "Other married households": 2624970000,
+    "Single parents": 2330153000,
+    "Singles and other households": 28471014000
+   },
+   "age": {
+    "Under 25": 1788241000,
+    "25 to 34": 12937873000,
+    "35 to 44": 17364471000,
+    "45 to 54": 19611436000,
+    "55 to 64": 13179369000,
+    "65 and over": 22172168000
+   }
+  },
+  "PETS": {
+   "label": "pets",
+   "total": 137580018000,
+   "household": {
+    "Couples without children": 37455366000,
+    "Couples with children": 50263474000,
+    "Other married households": 5826404000,
+    "Single parents": 2739415000,
+    "Singles and other households": 39487770000
+   },
+   "age": {
+    "Under 25": 2685332000,
+    "25 to 34": 28706561000,
+    "35 to 44": 23037030000,
+    "45 to 54": 28347644000,
+    "55 to 64": 24206028000,
+    "65 and over": 30147768000
+   }
+  },
+  "EDUCATN": {
+   "label": "education",
+   "total": 218444502000,
+   "household": {
+    "Couples without children": 29670186000,
+    "Couples with children": 111268864000,
+    "Other married households": 9619743000,
+    "Single parents": 9551647000,
+    "Singles and other households": 58136616000
+   },
+   "age": {
+    "Under 25": 23092667000,
+    "25 to 34": 24386947000,
+    "35 to 44": 37998714000,
+    "45 to 54": 79594060000,
+    "55 to 64": 36428637000,
+    "65 and over": 16908272000
+   }
+  },
+  "PERSCARE": {
+   "label": "personal care",
+   "total": 136062084000,
+   "household": {
+    "Couples without children": 34456630000,
+    "Couples with children": 43650676000,
+    "Other married households": 7020508000,
+    "Single parents": 6046516000,
+    "Singles and other households": 44000658000
+   },
+   "age": {
+    "Under 25": 3338842000,
+    "25 to 34": 18935007000,
+    "35 to 44": 28139856000,
+    "45 to 54": 30193956000,
+    "55 to 64": 25282383000,
+    "65 and over": 30187646000
+   }
+  },
+  "APPAREL": {
+   "label": "clothes and shoes",
+   "total": 277367940000,
+   "household": {
+    "Couples without children": 57639166000,
+    "Couples with children": 102234478000,
+    "Other married households": 16871866000,
+    "Single parents": 12119436000,
+    "Singles and other households": 86209434000
+   },
+   "age": {
+    "Under 25": 8168875000,
+    "25 to 34": 35689238000,
+    "35 to 44": 56304483000,
+    "45 to 54": 73131968000,
+    "55 to 64": 49273140000,
+    "65 and over": 55151274000
+   }
+  },
+  "HHFURNSH": {
+   "label": "furniture and home goods",
+   "total": 324975870000,
+   "household": {
+    "Couples without children": 84339450000,
+    "Couples with children": 107822758000,
+    "Other married households": 18982136000,
+    "Single parents": 13815893000,
+    "Singles and other households": 98288046000
+   },
+   "age": {
+    "Under 25": 7717359000,
+    "25 to 34": 46383428000,
+    "35 to 44": 75031359000,
+    "45 to 54": 56380064000,
+    "55 to 64": 64413867000,
+    "65 and over": 74811128000
+   }
+  },
+  "HHPERSRV": {
+   "label": "childcare and personal services at home",
+   "total": 85832268000,
+   "household": {
+    "Couples without children": 7352670000,
+    "Couples with children": 55292926000,
+    "Other married households": 4951414000,
+    "Single parents": 8224846000,
+    "Singles and other households": 10021266000
+   },
+   "age": {
+    "Under 25": 1580306000,
+    "25 to 34": 19060821000,
+    "35 to 44": 42754746000,
+    "45 to 54": 6934928000,
+    "55 to 64": 2009196000,
+    "65 and over": 13478764000
+   }
+  },
+  "UTILS": {
+   "label": "utilities and phone service",
+   "total": 680448414000,
+   "household": {
+    "Couples without children": 160230538000,
+    "Couples with children": 197483606000,
+    "Other married households": 37120164000,
+    "Single parents": 31955441000,
+    "Singles and other households": 253650852000
+   },
+   "age": {
+    "Under 25": 15161432000,
+    "25 to 34": 85427706000,
+    "35 to 44": 130889964000,
+    "45 to 54": 129827256000,
+    "55 to 64": 132535179000,
+    "65 and over": 186629040000
+   }
+  },
+  "HOUSING": {
+   "label": "housing",
+   "total": 3834853260000,
+   "household": {
+    "Couples without children": 874708224000,
+    "Couples with children": 1133924104000,
+    "Other married households": 188045645000,
+    "Single parents": 173652507000,
+    "Singles and other households": 1460981124000
+   },
+   "age": {
+    "Under 25": 116087140000,
+    "25 to 34": 614894956000,
+    "35 to 44": 810630975000,
+    "45 to 54": 707497752000,
+    "55 to 64": 651170856000,
+    "65 and over": 934341540000
+   }
+  },
+  "VEHPURCH": {
+   "label": "buying vehicles",
+   "total": 693143862000,
+   "household": {
+    "Couples without children": 173926688000,
+    "Couples with children": 237719222000,
+    "Other married households": 30830530000,
+    "Single parents": 31480169000,
+    "Singles and other households": 219206898000
+   },
+   "age": {
+    "Under 25": 34166691000,
+    "25 to 34": 92368445000,
+    "35 to 44": 147536076000,
+    "45 to 54": 156013364000,
+    "55 to 64": 116748639000,
+    "65 and over": 146352260000
+   }
+  },
+  "PUBTRANS": {
+   "label": "flights, transit and other fares",
+   "total": 165454806000,
+   "household": {
+    "Couples without children": 46999420000,
+    "Couples with children": 55727570000,
+    "Other married households": 6402868000,
+    "Single parents": 5353411000,
+    "Singles and other households": 51035454000
+   },
+   "age": {
+    "Under 25": 4235933000,
+    "25 to 34": 23548187000,
+    "35 to 44": 30022452000,
+    "45 to 54": 33548840000,
+    "55 to 64": 37026612000,
+    "65 and over": 37126418000
+   }
+  },
+  "HLTHINSR": {
+   "label": "health insurance",
+   "total": 594754140000,
+   "household": {
+    "Couples without children": 184941276000,
+    "Couples with children": 167741538000,
+    "Other married households": 32343748000,
+    "Single parents": 16066834000,
+    "Singles and other households": 193722354000
+   },
+   "age": {
+    "Under 25": 6463808000,
+    "25 to 34": 63745760000,
+    "35 to 44": 97672053000,
+    "45 to 54": 101254452000,
+    "55 to 64": 110051319000,
+    "65 and over": 215580468000
+   }
+  },
+  "MEDSERVS": {
+   "label": "medical services",
+   "total": 173872440000,
+   "household": {
+    "Couples without children": 48671792000,
+    "Couples with children": 53678534000,
+    "Other married households": 7782264000,
+    "Single parents": 4950750000,
+    "Singles and other households": 58733910000
+   },
+   "age": {
+    "Under 25": 2655627000,
+    "25 to 34": 18997914000,
+    "35 to 44": 28833444000,
+    "45 to 54": 28099968000,
+    "55 to 64": 38294319000,
+    "65 and over": 56985662000
+   }
+  },
+  "DRUGS": {
+   "label": "medicines",
+   "total": 92731968000,
+   "household": {
+    "Couples without children": 29353012000,
+    "Couples with children": 26078640000,
+    "Other married households": 4704358000,
+    "Single parents": 2297148000,
+    "Singles and other households": 29466504000
+   },
+   "age": {
+    "Under 25": 1568424000,
+    "25 to 34": 5850351000,
+    "35 to 44": 13648821000,
+    "45 to 54": 18102864000,
+    "55 to 64": 20187636000,
+    "65 and over": 33377886000
+   }
+  },
+  "MEDSUPPL": {
+   "label": "medical supplies",
+   "total": 31462632000,
+   "household": {
+    "Couples without children": 9890062000,
+    "Couples with children": 7388948000,
+    "Other married households": 1801450000,
+    "Single parents": 844928000,
+    "Singles and other households": 11348586000
+   },
+   "age": {
+    "Under 25": 273286000,
+    "25 to 34": 2579187000,
+    "35 to 44": 4582635000,
+    "45 to 54": 5021068000,
+    "55 to 64": 6482049000,
+    "65 and over": 12521692000
+   }
+  },
+  "FEESADM": {
+   "label": "outings, memberships and admissions",
+   "total": 135096126000,
+   "household": {
+    "Couples without children": 35436986000,
+    "Couples with children": 51753682000,
+    "Other married households": 5373468000,
+    "Single parents": 6548192000,
+    "Singles and other households": 35771274000
+   },
+   "age": {
+    "Under 25": 2762565000,
+    "25 to 34": 16313882000,
+    "35 to 44": 31261002000,
+    "45 to 54": 34449480000,
+    "55 to 64": 22866564000,
+    "65 and over": 27555698000
+   }
+  },
+  "READING": {
+   "label": "books and reading",
+   "total": 15731316000,
+   "household": {
+    "Couples without children": 4757610000,
+    "Couples with children": 4129118000,
+    "Other married households": 1055135000,
+    "Single parents": 435666000,
+    "Singles and other households": 5043816000
+   },
+   "age": {
+    "Under 25": 932737000,
+    "25 to 34": 1614613000,
+    "35 to 44": 3170688000,
+    "45 to 54": 2544308000,
+    "55 to 64": 2631090000,
+    "65 and over": 4825238000
+   }
+  },
+  "CASHCONT": {
+   "label": "gifts and donations",
+   "total": 308692578000,
+   "household": {
+    "Couples without children": 104206076000,
+    "Couples with children": 71467892000,
+    "Other married households": 17746856000,
+    "Single parents": 8389871000,
+    "Singles and other households": 106981992000
+   },
+   "age": {
+    "Under 25": 2715037000,
+    "25 to 34": 18243030000,
+    "35 to 44": 41714364000,
+    "45 to 54": 46585604000,
+    "55 to 64": 67499418000,
+    "65 and over": 132036058000
+   }
+  }
+ }
+}

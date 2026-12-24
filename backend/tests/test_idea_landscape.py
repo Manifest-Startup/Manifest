@@ -256,6 +256,7 @@ async def test_search_landscape_keeps_relevant_cited_results():
         "ClinicalTrials.gov",
         "openFDA",
         "npm",
+        "Bureau of Labor Statistics",
     }
 
 
@@ -502,16 +503,16 @@ def test_source_summary_covers_money_complaints_market_and_rules():
     paragraphs = landscape.summarize_from_sources(items)
     assert [p.lead for p in paragraphs] == [
         "",
+        "",
         "There's money moving around this too",
         "People aren't fully happy with what they have",
-        "On the size of it",
         "A few rules and patents to know about",
     ]
     assert [[x.text for x in p.sentences] for p in paragraphs] == [
+        ["9 US business locations."],
         ["Big app looks like the most used option nearby", "Small launch comes next"],
         ["Mealthy filed to raise money from the public"],
         ["A Big app user wrote “I was charged after cancelling.”"],
-        ["9 US business locations."],
         ["Regulators published “Food labeling” in 2025"],
     ]
     # A review the opening already quotes isn't repeated.

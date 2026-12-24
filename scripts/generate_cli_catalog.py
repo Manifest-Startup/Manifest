@@ -29,7 +29,7 @@ CATALOG = ROOT / "mcp_server" / "src" / "manifest_cli" / "catalog.json"
 CATALOG_VERSION = 1
 MAX_DEPTH = 2
 # Read whole: cut at MAX_DEPTH these came back as an empty shell.
-WHOLE_TYPES = {"LandscapeInsight", "LandscapeParagraph", "InsightVisual"}
+WHOLE_TYPES = {"LandscapeInsight", "LandscapeParagraph", "InsightVisual", "InsightGap"}
 
 # Mutations that delete, revoke, spend or change who can see or own something
 # ask for confirmation (or --yes) before they run.

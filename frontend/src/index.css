@@ -4532,7 +4532,7 @@ html:not(.dark) .mf-landing .mf-consent {
 }
 
 /* Similar ideas, read: the note's type for reading, 13px for details, ink only. */
-.manifest-similar-panel :is(.manifest-insight-card, .manifest-visual, p.manifest-insight-next) {
+.manifest-similar-panel :is(.manifest-insight-card, .manifest-visual) {
   color: var(--read-text); font-family: var(--read-sans);
   font-size: var(--read-size); line-height: 1.5; letter-spacing: var(--read-tracking);
 }
@@ -4553,6 +4553,17 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-visual-dot { fill: var(--read-text); stroke: var(--bg-primary); stroke-width: 2; }
 .manifest-visual-column { fill: var(--read-text-3); opacity: 0.55; }
 .manifest-visual-column[data-lit] { fill: var(--read-text); opacity: 1; }
+.manifest-visual-donut { display: grid; grid-template-columns: 136px minmax(0, 1fr); align-items: center; gap: 20px; }
+.manifest-visual-donut svg { width: 136px; }
+.manifest-visual-donut text { font-size: 13px; font-weight: 600; letter-spacing: 0; }
+.manifest-visual-donut ul { display: grid; gap: 8px; }
+.manifest-visual-donut li { display: grid; grid-template-columns: 8px minmax(0, 1fr); gap: 0 8px; color: var(--read-text-2); font-size: 13px; line-height: 1.35; letter-spacing: 0; }
+.manifest-visual-donut li[data-marked] { color: var(--read-text); font-weight: 600; }
+.manifest-visual-donut li i { width: 8px; height: 8px; margin-top: 5px; border-radius: 9999px; background: var(--read-text); }
+.manifest-visual-donut li > :last-child { grid-column: 2; font-variant-numeric: tabular-nums; }
+.manifest-visual-sizes { margin-top: 16px; }
+.manifest-visual-sizes > div { display: flex; justify-content: space-between; gap: 12px; padding: 8px 0; border-top: 1px solid var(--border-secondary); font-size: 13px; line-height: 1.4; letter-spacing: 0; }
+.manifest-visual-sizes dd { font-weight: 600; font-variant-numeric: tabular-nums; }
 .manifest-visual-bars { display: grid; gap: 10px; }
 .manifest-visual-bars li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; font-size: 13px; line-height: 1.4; letter-spacing: 0; }
 .manifest-visual-bars li > :first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -4585,7 +4596,10 @@ html:not(.dark) .mf-landing .mf-consent {
 .manifest-insight-more blockquote span { display: block; color: var(--read-text-3); }
 .manifest-insight-more img { width: 140px; border: 1px solid var(--read-rule); border-radius: 12px; }
 
-.manifest-insight-next { margin: 0 0 24px; padding: 14px 16px; border-radius: 12px; background: var(--read-surface); }
+.manifest-insight-gap { margin: 0 0 24px; padding: 16px; border-radius: 12px; background: var(--read-surface); }
+.manifest-insight-gap > :last-child, .manifest-insight-gap > :last-child > p:last-child { margin-bottom: 0; }
+.manifest-similar-panel .manifest-insight-gap > .manifest-summary { margin-bottom: 14px; }
+.manifest-insight-gap .manifest-visual { margin-top: 0; }
 /* Stacked above the note on small screens: the note's own margins, and a hairline between them. */
 @media (max-width: 1023px) { .manifest-workspace-context:has(.manifest-similar-panel) { border-bottom: 1px solid var(--border-secondary); } }
 @media (max-width: 640px) {

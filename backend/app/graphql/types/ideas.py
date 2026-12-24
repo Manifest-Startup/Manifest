@@ -151,19 +151,27 @@ class VisualPoint:
 @strawberry.type(description="A picture of the evidence. Its numbers come from the sources.")
 class InsightVisual:
     kind: str = strawberry.field(
-        description="comparison, bars, columns, stats, trend, quotes or positioning."
+        description="comparison, bars, columns, donut, stats, trend, quotes or positioning."
     )
     takeaway: str
     note: str | None = strawberry.field(description="What it measures and its limits.")
     columns: list[str] = strawberry.field(
         description="Column names; for positioning, the low and high ends of x, then of y; for bars, "
-        "columns, stats and trend, the unit of each number ($, % or a plural noun)."
+        "columns, donut, stats and trend, the unit of each number ($, % or a plural noun). In a "
+        "donut, x is 1 for the note's own customers the second column is the published total, "
+        "and rows give the TAM, SAM and SOM."
     )
     rows: list[VisualRow]
     points: list[VisualPoint]
 
 
-@strawberry.type(description="One thing to do next.")
+@strawberry.type(description="What people still lack and whether they pay, from the sources.")
+class InsightGap:
+    sentences: list[InsightSentence]
+    visual: InsightVisual | None
+
+
+@strawberry.type(description="No longer given; see `gap`.")
 class NextStep:
     text: str
 
@@ -173,7 +181,11 @@ class LandscapeInsight:
     take: list[InsightSentence]
     cards: list[InsightCard] = strawberry.field(description="Most useful to the decision first.")
     visuals: list[InsightVisual] = strawberry.field(description="The first one is the lead.")
-    next_step: NextStep | None
+    gap: InsightGap | None
+    # Pages opened before `gap` existed still ask for this.
+    next_step: NextStep | None = strawberry.field(
+        default=None, deprecation_reason="Replaced by gap, which is evidence and not advice."
+    )
 
 
 @strawberry.type(description="Competitors, research and discussion around an idea, with sources.")

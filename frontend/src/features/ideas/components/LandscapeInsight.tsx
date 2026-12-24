@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from "react";
 import type { IdeaLandscape, InsightCard, InsightVisual, LandscapeInsight, LandscapeItem, LandscapeParagraph } from "features/core/apollo/operationTypes";
 import InsightFigure, { ProductIcon, shortName } from "features/ideas/components/InsightVisuals";
-import { External, NO_FOCUS, SourceList, SourceSummary, asSentence, quotesBySource, type Focus } from "features/ideas/components/SimilarSources";
+import { External, NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from "features/ideas/components/SimilarSources";
 
 /** One conversation, in order: each sentence's own words say whether it's a fact, a hunch or unknown. */
 const asParagraphs = (insight: LandscapeInsight): LandscapeParagraph[] => [{ lead: "", sentences: insight.take }];
@@ -105,7 +105,12 @@ export const InsightRead: React.FC<{ data: IdeaLandscape; insight: LandscapeInsi
   return (
     <>
       <SourceSummary focus={focus} items={items} onFocus={setFocus} paragraphs={paragraphs} />
-      {insight.nextStep ? <p className="manifest-insight-next">{asSentence(insight.nextStep.text)}</p> : null}
+      {insight.gap ? (
+        <div className="manifest-insight-gap">
+          <SourceSummary focus={focus} id="gap" items={items} onFocus={setFocus} paragraphs={[{ lead: "", sentences: insight.gap.sentences }]} />
+          {insight.gap.visual ? <InsightFigure items={items} visual={insight.gap.visual} /> : null}
+        </div>
+      ) : null}
       {data.summary.map((paragraph, index) => (
         <React.Fragment key={`${paragraph.lead}-${index}`}>
           <SourceSummary focus={focus} id={`more-${index}`} items={items} onFocus={setFocus} paragraphs={[paragraph]} />

@@ -24,6 +24,7 @@ from __future__ import annotations
 import asyncio
 import os
 import re
+from collections import Counter
 from datetime import date
 from urllib.parse import urlparse
 
@@ -42,7 +43,7 @@ from app.utils.logger import logger
 SEC_USER_AGENT = "Anyfound Inc. Manifest hello@manifeststartup.com"
 WAYBACK_LOOKUPS = 5
 WAYBACK_BUDGET_SECONDS = 4.0
-REVIEW_APPS = 2
+REVIEW_APPS = 4
 REVIEWS_PER_APP = 2
 
 _SEC_FORMS = {
@@ -111,9 +112,37 @@ async def app_store(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
                 screenshot=next(iter(app.get("screenshotUrls") or []), None),
                 price=price,
                 rating=f"{float(rating):.1f}★ ({_compact(ratings)})" if traction else None,
+                listing=(app.get("description") or "")[:4000] or None,
             )
         )
     return items
+
+
+# What a low review is about, by its words. A review can be about several.
+PAINS = {
+    "price or subscriptions": r"subscri|\bpay|paid\b|\bpric|expensive|\bcosts?\b|charged|refund"
+    r"|money|paywall",
+    "crashes and bugs": r"crash|\bbugs?\b|buggy|glitch|broken|freez|\berrors?\b"
+    r"|(not|n.t) (work|load|open)",
+    "signing in or syncing": r"\blog(ged|ging)? ?in|\bsign(ed|ing)? ?(in|up)|password|\bsync",
+    "missing features": r"\bwish\b|missing|no way to|can.?t (add|edit|change)|would be (nice|great)",
+    "typing things in": r"by hand|manual(ly)? (add|enter|input|typ)|tedious|time.?consuming",
+    "wrong results": r"\bwrong\b|inaccura|incorrect",
+    "ads": r"\bads?\b|advert",
+    "lost data": r"\blost\b|deleted (all|my)|disappear|\bgone\b",
+}
+# Reviewers saying they paid for the app, not that they bought groceries.
+_PAID = re.compile(
+    r"\bi(.ve| have)? ?(just |already |happily |gladly )?(paid for|bought|purchased) "
+    r"(it|this|the (app|full|pro|premium)|(a|an|the) [a-z]* ?(subscription|membership|version))"
+    r"|\bi(.ve| have)? ?(just |already )?subscribed\b|\bmy (paid |annual |yearly )?subscription\b"
+    r"|\bworth (every penny|the (money|price|cost|subscription))|money back",
+    re.IGNORECASE,
+)
+
+
+def _pains(text: str) -> list[str]:
+    return [pain for pain, words in PAINS.items() if re.search(words, text, re.IGNORECASE)]
 
 
 _APP_ID = re.compile(r"/id(\d+)")
@@ -139,9 +168,21 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
         entries = (response.json().get("feed") or {}).get("entry") or []
         if isinstance(entries, dict):
             entries = [entries]
-        rated = [int(((e.get("im:rating") or {}).get("label")) or 0) for e in entries]
-        rated = [stars for stars in rated if stars]
-        spread = [["low", sum(1 for stars in rated if stars <= 3)], ["all", len(rated)]]
+        said = []
+        for entry in entries:
+            stars = int(((entry.get("im:rating") or {}).get("label")) or 0)
+            if stars:
+                words = (
+                    (entry.get(part) or {}).get("label") or "" for part in ("title", "content")
+                )
+                said.append((stars, ". ".join(words)))
+        pains = Counter(pain for stars, text in said if stars <= 3 for pain in _pains(text))
+        spread = [
+            ["low", sum(1 for stars, _ in said if stars <= 3)],
+            ["all", len(said)],
+            ["paid", sum(1 for _, text in said if _PAID.search(text))],
+            *([pain, count] for pain, count in pains.most_common()),
+        ]
         found = []
         for entry in entries:
             stars = int(((entry.get("im:rating") or {}).get("label")) or 0)

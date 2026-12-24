@@ -9,16 +9,18 @@ The panel had good cited sources but left the thinking to the founder: a list of
 
 ## Decision
 
-- **Evidence and reasoning are separate modules.** `landscape` returns numbered items; `landscape_insight` turns them into `insight`: a few sentences, up to four cards, visuals and one next step. The panel draws what it is given.
+- **Evidence and reasoning are separate modules.** `landscape` returns numbered items; `landscape_insight` turns them into `insight`: a few sentences, up to four cards, visuals and the gap. The panel draws what it is given.
 - **Every sentence has a basis:** `observed` (cited), `reading` (ours) or `open` (unknown). The panel shows no labels or headings: it reads as one conversation, so the wording itself says which is which. Summary and sources stay in the open, not behind a dropdown. Finding nothing is `open`, never proof that nothing exists.
 - **The model is checked.** Unknown citations, quotes that aren't in the source and numbers no cited source states are dropped. Prices, ratings and trends in visuals come only from sources; a positioning map has three steps an axis because it is a judgement.
 - **It works without a key**, assembled from the sources' own facts. With one, two calls run on the founder's key: one names the problem to search for in general words, one writes the read. This replaces the memo.
-- **No question box.** Questions belong to universal search; the panel ends with one next step and contacts no one.
+- **The gap is evidence, not advice.** Under the opening read, `gap` says which complaint low reviews share (up to 50 recent reviews of each of four nearby apps, sorted by keywords), how many reviewers say they paid, and which part of the idea store listings never mention. Under 10 low reviews, or no complaint in a quarter of them, it says there is no pattern. An unmentioned feature is described as open space or a lack of demand. A model may add to the counts, never replace them. It replaced `nextStep`, which read as an order.
+- **Market size is who spends the money.** `market_size.py` matches the note to one of 20 kinds of US household spending and to the households it names, then a donut shows the split with those households marked, and TAM, SAM and SOM in dollars. The dollars are the Bureau of Labor Statistics' own, shipped in `consumer_spending.json` and refreshed each autumn with `scripts/update_consumer_spending.py`. SOM is one household in 1,000, labelled as arithmetic, not a forecast. Notes for businesses, or that name no such spending, get no picture.
+- **No question box.** Questions belong to universal search; the panel contacts no one and gives no instructions.
 
 - **One small picture per kind of evidence**, placed under its paragraph: ratings, public money, revenue, low reviews, threads, industry size and papers by year. Each plots one stated measure and says what it can't show; money that only shares a phrase with the note isn't drawn.
 - **The panel is titled "Market research"** because it covers far more than similar ideas. API names stay.
 
-- **It takes about a third of the window** (420 to 560px, drag to change, never over half), so lines hold 50 or more characters and the note stays first. The edge is a fading hairline, the next step sits under the opening read, and nothing in the panel animates while the founder writes.
+- **It takes about a third of the window** (420 to 560px, drag to change, never over half), so lines hold 50 or more characters and the note stays first. The edge is a fading hairline, the gap sits under the opening read, and nothing in the panel animates while the founder writes.
 
 ## Consequences
 

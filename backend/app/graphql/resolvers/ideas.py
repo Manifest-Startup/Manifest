@@ -23,6 +23,7 @@ from app.graphql.types.ideas import (
     IdeaSummary,
     ImportResult,
     InsightCard,
+    InsightGap,
     InsightSentence,
     InsightVisual,
     LandscapeInsight,
@@ -30,7 +31,6 @@ from app.graphql.types.ideas import (
     LandscapeParagraph,
     LandscapeSentence,
     LandscapeSource,
-    NextStep,
     PublishResult,
     SimilarIdeas,
     VisualPoint,
@@ -299,10 +299,12 @@ class IdeasQuery:
         grants and contracts), Hacker News (launches, threads and comments), GitHub, npm,
         OpenAlex, ClinicalTrials.gov, openFDA, the Federal Register, Wikipedia (with readership
         trend) and published Manifest ideas, and notes when each competitor's site went online
-        (Wayback Machine). When this server has their free keys, it adds US Census industry
+        (Wayback Machine). It sizes the market with US household spending by age and household type
+        (Bureau of Labor Statistics). When this server has their free keys, it adds US Census industry
         counts and recent patents worldwide (European Patent Office). `insight` is the short
         read: `take` marks each sentence observed, reading or open; `cards` are the results worth
-        comparing; `visuals` hold comparable facts; `nextStep` is one thing to do. `summary`
+        comparing; `visuals` hold comparable facts; `gap` is what many people still
+        complain about, whether they pay, and what nothing nearby offers. `summary`
         holds more detail. With an OpenAI key the read is written for this idea and the problem
         behind it is searched too. Pass `query` to search your own words instead of the terms
         taken from the note.
@@ -442,22 +444,29 @@ def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:
         return []
 
 
+def _visual_type(visual) -> InsightVisual:
+    return InsightVisual(
+        kind=visual.kind,
+        takeaway=visual.takeaway,
+        note=visual.note,
+        columns=visual.columns,
+        rows=[VisualRow(**r.__dict__) for r in visual.rows],
+        points=[VisualPoint(**p.__dict__) for p in visual.points],
+    )
+
+
 def _insight_type(insight) -> LandscapeInsight:
+    gap = insight.gap
     return LandscapeInsight(
         take=[InsightSentence(**s.__dict__) for s in insight.take],
         cards=[InsightCard(**c.__dict__) for c in insight.cards],
-        visuals=[
-            InsightVisual(
-                kind=v.kind,
-                takeaway=v.takeaway,
-                note=v.note,
-                columns=v.columns,
-                rows=[VisualRow(**r.__dict__) for r in v.rows],
-                points=[VisualPoint(**p.__dict__) for p in v.points],
-            )
-            for v in insight.visuals
-        ],
-        next_step=NextStep(**insight.next_step.__dict__) if insight.next_step else None,
+        visuals=[_visual_type(v) for v in insight.visuals],
+        gap=InsightGap(
+            sentences=[InsightSentence(**s.__dict__) for s in gap.sentences],
+            visual=_visual_type(gap.visual) if gap.visual else None,
+        )
+        if gap
+        else None,
     )
 
 

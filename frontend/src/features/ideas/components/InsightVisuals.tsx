@@ -112,6 +112,50 @@ const Bars: React.FC<{ visual: InsightVisual; items: LandscapeItem[] }> = ({ vis
   );
 };
 
+const RING = 2 * Math.PI * 40;
+
+/** Who the money comes from: the note's own customers in full ink, everyone else fading behind. */
+const Donut: React.FC<{ visual: InsightVisual }> = ({ visual }) => {
+  const [unit, whole] = visual.columns;
+  const total = visual.points.reduce((sum, point) => sum + point.y, 0) || 1;
+  const marked = visual.points.some((point) => point.x === 1);
+  const ordered = [...visual.points].sort((a, b) => b.x - a.x || b.y - a.y);
+  let before = 0;
+  let faded = marked ? 1 : 0;
+  const slices = ordered.map((point) => {
+    const start = before;
+    before += point.y / total;
+    return { point, start, share: point.y / total, ink: point.x === 1 ? 1 : 0.62 * 0.68 ** faded++ + (marked ? 0 : 0.3) };
+  });
+  return (
+    <>
+      <div className="manifest-visual-donut">
+        <svg aria-hidden="true" viewBox="0 0 100 100">
+          {slices.map(({ point, start, share, ink }) => (
+            <circle cx="50" cy="50" fill="none" key={point.label} opacity={ink} r="40" stroke="currentColor"
+              strokeDasharray={`${Math.max(share * RING - 1.2, 0.4)} ${RING}`} strokeDashoffset={-start * RING} strokeWidth="15" transform="rotate(-90 50 50)" />
+          ))}
+          <text dominantBaseline="central" fill="currentColor" textAnchor="middle" x="50" y="50">{whole ?? amount(total, unit)}</text>
+        </svg>
+        <ul>
+          {slices.map(({ point, share, ink }) => (
+            <li data-marked={point.x === 1 || undefined} key={point.label}>
+              <i aria-hidden="true" style={{ opacity: ink }} />
+              <span>{point.label}</span>
+              <span>{amount(point.y, unit)} · {Math.round(share * 100)}%</span>
+            </li>
+          ))}
+        </ul>
+      </div>
+      {visual.rows.length ? (
+        <dl className="manifest-visual-sizes">
+          {visual.rows.map((row) => <div key={row.cells[0]}><dt>{row.cells[0]}</dt><dd>{row.cells[1]}</dd></div>)}
+        </dl>
+      ) : null}
+    </>
+  );
+};
+
 /** A few headline numbers, each with what it counts. */
 const Stats: React.FC<{ visual: InsightVisual }> = ({ visual }) => (
   <dl className="manifest-visual-stats">
@@ -162,6 +206,7 @@ const InsightFigure: React.FC<{ visual: InsightVisual; items: LandscapeItem[] }>
   const body =
     visual.kind === "comparison" ? <Comparison items={items} visual={visual} />
     : visual.kind === "bars" ? <Bars items={items} visual={visual} />
+    : visual.kind === "donut" ? <Donut visual={visual} />
     : visual.kind === "stats" ? <Stats visual={visual} />
     : (visual.kind === "trend" || visual.kind === "columns") && visual.points.length > 1 ? <Trend visual={visual} />
     : visual.kind === "quotes" ? <Quotes items={items} visual={visual} />
