@@ -7,16 +7,23 @@ deletes the copy, and a new link never reuses an old address.
 
 from __future__ import annotations
 
+import asyncio
+import hashlib
 import os
 import re
 import secrets
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
+import jwt
+from app.security.config import session_secret
+from app.services.documents import deck_files
 from app.services.ideas.collaboration import create_collaboration_service
 from app.services.web.agent_content import SITE_ORIGIN
 
 TABLE = "idea_deck_shares"
+FILE_LINK_MINUTES = 10
+FILE_AUDIENCE = "manifest-deck-file"
 MAX_SLIDE_CHARS = 520
 MAX_SLIDE_BLOCKS = 6
 _SLIDE_HEADING = re.compile(r"^#{1,6}\s+Slide\s+\d+:", re.IGNORECASE | re.MULTILINE)
@@ -74,9 +81,16 @@ def current_deck(idea: dict[str, Any]) -> tuple[str, str, bool]:
     return title, deck_from_note(title, str(idea.get("description") or "")), True
 
 
+def _origin() -> str:
+    return (os.getenv("APP_BASE_URL") or "").strip().rstrip("/") or SITE_ORIGIN
+
+
 def share_url(token: str) -> str:
-    origin = (os.getenv("APP_BASE_URL") or "").strip().rstrip("/") or SITE_ORIGIN
-    return f"{origin}/deck/{token}"
+    return f"{_origin()}/deck/{token}"
+
+
+def _file_key() -> bytes:
+    return hashlib.sha256(f"{session_secret()}:deck-file".encode()).digest()
 
 
 class DeckShareService:
@@ -151,6 +165,45 @@ class DeckShareService:
         await self._require_owner(idea_id, user_id)
         self.db.table(TABLE).delete().eq("idea_id", idea_id).execute()
         return self._state(idea_id, True)
+
+    async def file(self, idea_id: str, user_id: str, file_format: str) -> tuple[str, str, bytes]:
+        """(file name, media type, content) of the deck as it is now, for anyone who can view it."""
+        state = await self.get(idea_id, user_id)
+        content = await asyncio.to_thread(
+            deck_files.build, file_format, state["title"], state["deck"]
+        )
+        name = deck_files.filename(state["title"], file_format)
+        return name, deck_files.FORMATS[file_format], content
+
+    async def file_link(self, idea_id: str, user_id: str, file_format: str) -> dict[str, Any]:
+        """A download address that works for a few minutes without signing in.
+
+        The file is made here too, so a deck that can't be made fails with a reason rather
+        than a dead link.
+        """
+        name, _, _ = await self.file(idea_id, user_id, file_format)
+        expires = datetime.now(UTC) + timedelta(minutes=FILE_LINK_MINUTES)
+        claims = {
+            "aud": FILE_AUDIENCE,
+            "sub": user_id,
+            "idea": idea_id,
+            "fmt": file_format,
+            "exp": expires,
+        }
+        token = jwt.encode(claims, _file_key(), algorithm="HS256")
+        return {
+            "filename": name,
+            "url": f"{_origin()}/api/deck-files/{token}",
+            "expires_at": expires.isoformat(),
+        }
+
+    async def file_from_link(self, token: str) -> tuple[str, str, bytes] | None:
+        """The file behind a download address, if it is still good and so is the access."""
+        try:
+            claims = jwt.decode(token, _file_key(), algorithms=["HS256"], audience=FILE_AUDIENCE)
+            return await self.file(claims["idea"], claims["sub"], claims["fmt"])
+        except (jwt.PyJWTError, KeyError, PermissionError, ValueError):
+            return None
 
     def open(self, token: str) -> dict[str, Any] | None:
         """The shared slides, for anyone holding the link."""

@@ -309,49 +309,56 @@ class IdeasQuery:
         behind it is searched too. Pass `query` to search your own words instead of the terms
         taken from the note.
         """
-        from app.services.ai.credentials import current_openai_key
-        from app.services.ideas import landscape as service
-
         user_id = get_current_user_id(info.context["request"])
-        text = (text or "")[:20000]
-        has_key = bool(current_openai_key())
+        return await read_landscape(info.context["db"], user_id, text, title, query)
 
-        found = await _search_cached(text, title or "", query, has_key)
-        found.items.extend(_published_ideas(info, user_id, found))
-        ordered = service.mix_items(found.items)
-        summary_by = "sources"
-        insight = service.read_from_sources(ordered, found.sources, found.terms)
-        said = {n for sentence in insight.take for n in sentence.citations}
-        paragraphs = service.summarize_from_sources(ordered, found.terms, said)
-        problem = None
-        if has_key and ordered:
-            written, problem = await _read_cached(text or query or "", ordered)
-            if written and written[0].take:
-                summary_by = "ai"
-                insight, paragraphs = written
 
-        return IdeaLandscape(
-            query=found.query,
-            terms=found.terms,
-            items=[
-                LandscapeItem(
-                    **{f.name: getattr(item, f.name) for f in dataclasses.fields(LandscapeItem)}
-                )
-                for item in ordered
-            ],
-            sources=[LandscapeSource(**status.__dict__) for status in found.sources],
-            ai_available=has_key,
-            summary=[
-                LandscapeParagraph(
-                    lead=p.lead,
-                    sentences=[LandscapeSentence(**s.__dict__) for s in p.sentences],
-                )
-                for p in paragraphs
-            ],
-            summary_by=summary_by,
-            insight=_insight_type(insight),
-            ai_problem=problem,
-        )
+async def read_landscape(
+    db, user_id: str, text: str, title: str | None = None, query: str | None = None
+) -> IdeaLandscape:
+    """The one reader behind `idea_landscape` and the API's market research."""
+    from app.services.ai.credentials import current_openai_key
+    from app.services.ideas import landscape as service
+
+    text = (text or "")[:20000]
+    has_key = bool(current_openai_key())
+
+    found = await _search_cached(text, title or "", query, has_key)
+    found.items.extend(_published_ideas(db, user_id, found))
+    ordered = service.mix_items(found.items)
+    summary_by = "sources"
+    insight = service.read_from_sources(ordered, found.sources, found.terms)
+    said = {n for sentence in insight.take for n in sentence.citations}
+    paragraphs = service.summarize_from_sources(ordered, found.terms, said)
+    problem = None
+    if has_key and ordered:
+        written, problem = await _read_cached(text or query or "", ordered)
+        if written and written[0].take:
+            summary_by = "ai"
+            insight, paragraphs = written
+
+    return IdeaLandscape(
+        query=found.query,
+        terms=found.terms,
+        items=[
+            LandscapeItem(
+                **{f.name: getattr(item, f.name) for f in dataclasses.fields(LandscapeItem)}
+            )
+            for item in ordered
+        ],
+        sources=[LandscapeSource(**status.__dict__) for status in found.sources],
+        ai_available=has_key,
+        summary=[
+            LandscapeParagraph(
+                lead=p.lead,
+                sentences=[LandscapeSentence(**s.__dict__) for s in p.sentences],
+            )
+            for p in paragraphs
+        ],
+        summary_by=summary_by,
+        insight=_insight_type(insight),
+        ai_problem=problem,
+    )
 
 
 async def _search_cached(text: str, title: str, query: str | None, has_key: bool):
@@ -405,7 +412,7 @@ def _key_problem(error: str) -> str:
     return "AI couldn't read these for your idea this time."
 
 
-def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:
+def _published_ideas(db, user_id: str, found) -> list:
     """Published Manifest ideas from other founders (never the caller's own, never private)."""
     from app.graphql.resolvers.search import _search_idea_records
     from app.services.ideas import landscape as service
@@ -414,8 +421,7 @@ def _published_ideas(info: strawberry.Info, user_id: str, found) -> list:
         return []
     try:
         rows = (
-            info.context["db"]
-            .table("ideas")
+            db.table("ideas")
             .select("idea_id, user_id, title, description, created_at, is_published")
             .eq("is_published", True)
             .neq("user_id", user_id)

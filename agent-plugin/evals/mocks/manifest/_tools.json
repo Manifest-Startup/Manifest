@@ -3036,6 +3036,36 @@
    }
   },
   {
+   "name": "idea_deck_file",
+   "title": "Idea deck file",
+   "description": "The idea's pitch deck as a PDF or PowerPoint file: a download link good for 10 minutes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "format": {
+      "type": "string",
+      "description": "pdf or pptx (PowerPoint)",
+      "default": "pdf"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea deck file",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "idea_deck_share",
    "title": "Idea deck share",
    "description": "The idea as a pitch deck, and its share link if the owner turned one on.",

@@ -1,7 +1,7 @@
 """GraphQL resolvers for idea collaborators, invitations and versions."""
 
 from datetime import datetime
-from typing import Optional
+from typing import Annotated, Optional
 
 import strawberry
 from app.auth.current_user import get_current_user_id
@@ -10,6 +10,7 @@ from app.graphql.types.collaboration import (
     AccessCheckResult,
     CollaborationInvitation,
     Collaborator,
+    IdeaDeckFile,
     IdeaDeckShare,
     IdeaVersion,
     InviteCollaboratorInput,
@@ -21,6 +22,23 @@ from app.graphql.types.collaboration import (
 )
 from app.services.ideas.deck_share import DeckShareService
 from app.services.ideas.versioning_policy import VERSION_KIND_MANUAL
+
+
+async def after_restore(db, request, idea_id: str, user_id: str) -> None:
+    """What follows a restored version, however it was asked for: the live note and documents."""
+    try:
+        row = (
+            db.table("ideas").select("description").eq("idea_id", idea_id).single().execute()
+        ).data or {}
+    except Exception:  # noqa: BLE001 — the restore already succeeded
+        row = {}
+    from app.graphql.resolvers.ideas import _announce_to_live_note
+
+    await _announce_to_live_note(request, idea_id, user_id, row.get("description"))
+    # The restored text is the idea now, so its documents follow it.
+    from app.graphql.resolvers.documents import _start_background_generation
+
+    _start_background_generation(idea_id, row.get("description"))
 
 
 @strawberry.type
@@ -154,6 +172,18 @@ class CollaborationQuery:
         """The idea as a pitch deck, and its share link if the owner turned one on."""
         user_id = get_current_user_id(info.context["request"])
         return IdeaDeckShare(**await DeckShareService(info.context["db"]).get(idea_id, user_id))
+
+    @strawberry.field
+    async def idea_deck_file(
+        self,
+        info: strawberry.Info,
+        idea_id: str,
+        format: Annotated[str, strawberry.argument(description="pdf or pptx (PowerPoint)")] = "pdf",
+    ) -> "IdeaDeckFile":
+        """The idea's pitch deck as a PDF or PowerPoint file: a download link good for 10 minutes."""
+        user_id = get_current_user_id(info.context["request"])
+        service = DeckShareService(info.context["db"])
+        return IdeaDeckFile(**await service.file_link(idea_id, user_id, format))
 
     @strawberry.field
     def shared_deck(self, info: strawberry.Info, token: str) -> Optional["SharedDeck"]:
@@ -329,24 +359,5 @@ class CollaborationMutation:
         service = create_collaboration_service(info.context["db"])
 
         await service.restore_version(idea_id, version_id, user_id)
-        try:
-            row = (
-                info.context["db"]
-                .table("ideas")
-                .select("description")
-                .eq("idea_id", idea_id)
-                .single()
-                .execute()
-            ).data or {}
-        except Exception:  # noqa: BLE001 — the restore already succeeded
-            row = {}
-        from app.graphql.resolvers.ideas import _announce_to_live_note
-
-        await _announce_to_live_note(
-            info.context["request"], idea_id, user_id, row.get("description")
-        )
-        # The restored text is the idea now, so its documents follow it.
-        from app.graphql.resolvers.documents import _start_background_generation
-
-        _start_background_generation(idea_id, row.get("description"))
+        await after_restore(info.context["db"], info.context["request"], idea_id, user_id)
         return True

@@ -81,6 +81,7 @@ coverage==7.14.3
 posthog==7.19.2
 pypdf==7.1.0
 reportlab
+python-pptx==1.0.2
 strawberry-graphql==0.327.2
 beautifulsoup4==4.14.3
 psycopg2-binary==2.9.9

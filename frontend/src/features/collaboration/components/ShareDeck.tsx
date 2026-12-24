@@ -14,6 +14,7 @@ import { DeckPrint } from "features/decks/DeckPrint";
 import { DeckSlide } from "features/decks/DeckSlide";
 import { DeckStage } from "features/decks/DeckStage";
 import { slidesOf } from "features/decks/deckSlides";
+import { usePowerPoint } from "features/decks/usePowerPoint";
 import { useMessage } from "features/notifications/context/MessageContext";
 
 const Present: React.FC<React.ComponentProps<typeof DeckStage> & { onClose: () => void }> = (props) => {
@@ -37,11 +38,12 @@ export const ShareDeck: React.FC<{ ideaId: string; onLoaded?: (share: IdeaDeckSh
   const [shareDeck, { loading: sharing }] = useMutation(SHARE_IDEA_DECK, { variables: { ideaId } });
   const [stopSharing, { loading: stopping }] = useMutation(STOP_SHARING_IDEA_DECK, { variables: { ideaId } });
   const [index, setIndex] = useState(0);
-  const [mode, setMode] = useState<"present" | "print" | "pptx" | null>(null);
+  const [mode, setMode] = useState<"present" | "print" | null>(null);
   const [copied, setCopied] = useState(false);
   const urlRef = useRef<HTMLInputElement>(null);
 
   const share = data?.ideaDeckShare;
+  const powerPoint = usePowerPoint(ideaId, share?.title ?? "", share?.deck ?? "");
   const slides = useMemo(() => (share ? slidesOf(share.title, share.deck) : []), [share]);
   const at = Math.min(index, Math.max(slides.length - 1, 0));
 
@@ -107,15 +109,10 @@ export const ShareDeck: React.FC<{ ideaId: string; onLoaded?: (share: IdeaDeckSh
   };
 
   const downloadPowerPoint = async () => {
-    if (!share) return;
-    setMode("pptx");
     try {
-      const { exportPitchDeckPptx } = await import("features/ideas/utils/exportPitchDeckPptx");
-      await exportPitchDeckPptx(share.deck, share.title);
+      await powerPoint.download();
     } catch {
       setMessage("Couldn't download the deck. Try again.", "error");
-    } finally {
-      setMode(null);
     }
   };
 
@@ -150,8 +147,8 @@ export const ShareDeck: React.FC<{ ideaId: string; onLoaded?: (share: IdeaDeckSh
         <div>
           <button type="button" className="manifest-share-action" onClick={() => setMode("present")}>Present</button>
           <button type="button" className="manifest-share-action" onClick={() => setMode("print")}>PDF</button>
-          <button type="button" className="manifest-share-action" disabled={mode === "pptx"} onClick={downloadPowerPoint}>
-            {mode === "pptx" ? "Preparing…" : "PowerPoint"}
+          <button type="button" className="manifest-share-action" disabled={powerPoint.preparing} onClick={downloadPowerPoint}>
+            {powerPoint.preparing ? "Preparing…" : "PowerPoint"}
           </button>
         </div>
       </div>

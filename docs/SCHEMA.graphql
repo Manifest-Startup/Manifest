@@ -632,6 +632,16 @@ type Idea {
   updatedAt: DateTime
 }
 
+type IdeaDeckFile {
+  filename: String!
+
+  """
+  Downloads the file without signing in. Anyone with it can, until it expires.
+  """
+  url: String!
+  expiresAt: String!
+}
+
 type IdeaDeckShare {
   ideaId: String!
   title: String!
@@ -1498,6 +1508,12 @@ type Query {
   mySharedIdeas: [SharedIdea!]!
   myCollaborationInvitations: [CollaborationInvitation!]!
   ideaDeckShare(ideaId: String!): IdeaDeckShare!
+  ideaDeckFile(
+    ideaId: String!
+
+    """pdf or pptx (PowerPoint)"""
+    format: String! = "pdf"
+  ): IdeaDeckFile!
   sharedDeck(token: String!): SharedDeck
   ideaVersions(ideaId: String!): [IdeaVersion!]!
   checkIdeaAccess(ideaId: String!): AccessCheckResult!

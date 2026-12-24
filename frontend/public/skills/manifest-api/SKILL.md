@@ -19,6 +19,11 @@ The user must create an API key in their signed-in Manifest account and provide 
 - `PATCH /api/v1/ideas/{idea_id}` updates its title or description.
 - `DELETE /api/v1/ideas/{idea_id}` deletes that idea; get explicit user approval before deleting.
 - `POST /api/v1/ideas/{idea_id}/generate` creates requested documents: `business_model_canvas`, `pitch_deck`, `prd`, or `patent`. Generation runs synchronously and may take time.
+- `GET /api/v1/ideas/{idea_id}/versions` lists saved versions; `POST .../versions/{version_id}/restore` puts one back (the current text is kept as a version).
+- `GET /api/v1/ideas/{idea_id}/deck` reads the idea as a pitch deck; `deck.pdf` and `deck.pptx` download it.
+- `PUT /api/v1/ideas/{idea_id}/deck/share` turns on a public link anyone can open, or updates its slides; get explicit user approval first. `DELETE` turns it off for good.
+- `GET /api/v1/ideas/{idea_id}/collaborators` lists people; `POST` (`email`, `role`) invites, `PATCH` and `DELETE` on `/{user_id}` change or remove someone. Get approval before inviting or removing.
+- `GET /api/v1/ideas/{idea_id}/market-research` returns competitors, prices, market size and gaps with sources.
 - `GET /api/v1/usage` reads usage information.
 
 ## MCP

@@ -84,6 +84,15 @@ class IdeaDeckShare:
 
 
 @strawberry.type
+class IdeaDeckFile:
+    filename: str
+    url: str = strawberry.field(
+        description="Downloads the file without signing in. Anyone with it can, until it expires."
+    )
+    expires_at: str
+
+
+@strawberry.type
 class SharedDeck:
     title: str
     deck: str

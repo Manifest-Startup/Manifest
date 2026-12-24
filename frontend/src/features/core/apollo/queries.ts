@@ -37,6 +37,7 @@ import type {
   GetIdeaCoreData,
   GetIdeaData,
   GetIdeaOwnerData,
+  GetIdeaDeckFileData,
   GetIdeaDeckShareData,
   GetIdeaVersionsData,
   GetSharedDeckData,
@@ -1326,6 +1327,12 @@ const IDEA_DECK_SHARE_FIELDS = `
 export const GET_IDEA_DECK_SHARE: TypedDocumentNode<GetIdeaDeckShareData, IdeaIdVariables> = gql`
   query GetIdeaDeckShare($ideaId: String!) {
     ideaDeckShare(ideaId: $ideaId) { ${IDEA_DECK_SHARE_FIELDS} }
+  }
+`;
+
+export const GET_IDEA_DECK_FILE: TypedDocumentNode<GetIdeaDeckFileData, IdeaIdVariables & { format: string }> = gql`
+  query GetIdeaDeckFile($ideaId: String!, $format: String!) {
+    ideaDeckFile(ideaId: $ideaId, format: $format) { filename url }
   }
 `;
 

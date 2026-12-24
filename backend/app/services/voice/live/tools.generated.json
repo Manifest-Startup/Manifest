@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "9058c0d3af575643b5d759c0057ee784835c3be5c5e8dc518f8749b28859e755",
+ "catalog_sha256": "4c8a4754543e844c6bd0dee6debf283faf94efe61a308b84e1fb77804498fe46",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -4032,6 +4032,45 @@
     "document": "query IdeaCollaborators($ideaId: String!) { ideaCollaborators(ideaId: $ideaId) { collaboratorId ideaId userId role status userEmail userName userAvatar invitedAt acceptedAt } }",
     "variables": [
      "ideaId"
+    ]
+   }
+  },
+  {
+   "name": "idea_deck_file",
+   "title": "Idea deck file",
+   "description": "The idea's pitch deck as a PDF or PowerPoint file: a download link good for 10 minutes.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "format": {
+      "type": "string",
+      "description": "pdf or pptx (PowerPoint)",
+      "default": "pdf"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Idea deck file",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "ideaDeckFile",
+    "document": "query IdeaDeckFile($ideaId: String!, $format: String) { ideaDeckFile(ideaId: $ideaId, format: $format) { filename url expiresAt } }",
+    "variables": [
+     "ideaId",
+     "format"
     ]
    }
   },

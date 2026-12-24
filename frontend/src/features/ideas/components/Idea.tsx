@@ -1207,6 +1207,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               title="Pitch deck"
               variant="pitch-deck"
               documentType="pitch_deck"
+              ideaId={currentIdeaId || undefined}
             />
           ) : ideaAspect === 'product-requirements-document' ? (
             <MarkdownDisplay 

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "0a5dbb8ee04c87fa6a40ece222030ad1f31f4cb447b5158107b1c6a49ee78614",
+ "schema_sha256": "fe2d6cd5da93185d85937d537af3b97952c29c169912e23ead205de2f46dfd91",
  "operations": [
   {
    "name": "me",
@@ -1365,6 +1365,35 @@
      "required": true,
      "default": null,
      "description": ""
+    }
+   ]
+  },
+  {
+   "name": "ideaDeckFile",
+   "command": "idea-deck-file",
+   "kind": "query",
+   "description": "The idea's pitch deck as a PDF or PowerPoint file: a download link good for 10 minutes.",
+   "destructive": false,
+   "returns": "IdeaDeckFile!",
+   "selection": "{ filename url expiresAt }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "format",
+     "flag": "--format",
+     "type": "String!",
+     "kind": "scalar",
+     "required": false,
+     "default": "pdf",
+     "description": "pdf or pptx (PowerPoint)"
     }
    ]
   },

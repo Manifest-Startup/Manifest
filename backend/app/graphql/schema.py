@@ -333,6 +333,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "ideaOwner": "ideas.read",
         "idea_versions": "ideas.read",
         "ideaVersions": "ideas.read",
+        "idea_deck_file": "ideas.read",
+        "ideaDeckFile": "ideas.read",
         "idea_deck_share": "ideas.read",
         "ideaDeckShare": "ideas.read",
         "share_idea_deck": "ideas.write",

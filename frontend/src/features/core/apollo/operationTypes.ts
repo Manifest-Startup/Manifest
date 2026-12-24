@@ -796,6 +796,10 @@ export interface GetIdeaDeckShareData {
   ideaDeckShare: IdeaDeckShare;
 }
 
+export interface GetIdeaDeckFileData {
+  ideaDeckFile: { filename: string; url: string };
+}
+
 export interface GetSharedDeckData {
   sharedDeck: { title: string; deck: string } | null;
 }

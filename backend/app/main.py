@@ -295,6 +295,7 @@ from app.routes.account_routes import router as account_router
 from app.routes.agent_discovery_routes import router as agent_discovery_router
 from app.routes.agent_oauth_routes import router as agent_oauth_router
 from app.routes.api_keys_routes import router as api_keys_router
+from app.routes.api_v1_routes import files_router as deck_files_router
 from app.routes.api_v1_routes import router as api_v1_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.bug_fix_routes import router as bug_fix_router
@@ -325,6 +326,7 @@ app.include_router(voice_agent_router)
 app.include_router(voice_live_router)
 app.include_router(integration_router)
 app.include_router(api_v1_router)
+app.include_router(deck_files_router)
 app.include_router(agent_discovery_router)
 app.include_router(api_keys_router)
 app.include_router(cli_auth_router)
