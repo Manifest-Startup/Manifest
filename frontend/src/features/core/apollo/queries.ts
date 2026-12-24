@@ -1364,18 +1364,6 @@ export const REMOVE_COLLABORATOR = gql`
   }
 `;
 
-export const CREATE_IDEA_VERSION = gql`
-  mutation CreateIdeaVersion($ideaId: String!, $changeSummary: String) {
-    createIdeaVersion(ideaId: $ideaId, changeSummary: $changeSummary) {
-      versionId
-      versionNumber
-      changeSummary
-      createdAt
-      versionKind
-    }
-  }
-`;
-
 export const RESTORE_IDEA_VERSION = gql`
   mutation RestoreIdeaVersion($ideaId: String!, $versionId: String!) {
     restoreIdeaVersion(ideaId: $ideaId, versionId: $versionId)

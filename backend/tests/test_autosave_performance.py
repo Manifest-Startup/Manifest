@@ -1,7 +1,7 @@
 """Hot paths stay cheap: autosave, collaborators and search count their database reads."""
 
 from collections import Counter
-from datetime import datetime
+from datetime import datetime, timedelta
 from unittest.mock import MagicMock, patch
 
 import pytest
@@ -55,17 +55,24 @@ def _seed(db: CountingDb, *, recent_auto_version: bool = True) -> None:
         }
     )
     if recent_auto_version:
-        db._store["idea_versions"].append(
-            {
-                "version_id": "v1",
-                "idea_id": IDEA,
-                "version_number": 1,
-                "version_kind": "auto",
-                "created_at": datetime.utcnow().isoformat(),
-                "content_hash": "old",
-            }
-        )
+        for number, age in ((1, 60), (2, 30)):
+            _add_version(db, number, age)
     db.calls.clear()
+
+
+def _add_version(db, number, age_seconds, *, kind="auto", by=OWNER, text="old") -> None:
+    db._store["idea_versions"].append(
+        {
+            "version_id": f"v{number}",
+            "idea_id": IDEA,
+            "version_number": number,
+            "version_kind": kind,
+            "created_by": by,
+            "created_at": (datetime.utcnow() - timedelta(seconds=age_seconds)).isoformat(),
+            "content_hash": f"old-{number}",
+            "description": text,
+        }
+    )
 
 
 @pytest.fixture
@@ -94,21 +101,22 @@ async def _save(db, text):
 
 
 @pytest.mark.asyncio
-async def test_autosave_is_three_reads_and_does_not_regenerate_every_save(generation_starts):
+async def test_autosave_is_four_queries_and_does_not_regenerate_every_save(generation_starts):
     db = CountingDb()
     _seed(db)
 
     saved = await _save(db, "<p>second</p>")
     assert saved.description == "<p>second</p>"
     assert saved.pitch_deck == "deck"  # the response still carries the documents
-    # Owner check, UPDATE ... RETURNING, last auto-version time. No second access check,
-    # no owner re-read, no SELECT * of the idea.
-    assert db.total == 3, db.calls
+    # Owner check, UPDATE ... RETURNING, newest versions, that version's update. No second
+    # access check, no owner re-read, no SELECT * of the idea.
+    assert db.total == 4, db.calls
     assert db.calls[("ideas", "select")] == 1
 
     for n in range(3, 8):  # keep typing
         await _save(db, f"<p>edit {n}</p>")
-    assert db.total == 3 * 6
+    assert db.total == 4 * 6
+    assert len(db._store["idea_versions"]) == 2  # no new version per save
     # One generation run started; the later saves wait for it and collapse into one.
     assert generation_starts == [IDEA]
     assert documents._pending_generation[IDEA] == "<p>edit 7</p>"
@@ -127,6 +135,42 @@ async def test_autosave_records_an_auto_version_from_the_saved_row(generation_st
     assert versions[0]["version_kind"] == "auto"
     # The snapshot used the UPDATE's returned row: ideas were read once (owner check).
     assert db.calls[("ideas", "select")] == 1
+
+
+@pytest.mark.asyncio
+async def test_the_last_save_is_always_in_the_history(generation_starts):
+    db = CountingDb()
+    _seed(db, recent_auto_version=False)
+
+    for text in ("<p>one</p>", "<p>two</p>", "<p>three</p>"):
+        await _save(db, text)
+
+    # The first save stays as it was; the ones right after it share the next version.
+    kept = [v["description"] for v in db._store["idea_versions"]]
+    assert kept == ["<p>one</p>", "<p>three</p>"]
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    "versions",
+    [
+        [(1, 200, {}), (2, 120, {})],  # its time window is over
+        [(1, 9000, {}), (2, 30, {})],  # the first version after a pause
+        [(1, 60, {}), (2, 30, {"kind": "manual"})],
+        [(1, 60, {}), (2, 30, {"kind": "system"})],
+        [(1, 60, {}), (2, 30, {"by": "someone-else"})],
+    ],
+)
+async def test_a_save_never_overwrites_a_version_it_should_not(generation_starts, versions):
+    db = CountingDb()
+    _seed(db, recent_auto_version=False)
+    for number, age, extra in versions:
+        _add_version(db, number, age, **extra)
+
+    await _save(db, "<p>new</p>")
+
+    kept = [v["description"] for v in db._store["idea_versions"]]
+    assert kept == ["old", "old", "<p>new</p>"]
 
 
 @pytest.mark.asyncio

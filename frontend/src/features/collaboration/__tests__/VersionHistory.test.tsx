@@ -2,7 +2,7 @@ import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MockedProvider } from '@apollo/client/testing/react';
 import { VersionHistory } from '../components/VersionHistory';
-import { GET_IDEA_VERSIONS, CREATE_IDEA_VERSION, RESTORE_IDEA_VERSION } from 'features/core/apollo/queries';
+import { GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from 'features/core/apollo/queries';
 import { MessageProvider } from 'features/notifications/context/MessageContext';
 
 const mockVersions = [
@@ -56,23 +56,6 @@ const mocks = [
     result: {
       data: {
         ideaVersions: mockVersions,
-      },
-    },
-  },
-  {
-    request: {
-      query: CREATE_IDEA_VERSION,
-      variables: { ideaId: 'idea-123', changeSummary: 'Test save' },
-    },
-    result: {
-      data: {
-        createIdeaVersion: {
-          versionId: 'v-4',
-          versionNumber: 4,
-          changeSummary: 'Test save',
-          createdAt: new Date().toISOString(),
-          versionKind: 'manual',
-        },
       },
     },
   },
@@ -147,14 +130,28 @@ describe('VersionHistory', () => {
     });
   });
 
-  it('has version note input', () => {
+  it('has no save button or note field: saving the note is enough', async () => {
     renderVersionHistory();
-    expect(screen.getByPlaceholderText('Version note (optional)')).toBeInTheDocument();
+    await screen.findByText('v3');
+    expect(screen.queryByRole('button', { name: /save/i })).toBeNull();
+    expect(screen.queryByRole('textbox')).toBeNull();
   });
 
-  it('has save version button', () => {
-    renderVersionHistory();
-    expect(screen.getByText('Save Version')).toBeInTheDocument();
+  it('looks for new versions each time it opens', async () => {
+    const answer = (ideaVersions: typeof mockVersions) => ({ request: mocks[0].request, result: { data: { ideaVersions } } });
+    const panel = (isOpen: boolean) => (
+      <MessageProvider>
+        <VersionHistory ideaId="idea-123" isOpen={isOpen} onClose={() => {}} />
+      </MessageProvider>
+    );
+    const wrapper = ({ children }: { children: React.ReactNode }) => (
+      <MockedProvider mocks={[answer(mockVersions.slice(1)), answer(mockVersions)]}>{children}</MockedProvider>
+    );
+    const { rerender } = render(panel(true), { wrapper });
+    await screen.findByText('v2');
+    rerender(panel(false));
+    rerender(panel(true));
+    expect(await screen.findByText('v3')).toBeInTheDocument();
   });
 
   it('shows restore button on hover', async () => {

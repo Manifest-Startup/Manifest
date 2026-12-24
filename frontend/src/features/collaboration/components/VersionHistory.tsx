@@ -1,10 +1,9 @@
-import React, { useState } from "react";
+import React from "react";
 import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import Button from "features/common-ui/Button";
-import Input from "features/common-ui/Input";
-import { CREATE_IDEA_VERSION, GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from "features/core/apollo/queries";
+import { GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
 import type { IdeaVersion as Version } from "features/core/apollo/operationTypes";
 import { userFacingError } from "features/core/userFacingError";
@@ -13,7 +12,6 @@ import { useConfirm } from "features/common-ui/ConfirmDialog";
 
 function versionKindLabel(kind: string | null | undefined): string | null {
   const k = (kind || "manual").toLowerCase();
-  if (k === "auto") return "Auto";
   if (k === "system") return "System";
   if (k === "manual") return "Named";
   return null;
@@ -27,32 +25,18 @@ interface VersionHistoryProps {
 }
 
 export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, onClose, onVersionRestored }) => {
-  const [changeSummary, setChangeSummary] = useState("");
   const { setMessage } = useMessage();
   const confirm = useConfirm();
 
   const { data, loading, refetch } = useQuery(GET_IDEA_VERSIONS, {
     variables: { ideaId },
     skip: !isOpen,
+    fetchPolicy: "cache-and-network", // versions are added by saving, so look again on each open
   });
 
-  const [createVersion, { loading: creating }] = useMutation(CREATE_IDEA_VERSION);
   const [restoreVersion, { loading: restoring }] = useMutation(RESTORE_IDEA_VERSION);
 
   const versions: Version[] = data?.ideaVersions || [];
-
-  const handleCreateVersion = async () => {
-    try {
-      await createVersion({
-        variables: { ideaId, changeSummary: changeSummary || undefined },
-      });
-      setMessage("Version saved.", "success");
-      setChangeSummary("");
-      refetch();
-    } catch (error: any) {
-      setMessage(userFacingError(error, "Couldn't save a version. Try again."), "error");
-    }
-  };
 
   const handleRestore = async (version: Version) => {
     if (
@@ -130,29 +114,12 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
         </div>
 
         <div className="manifest-modal-body space-y-5">
-          <div className="manifest-panel-muted p-4 space-y-3">
-            <p className="text-sm text-gray500 dark:text-gray400">
-              Versions are saved automatically while you edit (checkpoints about every minute and a half). Add a named
-              milestone with the button below when you want an easy-to-find checkpoint.
-            </p>
-            <div className="flex flex-col gap-3 md:flex-row">
-              <Input
-                type="text"
-                value={changeSummary}
-                onChange={(event) => setChangeSummary(event.target.value)}
-                placeholder="Version note (optional)"
-                className="flex-1"
-              />
-              <Button variant="primary" onClick={handleCreateVersion} disabled={creating} className="md:h-12 md:self-end">
-                {creating ? "Saving…" : "Save Version"}
-              </Button>
-            </div>
-          </div>
-
           <section>
-            <h3 className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-gray500 dark:text-gray400">Saved versions</h3>
+            <p className="mb-4 text-sm text-gray500 dark:text-gray400">
+              Your changes are saved here automatically. Restore any version to go back to it.
+            </p>
 
-            {loading ? (
+            {loading && versions.length === 0 ? (
               <LoadingState variant="block" label="Loading versions…" />
             ) : versions.length === 0 ? (
               <div className="manifest-empty px-5 py-8 text-center">
@@ -163,8 +130,7 @@ export const VersionHistory: React.FC<VersionHistoryProps> = ({ ideaId, isOpen, 
                 </div>
                 <p className="mt-4 text-sm font-semibold text-neutral900 dark:text-white">No version history yet</p>
                 <p className="mt-1 text-sm text-gray500 dark:text-gray400">
-                  Keep editing—automatic checkpoints appear here after you change content. Or use Save Version for a named
-                  milestone.
+                  Start writing and versions appear here on their own.
                 </p>
               </div>
             ) : (
