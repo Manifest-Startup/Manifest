@@ -1115,7 +1115,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <div className="manifest-note-tools">
               {liveSession ? <LivePresence snapshot={liveSnapshot} /> : null}
               {/* A vault keeps its own history (ADR 0012); sharing lives in the account. */}
-              <VersionButton ideaId={currentIdeaId} onVersionRestored={() => refetch()} />
+              <VersionButton
+                ideaId={currentIdeaId}
+                onVersionRestored={() => refetch()}
+                getCurrentNote={() => ({
+                  title,
+                  description:
+                    (ideaAspect === 'description' && loadedIdeaId === currentIdeaId
+                      ? contentRef.current
+                      : ideaData?.idea?.description) || '',
+                })}
+              />
               {isVaultMode() ? null : <ShareButton ideaId={currentIdeaId} />}
             </div>
           )}

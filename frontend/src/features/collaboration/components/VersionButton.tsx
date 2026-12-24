@@ -1,18 +1,20 @@
 import React, { useEffect, useState } from 'react';
 import { HistoryIcon } from 'features/common-ui/icons';
 import { subscribeToVoiceCollaborationCommand } from 'features/voice/voiceCommandEvents';
-import VersionHistory from './VersionHistory';
+import VersionHistory, { type CurrentNote } from './VersionHistory';
 
 interface VersionButtonProps {
   ideaId: string;
   className?: string;
   onVersionRestored?: () => void;
+  getCurrentNote?: () => CurrentNote;
 }
 
 export const VersionButton: React.FC<VersionButtonProps> = ({ 
   ideaId, 
   className = '',
-  onVersionRestored 
+  onVersionRestored,
+  getCurrentNote,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
 
@@ -44,6 +46,7 @@ export const VersionButton: React.FC<VersionButtonProps> = ({
         isOpen={isOpen} 
         onClose={() => setIsOpen(false)}
         onVersionRestored={onVersionRestored}
+        getCurrentNote={getCurrentNote}
       />
     </>
   );

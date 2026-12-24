@@ -2441,6 +2441,78 @@ summary:focus-visible,
 .manifest-library { background: var(--bg-tertiary); }
 
 .manifest-note-header { padding: 10px 20px 8px; }
+/* Version history: the note as it was, over a slider. The dialog keeps one size, so nothing
+   moves under the pointer while sliding. */
+.manifest-versions {
+  --sb-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sb-active: rgba(0, 0, 0, 0.065);
+  display: flex; flex-direction: column;
+  width: min(100%, 54rem); height: min(88dvh, 54rem);
+}
+.dark .manifest-versions { --sb-active: rgba(255, 255, 255, 0.09); }
+.manifest-versions-header { display: flex; align-items: center; justify-content: space-between; padding: 10px 10px 6px 20px; }
+.manifest-versions-header h2 { color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.022em; }
+.manifest-versions-page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 12px 32px 40px; }
+.manifest-versions-page:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.manifest-versions-page .manifest-note-title { margin-bottom: 8px; overflow-wrap: anywhere; }
+.manifest-versions-page .ProseMirror a { cursor: text; }
+.manifest-versions-empty { padding: 48px 0; text-align: center; color: var(--text-secondary); }
+.manifest-version-new {
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--read-mark) 60%, transparent);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--read-mark) 60%, transparent);
+}
+.manifest-versions-footer { min-height: 112px; padding: 14px 20px 12px; border-top: 1px solid var(--border-primary); }
+.manifest-versions-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 16px; }
+.manifest-versions-when { color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.015em; }
+.manifest-versions-about { overflow: hidden; color: var(--text-secondary); font-size: 0.8125rem; text-overflow: ellipsis; white-space: nowrap; }
+.manifest-versions-change { color: var(--text-secondary); font-size: 0.8125rem; }
+.manifest-versions-change[data-change="new"]::before {
+  content: ""; display: inline-block; width: 12px; height: 12px; margin-right: 7px;
+  border-radius: 3px; background: var(--read-mark); vertical-align: -1.5px;
+}
+.manifest-versions-track { display: flex; align-items: center; gap: 8px; margin: 8px -6px 0; }
+.manifest-versions-track > button { flex-shrink: 0; }
+.manifest-versions-track > button:disabled { opacity: 0.3; pointer-events: none; }
+/* The marks and the filled line run between the centres of the 22px knob's end positions. */
+.manifest-versions-slider { position: relative; flex: 1; height: 44px; }
+.manifest-versions-slider::before,
+.manifest-versions-slider::after {
+  content: ""; position: absolute; left: 11px; top: 20px; width: calc(100% - 22px); height: 4px;
+  border-radius: 2px; background: var(--border-secondary);
+}
+.manifest-versions-slider::after { width: calc((100% - 22px) * var(--at)); background: var(--accent); }
+.manifest-versions-marks { position: absolute; z-index: 1; inset: 0 11px; display: flex; align-items: center; justify-content: space-between; }
+.manifest-versions-marks i { width: 0; display: flex; justify-content: center; }
+.manifest-versions-marks i::before { content: ""; flex-shrink: 0; width: 4px; height: 4px; border-radius: 50%; background: var(--text-tertiary); }
+.manifest-versions-marks i[data-past="true"]::before { background: rgba(255, 255, 255, 0.75); }
+.manifest-versions-marks i[data-named="true"]::before { width: 10px; height: 10px; border: 2px solid var(--bg-primary); background: var(--text-secondary); }
+.manifest-versions-marks i[data-named="true"][data-past="true"]::before { background: var(--accent); }
+.manifest-versions-slider input {
+  position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; margin: 0;
+  -webkit-appearance: none; appearance: none; background: transparent; cursor: pointer; touch-action: pan-y;
+}
+.manifest-versions-slider input:focus { outline: none; }
+.manifest-versions-slider input::-webkit-slider-runnable-track { height: 22px; background: transparent; }
+.manifest-versions-slider input::-moz-range-track { height: 22px; background: transparent; }
+.manifest-versions-slider input::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 5px rgba(0, 0, 0, 0.28); cursor: grab;
+}
+.manifest-versions-slider input::-moz-range-thumb {
+  width: 22px; height: 22px; border: 0; border-radius: 50%; background: #fff;
+  box-shadow: 0 0 0 0.5px rgba(0, 0, 0, 0.12), 0 1px 5px rgba(0, 0, 0, 0.28); cursor: grab;
+}
+.manifest-versions-slider input:active::-webkit-slider-thumb { cursor: grabbing; }
+.manifest-versions-slider input:focus-visible::-webkit-slider-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 1px 5px rgba(0, 0, 0, 0.28); }
+.manifest-versions-slider input:focus-visible::-moz-range-thumb { box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 45%, transparent), 0 1px 5px rgba(0, 0, 0, 0.28); }
+@media (max-width: 640px) {
+  .manifest-versions { height: 92dvh; }
+  .manifest-versions-page { padding: 8px 18px 28px; }
+  .manifest-versions-footer { padding: 12px 16px 8px; }
+  .manifest-versions-row { grid-template-columns: minmax(0, 1fr) auto; gap: 2px 12px; }
+  .manifest-versions-change { grid-row: 2; grid-column: 1 / -1; }
+}
 /* Same row height as the side panels' headers, so all their icons share one line. The icons, not
    their hover shapes, line up with the note's edges; the gap keeps the 44px hit areas apart. */
 .manifest-note-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 36px; margin: 0 -6px 8px; }

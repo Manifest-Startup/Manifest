@@ -8,6 +8,7 @@ import pytest
 from app.db.database import InMemoryDatabaseClient
 from app.graphql.resolvers import documents
 from app.graphql.schema import Mutation, Query
+from app.services.ideas.collaboration import CollaborationService
 
 
 class CountingDb(InMemoryDatabaseClient):
@@ -171,6 +172,23 @@ async def test_a_save_never_overwrites_a_version_it_should_not(generation_starts
 
     kept = [v["description"] for v in db._store["idea_versions"]]
     assert kept == ["old", "old", "<p>new</p>"]
+
+
+@pytest.mark.asyncio
+async def test_history_reads_its_authors_once_however_long_it_is():
+    db = CountingDb()
+    _seed(db, recent_auto_version=False)
+    for number in range(1, 41):
+        _add_version(db, number, 9000 - number, by=OWNER if number % 2 else "user-2")
+    for uid in (OWNER, "user-2"):
+        db._store["users"].append({"user_id": uid, "email": f"{uid}@example.com"})
+    db.calls.clear()
+
+    versions = await CollaborationService(db).get_versions(IDEA, OWNER)
+
+    assert [v["version_number"] for v in versions[:2]] == [40, 39]
+    assert versions[0]["creator_name"] == "user-2@example.com"
+    assert db.calls[("users", "select")] == 1
 
 
 @pytest.mark.asyncio

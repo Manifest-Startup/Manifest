@@ -585,17 +585,20 @@ class CollaborationService:
             if not response.data:
                 return []
 
+            # One read for all the authors, however long the history is.
+            people = (
+                self.db.table("users")
+                .select("user_id, email, username, first_name, last_name, profile_picture_url")
+                .in_("user_id", sorted({str(ver["created_by"]) for ver in response.data}))
+                .execute()
+            ).data or []
+            if isinstance(people, dict):
+                people = [people]
+            people_by_id = {str(person.get("user_id")): person for person in people}
+
             versions = []
             for ver in response.data:
-                user_response = (
-                    self.db.table("users")
-                    .select("email, username, first_name, last_name, profile_picture_url")
-                    .eq("user_id", ver["created_by"])
-                    .single()
-                    .execute()
-                )
-
-                user = user_response.data or {}
+                user = people_by_id.get(str(ver["created_by"])) or {}
                 versions.append(
                     {
                         **ver,
