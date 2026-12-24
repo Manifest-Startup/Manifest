@@ -7,7 +7,7 @@ const mockCreateAndOpen = jest.fn(async () => "new-idea");
 jest.mock('../../hooks/useCreateIdea', () => ({ useCreateIdea: () => ({ createAndOpen: mockCreateAndOpen }) }));
 jest.mock('@apollo/client/react', () => ({ useReactiveVar: (variable: () => unknown) => variable() }));
 jest.mock('../IdeasList', () => ({ __esModule: true, default: ({ onToggleCollapse }: any) => <div>Library content<button onClick={onToggleCollapse}>Collapse ideas</button></div> }));
-jest.mock('features/messaging/components', () => ({ IdeaOwnerPanel: ({ onToggleCollapse }: any) => <div>Related content<button onClick={onToggleCollapse}>Collapse similar ideas</button></div> }));
+jest.mock('features/messaging/components', () => ({ IdeaOwnerPanel: ({ onToggleCollapse }: any) => <div>Related content<button onClick={onToggleCollapse}>Collapse market research</button></div> }));
 jest.mock('../Idea', () => ({
   Idea: ({ panelActions }: any) => (
     <>{panelActions}<input aria-label="Draft" defaultValue="Keep my words" /></>
@@ -40,9 +40,9 @@ describe('Workspace panels', () => {
     render(<IdeasPage />);
     await screen.findByLabelText('Draft');
     expect(screen.getByText('Related content')).toBeVisible();
-    fireEvent.click(screen.getByRole('button', { name: 'Collapse similar ideas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Collapse market research' }));
     expect(screen.queryByText('Related content')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Show similar ideas' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Show market research' }));
     expect(screen.getByText('Related content')).toBeVisible();
     fireEvent.keyDown(window, { key: 'f', ctrlKey: true, shiftKey: true });
     expect(screen.getByText('Library content')).not.toBeVisible();

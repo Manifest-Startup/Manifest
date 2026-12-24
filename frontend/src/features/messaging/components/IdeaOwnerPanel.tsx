@@ -79,10 +79,10 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
   const collapseAction = onToggleCollapse ? (
     <button
       aria-expanded
-      aria-label="Collapse similar ideas"
+      aria-label="Collapse market research"
       className="manifest-sidebar-icon"
       onClick={onToggleCollapse}
-      title="Collapse similar ideas"
+      title="Collapse market research"
       type="button"
     >
       <SidebarRightIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
@@ -96,10 +96,10 @@ const IdeaOwnerPanel: React.FC<IdeaOwnerPanelProps> = ({
           <div className="flex flex-col items-center gap-2">
             <Button
               aria-expanded={false}
-              aria-label="Expand similar ideas"
+              aria-label="Expand market research"
               className="h-12 w-12 rounded-lg p-0"
               onClick={onToggleCollapse}
-              title="Expand similar ideas"
+              title="Expand market research"
               type="button"
               variant="secondary"
             >

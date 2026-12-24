@@ -50,7 +50,7 @@ describe('SimilarIdeas', () => {
       </MemoryRouter>,
     );
 
-    expect(screen.getByRole('heading', { name: 'Similar ideas' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Market research' })).toBeInTheDocument();
     expect(screen.queryByRole('heading', { name: /Competitors|Research/ })).not.toBeInTheDocument();
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
     expect(screen.queryByRole('searchbox')).not.toBeInTheDocument();
@@ -107,16 +107,16 @@ describe('SimilarIdeas', () => {
   it('renders a supplied header action next to the similar ideas title', () => {
     render(
       <SimilarIdeas
-        headerAction={<button type="button">Collapse similar ideas</button>}
+        headerAction={<button type="button">Collapse market research</button>}
         similarIdeas=""
       />,
     );
 
-    expect(screen.getByRole('button', { name: 'Collapse similar ideas' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Collapse market research' })).toBeInTheDocument();
   });
 
   it('shows a professional empty state when no similar ideas are found', () => {
     render(<SimilarIdeas similarIdeas="" />);
-    expect(screen.getByText('No similar ideas yet')).toBeInTheDocument();
+    expect(screen.getByText('No market research yet')).toBeInTheDocument();
   });
 });

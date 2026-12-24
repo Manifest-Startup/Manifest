@@ -2,6 +2,12 @@
 # Regenerate: cd backend && ../.venv/bin/python -c "from app.graphql.schema import schema; print(schema.as_str())"
 # and paste below these header lines. Subscriptions: see docs/REALTIME.md.
 
+[2026-12-24 10:32:33,070] [WARNING] manifest: database.py:171 - DATABASE_URL is not set. Using in-memory DB when supported.
+[2026-12-24 10:32:33,071] [WARNING] manifest: database.py:557 - Using in-memory database client (DATABASE_URL not configured). Data will not persist across restarts.
+[2026-12-24 10:32:33,072] [WARNING] manifest: config.py:64 - [security_config] SESSION_SECRET is not set; using a development-only fallback. Set SESSION_SECRET before exposing this service publicly.
+[2026-12-24 10:32:33,072] [INFO] manifest: current_user.py:59 - [auth_utils] DEMO_MODE auto-enabled for non-production local development
+[2026-12-24 10:32:33,177] [INFO] manifest: document_generation.py:25 - idea_utils loaded with PostgreSQL database
+[2026-12-24 10:32:33,221] [WARNING] manifest: schema.py:77 - DATABASE_URL is not set. Database operations may fail.
 type AccessCheckResult {
   hasAccess: Boolean!
   role: String
@@ -671,6 +677,7 @@ type IdeaLandscape {
 
   """ai (written with the founder's key) or sources (their own words)."""
   summaryBy: String!
+  insight: LandscapeInsight
 }
 
 type IdeaOwner {
@@ -800,6 +807,47 @@ type InboxThread {
   items: [InboxItem!]!
 }
 
+"""A result worth comparing with the idea."""
+type InsightCard {
+  """1-based position in `items`."""
+  source: Int!
+  problem: String
+  audience: String
+  relation: String
+  difference: String
+}
+
+"""One sentence of the read, saying what kind of claim it is."""
+type InsightSentence {
+  text: String!
+
+  """1-based positions in `items`."""
+  citations: [Int!]!
+  quote: String
+
+  """
+  observed (a source says so), reading (interpretation) or open (unknown).
+  """
+  basis: String!
+}
+
+"""A picture of the evidence. Its numbers come from the sources."""
+type InsightVisual {
+  """comparison, bars, columns, stats, trend, quotes or positioning."""
+  kind: String!
+  takeaway: String!
+
+  """What it measures and its limits."""
+  note: String
+
+  """
+  Column names; for positioning, the low and high ends of x, then of y; for bars, columns, stats and trend, the unit of each number ($, % or a plural noun).
+  """
+  columns: [String!]!
+  rows: [VisualRow!]!
+  points: [VisualPoint!]!
+}
+
 type Integration {
   integrationId: String!
   userId: String!
@@ -920,6 +968,18 @@ type KnowledgeRelation {
   weight: Int!
 }
 
+"""What the landscape means for the idea."""
+type LandscapeInsight {
+  take: [InsightSentence!]!
+
+  """Most useful to the decision first."""
+  cards: [InsightCard!]!
+
+  """The first one is the lead."""
+  visuals: [InsightVisual!]!
+  nextStep: NextStep
+}
+
 """One cited result in an idea's landscape."""
 type LandscapeItem {
   """
@@ -941,6 +1001,15 @@ type LandscapeItem {
 
   """Set for Manifest ideas."""
   ideaId: String
+
+  """The product's own icon, from its listing."""
+  image: String
+
+  """A real screenshot from the product's listing."""
+  screenshot: String
+
+  """Listed price, when stated."""
+  price: String
 }
 
 """A paragraph of the summary, led by a short bold phrase."""
@@ -1125,6 +1194,8 @@ type Mutation {
   queueOutreach(ideaId: String!, prospects: [String!] = null): CustomerDiscovery!
   setOutreachRecipient(ideaId: String!, prospect: String!, address: String!): CustomerDiscovery!
   createOutreachEmailDrafts(ideaId: String!, prospects: [String!] = null): CustomerDiscovery!
+  addOutreachContact(handle: String!, basis: String!, note: String! = ""): OutreachContact!
+  removeOutreachContact(handle: String!): Boolean!
   createGoal(title: String!, steps: JSON!, desiredOutcome: String! = "", successCriteria: [String!] = null, ideaId: String = null): Goal!
   startOutreachGoal(handle: String!, message: String!, purpose: String! = "", title: String = null, ideaId: String = null, waitDays: Int! = 7): Goal!
   editGoalDraft(goalId: String!, body: String = null, subject: String = null): Goal!
@@ -1149,6 +1220,11 @@ type Mutation {
   saveVoiceConversation(turns: [ConversationTurnInput!]!, ideaId: String = null, startedAt: String = null, agent: String = null, extract: Boolean! = true): SavedConversation!
 }
 
+"""One thing to do next."""
+type NextStep {
+  text: String!
+}
+
 type OpenMediaLink {
   enabled: Boolean!
   linked: Boolean!
@@ -1165,6 +1241,13 @@ type OpenMediaRealtimeToken {
   accessToken: String!
   expiresAt: String
   omUserId: String
+}
+
+type OutreachContact {
+  handle: String!
+  basis: String!
+  note: String!
+  addedAt: String
 }
 
 type PartnerCandidate {
@@ -1407,6 +1490,7 @@ type Query {
   goalCapabilities: [GoalCapability!]!
   knowledgeFacts(subject: String!, subjectType: String! = "person", includeHistory: Boolean! = false): [KnowledgeFact!]!
   standingAuthorizations(includeInactive: Boolean! = false): [StandingAuthorization!]!
+  outreachContacts: [OutreachContact!]!
   adminCostOverview(windowDays: Int = null): AdminCostOverview!
   adminAgentRuns(limit: Int! = 50, agentKind: String = null, status: String = null): [AdminAgentRunRow!]!
   adminProductionTestStats(hours: Int! = 24): AdminProductionTestStats!
@@ -1685,6 +1769,18 @@ type VaultSyncFile {
 type VaultSyncPage {
   serverTime: String!
   files: [VaultSyncFile!]!
+}
+
+type VisualPoint {
+  label: String!
+  x: Float!
+  y: Float!
+  source: Int
+}
+
+type VisualRow {
+  source: Int!
+  cells: [String!]!
 }
 
 type VoiceTestAverageScores {

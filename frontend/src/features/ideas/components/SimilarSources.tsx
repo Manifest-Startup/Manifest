@@ -20,7 +20,7 @@ export interface Focus {
 export const NO_FOCUS: Focus = { sources: [], sentence: null };
 
 /** The site's icon, or the source's initial while it loads or when there is none. */
-const Favicon: React.FC<{ item: LandscapeItem }> = ({ item }) => {
+export const Favicon: React.FC<{ item: LandscapeItem }> = ({ item }) => {
   const [failed, setFailed] = useState(false);
   const host = hostOf(item.url);
   return (
@@ -46,7 +46,7 @@ const Marked: React.FC<{ text: string; quote?: string | null }> = ({ text, quote
   );
 };
 
-const External: React.FC<{ url?: string | null; className: string; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>> = ({
+export const External: React.FC<{ url?: string | null; className?: string; children: React.ReactNode } & React.HTMLAttributes<HTMLElement>> = ({
   url,
   className,
   children,
@@ -78,7 +78,9 @@ export const SourceSummary: React.FC<{
   items: LandscapeItem[];
   focus: Focus;
   onFocus: (focus: Focus) => void;
-}> = ({ paragraphs, items, focus, onFocus }) => {
+  /** Tells this block's sentences apart from another's. */
+  id?: string;
+}> = ({ paragraphs, items, focus, onFocus, id = "read" }) => {
   // The citation under the pointer: its source previews beneath the paragraph, like Perplexity.
   const [peek, setPeek] = useState<{ paragraph: number; source: number; quote: string | null } | null>(null);
   return (
@@ -91,9 +93,9 @@ export const SourceSummary: React.FC<{
   >
     {paragraphs.map((paragraph, p) => (
       <p key={`${paragraph.lead}-${p}`} onMouseLeave={() => setPeek(null)}>
-        {paragraph.lead ? <strong className="manifest-summary-lead">{paragraph.lead}. </strong> : null}
+        {paragraph.lead ? <span className="manifest-summary-lead">{paragraph.lead}. </span> : null}
         {paragraph.sentences.map((sentence, s) => {
-          const key = `${p}-${s}`;
+          const key = `${id}-${p}-${s}`;
           const lit = focus.sentence === key || sentence.citations.some((n) => focus.sources.includes(n));
           return (
             <React.Fragment key={key}>
@@ -201,16 +203,18 @@ export const SourceList: React.FC<{
   quotes?: Record<number, string>;
   focus?: Focus;
   onFocus?: (focus: Focus) => void;
-}> = ({ items, quotes = {}, focus = NO_FOCUS, onFocus = () => undefined }) => (
+  /** Numbers already shown as cards; the rest keep the numbers the text cites. */
+  skip?: Set<number>;
+}> = ({ items, quotes = {}, focus = NO_FOCUS, onFocus = () => undefined, skip }) => (
   <ol className="manifest-source-list">
-    {items.map((item, index) => (
+    {items.map((item, index) => skip?.has(index + 1) ? null : (
       <SourceCard
         item={item}
         number={index + 1}
         quote={quotes[index + 1] ?? null}
         lit={focus.sources.includes(index + 1)}
         onFocus={onFocus}
-        key={`${item.source}-${item.url || item.title}`}
+        key={`${item.source}-${item.url}-${item.title}-${item.snippet}`}
       />
     ))}
   </ol>

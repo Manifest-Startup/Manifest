@@ -53,6 +53,7 @@ const SOURCE_ORDER = [
   "SEC EDGAR",
   "GitHub",
   "App Store reviews",
+  "Hacker News comments",
   "US Census",
   "OpenAlex",
   "USAspending",

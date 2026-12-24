@@ -187,7 +187,7 @@ describe("IdeaOwnerPanel", () => {
   it("renders a clear icon button in collapsed mode", () => {
     render(<IdeaOwnerPanel ideaId="idea-1" collapsed onToggleCollapse={jest.fn()} />);
 
-    const expandButton = screen.getByLabelText("Expand similar ideas");
+    const expandButton = screen.getByLabelText("Expand market research");
     expect(expandButton.querySelector("svg")).toBeInTheDocument();
     expect(screen.getByText("Similar")).toBeInTheDocument();
     expect(expandButton).toHaveClass("manifest-control-secondary", "h-12", "w-12");
@@ -196,7 +196,7 @@ describe("IdeaOwnerPanel", () => {
   it("renders the expanded collapse control inside the similar ideas header", () => {
     render(<IdeaOwnerPanel ideaId="idea-1" onToggleCollapse={jest.fn()} similarIdeas="# Similar Landscape" />);
 
-    const collapseButton = screen.getByLabelText("Collapse similar ideas");
+    const collapseButton = screen.getByLabelText("Collapse market research");
     expect(collapseButton).toBeInTheDocument();
     expect(collapseButton).toHaveClass("manifest-sidebar-icon");
   });

@@ -183,7 +183,7 @@ const IdeasPage: React.FC = () => {
                   aria-label="Show ideas" title="Show ideas" aria-expanded={false} aria-controls="workspace-library"
                   onClick={() => setLayoutValue({ libraryCollapsed: false, focusMode: false })}><SidebarLeftIcon /></Button>}
                 {(layout.focusMode || layout.contextCollapsed) && <Button variant="ghost" className="manifest-panel-toggle h-11 w-11 p-0"
-                  aria-label="Show similar ideas" title="Show similar ideas" aria-expanded={false} aria-controls="workspace-context"
+                  aria-label="Show market research" title="Show market research" aria-expanded={false} aria-controls="workspace-context"
                   onClick={() => setLayoutValue({ contextCollapsed: false, focusMode: false })}><SidebarRightIcon /></Button>}
               </>}
             />

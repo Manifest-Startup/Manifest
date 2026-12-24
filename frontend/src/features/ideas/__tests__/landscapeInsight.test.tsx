@@ -1,0 +1,91 @@
+import React from 'react';
+import { render, screen } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import SimilarIdeas from 'features/ideas/components/SimilarIdeas';
+import { landscapeVar } from 'features/core/apollo/localState';
+import type { IdeaLandscape, LandscapeItem } from 'features/core/apollo/operationTypes';
+
+jest.mock('react-markdown', () => ({ __esModule: true, default: () => null }));
+jest.mock('remark-gfm', () => () => {});
+
+const item = (over: Partial<LandscapeItem>): LandscapeItem => ({
+  kind: 'product', title: 'Planner', source: 'App Store', url: 'https://a.example', snippet: null, year: 2020,
+  metric: null, ideaId: null, image: null, screenshot: null, price: null, ...over,
+});
+
+const data: IdeaLandscape = {
+  query: 'meal plan', terms: ['meal plan'], aiAvailable: true, summaryBy: 'sources',
+  summary: [{ lead: 'Competitive landscape', sentences: [{ text: 'Planner plans', citations: [1], quote: null }] }],
+  items: [
+    item({ title: 'Planner: Meals', snippet: 'Big Co · Plans your week.', metric: '4.8★ from 2k ratings · Free' }),
+    item({ title: 'Pantry Pal', url: 'https://b.example' }),
+    item({ kind: 'complaint', source: 'App Store reviews', title: 'Slow', snippet: 'I type everything by hand.', metric: '2★ review · Planner: Meals' }),
+  ],
+  sources: [{ name: 'App Store', ok: true, count: 2 }, { name: 'npm', ok: false, count: 0 }],
+  insight: {
+    take: [
+      { text: 'People can already use Planner', citations: [1], quote: null, basis: 'observed' },
+      { text: 'Typing may be the opening', citations: [3], quote: null, basis: 'reading' },
+      { text: 'Nobody knows if people would pay', citations: [], quote: null, basis: 'open' },
+    ],
+    cards: [{ source: 1, problem: null, audience: 'Busy families', relation: null, difference: 'No receipt scanning' }],
+    visuals: [{
+      kind: 'comparison', takeaway: 'Both are free', note: null, columns: ['Price'], points: [],
+      rows: [{ source: 1, cells: ['Free'] }, { source: 2, cells: ['Free'] }],
+    }],
+    nextStep: { text: 'Ask a few people who use Planner' },
+  },
+};
+
+const show = (shown = data) => {
+  landscapeVar({ one: { loading: false, error: null, data: shown } });
+  return render(<MemoryRouter><SimilarIdeas ideaId="one" /></MemoryRouter>);
+};
+
+describe('Similar ideas, read', () => {
+  it('reads as one conversation, with no headings or labels', () => {
+    const { container } = show();
+    const [read] = Array.from(container.querySelectorAll('.manifest-summary p'));
+    expect(read).toHaveTextContent(/People can already use Planner.*Typing may be the opening.*Nobody knows if people would pay/);
+    expect(container.textContent).not.toMatch(/Our reading|Still open/);
+    expect(screen.getAllByRole('heading')).toHaveLength(1);
+  });
+
+  it('gives each product its audience, difference and reviews, and links to the source', () => {
+    const { container } = show();
+    const card = container.querySelector('.manifest-insight-card')!;
+    expect(card).toHaveTextContent('1 · Busy families · App Store');
+    expect(card).toHaveTextContent('Plans your week.');
+    expect(card).toHaveTextContent('No receipt scanning');
+    expect(card).toHaveTextContent('I type everything by hand.');
+    expect(card).not.toHaveTextContent('Big Co');
+    expect(card.querySelector('a')).toHaveAttribute('href', 'https://a.example');
+  });
+
+  it('shows the summary and every other source in the open, keeping cited numbers', () => {
+    const { container } = show();
+    const list = container.querySelector('.manifest-source-list')!;
+    expect(screen.getByText(/Planner plans/).closest('details')).toBeNull();
+    expect(list.closest('details')).toBeNull();
+    expect(Array.from(list.querySelectorAll('.manifest-source-number')).map((n) => n.textContent)).toEqual(['2', '3']);
+    expect(screen.getByText(/npm didn’t answer/)).toBeInTheDocument();
+  });
+
+  it('draws each picture under the paragraph about the same evidence', () => {
+    const bars = {
+      kind: 'bars', takeaway: 'Where complaints pile up', note: null, columns: ['%'], rows: [],
+      points: [{ label: 'Planner', x: 0, y: 40, source: data.items.findIndex((i) => i.kind === 'product') + 1 }],
+    };
+    const { container } = show({ ...data, insight: { ...data.insight!, visuals: [...data.insight!.visuals, bars] } });
+    const figure = container.querySelector('[data-kind="bars"]')!;
+    expect(figure).toHaveTextContent('Planner40%');
+    expect(figure.previousElementSibling).toHaveTextContent(/Planner plans/);
+  });
+
+  it('ends with one next step and leaves questions to universal search', () => {
+    show();
+    expect(screen.getByText('Ask a few people who use Planner.')).toBeInTheDocument();
+    expect(screen.queryByRole('textbox')).toBeNull();
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+});

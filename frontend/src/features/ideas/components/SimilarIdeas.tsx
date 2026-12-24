@@ -6,6 +6,7 @@ import { similarIdeasVar, getSimilarIdeasEntry, landscapeVar } from 'features/co
 import { getLandscapeEntry, mixResults } from 'features/ideas/utils/landscape';
 import { Link } from 'react-router-dom';
 import type { LandscapeItem } from 'features/core/apollo/operationTypes';
+import { InsightRead } from 'features/ideas/components/LandscapeInsight';
 import { NO_FOCUS, SourceList, SourceSummary, quotesBySource, type Focus } from 'features/ideas/components/SimilarSources';
 
 interface SimilarIdeasProps {
@@ -349,7 +350,7 @@ const parseSimilarIdeas = (markdown: string) => {
 
 const SimilarIdeasSkeleton: React.FC = () => (
   <div className="manifest-related-skeleton" role="status">
-    <span className="sr-only">Finding similar ideas…</span>
+    <span className="sr-only">Researching the market…</span>
     {Array.from({ length: 4 }).map((_, index) => (
       <div className="manifest-related-skeleton-row" data-testid="similar-ideas-skeleton-card" key={index}>
         <i />
@@ -420,37 +421,40 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
   const quotes = useMemo(() => quotesBySource(summary), [summary]);
   const loading = (landscape.loading || briefLoading) && sources.length === 0;
   const unstructuredBrief = !publicData && hasBrief && companies.length === 0 && research.length === 0;
+  const insight = publicData?.insight?.take.length ? publicData.insight : null;
   const answered = publicData?.sources.filter((source) => source.ok).map((source) => source.name) ?? [];
 
   return (
     <div className="manifest-similar-panel manifest-related flex min-h-0 flex-col" data-testid="similar-ideas">
       <header className="manifest-related-header">
-        <h3 className="manifest-related-title">Similar ideas</h3>
+        <h3 className="manifest-related-title">Market research</h3>
         {headerAction}
       </header>
 
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
-        {publicData?.terms.length ? (
+        {publicData && insight ? <InsightRead data={publicData} insight={insight} /> : null}
+
+        {!insight && publicData?.terms.length ? (
           <p className="manifest-source-intro">
             {publicData.summaryBy === 'ai' ? 'Market assessment written by AI from ' : 'Compiled from '}
             {sources.length} public sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
           </p>
         ) : null}
 
-        {summary.length ? (
+        {!insight && summary.length ? (
           <SourceSummary paragraphs={summary} items={sources} focus={focus} onFocus={setFocus} />
         ) : null}
 
-        {loading ? (
+        {insight ? null : loading ? (
           <SimilarIdeasSkeleton />
         ) : sources.length ? (
           <SourceList items={sources} quotes={quotes} focus={focus} onFocus={setFocus} />
         ) : unstructuredBrief ? null : (
           <div className="manifest-related-note">
-            <h4>No similar ideas yet</h4>
+            <h4>No market research yet</h4>
             <p>
               {landscape.error
-                ? 'Similar ideas could not be loaded. They will try again when you edit the note.'
+                ? 'Market research could not be loaded. It will try again when you edit the note.'
                 : 'Write a sentence or two about the idea and similar products, papers and discussions appear here.'}
             </p>
           </div>
@@ -462,13 +466,13 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
           </div>
         ) : null}
 
-        {answered.length || (publicData && !publicData.aiAvailable) ? (
+        {(!insight && answered.length) || (publicData && !publicData.aiAvailable) ? (
           <p className="manifest-source-footnote">
-            {answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
+            {!insight && answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
             {publicData && !publicData.aiAvailable ? (
               <>
                 {' '}
-                <Link to="/account#ai-key">Add your OpenAI key</Link> for a written summary of what customers would want to know.
+                <Link to="/account#ai-key">Add your OpenAI key</Link> to have these findings read for your idea.
               </>
             ) : null}
           </p>

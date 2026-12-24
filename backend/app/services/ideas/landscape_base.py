@@ -19,6 +19,14 @@ class LandscapeItem:
     year: int | None = None
     metric: str | None = None
     idea_id: str | None = None
+    # Facts a source states about a product, kept apart from ``metric`` so they can be compared.
+    image: str | None = None
+    screenshot: str | None = None
+    price: str | None = None
+    rating: str | None = None
+    # What a review or a trend is about (the app's name, the article), and a trend's points.
+    topic: str | None = None
+    series: list[list] | None = None
 
 
 @dataclass

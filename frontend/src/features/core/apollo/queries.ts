@@ -474,6 +474,43 @@ export const IDEA_LANDSCAPE: TypedDocumentNode<IdeaLandscapeData, IdeaLandscapeV
         year
         metric
         ideaId
+        image
+        screenshot
+        price
+      }
+      insight {
+        take {
+          text
+          citations
+          quote
+          basis
+        }
+        cards {
+          source
+          problem
+          audience
+          relation
+          difference
+        }
+        visuals {
+          kind
+          takeaway
+          note
+          columns
+          rows {
+            source
+            cells
+          }
+          points {
+            label
+            x
+            y
+            source
+          }
+        }
+        nextStep {
+          text
+        }
       }
       sources {
         name
