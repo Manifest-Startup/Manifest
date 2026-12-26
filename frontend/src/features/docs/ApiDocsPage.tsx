@@ -10,7 +10,7 @@ const sections = [
   { id: "authentication", label: "Authentication" },
   { id: "surfaces", label: "Surfaces" },
   { id: "examples", label: "Examples" },
-  { id: "billing", label: "Billing" },
+  { id: "billing", label: "Rate limits" },
   { id: "errors", label: "Errors" },
   { id: "reference", label: "Full reference" },
 ];
@@ -93,13 +93,6 @@ open "http://localhost:8000/api/auth/open-media/start?next=/ideas"`,
     code: `curl http://localhost:8000/api/voice-agent/capabilities \\
   -H "Authorization: Bearer <session-jwt>"`,
   },
-];
-
-const plans = [
-  { name: "Free", price: "$0", requests: "1,000 req/month", limit: "10 req/min" },
-  { name: "Starter", price: "$29", requests: "10,000 req/month", limit: "60 req/min" },
-  { name: "Pro", price: "$99", requests: "100,000 req/month", limit: "300 req/min" },
-  { name: "Enterprise", price: "Custom", requests: "Unlimited", limit: "1,000 req/min" },
 ];
 
 const errorCodes = [
@@ -250,22 +243,11 @@ const ApiDocsPage: React.FC = () => {
             </section>
 
             <section id="billing" className="manifest-reading-surface border-b border-theme-primary">
-              <p className="manifest-kicker">Billing &amp; rate limits</p>
-              <h2 className="mt-3 text-xl font-semibold sm:text-2xl tracking-[-0.03em] text-neutral900 dark:text-white">Tier limits matter only for API-key backed public REST usage.</h2>
+              <p className="manifest-kicker">Rate limits</p>
+              <h2 className="mt-3 text-xl font-semibold sm:text-2xl tracking-[-0.03em] text-neutral900 dark:text-white">Limits apply only to API-key backed public REST usage.</h2>
               <p className="manifest-subtitle mt-4 max-w-3xl text-sm sm:text-base">
-                The public tier data exposed by <code className="rounded bg-gray100 px-2 py-1 text-[0.82rem] dark:bg-neutral700">GET /api/keys/tiers</code>
-                currently defines the pricing and request limits below.
+                API access is free, up to 1,000 requests a month and 10 requests a minute.
               </p>
-              <div className="mt-6 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-                {plans.map((plan) => (
-                  <article className="manifest-card px-5 py-5" key={plan.name}>
-                    <p className="text-xs font-medium text-gray500 dark:text-gray400">{plan.name}</p>
-                    <p className="mt-3 text-3xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">{plan.price}</p>
-                    <p className="mt-3 text-sm font-semibold text-neutral900 dark:text-white">{plan.requests}</p>
-                    <p className="mt-1 text-sm text-gray500 dark:text-gray400">{plan.limit}</p>
-                  </article>
-                ))}
-              </div>
             </section>
 
             <section id="errors" className="manifest-reading-surface border-b border-theme-primary">

@@ -1452,7 +1452,6 @@ type Query {
   account: User!
   mySessions: [SessionInfo!]!
   privacyStatus: PrivacyStatus!
-  availableSkills: [String!]!
   documentGuide(documentType: String!): DocumentGuide!
   generationJob(jobId: String!): GenerationJob
   patents: [Patent!]!

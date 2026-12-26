@@ -408,41 +408,20 @@ def get_agent_page(path: str) -> AgentPage | None:
 def pricing_markdown() -> str:
     from app.services.identity.api_keys import BillingTier
 
-    limits = BillingTier.LIMITS
-
-    def _monthly(tier: str) -> str:
-        value = limits[tier]["requests_per_month"]
-        return "Unlimited" if value < 0 else f"{value:,}"
-
-    def _rpm(tier: str) -> str:
-        return f"{limits[tier]['rate_limit_per_minute']:,}"
-
-    rows = [
-        ("Free", "$0", BillingTier.FREE),
-        ("Starter", "$29", BillingTier.STARTER),
-        ("Pro", "$99", BillingTier.PRO),
-        ("Enterprise", "Custom", BillingTier.ENTERPRISE),
-    ]
-    table = "\n".join(
-        f"| {name} | {price} | {_monthly(tier)} | {_rpm(tier)} |" for name, price, tier in rows
-    )
+    limits = BillingTier.LIMITS[BillingTier.FREE]
     return f"""\
 # Manifest pricing
 
 {_STATUS_NOTICE} The web workspace is free, and you can try it without an account
-through a guest session. API access is organised in tiers; the tiers below are the API
-tiers and limits the platform is configured with (also returned by `GET /api/keys/tiers`).
+through a guest session. API access is free too, within the limits below
+(also returned by `GET /api/keys/tiers`).
 
-## API tiers
+## API limits
 
-| Tier | Listed price (USD) | Requests per month | Requests per minute |
-| --- | --- | --- | --- |
-{table}
+- {limits["requests_per_month"]:,} requests per month
+- {limits["rate_limit_per_minute"]:,} requests per minute
 
-- The Free tier is self-serve. Paid tiers are set up on request: email
-  [hello@manifeststartup.com](mailto:hello@manifeststartup.com).
-
-Requests over a tier's per-minute or monthly limit receive HTTP 429 with error code
+Requests over the per-minute or monthly limit receive HTTP 429 with error code
 `rate_limit_exceeded` or `monthly_limit_exceeded`.
 
 ## Questions

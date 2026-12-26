@@ -14,6 +14,7 @@ from app.services.web.spa_fallback import is_spa_route, prefers_markdown, regist
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
+
 def _markdown_body(text: str) -> str:
     """Strip the YAML front matter (title/canonical) that agent pages start with."""
     if text.startswith("---\n"):
@@ -168,12 +169,17 @@ def test_agent_guide_has_when_to_use_section(client: TestClient):
     assert "/openapi.json" in body
 
 
-def test_pricing_md_matches_enforced_tiers(client: TestClient):
+def test_pricing_md_shows_only_the_free_limits(client: TestClient):
     from app.services.identity.api_keys import BillingTier
 
     body = client.get("/pricing.md").text
-    for tier in (BillingTier.FREE, BillingTier.STARTER, BillingTier.PRO):
-        assert f"{BillingTier.LIMITS[tier]['requests_per_month']:,}" in body
+    free = BillingTier.LIMITS[BillingTier.FREE]
+    assert f"{free['requests_per_month']:,} requests per month" in body
+    assert f"{free['rate_limit_per_minute']:,} requests per minute" in body
+    assert "$" not in body
+
+    tiers = client.get("/api/keys/tiers").json()["tiers"]
+    assert [(tier["id"], tier["price"]) for tier in tiers] == [(BillingTier.FREE, 0)]
 
 
 @pytest.mark.parametrize(

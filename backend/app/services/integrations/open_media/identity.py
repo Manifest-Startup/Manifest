@@ -216,6 +216,7 @@ def complete_sign_in(
     bound_user_id = reconnecting if reconnecting and reconnecting == session_user_id else None
     user_id, email, matched_by = _resolve_user(account, bound_user_id)
 
+    previous_photo = (store.link_metadata(user_id) or {}).get("avatar_url")
     store.save_link(
         user_id,
         om_user_id=account.om_user_id,
@@ -226,6 +227,7 @@ def complete_sign_in(
         profile={"display_name": account.display_name, "avatar_url": account.avatar_url},
         scope=tokens.get("scope"),
     )
+    store.sync_profile_picture(user_id, previous=previous_photo)
     guest = str(payload.get("g") or "") or None
     logger.info("[open_media] signed in user=%s matched_by=%s", user_id, matched_by)
     return SignInResult(

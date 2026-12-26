@@ -38,4 +38,3 @@ The goal is to get the founder from idea to execution, so every idea should end 
 
 ## Agent runs
 - `my_agent_runs` shows recent AI runs with status, cost and duration, useful when something seems stuck.
-- `available_skills` lists the skills Manifest's own agents can apply.
