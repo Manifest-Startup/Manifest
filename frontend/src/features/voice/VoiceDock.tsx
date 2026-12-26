@@ -2,19 +2,20 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import type { PipecatClient } from '@pipecat-ai/client-js';
 
-import { voiceOpenRequestVar } from '../core/apollo/localState';
 import { createLogger } from '../core/logError';
 import {
   onDictationTargetChange,
   startDictation,
+  trackDictationFocus,
   type DictationWriter,
 } from 'features/ideas/utils/noteDictation';
 import { buildLiveVoiceUrl, classifyConnectionError, liveVoiceStatus, loadPipecat, warmLiveVoice } from './liveVoice';
-import { primeVoiceAudio, startRecognition } from './localAgent';
+import { startRecognition } from './localAgent';
 import { ariaShortcut, hasMod, shortcutLabel } from 'features/ideas/utils/noteFocus';
-import './noteDictationOrb.css';
+import './voicePanel.css';
+import './voiceDock.css';
 
-const log = createLogger('NoteDictationOrb');
+const log = createLogger('VoiceDock');
 
 type Phase = 'idle' | 'connecting' | 'listening' | 'error';
 
@@ -23,12 +24,22 @@ interface Problem {
   link?: { to: string; label: string };
 }
 
+interface VoiceDockProps {
+  /** The page it is on: dictation stops when this changes. */
+  path: string;
+  /** The idea whose note is open, if any. */
+  ideaId?: string;
+  onTalk: () => void;
+  agentRef?: React.Ref<HTMLButtonElement>;
+}
+
 /**
- * The note's voice orb: tap, talk, and the words appear in the note at the cursor as
- * they are spoken (Pipecat dictation mode). Tap again or press Esc to stop; ⌥⌘D toggles it.
- * The blue orb beside it opens the Manifest voice agent instead (⌥⌘V).
+ * Voice, in the same corner of every page. The mic: tap, talk, and the words appear at the
+ * cursor as they are spoken, in the note or whichever text box is in use (Pipecat dictation
+ * mode). Tap again or press Esc to stop; ⌥⌘D toggles it. The blue orb beside it opens the
+ * Manifest voice agent instead (⌥⌘V).
  */
-const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
+const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef }) => {
   const [phase, setPhase] = useState<Phase>('idle');
   const [problem, setProblem] = useState<Problem | null>(null);
   const [hasNote, setHasNote] = useState(false);
@@ -39,6 +50,7 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   const dockRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => onDictationTargetChange(setHasNote), []);
+  useEffect(() => trackDictationFocus(), []);
 
   const stop = useCallback(async () => {
     const client = clientRef.current;
@@ -73,12 +85,14 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
     setProblem(null);
     // The note may still be opening; give it a moment before giving up.
     let writer = startDictation();
-    for (let tries = 0; !writer && tries < 6; tries++) {
+    for (let tries = 0; ideaId && !writer && tries < 6; tries++) {
       await new Promise(resolve => window.setTimeout(resolve, 250));
       writer = startDictation();
     }
     if (!writer) {
-      fail({ message: "This note can't be edited right now." });
+      fail({
+        message: ideaId ? "This note can't be edited right now." : 'Click where you want the words to go, then tap the mic.',
+      });
       return;
     }
     writerRef.current = writer;
@@ -149,7 +163,7 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
       });
       clientRef.current = client;
       await client.connect({
-        wsUrl: buildLiveVoiceUrl(window.location, { path: `/ideas/${ideaId}`, ideaId }, 'dictate'),
+        wsUrl: buildLiveVoiceUrl(window.location, { path, ideaId }, 'dictate'),
       });
     } catch (error) {
       log.warn('connect failed', error);
@@ -158,13 +172,12 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
           .message,
       });
     }
-  }, [fail, ideaId, stop]);
+  }, [fail, ideaId, path, stop]);
 
   const active = phase === 'connecting' || phase === 'listening';
 
-  // Esc stops; ⌥⌘D (Ctrl+Alt+D) starts or stops dictation from anywhere on the note.
+  // Esc stops; ⌥⌘D (Ctrl+Alt+D) starts or stops dictation from anywhere.
   useEffect(() => {
-    if (!hasNote && !active) return;
     const onKey = (event: KeyboardEvent) => {
       if (active && event.key === 'Escape') {
         event.preventDefault();
@@ -178,16 +191,21 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
     };
     window.addEventListener('keydown', onKey, true);
     return () => window.removeEventListener('keydown', onKey, true);
-  }, [active, hasNote, start, stop]);
+  }, [active, start, stop]);
 
-  // A different note, or leaving it: stop writing into it.
-  useEffect(() => () => void stop(), [ideaId, stop]);
-
-  if (!hasNote && !active) return null;
+  // A different page or note: stop writing, and drop a message about the last one.
+  useEffect(
+    () => () => {
+      void stop();
+      setPhase('idle');
+      setProblem(null);
+    },
+    [path, stop],
+  );
 
   const dictateKeys = shortcutLabel('D');
-  const label =
-    phase === 'listening' ? 'Stop dictation' : phase === 'connecting' ? 'Connecting…' : 'Dictate into the note';
+  const dictate = hasNote ? 'Dictate into the note' : 'Dictate';
+  const label = phase === 'listening' ? 'Stop dictation' : phase === 'connecting' ? 'Connecting…' : dictate;
 
   return (
     <div className="manifest-dictation" data-phase={phase}>
@@ -215,12 +233,12 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
           aria-label={label}
           aria-pressed={active}
           className="manifest-dictation__orb"
-          data-testid="note-dictation-orb"
+          data-testid="voice-dictate"
           onClick={() => void (active ? stop() : start())}
           onFocus={warmLiveVoice}
-          onMouseDown={event => event.preventDefault()} // keep the note's cursor where it is
+          onMouseDown={event => event.preventDefault()} // keep the cursor where it is
           onPointerEnter={warmLiveVoice}
-          title={phase === 'listening' ? 'Stop dictation (Esc)' : `Dictate into the note (${dictateKeys})`}
+          title={phase === 'listening' ? 'Stop dictation (Esc)' : `${dictate} (${dictateKeys})`}
           type="button"
         >
           {phase === 'listening' ? (
@@ -247,13 +265,11 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
               aria-keyshortcuts={ariaShortcut('V')}
               aria-label="Talk to Manifest"
               className="manifest-dictation__agent"
-              data-testid="note-voice-agent"
-              onClick={() => {
-            primeVoiceAudio();
-            voiceOpenRequestVar(voiceOpenRequestVar() + 1);
-          }}
+              data-testid="voice-launcher"
+              onClick={onTalk}
               onFocus={warmLiveVoice}
               onPointerEnter={warmLiveVoice}
+              ref={agentRef}
               title={`Talk to Manifest (${shortcutLabel('V')})`}
               type="button"
             >
@@ -266,4 +282,4 @@ const NoteDictationOrb: React.FC<{ ideaId: string }> = ({ ideaId }) => {
   );
 };
 
-export default NoteDictationOrb;
+export default VoiceDock;

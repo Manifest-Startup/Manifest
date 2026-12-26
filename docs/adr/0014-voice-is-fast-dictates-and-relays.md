@@ -1,7 +1,7 @@
 # 0014. Voice is fast, dictates into the note, and can be any agent's voice
 
 - Status: Accepted (2026-11-19). Revises [0013](0013-voice-runs-on-pipecat.md).
-- Code: `backend/app/services/voice/live/{bot,relay,dictation}.py`, `backend/app/routes/voice_live_routes.py` (`mode`), `frontend/src/features/voice/NoteDictationOrb.tsx`, `frontend/src/features/ideas/utils/noteDictation.ts`, `mcp_server/src/manifest_cli/agents.py`
+- Code: `backend/app/services/voice/live/{bot,relay,dictation}.py`, `backend/app/routes/voice_live_routes.py` (`mode`), `frontend/src/features/voice/VoiceDock.tsx`, `frontend/src/features/ideas/utils/noteDictation.ts`, `mcp_server/src/manifest_cli/agents.py`
 - Docs: [`VOICE_AGENT_API.md`](../VOICE_AGENT_API.md) · [`CLI.md`](../CLI.md#voice)
 
 ## Context

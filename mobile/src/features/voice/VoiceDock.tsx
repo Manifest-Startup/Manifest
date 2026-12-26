@@ -68,7 +68,7 @@ export interface VoiceDockProps {
 }
 
 /**
- * The voice dock, as on the web (NoteDictationOrb): a black capsule in the bottom-right
+ * The voice dock, as on the web (VoiceDock): a black capsule in the bottom-right
  * corner with the microphone for dictation and the blue orb for talking to Manifest.
  */
 export function VoiceDock({ context, dictation, onMic, keyboard }: VoiceDockProps) {

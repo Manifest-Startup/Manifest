@@ -4,10 +4,11 @@ import { useLocation } from "react-router-dom";
 
 import { userVar, voiceOpenRequestVar } from "../core/apollo/localState";
 import { isVaultMode } from "features/vault/mode";
-import { ariaShortcut, hasMod, shortcutLabel } from "features/ideas/utils/noteFocus";
+import { hasMod } from "features/ideas/utils/noteFocus";
 import "./voicePanel.css";
+import VoiceDock from "./VoiceDock";
 import { useVoiceIdeaSession } from "./useVoiceIdeaSession";
-import { liveVoiceStatus, LiveVoiceError, warmLiveVoice } from "./liveVoice";
+import { liveVoiceStatus, LiveVoiceError } from "./liveVoice";
 import { browserSpeechAvailable, primeVoiceAudio, probeBridge, VOICE_SETUP_COMMAND } from "./localAgent";
 import {
   getStoredVoiceMode,
@@ -19,10 +20,10 @@ const VoiceModeSurface = lazy(() => import("./VoiceModeSurface"));
 const LiveVoiceDock = lazy(() => import("./LiveVoiceDock"));
 const LocalAgentVoiceDock = lazy(() => import("./LocalAgentVoiceDock"));
 
-/** An idea's note has its own voice orb beside the text, so the corner pill steps aside. */
-export function hasNoteOrb(pathname: string): boolean {
-  const match = pathname.match(/^\/ideas\/([A-Za-z0-9_-]+)(\/description)?\/?$/);
-  return Boolean(match && match[1] !== "qualify");
+/** The idea whose note this page shows, if it shows one. */
+export function noteIdeaId(pathname: string): string | undefined {
+  const id = pathname.match(/^\/ideas\/([A-Za-z0-9_-]+)(\/description)?\/?$/)?.[1];
+  return id === "qualify" ? undefined : id;
 }
 
 function isVoiceWorkspacePath(pathname: string): boolean {
@@ -224,24 +225,8 @@ const FloatingVoiceButton: React.FC = () => {
 
   return (
     <>
-      {!isOpen && !hasNoteOrb(location.pathname) ? (
-        <button
-          ref={launcherRef}
-          aria-keyshortcuts={ariaShortcut("V")}
-          aria-label="Start voice conversation"
-          className="manifest-voice-launcher fixed z-[120] bottom-[max(1.5rem,calc(env(safe-area-inset-bottom,0px)+5.5rem))] end-[max(1.5rem,env(safe-area-inset-right,0px))] max-sm:bottom-[max(1.25rem,calc(env(safe-area-inset-bottom,0px)+4.25rem))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom,0px))] sm:end-6"
-          data-testid="voice-launcher"
-          onClick={() => {
-            void open();
-          }}
-          onFocus={warmLiveVoice}
-          onPointerEnter={warmLiveVoice}
-          title={`Talk to Manifest (${shortcutLabel("V")})`}
-          type="button"
-        >
-          <span aria-hidden="true" className="manifest-voice-launcher__orb" />
-          <span>Voice</span>
-        </button>
+      {!isOpen ? (
+        <VoiceDock agentRef={launcherRef} ideaId={noteIdeaId(location.pathname)} onTalk={() => void open()} path={location.pathname} />
       ) : null}
 
       {isOpen && engine ? (

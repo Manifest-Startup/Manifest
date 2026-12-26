@@ -54,6 +54,7 @@ const InboxComposer = forwardRef<HTMLTextAreaElement | null, InboxComposerProps>
           }}
           placeholder={placeholder}
           aria-label={label}
+          data-dictation
           data-testid="inbox-composer"
         />
         <button type="button" className="om-send" onClick={onSend} disabled={!canSend} aria-label="Send" data-testid="inbox-send">
