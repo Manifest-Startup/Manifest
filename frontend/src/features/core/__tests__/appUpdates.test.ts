@@ -3,6 +3,7 @@ import {
   checkForNewBuild,
   entryFromHtml,
   isNewBuildWaiting,
+  refreshFailedFile,
   resetUpdateStateForTests,
 } from "../appUpdates";
 
@@ -35,6 +36,21 @@ describe("appUpdates", () => {
     await expect(checkForNewBuild(failing)).resolves.toBe(false);
     await expect(checkForNewBuild(respond(page("/assets/index-NEW.js")))).resolves.toBe(true);
     expect(isNewBuildWaiting()).toBe(true);
+  });
+
+  it("downloads a failed file again instead of trusting the saved copy", async () => {
+    // jsdom has no AbortSignal.timeout.
+    AbortSignal.timeout ??= () => new AbortController().signal;
+    const fetchImpl = respond("");
+    await refreshFailedFile(
+      new TypeError("Failed to fetch dynamically imported module: https://manifeststartup.com/assets/AccountPage-Dt_m-1.js"),
+      fetchImpl,
+    );
+    expect(fetchImpl).toHaveBeenCalledWith("/assets/AccountPage-Dt_m-1.js", expect.objectContaining({ cache: "reload" }));
+    const offline = jest.fn(() => Promise.reject(new Error("offline"))) as unknown as typeof fetch;
+    await expect(refreshFailedFile(new Error("Unable to preload CSS for /assets/a.css"), offline)).resolves.toBeUndefined();
+    await refreshFailedFile(new Error("Importing a module script failed."), offline);
+    expect(offline).toHaveBeenCalledTimes(1);
   });
 
   it("does nothing in development (no fingerprinted entry)", async () => {
