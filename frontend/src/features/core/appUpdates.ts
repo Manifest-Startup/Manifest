@@ -54,8 +54,22 @@ export async function checkForNewBuild(fetchImpl: typeof fetch = fetch): Promise
   return newBuildWaiting;
 }
 
+/**
+ * Replace the browser's saved copy of a file that failed to load. A "not found" saved
+ * during a deploy would otherwise come back on every reload.
+ */
+export async function refreshFailedFile(error: unknown, fetchImpl: typeof fetch = fetch): Promise<void> {
+  const path = String((error as Error | undefined)?.message ?? "").match(/\/assets\/[\w.-]+/)?.[0];
+  if (!path) return;
+  try {
+    await fetchImpl(path, { cache: "reload", signal: AbortSignal.timeout(5_000) });
+  } catch {
+    // Offline or slow: the reload still runs.
+  }
+}
+
 /** Reload, but never in a loop (a broken deploy must not spin the window). */
-export function reloadOnce(): boolean {
+export function reloadOnce(before?: () => Promise<void>): boolean {
   try {
     const last = Number(window.sessionStorage.getItem(RELOAD_GUARD_KEY) || 0);
     if (Date.now() - last < RELOAD_GUARD_MS) return false;
@@ -63,7 +77,8 @@ export function reloadOnce(): boolean {
   } catch {
     // No storage: still reload; the guard is a nicety.
   }
-  window.location.reload();
+  if (before) void before().finally(() => window.location.reload());
+  else window.location.reload();
   return true;
 }
 
@@ -77,7 +92,8 @@ export function startUpdateWatch(): void {
   started = true;
   // Vite fires this when a lazily loaded page's file is gone (replaced by a deploy).
   window.addEventListener("vite:preloadError", (event) => {
-    if (reloadOnce()) event.preventDefault();
+    const { payload } = event as Event & { payload?: unknown };
+    if (reloadOnce(() => refreshFailedFile(payload))) event.preventDefault();
   });
   document.addEventListener("visibilitychange", () => {
     if (document.visibilityState === "visible") void checkForNewBuild();

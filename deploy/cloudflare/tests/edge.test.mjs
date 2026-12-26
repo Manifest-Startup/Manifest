@@ -213,6 +213,29 @@ test("every page in the app opens directly, not only by clicking inside the app"
   }
 });
 
+test("a missing file is never cached, even though /assets/* is cached for a year", async () => {
+  const wrangler = readFileSync(new URL("../wrangler.jsonc", import.meta.url), "utf8").replace(/^\s*\/\/.*$/gm, "");
+  assert.equal(JSON.parse(wrangler).assets.not_found_handling, "none", "missing files must reach the Worker");
+  const { default: worker } = await import("../src/index.mjs");
+  const yearLong = { "cache-control": "public, max-age=31536000, immutable" };
+  const env = {
+    BACKEND_ORIGIN: "https://backend.example.com",
+    ASSETS: {
+      fetch: async (req) => new URL(req.url).pathname === "/assets/here.js"
+        ? new Response("export {}", { headers: yearLong })
+        : new Response(null, { status: 404, headers: yearLong })
+    }
+  };
+  const ctx = { waitUntil() {}, passThroughOnException() {} };
+  const get = (path) => worker.fetch(new Request(`https://manifeststartup.com${path}`), env, ctx);
+  for (const path of ["/assets/gone.js", "/assets/gone.css", "/assets/gone", "/no-such-page"]) {
+    const missing = await get(path);
+    assert.equal(missing.status, 404, path);
+    assert.equal(missing.headers.get("cache-control"), "no-store", path);
+  }
+  assert.equal((await get("/assets/here.js")).headers.get("cache-control"), yearLong["cache-control"]);
+});
+
 test("adds security headers to edge-served pages without overriding the backend's", async () => {
   const { withSecurityHeaders, EDGE_SECURITY_HEADERS } = await import("../src/edge.mjs");
   const page = withSecurityHeaders(new Response("<!doctype html>", { headers: { "content-type": "text/html" } }));

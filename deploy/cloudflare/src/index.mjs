@@ -142,7 +142,14 @@ async function handleRequest(request, env, ctx) {
         }
       } else {
         response = await env.ASSETS.fetch(request);
-        if (response.status === 404 && !hasAssetExtension) {
+        if (response.status === 404 && hasAssetExtension) {
+          // Never let a browser keep "missing": mid-deploy the file may exist a moment later.
+          return new Response("Not found", {
+            status: 404,
+            headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" }
+          });
+        }
+        if (response.status === 404) {
           const wantsMarkdown = (request.headers.get("accept") || "").includes("text/markdown");
           const content = wantsMarkdown
             ? `# Page not found\n\nThere is no page at \`${pathname}\` on manifeststartup.com.\n\n- [Home](/)\n- [Documentation](/docs)\n- [API reference](/docs/api)\n`
