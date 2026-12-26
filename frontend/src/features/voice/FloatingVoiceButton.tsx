@@ -204,6 +204,7 @@ const FloatingVoiceButton: React.FC = () => {
     const onKey = (event: KeyboardEvent) => {
       if (!hasMod(event) || !event.altKey || event.shiftKey || event.code !== "KeyV") return;
       event.preventDefault();
+      if (event.repeat) return;
       if (isOpen) close();
       else void open();
     };

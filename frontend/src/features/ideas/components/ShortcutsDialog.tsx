@@ -13,13 +13,17 @@ export function shortcutGroups(apple = isApple()): { title: string; rows: Row[] 
   const mod = apple ? "⌘" : "Ctrl";
   const alt = apple ? "⌥" : "Alt";
   const shift = apple ? "⇧" : "Shift";
-  const join = (...keys: string[]) => keys.join(apple ? "" : "+");
+  const enter = apple ? "Return" : "Enter";
+  // Mac order is ⌥⇧⌘ then the key; elsewhere Ctrl comes first (Ctrl+Shift+F).
+  const join = (...keys: string[]) =>
+    apple ? keys.join("") : [...keys].sort((a, b) => Number(b === mod) - Number(a === mod)).join("+");
   return [
     {
       title: "Everywhere",
       rows: [
-        [join(mod, "K"), "Search everything"],
+        [join(mod, "K") + "  /", "Search everything or ask Manifest"],
         [join(alt, mod, "V"), "Talk to Manifest (voice)"],
+        [join(alt, mod, "N"), "New idea"],
         [join(mod, ","), "Account and settings"],
         [join(mod, "/") + "  ?", "Show these shortcuts"],
         ["Esc", "Close a dialog, voice or search"],
@@ -30,21 +34,21 @@ export function shortcutGroups(apple = isApple()): { title: string; rows: Row[] 
       rows: [
         ["↑  ↓", "Previous or next idea (in the ideas list)"],
         ["Home  End", "First or last idea"],
-        ["Return", "Open the note, where you left off"],
+        [enter, "Open the note, where you left off"],
         ["Esc", "Back to the ideas list"],
         ["→  ←", "Show or hide an idea's documents"],
-        [join(mod, "["), "Back"],
-        [join(mod, "]"), "Forward"],
+        // The browser's own keys, which differ by platform.
+        [apple ? "⌘[" : "Alt+←", "Back"],
+        [apple ? "⌘]" : "Alt+→", "Forward"],
       ],
     },
     {
       title: "Ideas",
       rows: [
-        [join(alt, mod, "N"), "New idea"],
         [join(mod, "S"), "Save now (it also saves as you type)"],
         [join(mod, "\\"), "Show or hide the ideas list"],
-        [join(mod, shift, "F"), "Focus mode"],
-        [join(alt, mod, "D"), "Dictate at the cursor (Esc stops)"],
+        [join(shift, mod, "F"), "Focus mode"],
+        [join(shift, mod, "D"), "Dictate at the cursor (Esc stops)"],
       ],
     },
     {
@@ -53,17 +57,27 @@ export function shortcutGroups(apple = isApple()): { title: string; rows: Row[] 
         [join(mod, "B"), "Bold"],
         [join(mod, "I"), "Italic"],
         [join(mod, "U"), "Underline"],
-        [join(mod, shift, "S"), "Strikethrough"],
+        [join(shift, mod, "S"), "Strikethrough"],
         [join(mod, "E"), "Inline code"],
-        [join(mod, alt, "1–3"), "Heading 1–3"],
-        [join(mod, alt, "0"), "Plain text"],
-        [join(mod, shift, "7"), "Numbered list"],
-        [join(mod, shift, "8"), "Bulleted list"],
-        [join(mod, shift, "B"), "Quote"],
+        [join(alt, mod, "1–3"), "Heading 1–3"],
+        [join(alt, mod, "0"), "Plain text"],
+        [join(shift, mod, "7"), "Numbered list"],
+        [join(shift, mod, "8"), "Bulleted list"],
+        [join(shift, mod, "B"), "Quote"],
         ["Tab  " + join(shift, "Tab"), "Indent or outdent a list item"],
+        ["Tab  →", "Accept the suggested words"],
         [join(mod, "Z"), "Undo"],
-        [join(mod, shift, "Z"), "Redo"],
+        [join(shift, mod, "Z"), "Redo"],
         [join(mod, "A"), "Select all"],
+      ],
+    },
+    {
+      title: "Shorts, messages and decks",
+      rows: [
+        ["↑  ↓  K  J", "Previous or next short"],
+        [enter, "Send a message"],
+        [join(shift, enter), "New line in a message"],
+        ["←  →", "Previous or next slide"],
       ],
     },
   ];
@@ -138,18 +152,12 @@ export default ShortcutsDialog;
  */
 export const WorkspaceShortcuts: React.FC<{
   onToggleLibrary?: () => void;
-  onNewIdea: () => void;
-}> = ({ onToggleLibrary, onNewIdea }) => {
+}> = ({ onToggleLibrary }) => {
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if (event.defaultPrevented) return;
       const mod = hasMod(event);
       const key = event.key.toLowerCase();
-      if (mod && event.altKey && !event.shiftKey && (key === "n" || event.code === "KeyN")) {
-        event.preventDefault();
-        onNewIdea();
-        return;
-      }
       if (mod && !event.altKey && key === "\\" && onToggleLibrary) {
         event.preventDefault();
         onToggleLibrary();
@@ -164,6 +172,6 @@ export const WorkspaceShortcuts: React.FC<{
     };
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [onNewIdea, onToggleLibrary]);
+  }, [onToggleLibrary]);
   return null;
 };

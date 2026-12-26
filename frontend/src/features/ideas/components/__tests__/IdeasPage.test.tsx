@@ -1,10 +1,9 @@
 import React from 'react';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import IdeasPage from '../IdeasPage';
+import { requestListFocus } from '../../utils/noteFocus';
 
 jest.mock('react-router-dom', () => ({ useParams: () => ({ idea_id: 'idea-1' }) }));
-const mockCreateAndOpen = jest.fn(async () => "new-idea");
-jest.mock('../../hooks/useCreateIdea', () => ({ useCreateIdea: () => ({ createAndOpen: mockCreateAndOpen }) }));
 jest.mock('@apollo/client/react', () => ({ useReactiveVar: (variable: () => unknown) => variable() }));
 jest.mock('../IdeasList', () => ({ __esModule: true, default: ({ onToggleCollapse }: any) => <div>Library content<button onClick={onToggleCollapse}>Collapse ideas</button></div> }));
 jest.mock('features/messaging/components', () => ({ IdeaOwnerPanel: ({ onToggleCollapse }: any) => <div>Related content<button onClick={onToggleCollapse}>Collapse market research</button></div> }));
@@ -79,10 +78,16 @@ describe('Workspace panels', () => {
     expect(screen.getByText('Related content')).toBeVisible();
   });
 
-  it('makes a new idea with ⌥⌘N', () => {
+  it('turns focus mode on and off while writing, and Esc in the note leaves it', async () => {
     render(<IdeasPage />);
-    fireEvent.keyDown(window, { key: 'n', code: 'KeyN', altKey: true, ctrlKey: true });
-    fireEvent.keyDown(window, { key: 'n', code: 'KeyN', altKey: true, metaKey: true });
-    expect(mockCreateAndOpen).toHaveBeenCalledWith('keyboard_shortcut');
+    const draft = await screen.findByLabelText('Draft');
+    const press = () => fireEvent.keyDown(draft, { key: 'F', ctrlKey: true, shiftKey: true });
+    press();
+    expect(screen.getByText('Library content')).not.toBeVisible();
+    press();
+    expect(screen.getByText('Library content')).toBeVisible();
+    press();
+    act(() => requestListFocus()); // what the note sends on Esc
+    expect(screen.getByText('Library content')).toBeVisible();
   });
 });

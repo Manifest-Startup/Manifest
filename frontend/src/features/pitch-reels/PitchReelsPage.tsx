@@ -482,6 +482,9 @@ const PitchReelsPage: React.FC = () => {
         return;
       }
 
+      // ⌘K, Ctrl+J and the like belong to search and the browser, not to the clips.
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+
       if (
         event.target instanceof HTMLElement &&
         event.target.closest(

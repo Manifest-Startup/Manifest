@@ -128,18 +128,19 @@ const SettingsView: React.FC<SettingsViewProps> = ({ sections, activeId, onSelec
   const hits = useMemo(() => searchSettings(sections, query), [sections, query]);
   const searching = query.trim().length > 0;
 
-  // "/" or Cmd/Ctrl+K focuses settings search, like most desktop apps.
+  // "/" focuses settings search here (it runs first, so the app-wide search leaves it alone);
+  // ⌘K stays "search everything", as on every other page.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null;
       const typing = target && (target.tagName === "INPUT" || target.tagName === "TEXTAREA" || target.isContentEditable);
-      if ((event.key === "/" && !typing) || ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k" && !typing)) {
+      if (event.key === "/" && !typing && !event.metaKey && !event.ctrlKey && !event.altKey) {
         event.preventDefault();
         searchRef.current?.focus();
       }
     };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("keydown", onKey, true);
+    return () => window.removeEventListener("keydown", onKey, true);
   }, []);
 
   useEffect(() => {

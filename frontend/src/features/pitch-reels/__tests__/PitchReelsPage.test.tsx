@@ -363,6 +363,17 @@ describe("PitchReelsPage", () => {
     expect(screen.getByText("DormGrader")).toBeInTheDocument();
   });
 
+  it("moves with J and K but leaves ⌘K and Ctrl+J alone", async () => {
+    renderShorts();
+    await screen.findByText("AquaChain");
+    expect(fireEvent.keyDown(document.body, { key: "k", metaKey: true })).toBe(true);
+    expect(fireEvent.keyDown(document.body, { key: "j", ctrlKey: true })).toBe(true);
+    const scrollTo = jest.fn();
+    Element.prototype.scrollTo = scrollTo as unknown as typeof Element.prototype.scrollTo;
+    expect(fireEvent.keyDown(document.body, { key: "j" })).toBe(false); // claimed
+    expect(scrollTo).toHaveBeenCalledTimes(1);
+  });
+
   it("shows a quiet empty video state without downloading a placeholder", async () => {
     const mocks = [
       {

@@ -37,7 +37,7 @@ interface VoiceDockProps {
 /**
  * Voice, in the same corner of every page. The mic: tap, talk, and the words appear at the
  * cursor as they are spoken, in the note or whichever text box is in use (Pipecat dictation
- * mode). Tap again or press Esc to stop; ⌥⌘D toggles it. The blue orb beside it opens the
+ * mode). Tap again or press Esc to stop; ⇧⌘D toggles it. The blue orb beside it opens the
  * Manifest voice agent instead (⌥⌘V).
  */
 const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef }) => {
@@ -177,7 +177,8 @@ const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef })
 
   const active = phase === 'connecting' || phase === 'listening';
 
-  // Esc stops; ⌥⌘D (Ctrl+Alt+D) starts or stops dictation from anywhere.
+  // Esc stops; ⇧⌘D (Ctrl+Shift+D) starts or stops dictation from anywhere. ⌥⌘D still works where
+  // the system lets it through, but macOS keeps it for hiding the Dock, so it is not the one shown.
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (active && event.key === 'Escape') {
@@ -185,8 +186,9 @@ const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef })
         void stop();
         return;
       }
-      if (hasMod(event) && event.altKey && !event.shiftKey && event.code === 'KeyD') {
+      if (hasMod(event) && event.altKey !== event.shiftKey && event.code === 'KeyD') {
         event.preventDefault();
+        if (event.repeat) return;
         void (active ? stop() : start());
       }
     };
@@ -204,7 +206,7 @@ const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef })
     [path, stop],
   );
 
-  const dictateKeys = shortcutLabel('D');
+  const dictateKeys = shortcutLabel('D', 'shift');
   const dictate = hasNote ? 'Dictate into the note' : 'Dictate';
   const label = phase === 'listening' ? 'Stop dictation' : phase === 'connecting' ? 'Connecting…' : dictate;
 
@@ -230,7 +232,7 @@ const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef })
           </span>
         ) : null}
         <button
-          aria-keyshortcuts={ariaShortcut('D')}
+          aria-keyshortcuts={ariaShortcut('D', 'shift')}
           aria-label={label}
           aria-pressed={active}
           className="manifest-dictation__orb"

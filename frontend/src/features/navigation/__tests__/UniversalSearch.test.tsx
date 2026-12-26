@@ -152,7 +152,7 @@ describe("UniversalSearch", () => {
 
     renderSearch();
 
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByLabelText(/search everything/i);
     fireEvent.change(input, { target: { value: "factory ops" } });
 
@@ -201,7 +201,7 @@ describe("UniversalSearch", () => {
     mockQuery.mockResolvedValue(payload);
 
     renderSearch();
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByLabelText(/search everything/i);
     fireEvent.change(input, { target: { value: "term sheet" } });
     await act(async () => {
@@ -262,7 +262,7 @@ describe("UniversalSearch", () => {
     });
 
     renderSearch();
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByLabelText(/search everything/i);
     fireEvent.change(input, { target: { value: "How many ideas do I have?" } });
     expect(screen.getByRole("option", { name: /^How many ideas do I have\?/ })).toHaveAttribute("aria-selected", "true");
@@ -290,7 +290,7 @@ describe("UniversalSearch", () => {
   it("explains how to turn asking on when there is no key and no local agent", async () => {
     mockAskManifest.mockRejectedValue(new Error("Add your OpenAI key in Account → AI settings."));
     renderSearch();
-    fireEvent.keyDown(window, { key: "k", metaKey: true });
+    fireEvent.keyDown(window, { key: "k", ctrlKey: true });
     const input = await screen.findByLabelText(/search everything/i);
     fireEvent.change(input, { target: { value: "hello" } });
     fireEvent.keyDown(input, { key: "Enter" });

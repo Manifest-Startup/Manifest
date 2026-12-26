@@ -3,6 +3,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { useMutation } from "@apollo/client/react";
 import { useSafeQuery } from "features/common-ui/api/useSafeQuery";
 import Button from "features/common-ui/Button";
+import { isApple } from "features/ideas/utils/noteFocus";
 import {
   CONTINUE_IDEA_QUALIFICATION,
   CREATE_IDEA,
@@ -239,7 +240,7 @@ const IdeaQualificationPage: React.FC = () => {
                 onReply();
               }
             }}
-            placeholder="Type your reply… (⌘+Enter to send)"
+            placeholder={`Type your reply… (${isApple() ? "⌘Return" : "Ctrl+Enter"} to send)`}
             rows={3}
             disabled={continuing}
             className="w-full resize-none rounded-xl border border-stone200 bg-white/90 px-4 py-3 text-sm leading-relaxed text-neutral900 shadow-none focus:border-accent-300 focus:outline-none focus:ring-2 focus:ring-accent-200 disabled:opacity-50 dark:border-neutral700 dark:bg-neutral900/85 dark:text-white"
