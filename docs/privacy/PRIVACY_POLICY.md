@@ -1,6 +1,6 @@
 # Manifest Privacy Policy
 
-Last updated: **December 9, 2026**
+Last updated: **December 25, 2026**
 
 This Privacy Policy explains how Manifest collects, uses, shares, and stores personal information when you use our website, applications, APIs, account tools, AI-assisted features, messaging, collaboration, and related services (collectively, the "Service").
 
@@ -84,7 +84,9 @@ This means:
 - automated systems may classify or summarize product activity,
 - and generated outputs may be stored so they remain available in your workspace.
 
-**Your own OpenAI key.** Manifest's AI features run on the OpenAI API key you add in Account → AI settings. When you use an AI feature, Manifest sends the content that feature needs (for example your idea text and related workspace content) to OpenAI using your key. OpenAI processes that request under your own agreement with OpenAI and its API data usage policies; Manifest does not use your content to train models. Manifest stores your key encrypted, uses it only for requests you start (or automations you approve), and you can remove it at any time. If you have not added a key, AI features do not send your content to any AI provider.
+**Your own OpenAI key.** Manifest's AI features run on the OpenAI API key you add in Account → AI settings. When you use an AI feature, Manifest sends the content that feature needs (for example your idea text and related workspace content) to OpenAI using your key. OpenAI processes that request under your own agreement with OpenAI and its API data usage policies; Manifest does not use your content to train models. Manifest stores your key encrypted, uses it only for requests you start (or automations you approve), and you can remove it at any time. If you have neither added a key nor connected your own agent (below), AI features do not send your content to any AI provider.
+
+**Your own agent.** If you set up Manifest's bridge on your computer and sign in to it, and you have not added a key, AI features run on your own agent (Claude Code or Codex) instead. Manifest sends the content the feature needs to the bridge on your computer, and your agent sends it to its provider (Anthropic or OpenAI) under your own agreement and settings with that provider. For this work the agent is not given access to your files. Manifest receives only the answer and the web pages it cites, and never your agent's sign-in. You can stop this at any time by removing the bridge or signing it out.
 
 **Voice.** Voice features run only when you start them.
 

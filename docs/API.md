@@ -111,11 +111,12 @@ The schema is implemented in `backend/app/graphql/schema.py`.
 
 ### AI keys (bring your own key)
 
-Every AI feature runs on the signed-in customer's own OpenAI API key.
+AI features run on the signed-in customer's own agent, with no key, or on their own OpenAI API key. A saved key is used first. Speech, embeddings and ⌘K summaries need a key.
 
-- `aiKeyStatus` → `{ configured, source, last4 }`, where `source` is `user`, `platform` (an operator `OPENAI_API_KEY` fallback, used for local development only) or `none`.
+- `aiKeyStatus` → `{ configured, source, last4, agent }`, where `source` is `user`, `agent` (their Claude Code or Codex is connected through `manifest bridge`; `agent` is its name, ADR 0033), `platform` (an operator `OPENAI_API_KEY` fallback, used for local development only) or `none`.
 - `saveOpenaiApiKey(apiKey)` checks the key with OpenAI, encrypts it with the user's tenant data key and stores it (`integrations.service_id = 'openai'`, ciphertext only). Malformed or rejected keys return a readable error.
 - `removeOpenaiApiKey` deletes the stored key.
+- `GET /api/agent-link/stream`, `POST /api/agent-link/jobs/{id}/accept` and `POST /api/agent-link/jobs/{id}` are how the bridge receives and answers that work. They accept only a `manifest login` session in the `Authorization` header.
 - An AI request made without a key fails with a message that starts with "Add your OpenAI API key". The web app turns that message into a banner linking to `/account#ai-key`.
 - Agents and the CLI never send a key: `startIntegrationConnection(serviceId: "openai" | "apollo")` returns `needs_browser` and a `connectUrl` hand-off page where the person pastes it (ADR 0027).
 

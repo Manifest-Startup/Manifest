@@ -317,11 +317,11 @@ async def read_landscape(
     db, user_id: str, text: str, title: str | None = None, query: str | None = None
 ) -> IdeaLandscape:
     """The one reader behind `idea_landscape` and the API's market research."""
-    from app.services.ai.credentials import current_openai_key
+    from app.services.ai.credentials import ai_available
     from app.services.ideas import landscape as service
 
     text = (text or "")[:20000]
-    has_key = bool(current_openai_key())
+    has_key = ai_available()
 
     found = await _search_cached(text, title or "", query, has_key)
     found.items.extend(_published_ideas(db, user_id, found))

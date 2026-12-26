@@ -293,6 +293,7 @@ setup_metrics(app)
 
 from app.routes.account_routes import router as account_router
 from app.routes.agent_discovery_routes import router as agent_discovery_router
+from app.routes.agent_link_routes import router as agent_link_router
 from app.routes.agent_oauth_routes import router as agent_oauth_router
 from app.routes.api_keys_routes import router as api_keys_router
 from app.routes.api_v1_routes import files_router as deck_files_router
@@ -324,6 +325,7 @@ app.include_router(auth_router)
 app.include_router(oauth_router)
 app.include_router(voice_agent_router)
 app.include_router(voice_live_router)
+app.include_router(agent_link_router)
 app.include_router(integration_router)
 app.include_router(api_v1_router)
 app.include_router(deck_files_router)

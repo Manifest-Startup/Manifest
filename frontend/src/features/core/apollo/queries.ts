@@ -1795,6 +1795,7 @@ const AI_KEY_STATUS_FIELDS = `
   configured
   source
   last4
+  agent
 `;
 
 export const GET_AI_KEY_STATUS: TypedDocumentNode<GetAiKeyStatusData, Record<string, never>> = gql`

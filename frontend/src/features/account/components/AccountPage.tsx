@@ -480,15 +480,17 @@ const AccountPage: React.FC = () => {
     {
       id: "connections",
       label: "AI & sign-in",
-      summary: "The OpenAI key Manifest uses for generation, and the account you sign in with.",
+      summary: "What Manifest uses for generation, and the account you sign in with.",
       icon: "sparkles",
       status: aiKey
         ? aiKey.source === "user"
           ? { text: `OpenAI key ••${aiKey.last4 ?? ""}`, tone: "ok" }
-          : { text: "Add your OpenAI key", tone: "warn" }
+          : aiKey.source === "agent"
+            ? { text: `${aiKey.agent}, no key`, tone: "ok" }
+            : { text: "Set up AI", tone: "warn" }
         : null,
       items: [
-        { anchor: "ai-key", label: "OpenAI API key", keywords: "ai key openai byok generation gpt model" },
+        { anchor: "ai-key", label: "AI", keywords: "ai key openai claude code codex agent byok generation gpt model" },
         { anchor: "apollo-key", label: "Apollo.io API key", keywords: "apollo prospects customers leads contacts key" },
         { anchor: "open-media", label: "Open Media sign-in", keywords: "login account passkey password two-step 2fa messages pitch shorts" },
       ],
@@ -496,8 +498,8 @@ const AccountPage: React.FC = () => {
         <>
           <SettingsCard
             id="ai-key"
-            title="OpenAI key"
-            description="Manifest runs on your own OpenAI account, so you only pay OpenAI for what you generate. The key is verified, encrypted and never shown again."
+            title="AI"
+            description="Manifest runs on Claude Code or Codex on your computer, with no key, or on your own OpenAI key, which is verified, encrypted and never shown again."
           >
             <AiKeySection />
           </SettingsCard>

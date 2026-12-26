@@ -8,11 +8,11 @@ description: "Generate and read Manifest's startup documents: Business Model Can
 The goal is to get the founder from idea to execution, so every idea should end up with real, specific documents. There are two writers:
 
 - **You, the agent they are talking to.** The default whenever there is no key: write the documents yourself and save them. No key is needed, and never ask the person to add one for this; don't settle for Manifest's generic template text either.
-- **Manifest, on the person's own OpenAI key.** Only when `ai_key_status` shows `configured: true` or the person asks for it.
+- **Manifest, on the person's own OpenAI key.** Only when `ai_key_status` shows `source: "user"` or the person asks for it.
 
 ## Choose the writer
 1. Read the idea with `idea`; thin input gives thin documents, so ask one or two sharp questions if the description is vague.
-2. `ai_key_status`. If configured, use **Generate with Manifest** below (check `my_cost_preflight` first and mention large costs).
+2. `ai_key_status`. If `source` is `user`, use **Generate with Manifest** below (check `my_cost_preflight` first and mention large costs).
 3. If not configured, or the person asks you to write it, use **Write it yourself**.
 4. If documents already exist and look like generic templates (phrases like "time-constrained operators dealing with a fragmented workflow"), they were made without a key: offer to rewrite them.
 

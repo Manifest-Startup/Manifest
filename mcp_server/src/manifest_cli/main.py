@@ -1001,6 +1001,7 @@ def cmd_bridge(ctx: Context, argv: list[str]) -> int:
             setup.save(settings, saved_path)
         except (OSError, ValueError) as exc:
             raise CliError(f"Couldn't save the bridge settings: {exc}") from exc
+        _set_up_drafts(ctx)
         default = settings.agents.get(settings.default)
         return bridge.install(
             ["--config", str(saved_path)],
@@ -1014,6 +1015,23 @@ def cmd_bridge(ctx: Context, argv: list[str]) -> int:
     return bridge.run(
         pool, port=settings.port, extra_origins=settings.origins, out=ctx.out, voice=settings.voice
     )
+
+
+def _set_up_drafts(ctx: Context) -> None:
+    """What drafting with the person's own agent needs besides the bridge: the ACP adapters and
+    a signed-in CLI (ADR 0033). Voice works without either, so nothing here stops the install."""
+    from manifest_cli import acp_agents
+
+    if not acp_agents.install_adapters(ctx.out) or config.token():
+        return
+    if not sys.stdin.isatty():
+        ctx.out.write("To draft in Manifest with your agent too, run: manifest login\n")
+        return
+    ctx.out.write("Sign in once, so Manifest can draft with your agent and no key.\n")
+    try:
+        cmd_login(ctx, [])
+    except CliError as exc:
+        ctx.out.write(f"Not signed in ({exc}). Later, run: manifest login\n")
 
 
 def _bridge_settings(ns: argparse.Namespace, saved_path: Path) -> tuple[Any, bool]:

@@ -35,5 +35,6 @@ Short records of decisions that shape Manifest's architecture, in Michael Nygard
 - [0030 — The agent is the model](0030-the-agent-is-the-model.md)
 - [0031 — Similar ideas reads the evidence](0031-similar-ideas-reads-the-evidence.md)
 - [0032 — An idea is shared as a pitch deck, by link](0032-an-idea-is-shared-as-a-pitch-deck.md)
+- [0033 — Your own agent is Manifest's model, over ACP](0033-your-own-agent-is-manifests-model.md)
 
 Notes for agents: add a record when a change moves ownership of data between systems, adds an external dependency, or removes a feature. Keep each under a page and link the code and docs it governs.

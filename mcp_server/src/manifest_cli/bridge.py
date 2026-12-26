@@ -45,6 +45,7 @@ import subprocess
 import sys
 import threading
 import time
+from collections.abc import Callable
 from pathlib import Path
 from typing import TYPE_CHECKING, Any, TextIO
 
@@ -395,6 +396,7 @@ class Bridge:
         # natural-voice extra, issue #108); None when it's off on purpose or not possible.
         self.speech_problem = speech_problem
         self.lock = asyncio.Lock()
+        self.link: Any = None  # Manifest's AI work on this computer's agent (agent_link)
 
     @property
     def agent(self) -> LocalAgent:
@@ -410,6 +412,7 @@ class Bridge:
             "agent": self.agent.name,
             **self.pool.status(),
             "voice": self.voice_url,
+            "drafts": self.link.status if self.link else None,
             "interrupt": True,  # a hung-up /turn stops the agent's answer
             # The natural voice (POST /speak), once its model has loaded.
             "speech": self.speech.voice if self.speech and self.speech.ready else None,
@@ -907,6 +910,7 @@ async def serve(
     origins: tuple[str, ...] = DEFAULT_ORIGINS,
     out: TextIO,
     voice: str | None = None,
+    drafts: bool = False,
 ) -> None:
     from manifest_cli import local_voice
 
@@ -966,6 +970,7 @@ async def serve(
                 agent, origins=origins, voice=voice or local_voice.DEFAULT_VOICE, out=out
             )
         )
+    link_task = _start_drafts(bridge, pool, log) if drafts else None
     status = pool.status()
     names = ", ".join(a["name"] for a in status["agents"]) or "none"
     folder = (pool.settings.agents.get(pool.current_key or "") or setup.AgentProfile()).folder
@@ -1002,11 +1007,25 @@ async def serve(
         try:
             await server.serve_forever()
         finally:
-            if voice_task:
-                voice_task.cancel()
+            background = [task for task in (voice_task, link_task) if task]
+            for task in background:
+                task.cancel()
+            await asyncio.gather(*background, return_exceptions=True)
             if secure:
                 secure.close()
             pool.stop()
+
+
+def _start_drafts(bridge: Bridge, pool: AgentPool, log: Callable[[str], None]) -> asyncio.Task:
+    """Answer Manifest's own AI work with this computer's agent, with no key (ADR 0033)."""
+    from manifest_cli import agent_link, local_voice
+
+    bridge.link = agent_link.AgentLink(
+        lambda: agent_link.choose_agent(pool.settings, pool.ready_keys()),
+        log,
+        parallel=4 if local_voice.enough_memory() else 2,
+    )
+    return asyncio.ensure_future(bridge.link.run())
 
 
 async def _start_https(bridge: Bridge, out: TextIO) -> asyncio.Server | None:
@@ -1276,7 +1295,7 @@ def run(
     origins = DEFAULT_ORIGINS + tuple(o.rstrip("/") for o in extra_origins)
     try:
         with contextlib.suppress(KeyboardInterrupt):
-            asyncio.run(serve(agent, port=port, origins=origins, out=out, voice=voice))
+            asyncio.run(serve(agent, port=port, origins=origins, out=out, voice=voice, drafts=True))
     except BridgeError as exc:
         out.write(f"{exc}\n")
         return 1

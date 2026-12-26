@@ -70,7 +70,7 @@ Write the idea the way you'd say it. Manifest shows what already exists, drafts 
 | **Contribution records**: a private record of what you put into an idea (a record, not an investment) | Account |
 | **Manifest Voice**: hands-free navigation and commands | Everywhere, when signed in |
 | **GitHub**: start a repository from an idea, seeded from its drafts | Account → GitHub |
-| **Your own OpenAI key**, no markup; Manifest never pays for or proxies your AI use | Account → AI |
+| **Your own Claude Code or Codex**, no key, or your own OpenAI key, no markup; Manifest never pays for or proxies your AI use | Account → AI |
 | **Try it without an account**, then continue with Open Media to keep your work | `/` and `/login` |
 
 Install it on Mac, Windows, Linux or Android from [`/download`](https://manifeststartup.com/download) (it is the website in its own window, always the latest release), or join the iPhone beta.
@@ -231,7 +231,7 @@ Supabase / PostgreSQL   (or in-memory demo mode locally)
 | --- | --- | --- |
 | Home | `/` | What Manifest does; try an idea without signing up |
 | How it works | `/learn-more` | The steps, each optional |
-| Pricing | `/pricing` | Free; AI runs on your own OpenAI key |
+| Pricing | `/pricing` | Free; AI runs on your own agent or OpenAI key |
 | Download | `/download` | Install the app, or join the iPhone beta |
 | Ideas | `/ideas`, `/ideas/:id/:aspect` | Your workspace |
 | Notes | `/notes` | Dictated and typed notes |
@@ -266,7 +266,7 @@ Manifest is **live** at [manifeststartup.com](https://manifeststartup.com) and f
 - Everything Manifest writes is a **draft**, a starting point and not legal, financial or investment advice. Patent notes need professional review.
 - **Contribution records are records, not investments.** Manifest does not offer investing, SAFEs or crowdfunding.
 - **Builders join ideas by invitation**; browsing ideas to join isn't built yet. Market research, finding people and drafting outreach are early and run through your AI assistant.
-- AI features run on **each person's own OpenAI key** (Account → AI). Pitch short video needs a Google GenAI key on the server.
+- AI features run on **each person's own Claude Code or Codex** (no key, through `manifest bridge`) or **their own OpenAI key** (Account → AI). Pitch short video needs a Google GenAI key on the server.
 - The MCP package installs from this repository; it is not on PyPI yet.
 - This public repository started from a cleaned snapshot on 2026-11-14; earlier private history (which held customer data and company records) is not published. Releases up to v2.51.2 were published under MIT and stay MIT.
 

@@ -325,7 +325,7 @@
   {
    "name": "ai_key_status",
    "title": "Ai key status",
-   "description": "Whether you have your own OpenAI key saved (never the key itself).",
+   "description": "What Manifest's AI runs on: your own agent on your computer (source \"agent\", no key), or your OpenAI key (never the key itself).",
    "inputSchema": {
     "type": "object",
     "properties": {},

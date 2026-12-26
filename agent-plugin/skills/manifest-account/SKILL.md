@@ -16,7 +16,7 @@ description: "Manage a person's Manifest account: profile, signed-in sessions (b
 - `logout_user` signs this session out (needs `confirm: true`): from an agent that disconnects you, and the person reconnects Manifest in their AI app to use it again. Only when they ask you to disconnect.
 
 ## AI key and spend
-- `ai_key_status` (never returns the key), `remove_openai_api_key` (needs `confirm: true`).
+- `ai_key_status` (never returns the key; `source: "agent"` means the app drafts with their own Claude Code or Codex through `manifest bridge`, with no key; to set that up they run `curl -fsSL https://manifeststartup.com/voice.sh | sh` once), `remove_openai_api_key` (needs `confirm: true`).
 - Adding a key: `start_integration_connection` with serviceId `openai` (or `apollo`) returns `connectUrl`, a Manifest page where the person pastes it. The key never passes through chat or your context. Give them the link and its message, then check `ai_key_status`.
 - `my_cost_dashboard` (spend this month by feature), `my_cost_preflight`, `set_variable_cost_cap` (monthly USD cap, or pause AI spend).
 

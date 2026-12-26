@@ -24,7 +24,7 @@ class STTService:
         self.router = AIRouter()
         self.default_model = os.getenv("VOICE_AGENT_TRANSCRIBE_MODEL", self.DEFAULT_MODEL)
 
-        if self.router.is_available():
+        if self.router.has_key():
             logger.info("[STT] AIRouter initialized for transcription")
         else:
             logger.warning("[STT] AIRouter not configured")
@@ -50,7 +50,7 @@ class STTService:
         Returns:
             Transcript text or None if transcription failed
         """
-        if not self.router.is_available():
+        if not self.router.has_key():
             logger.warning("[STT] AIRouter not available")
             return None
 
@@ -112,7 +112,7 @@ class STTService:
 
     def is_available(self) -> bool:
         """Check if the STT service is available."""
-        return self.router.is_available()
+        return self.router.has_key()
 
 
 stt_service = STTService()

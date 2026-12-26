@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "4c8a4754543e844c6bd0dee6debf283faf94efe61a308b84e1fb77804498fe46",
+ "catalog_sha256": "1742233c1a5c9f468ebfacfcec8498b10767692e22f62dcf29a14e1678f1c384",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -492,7 +492,7 @@
   {
    "name": "ai_key_status",
    "title": "Ai key status",
-   "description": "Whether you have your own OpenAI key saved (never the key itself).",
+   "description": "What Manifest's AI runs on: your own agent on your computer (source \"agent\", no key), or your OpenAI key (never the key itself).",
    "inputSchema": {
     "type": "object",
     "properties": {},
@@ -508,7 +508,7 @@
    "_call": {
     "via": "graphql",
     "field": "aiKeyStatus",
-    "document": "query AiKeyStatus { aiKeyStatus { configured source last4 } }",
+    "document": "query AiKeyStatus { aiKeyStatus { configured source last4 agent } }",
     "variables": []
    }
   },
@@ -6146,7 +6146,7 @@
    "_call": {
     "via": "graphql",
     "field": "removeOpenaiApiKey",
-    "document": "mutation RemoveOpenaiApiKey { removeOpenaiApiKey { configured source last4 } }",
+    "document": "mutation RemoveOpenaiApiKey { removeOpenaiApiKey { configured source last4 agent } }",
     "variables": []
    }
   },

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "fe2d6cd5da93185d85937d537af3b97952c29c169912e23ead205de2f46dfd91",
+ "schema_sha256": "2d1f45ded13be4fa8092d4058c3ecf158c21790fd89d3c13934ba5b7c177bc1b",
  "operations": [
   {
    "name": "me",
@@ -296,10 +296,10 @@
    "name": "aiKeyStatus",
    "command": "ai-key-status",
    "kind": "query",
-   "description": "Whether you have your own OpenAI key saved (never the key itself).",
+   "description": "What Manifest's AI runs on: your own agent on your computer (source \"agent\", no key), or your OpenAI key (never the key itself).",
    "destructive": false,
    "returns": "AiKeyStatus!",
-   "selection": "{ configured source last4 }",
+   "selection": "{ configured source last4 agent }",
    "args": []
   },
   {
@@ -2314,7 +2314,7 @@
    "description": "Store the customer's own OpenAI key (validated, encrypted at rest).",
    "destructive": false,
    "returns": "AiKeyStatus!",
-   "selection": "{ configured source last4 }",
+   "selection": "{ configured source last4 agent }",
    "args": [
     {
      "name": "apiKey",
@@ -2334,7 +2334,7 @@
    "description": "Remove your saved OpenAI key; AI features stop until you add one again.",
    "destructive": true,
    "returns": "AiKeyStatus!",
-   "selection": "{ configured source last4 }",
+   "selection": "{ configured source last4 agent }",
    "args": []
   },
   {

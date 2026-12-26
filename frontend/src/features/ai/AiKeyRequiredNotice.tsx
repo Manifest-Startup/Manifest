@@ -10,7 +10,7 @@ const AiKeyRequiredNotice: React.FC = () => {
   useEffect(() => {
     const show = () =>
       setMessage(
-        "AI drafting uses your own OpenAI key. Add it once in Account to continue.",
+        "AI drafting uses Claude Code or Codex on your computer, or your own OpenAI key. Set up either in Account.",
         "info",
         12000,
         { url: AI_KEY_SETTINGS_PATH, label: "Add your key" },
