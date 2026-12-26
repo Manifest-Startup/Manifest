@@ -43,6 +43,8 @@ local-voice = [
 natural-voice = [
     "mlx-audio>=0.6.7; sys_platform == 'darwin' and platform_machine == 'arm64'",
     "misaki[en]>=0.9; sys_platform == 'darwin' and platform_machine == 'arm64'",
+    # 2.16 removed torch.jit.script, which the voice's text model still uses.
+    "torch<2.16; sys_platform == 'darwin' and platform_machine == 'arm64'",
     # misaki downloads this at runtime and exits when it can't (uv tool installs): ship it.
     "en-core-web-sm @ https://github.com/explosion/spacy-models/releases/download/en_core_web_sm-3.8.0/en_core_web_sm-3.8.0-py3-none-any.whl ; sys_platform == 'darwin' and platform_machine == 'arm64'",
 ]
