@@ -1,4 +1,5 @@
 import React from "react";
+import { ArrowRightIcon, CloseIcon } from "features/common-ui/icons";
 import { Link } from "react-router-dom";
 import { StatusIcon } from "features/common-ui/StatusIcon";
 import { useMessage } from "../context/MessageContext";
@@ -24,14 +25,12 @@ const MessageBanner = () => {
         {message.link && (
           <Link to={message.link.url} onClick={clearMessage} className="manifest-toast-link">
             {message.link.label}
-            <span aria-hidden="true">→</span>
+            <ArrowRightIcon size="xs" />
           </Link>
         )}
       </div>
       <button onClick={clearMessage} className="manifest-toast-close" aria-label="Dismiss" type="button">
-        <svg aria-hidden="true" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m6 6 12 12M18 6 6 18" />
-        </svg>
+        <CloseIcon size="sm" />
       </button>
     </div>
   );

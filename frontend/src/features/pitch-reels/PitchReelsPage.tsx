@@ -7,6 +7,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, HeartIcon, MessageIcon, RepostIcon, ShareIcon, VolumeIcon, VolumeOffIcon } from "features/common-ui/icons";
 import { useNavigate } from "react-router-dom";
 import { useMutation, useQuery, useReactiveVar } from "@apollo/client/react";
 
@@ -75,146 +76,6 @@ const timeAgoLabel = (createdAt: string) => {
 
   return `${Math.floor(deltaHours / 24)}d ago`;
 };
-
-const VolumeIcon = ({ muted }: { muted: boolean }) => (
-  <svg
-    className="h-5 w-5"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    {muted ? (
-      <>
-        <path
-          d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.9}
-        />
-        <path
-          d="m16 9 5 6M21 9l-5 6"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.9}
-        />
-      </>
-    ) : (
-      <>
-        <path
-          d="M11 5 6.5 9H3v6h3.5l4.5 4V5Z"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          strokeWidth={1.9}
-        />
-        <path
-          d="M16 9.5a4 4 0 0 1 0 5"
-          strokeLinecap="round"
-          strokeWidth={1.9}
-        />
-        <path
-          d="M18.7 6.8a7.5 7.5 0 0 1 0 10.4"
-          strokeLinecap="round"
-          strokeWidth={1.9}
-        />
-      </>
-    )}
-  </svg>
-);
-
-const HeartIcon = ({ active }: { active: boolean }) => (
-  <svg
-    className="h-6 w-6"
-    fill={active ? "currentColor" : "none"}
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      d="M12 20.5 4.7 13.7A4.8 4.8 0 1 1 11.5 6.9L12 7.4l.5-.5a4.8 4.8 0 1 1 6.8 6.8L12 20.5Z"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={active ? 0 : 1.9}
-    />
-  </svg>
-);
-
-const CommentIcon = () => (
-  <svg
-    className="h-6 w-6"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      d="M7 18.5 3.5 21V6.5A2.5 2.5 0 0 1 6 4h12A2.5 2.5 0 0 1 20.5 6.5v8A2.5 2.5 0 0 1 18 17H7Z"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.9}
-    />
-  </svg>
-);
-
-const ShareIcon = () => (
-  <svg
-    className="h-6 w-6"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path d="M8 12 16 7" strokeLinecap="round" strokeWidth={1.9} />
-    <path d="m8 12 8 5" strokeLinecap="round" strokeWidth={1.9} />
-    <circle cx="18" cy="6" r="2.5" strokeWidth={1.9} />
-    <circle cx="6" cy="12" r="2.5" strokeWidth={1.9} />
-    <circle cx="18" cy="18" r="2.5" strokeWidth={1.9} />
-  </svg>
-);
-
-const RepostIcon = ({ active }: { active: boolean }) => (
-  <svg
-    className="h-6 w-6"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      d="M17 2.5 20.5 6 17 9.5M3.5 11V9a3 3 0 0 1 3-3h14M7 21.5 3.5 18 7 14.5M20.5 13v2a3 3 0 0 1-3 3h-14"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={active ? 2.6 : 1.9}
-    />
-  </svg>
-);
-
-const ArrowIcon = () => (
-  <svg
-    className="h-4 w-4"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      d="m9 5 7 7-7 7"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={2}
-    />
-  </svg>
-);
-
-const CloseIcon = () => (
-  <svg
-    className="h-5 w-5"
-    fill="none"
-    viewBox="0 0 24 24"
-    stroke="currentColor"
-  >
-    <path
-      d="m6 6 12 12M18 6 6 18"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      strokeWidth={1.9}
-    />
-  </svg>
-);
 
 interface ActionButtonProps {
   icon: React.ReactNode;
@@ -828,9 +689,7 @@ const PitchReelsPage: React.FC = () => {
             disabled={activeIndex === 0}
             onClick={() => scrollToClip(activeIndex - 1)}
           >
-            <span className="rotate-180">
-              <ArrowIcon />
-            </span>
+            <ChevronLeftIcon />
           </Button>
           <Button
             variant="ghost"
@@ -839,7 +698,7 @@ const PitchReelsPage: React.FC = () => {
             disabled={activeIndex >= clips.length - 1}
             onClick={() => scrollToClip(activeIndex + 1)}
           >
-            <ArrowIcon />
+            <ChevronRightIcon />
           </Button>
         </div>
       </header>
@@ -963,7 +822,7 @@ const PitchReelsPage: React.FC = () => {
                         className="manifest-reel-sound"
                         aria-label={muted ? "Enable sound" : "Mute sound"}
                       >
-                        <VolumeIcon muted={muted} />
+                        {muted ? <VolumeOffIcon /> : <VolumeIcon />}
                       </button>
                     </>
                   ) : (
@@ -1019,7 +878,7 @@ const PitchReelsPage: React.FC = () => {
                     {clip.canReact && (
                       <>
                         <ActionButton
-                          icon={<HeartIcon active={isLiked} />}
+                          icon={<HeartIcon filled={isLiked} />}
                           ariaLabel={`${isLiked ? "Unlike" : "Like"} ${titlePlain}`}
                           count={likeCount}
                           onClick={() => void toggleLike(clip)}
@@ -1027,7 +886,7 @@ const PitchReelsPage: React.FC = () => {
                           testId={`short-like-${clip.id}`}
                         />
                         <ActionButton
-                          icon={<CommentIcon />}
+                          icon={<MessageIcon />}
                           ariaLabel={`Comment on ${titlePlain}`}
                           count={commentCount}
                           onClick={() => {
@@ -1037,7 +896,7 @@ const PitchReelsPage: React.FC = () => {
                           testId={`short-comment-${clip.id}`}
                         />
                         <ActionButton
-                          icon={<RepostIcon active={isReshared} />}
+                          icon={<RepostIcon />}
                           ariaLabel={`${isReshared ? "Undo repost of" : "Repost"} ${titlePlain} on Open Media`}
                           count={reshareCount}
                           onClick={() => void toggleReshare(clip)}
@@ -1061,7 +920,7 @@ const PitchReelsPage: React.FC = () => {
                         onClick={() => handleOpenWorkspace(clip.workspacePath)}
                         aria-label={`Open workspace for ${titlePlain}`}
                       >
-                        Open idea <ArrowIcon />
+                        Open idea <ChevronRightIcon size="sm" />
                       </Button>
                     ) : clip.sourceUrl ? (
                       <Button
@@ -1070,7 +929,7 @@ const PitchReelsPage: React.FC = () => {
                         aria-label={`View ${titlePlain} on ${clip.creatorRole}`}
                         data-testid={`short-source-${clip.id}`}
                       >
-                        View on {clip.creatorRole} <ArrowIcon />
+                        View on {clip.creatorRole} <ChevronRightIcon size="sm" />
                       </Button>
                     ) : null}
                     {clip.ideaId && clip.creatorId !== viewerUserId && (

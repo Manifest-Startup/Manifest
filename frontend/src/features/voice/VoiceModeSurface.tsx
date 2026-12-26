@@ -1,28 +1,11 @@
 import React, { memo, useEffect, useRef, useState } from "react";
+import { ChevronUpIcon, CloseIcon, MicIcon, MinusIcon, MoreIcon, PauseIcon } from "features/common-ui/icons";
 
 import VoiceLiveTranscript from "./VoiceLiveTranscript";
 import type { VoiceSessionState } from "./useVoiceIdeaSession";
 import "./voicePanel.css";
 
 type VoiceModeSurfaceMode = "overlay" | "page";
-
-export const VoiceMicIcon = () => (
-  <svg
-    width="18"
-    height="18"
-    fill="none"
-    stroke="currentColor"
-    viewBox="0 0 24 24"
-    aria-hidden="true"
-  >
-    <rect x="9" y="3" width="6" height="12" rx="3" strokeWidth="1.6" />
-    <path
-      d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3m-3 0h6"
-      strokeWidth="1.6"
-      strokeLinecap="round"
-    />
-  </svg>
-);
 
 interface VoiceModeSurfaceProps {
   audioRef: React.RefObject<HTMLAudioElement | null>;
@@ -103,7 +86,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
       <header className="manifest-voice-header">
         <div className="manifest-voice-heading">
           <span className="manifest-voice-mark">
-            <VoiceMicIcon />
+            <MicIcon size="sm" />
           </span>
           <div>
             <h2>Manifest voice</h2>
@@ -128,21 +111,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
               title={isCompact ? "Expand" : "Minimize"}
               onClick={() => setIsCompact((value) => !value)}
             >
-              <svg
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  d={isCompact ? "m7 14 5-5 5 5" : "M6 12h12"}
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
+              {isCompact ? <ChevronUpIcon /> : <MinusIcon />}
             </button>
           ) : null}
           {mode === "overlay" || state.isActive ? (
@@ -156,20 +125,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
               onClick={close}
               type="button"
             >
-              <svg
-                width="18"
-                height="18"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-                aria-hidden="true"
-              >
-                <path
-                  d="m6 6 12 12M18 6 6 18"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              </svg>
+              <CloseIcon />
             </button>
           ) : null}
         </div>
@@ -191,7 +147,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
                 onClick={() => void onStartSession()}
                 type="button"
               >
-                <VoiceMicIcon />
+                <MicIcon size="sm" />
                 {landingLayout
                   ? "Use microphone and start"
                   : "Start conversation"}
@@ -263,18 +219,9 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
                 onClick={state.isPaused ? onResumeSession : onPauseSession}
               >
                 {state.isPaused ? (
-                  <VoiceMicIcon />
+                  <MicIcon size="sm" />
                 ) : (
-                  <svg
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    fill="currentColor"
-                    aria-hidden="true"
-                  >
-                    <rect x="4" y="3" width="2" height="10" rx="1" />
-                    <rect x="10" y="3" width="2" height="10" rx="1" />
-                  </svg>
+                  <PauseIcon size="sm" />
                 )}
                 {state.isPaused ? "Resume" : "Pause"}
               </button>
@@ -299,17 +246,7 @@ const VoiceModeSurface: React.FC<VoiceModeSurfaceProps> = ({
                 aria-expanded={isDetailsOpen}
                 onClick={() => setIsDetailsOpen((value) => !value)}
               >
-                <svg
-                  width="18"
-                  height="18"
-                  fill="currentColor"
-                  viewBox="0 0 24 24"
-                  aria-hidden="true"
-                >
-                  <circle cx="5" cy="12" r="1.5" />
-                  <circle cx="12" cy="12" r="1.5" />
-                  <circle cx="19" cy="12" r="1.5" />
-                </svg>
+                <MoreIcon />
               </button>
             ) : null}
             {state.isListening && onSubmitTurn ? (

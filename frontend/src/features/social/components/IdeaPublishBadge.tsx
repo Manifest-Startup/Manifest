@@ -1,4 +1,5 @@
 import React from "react";
+import { CheckIcon, PlusIcon } from "features/common-ui/icons";
 
 import { useIdeaPublishToggle } from "features/social/hooks/useIdeaPublishToggle";
 import type { PublishBadgeSize } from "features/social/publish/publishBadgeStyles";
@@ -6,7 +7,7 @@ import {
   publishBadgeButtonBaseClass,
   publishBadgeButtonSizeClass,
   publishBadgeDraftClass,
-  publishBadgeIconBoxClass,
+  publishBadgeIconSize,
   publishBadgePublishedClass,
 } from "features/social/publish/publishBadgeStyles";
 
@@ -39,7 +40,7 @@ const IdeaPublishBadge: React.FC<IdeaPublishBadgeProps> = ({
     : "Not published. Click to publish for discovery and pitch shorts.";
 
   const sizeCls = publishBadgeButtonSizeClass(size);
-  const iconCls = publishBadgeIconBoxClass(size);
+  const iconSize = publishBadgeIconSize(size);
   const stateCls = published ? publishBadgePublishedClass : publishBadgeDraftClass;
   const burstCls = justPublishedBurst ? "manifest-publish-pop" : "";
 
@@ -62,26 +63,7 @@ const IdeaPublishBadge: React.FC<IdeaPublishBadgeProps> = ({
         ${className}
       `.replace(/\s+/g, " ").trim()}
     >
-      <svg viewBox="0 0 24 24" fill="none" className={iconCls} aria-hidden>
-        {published ? (
-          <path
-            d="M9 12.5 11.2 14.5 15.5 9.5"
-            stroke="currentColor"
-            strokeWidth="2.4"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        ) : (
-          <>
-            <path
-              d="M12 8.5v7M8.5 12h7"
-              stroke="currentColor"
-              strokeWidth="2.2"
-              strokeLinecap="round"
-            />
-          </>
-        )}
-      </svg>
+      {published ? <CheckIcon size={iconSize} /> : <PlusIcon size={iconSize} />}
     </button>
   );
 };

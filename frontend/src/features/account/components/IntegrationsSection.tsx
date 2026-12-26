@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { CircleCheckIcon, CircleXIcon, SearchIcon } from 'features/common-ui/icons';
 import { useQuery, useMutation } from '@apollo/client/react';
 import { useSearchParams } from 'react-router-dom';
 import { useMessage } from 'features/notifications/context/MessageContext';
@@ -10,11 +11,6 @@ import {
   START_INTEGRATION_CONNECTION,
 } from 'features/core/apollo/queries';
 import OtherPartners from './OtherPartners';
-import { 
-  HiSearch,
-  HiOutlineCheckCircle,
-  HiXCircle
-} from 'react-icons/hi';
 import {
   getIntegrationCatalogEntry,
   integrationCatalog,
@@ -32,25 +28,6 @@ const PlaceholderIcon: React.FC<{ className?: string; letter: string }> = ({ cla
     {letter}
   </span>
 );
-
-// Wrapper components for react-icons v5 compatibility
-const CheckIcon: React.FC<{ className?: string }> = ({ className }) => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore - react-icons v5 type compatibility
-  return <HiOutlineCheckCircle className={className} />;
-};
-
-const SearchIcon: React.FC<{ className?: string }> = ({ className }) => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore - react-icons v5 type compatibility
-  return <HiSearch className={className} />;
-};
-
-const XIcon: React.FC<{ className?: string }> = ({ className }) => {
-  // eslint-disable-next-line @typescript-eslint/ban-ts-comment
-  // @ts-ignore - react-icons v5 type compatibility
-  return <HiXCircle className={className} />;
-};
 
 interface Integration {
   id: IntegrationCatalogEntry['id'];
@@ -98,7 +75,7 @@ const IntegrationCard: React.FC<IntegrationCardProps> = ({
           <h4 className="truncate text-sm font-semibold text-theme-primary">{integration.name}</h4>
           {integration.connected && (
             <span className="inline-flex shrink-0 items-center gap-0.5 text-xs font-medium text-green-700 dark:text-green-400">
-              <CheckIcon className="h-3.5 w-3.5" />
+              <CircleCheckIcon size="xs" />
               {integration.linked ? 'Linked' : 'Added as partner'}
             </span>
           )}
@@ -394,7 +371,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
 
       {/* Search Bar */}
       <div className="relative mb-6">
-        <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 w-5 h-5" />
+        <SearchIcon className="absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400" />
         <input
           type="text"
           placeholder="Search integrations…"
@@ -451,7 +428,7 @@ const IntegrationsSection: React.FC<{ showHeader?: boolean }> = ({ showHeader = 
 
       {!integrationsLoading && filteredIntegrations.length === 0 && (
         <div className="text-center py-12">
-          <XIcon className="mx-auto w-12 h-12 text-gray-300 mb-4" />
+          <CircleXIcon className="mx-auto mb-4 text-gray-300" size="hero" />
           <p className="text-theme-secondary font-medium">No integrations found matching your search.</p>
         </div>
       )}

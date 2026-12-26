@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
+import { CheckIcon, ChevronDownIcon, CopyIcon, KeyIcon, MonitorIcon, TerminalIcon } from "features/common-ui/icons";
 import { Link } from "react-router-dom";
-import { FiCheck, FiChevronDown, FiCopy, FiKey, FiMonitor, FiTerminal } from "react-icons/fi";
 
 import { trackEvent } from "features/analytics/projectAnalytics";
 import { BRAND } from "features/marketing/brand";
@@ -36,7 +36,7 @@ const steps = [
   { title: "Approve each step", copy: "It stops for what only you can do, like signing in." },
 ];
 
-const icons = { app: FiMonitor, plugin: FiTerminal } as const;
+const icons = { app: MonitorIcon, plugin: TerminalIcon } as const;
 const tints = { app: "var(--mf-blue)", plugin: "var(--mf-text)" } as const;
 
 const PromptCard: React.FC<{ item: StartPrompt; index: number }> = ({ item, index }) => {
@@ -62,7 +62,7 @@ const PromptCard: React.FC<{ item: StartPrompt; index: number }> = ({ item, inde
     >
       <div className="flex items-start gap-4">
         <span className="mf-icon shrink-0" style={vars({ "--c": tints[item.id] })} aria-hidden="true">
-          <Icon className="h-[1.1rem] w-[1.1rem]" />
+          <Icon />
         </span>
         <div className="min-w-0">
           <h2 id={`start-${item.id}`} className="text-[1.3rem] font-semibold tracking-[-0.022em]">
@@ -100,13 +100,13 @@ const PromptCard: React.FC<{ item: StartPrompt; index: number }> = ({ item, inde
           onClick={() => setOpen((value) => !value)}
         >
           {open ? "Show less" : "Read the whole prompt"}
-          <FiChevronDown aria-hidden="true" className={open ? "rotate-180" : undefined} />
+          <ChevronDownIcon className={open ? "rotate-180" : undefined} size="sm" />
         </button>
       </div>
 
       <div className="mt-6 flex flex-wrap items-center gap-x-4 gap-y-3">
         <button type="button" className="mf-cta" onClick={() => void onCopy()}>
-          {copied === "copied" ? <FiCheck aria-hidden="true" /> : <FiCopy aria-hidden="true" />}
+          {copied === "copied" ? <CheckIcon size="sm" /> : <CopyIcon size="sm" />}
           {copied === "copied" ? "Copied" : "Copy prompt"}
         </button>
         <span role="status" className="mf-muted text-sm">
@@ -121,7 +121,7 @@ const PromptCard: React.FC<{ item: StartPrompt; index: number }> = ({ item, inde
       <ul className="mt-7 grid gap-2.5 border-t border-[var(--mf-border)] pt-6">
         {item.outcomes.map((outcome) => (
           <li key={outcome} className="flex items-center gap-2.5 text-[0.95rem]">
-            <FiCheck aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: "var(--mf-green)" }} />
+            <CheckIcon style={{ color: "var(--mf-green)" }} size="sm" />
             {outcome}
           </li>
         ))}
@@ -167,7 +167,7 @@ const StartPage: React.FC = () => (
 
     <section className="mf-reveal mx-auto mb-28 mt-24 max-w-2xl text-center">
       <span className="mf-icon mx-auto" style={vars({ "--c": "var(--mf-green)" })} aria-hidden="true">
-        <FiKey className="h-[1.1rem] w-[1.1rem]" />
+        <KeyIcon />
       </span>
       <h2 className="mf-display mt-6 text-[clamp(1.75rem,3.5vw,2.5rem)]">Your keys never pass through your AI.</h2>
       <p className="mf-muted mx-auto mt-4 max-w-xl text-[1.05rem] leading-7">

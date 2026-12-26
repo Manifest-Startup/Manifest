@@ -120,7 +120,7 @@ select {
 }
 
 /* Status colour lives on the icon only; surfaces stay neutral (WEBSITE_CONSISTENCY). */
-.manifest-status-icon { color: var(--text-secondary); }
+.manifest-status-icon { display: inline-flex; color: var(--text-secondary); }
 .manifest-status-icon[data-tone="error"] { color: var(--danger); }
 .manifest-status-icon[data-tone="success"] { color: var(--success); }
 .manifest-status-icon[data-tone="warning"] { color: #b25000; }
@@ -152,7 +152,7 @@ select {
   display: flex; align-items: flex-start; gap: 8px;
   color: var(--text-secondary); font-size: 0.875rem; line-height: 1.45;
 }
-.manifest-inline-message .manifest-status-icon { width: 16px; height: 16px; margin-top: 1px; }
+.manifest-inline-message .manifest-status-icon { margin-top: 1px; }
 .manifest-inline-message[data-tone="error"] { color: var(--danger); }
 .manifest-inline-message[data-tone="success"] { color: var(--text-primary); }
 .manifest-inline-message a, .manifest-inline-message button { font-weight: 600; text-decoration: underline; text-underline-offset: 2px; }
@@ -2856,7 +2856,6 @@ summary:focus-visible,
 .manifest-reel-tags span { padding: 3px 8px; border-radius: 4px; background: var(--bg-tertiary); font-size: .75rem; color: var(--text-secondary); }
 .manifest-reel-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 24px 0 16px; padding-top: 12px; border-top: 1px solid var(--border-primary); }
 .manifest-reel-action { display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; min-width: 44px; padding: 8px 10px; border-radius: 6px; color: var(--text-secondary); font-size: .8125rem; }
-.manifest-reel-action svg { width: 19px; height: 19px; }
 .manifest-reel-action:hover, .manifest-reel-action.is-active { background: var(--bg-tertiary); color: var(--text-primary); }
 .manifest-reels-empty { min-height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 32px; text-align: center; color: var(--text-secondary); }
 .manifest-reels-empty h2 { color: var(--text-primary); font-weight: 600; }
@@ -2976,7 +2975,7 @@ summary:focus-visible,
 }
 .manifest-sidebar-icon {
   display: inline-flex; align-items: center; justify-content: center;
-  width: 30px; height: 30px; border-radius: 8px;
+  width: 34px; height: 34px; border-radius: 9px;
   color: var(--text-secondary);
   transition: background-color 160ms var(--sb-ease), color 160ms var(--sb-ease), transform 160ms var(--sb-ease), opacity 200ms var(--sb-ease);
 }
@@ -3000,10 +2999,10 @@ summary:focus-visible,
 .manifest-sidebar-sort:hover { color: var(--text-primary); }
 .manifest-sidebar-sort select {
   appearance: none; -webkit-appearance: none;
-  height: 28px; padding: 0 18px 0 6px; border: 0; border-radius: 6px;
+  height: 28px; padding: 0 20px 0 6px; border: 0; border-radius: 6px;
   background: transparent; color: inherit; font-size: var(--read-size-2); font-weight: 400; letter-spacing: inherit; cursor: pointer;
 }
-.manifest-sidebar-sort svg { position: absolute; right: 4px; width: 10px; height: 10px; pointer-events: none; }
+.manifest-sidebar-sort svg { position: absolute; right: 2px; pointer-events: none; }
 
 .manifest-sidebar-scroll { padding: 4px 8px 16px; overscroll-behavior: contain; }
 .manifest-sidebar-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
@@ -3024,10 +3023,10 @@ summary:focus-visible,
 .manifest-sidebar-row:active { background: var(--sb-active); }
 
 .manifest-sidebar-disclosure {
-  flex-shrink: 0; width: 12px; height: 12px; color: var(--text-tertiary);
+  color: var(--text-tertiary);
   transition: transform 260ms var(--sb-ease);
 }
-.manifest-sidebar-disclosure[data-open="true"] { transform: rotate(90deg); }
+.manifest-sidebar-disclosure.is-open { transform: rotate(90deg); }
 .manifest-sidebar-label {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
   font-weight: 500; line-height: 1.4;
@@ -3050,13 +3049,13 @@ summary:focus-visible,
 .manifest-sidebar-row:focus-within .manifest-sidebar-actions > *,
 .manifest-sidebar-row[data-selected="true"] .manifest-sidebar-actions > *,
 .manifest-sidebar-actions[data-published="true"] > [data-testid="idea-publish-badge"] { opacity: 1; }
-.manifest-sidebar-delete { width: 26px; height: 26px; color: var(--text-tertiary); }
+.manifest-sidebar-delete { width: 30px; height: 30px; color: var(--text-tertiary); }
 .manifest-sidebar-delete:hover { color: var(--danger); background: color-mix(in srgb, var(--danger) 10%, transparent); }
 @media (hover: none), (pointer: coarse) {
   .manifest-sidebar-actions > * { opacity: 1; }
 }
 
-.manifest-sidebar-aspects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 8px 14px; }
+.manifest-sidebar-aspects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 8px 18px; }
 .manifest-sidebar-aspects > li { animation: manifest-sidebar-aspect-in 300ms var(--sb-ease) both; animation-delay: calc(var(--i, 0) * 26ms); }
 .manifest-sidebar-aspect {
   position: relative; display: block; line-height: 34px; width: 100%;
@@ -3135,7 +3134,6 @@ summary:focus-visible,
   background: var(--bg-tertiary); color: var(--text-tertiary);
   box-shadow: inset 0 0 0 1px var(--border-primary);
 }
-.manifest-ideas-empty-glyph svg { width: 24px; height: 24px; }
 .manifest-ideas-empty-title { color: var(--text-primary); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.024em; }
 .manifest-ideas-empty-copy { margin-top: 6px; color: var(--text-secondary); font-size: 0.875rem; line-height: 1.55; }
 .manifest-ideas-empty-action { margin-top: 20px; }

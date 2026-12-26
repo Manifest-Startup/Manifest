@@ -6,6 +6,7 @@ import React, {
   useRef,
   useState,
 } from "react";
+import { type IconProps, AlertIcon, ArrowRightIcon, CheckIcon, CloseIcon, DocumentIcon, GlobeIcon, MessageIcon, PlusIcon, SearchIcon, SparklesIcon } from "features/common-ui/icons";
 import { useApolloClient, useMutation } from "@apollo/client/react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
@@ -203,86 +204,21 @@ const Highlighted: React.FC<{ text: string; query?: string }> = ({
   );
 };
 
-const Glyph: React.FC<{
-  name: RowIcon | "search" | "clear" | "check" | "warn";
-  className?: string;
-}> = ({ name, className = "h-4 w-4" }) => {
-  const common = {
-    className,
-    viewBox: "0 0 24 24",
-    fill: "none",
-    stroke: "currentColor",
-    strokeWidth: 1.8,
-    strokeLinecap: "round" as const,
-    strokeLinejoin: "round" as const,
-    "aria-hidden": true,
-  };
-  switch (name) {
-    case "search":
-      return (
-        <svg {...common}>
-          <circle cx="11" cy="11" r="7" />
-          <path d="m20 20-3.5-3.5" />
-        </svg>
-      );
-    case "ask":
-      return (
-        <svg {...common} fill="currentColor" stroke="none">
-          <path d="M12 2.5c.4 3.9 1.6 6.3 3.4 7.7 1.4 1.1 3.3 1.6 6.1 1.8-2.8.2-4.7.7-6.1 1.8-1.8 1.4-3 3.8-3.4 7.7-.4-3.9-1.6-6.3-3.4-7.7C7.2 12.7 5.3 12.2 2.5 12c2.8-.2 4.7-.7 6.1-1.8 1.8-1.4 3-3.8 3.4-7.7Z" />
-        </svg>
-      );
-    case "plus":
-      return (
-        <svg {...common}>
-          <path d="M12 5v14M5 12h14" />
-        </svg>
-      );
-    case "idea":
-      return (
-        <svg {...common}>
-          <path d="M7 3.5h7l4 4V20a.5.5 0 0 1-.5.5h-10A.5.5 0 0 1 7 20V3.5Z" />
-          <path d="M14 3.5V8h4M10 12.5h5M10 16h5" />
-        </svg>
-      );
-    case "published":
-      return (
-        <svg {...common}>
-          <circle cx="12" cy="12" r="8.5" />
-          <path d="M3.5 12h17M12 3.5c2.4 2.5 3.5 5.3 3.5 8.5s-1.1 6-3.5 8.5c-2.4-2.5-3.5-5.3-3.5-8.5s1.1-6 3.5-8.5Z" />
-        </svg>
-      );
-    case "message":
-      return (
-        <svg {...common}>
-          <path d="M20.5 12c0 4.1-3.8 7.5-8.5 7.5-1.2 0-2.3-.2-3.3-.6L4 20l1.2-3.6C4.1 15.1 3.5 13.6 3.5 12c0-4.1 3.8-7.5 8.5-7.5s8.5 3.4 8.5 7.5Z" />
-        </svg>
-      );
-    case "arrow":
-      return (
-        <svg {...common}>
-          <path d="M5 12h13M13 6.5 18.5 12 13 17.5" />
-        </svg>
-      );
-    case "clear":
-      return (
-        <svg {...common} strokeWidth={2.4}>
-          <path d="m8.5 8.5 7 7M15.5 8.5l-7 7" />
-        </svg>
-      );
-    case "check":
-      return (
-        <svg {...common} strokeWidth={2.2}>
-          <path d="m5 12.5 4.5 4.5L19 7.5" />
-        </svg>
-      );
-    case "warn":
-      return (
-        <svg {...common} strokeWidth={2}>
-          <path d="M12 7v6M12 17h.01" />
-        </svg>
-      );
-  }
+const GLYPHS: Record<RowIcon | "search" | "clear" | "check" | "warn", React.FC<IconProps>> = {
+  search: SearchIcon,
+  ask: SparklesIcon,
+  plus: PlusIcon,
+  idea: DocumentIcon,
+  published: GlobeIcon,
+  message: MessageIcon,
+  arrow: ArrowRightIcon,
+  clear: CloseIcon,
+  check: CheckIcon,
+  warn: AlertIcon,
 };
+
+const Glyph: React.FC<IconProps & { name: keyof typeof GLYPHS }> = ({ name, size = "sm", ...props }) =>
+  React.createElement(GLYPHS[name], { size, ...props });
 
 const ActivityStep: React.FC<{ activity: LiveActivity }> = ({ activity }) => (
   <div className={`us-step is-${activity.status}`}>
@@ -292,7 +228,7 @@ const ActivityStep: React.FC<{ activity: LiveActivity }> = ({ activity }) => (
       ) : (
         <Glyph
           name={activity.status === "done" ? "check" : "warn"}
-          className="h-3.5 w-3.5"
+          size="xs"
         />
       )}
     </span>
@@ -1014,7 +950,7 @@ const UniversalSearch: React.FC = () => {
                   <span className="us-field-icon">
                     <Glyph
                       name={asking ? "ask" : "search"}
-                      className="h-[22px] w-[22px]"
+                      size="md"
                     />
                   </span>
                   <label
@@ -1048,7 +984,7 @@ const UniversalSearch: React.FC = () => {
                       className="us-clear"
                       aria-label="Clear search"
                     >
-                      <Glyph name="clear" className="h-3 w-3" />
+                      <Glyph name="clear" size="xs" />
                     </button>
                   ) : null}
                 </div>
@@ -1104,7 +1040,7 @@ const UniversalSearch: React.FC = () => {
         <div className="flex h-6 w-6 flex-none items-center justify-center">
           <Glyph
             name="search"
-            className="h-[0.95rem] w-[0.95rem] text-gray500 dark:text-gray300"
+            className="text-gray500 dark:text-gray300"
           />
         </div>
         <span className="min-w-0 flex-1 truncate text-left text-[0.9375rem] font-medium tracking-[-0.01em] text-neutral800 dark:text-white/95">
@@ -1126,7 +1062,8 @@ const UniversalSearch: React.FC = () => {
       >
         <Glyph
           name="search"
-          className="h-4 w-4 text-gray500 dark:text-gray300"
+          size="md"
+          className="text-gray500 dark:text-gray300"
         />
       </button>
 

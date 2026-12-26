@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { ArrowUpIcon, CloseIcon, ExternalLinkIcon, KeyboardIcon, MicIcon, MicOffIcon, PencilIcon, RestartIcon } from 'features/common-ui/icons';
 import { Link } from 'react-router-dom';
 
 import type { LiveActivity, LiveVoiceError, LiveVoicePhase, LiveVoiceState } from './liveVoice';
@@ -91,20 +92,6 @@ function useLiveMotion(
   }, [phase, muted, session.levelsRef, glowRef, orbRef]);
 }
 
-const Glyph: React.FC<{ d: string; size?: number; width?: number }> = ({ d, size = 18, width = 2 }) => (
-  <svg aria-hidden="true" fill="none" height={size} stroke="currentColor" viewBox="0 0 24 24" width={size}>
-    <path d={d} strokeLinecap="round" strokeLinejoin="round" strokeWidth={width} />
-  </svg>
-);
-
-const MIC = 'M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21';
-const MIC_OFF = `${MIC}M4 4l16 16`;
-const KEYS = 'M4 7h16v10H4zM7.5 10.5h.01M10.5 10.5h.01M13.5 10.5h.01M16.5 10.5h.01M8.5 14h7';
-const CLOSE = 'M7 7l10 10M17 7L7 17';
-const SEND = 'M12 19V5M6.5 10.5L12 5l5.5 5.5';
-const RESTART = 'M4.5 12a7.5 7.5 0 1 0 2.2-5.3M4.5 4v4.2h4.2';
-const PENCIL = 'M4 20h4.2L19.4 8.8a2 2 0 0 0 0-2.8l-1.4-1.4a2 2 0 0 0-2.8 0L4 15.8V20z';
-const OPEN_OUT = 'M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5';
 
 function statusLine(mood: Mood, action: LiveActivity | undefined): { text: string; kind: string } {
   if (action?.status === 'confirm' && mood !== 'thinking') return { text: 'Say “yes” to confirm', kind: 'confirm' };
@@ -238,7 +225,7 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
           value={draft}
         />
         <button aria-label="Send" className="lv-send" disabled={!draft.trim()} type="submit">
-          <Glyph d={SEND} size={14} width={2.5} />
+          <ArrowUpIcon size="sm" />
         </button>
       </form>
     );
@@ -254,7 +241,7 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
       >
         <span className="lv-line lv-line--heard">{lastUser.text}</span>
         <span aria-hidden="true" className="lv-heard__edit">
-          <Glyph d={PENCIL} size={11} width={2} />
+          <PencilIcon size="xs" />
           Edit
         </span>
       </button>
@@ -310,7 +297,7 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
             <span className="lv-connect__title">{connect.reconnect ? 'Reconnect Open Media' : 'Continue with Open Media'}</span>
             <span className="lv-connect__sub">Opens in a new tab. The call stays on.</span>
           </span>
-          <Glyph d={OPEN_OUT} size={15} width={2} />
+          <ExternalLinkIcon size="sm" />
         </a>
       ) : null}
 
@@ -318,11 +305,11 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
         <div aria-label="Get unstuck" className="lv-chips lv-rescue" data-testid="live-voice-rescue" role="group">
           <span className="lv-rescue__hint">Not getting it?</span>
           <button className="lv-chip lv-chip--icon" onClick={() => typeInstead(lastUser?.text)} type="button">
-            <Glyph d={KEYS} size={15} width={1.8} />
+            <KeyboardIcon size="sm" />
             Type it instead
           </button>
           <button className="lv-chip lv-chip--icon" onClick={() => void startOver()} type="button">
-            <Glyph d={RESTART} size={14} width={2} />
+            <RestartIcon size="sm" />
             Start over
           </button>
         </div>
@@ -375,7 +362,7 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
           ) : null}
           {!blocked && !typing && !error ? (
             <button aria-label="Type instead" className="lv-btn lv-btn--type" onClick={() => setTyping(true)} type="button">
-              <Glyph d={KEYS} size={17} width={1.8} />
+              <KeyboardIcon />
             </button>
           ) : null}
           {live ? (
@@ -386,21 +373,21 @@ const LiveVoicePanel: React.FC<LiveVoicePanelProps> = ({ session, layout = 'dock
               onClick={toggleMute}
               type="button"
             >
-              <Glyph d={state.muted ? MIC_OFF : MIC} size={17} />
+              {state.muted ? <MicOffIcon /> : <MicIcon />}
             </button>
           ) : !blocked && !connecting && !error ? (
             <button className="lv-pill" data-testid="live-voice-start" onClick={() => void start()} type="button">
-              <Glyph d={MIC} size={15} width={2.2} />
+              <MicIcon size="sm" />
               Talk
             </button>
           ) : null}
           {live ? (
             <button aria-label="End" className="lv-btn lv-btn--end" onClick={onClose ?? (() => void end())} type="button">
-              <Glyph d={CLOSE} size={15} width={2.4} />
+              <CloseIcon />
             </button>
           ) : onClose ? (
             <button aria-label="Close voice" className="lv-btn" onClick={onClose} type="button">
-              <Glyph d={CLOSE} size={15} width={2.4} />
+              <CloseIcon />
             </button>
           ) : null}
         </div>

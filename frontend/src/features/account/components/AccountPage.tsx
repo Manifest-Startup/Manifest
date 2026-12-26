@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { UploadIcon } from "features/common-ui/icons";
 import { useApolloClient, useMutation, useQuery, useReactiveVar } from "@apollo/client/react";
 import { useSearchParams } from "react-router-dom";
 
@@ -566,9 +567,7 @@ const AccountPage: React.FC = () => {
             description="Bring ideas in from Apple Notes or Google Keep, or download your workspace as a backup."
           >
             <Button type="button" variant="secondary" onClick={() => setIsImportExportOpen(true)} data-testid="import-export-button">
-              <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M4 16v1a3 3 0 0 0 3 3h10a3 3 0 0 0 3-3v-1m-4-8-4-4m0 0L8 8m4-4v12" />
-              </svg>
+              <UploadIcon />
               Import / Export Ideas
             </Button>
           </SettingsCard>

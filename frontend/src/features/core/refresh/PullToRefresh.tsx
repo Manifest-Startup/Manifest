@@ -9,6 +9,7 @@
  *  3. every query on screen is fetched again, so notes and documents show the latest.
  */
 import React, { useEffect, useRef, useState } from "react";
+import { ArrowDownIcon, CheckIcon, SpinnerIcon } from "features/common-ui/icons";
 import { useApolloClient } from "@apollo/client/react";
 import type { ApolloClient } from "@apollo/client";
 import { SYNC_NOW_EVENT } from "features/vault/cloudSync";
@@ -157,18 +158,9 @@ export const PullToRefresh: React.FC = () => {
       aria-live="polite"
     >
       <span className="flex items-center gap-2 rounded-full bg-white/95 px-3 py-1.5 text-xs font-medium text-neutral900 shadow-md ring-1 ring-black/5 dark:bg-neutral800/95 dark:text-white dark:ring-white/10">
-        <svg
-          aria-hidden="true"
-          viewBox="0 0 24 24"
-          className={`h-4 w-4 ${turning ? "animate-spin" : ""}`}
-          style={turning ? undefined : { transform: `rotate(${Math.min(1, pull / PULL_THRESHOLD) * 180}deg)` }}
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-        >
-          {phase === "done" ? <path d="M5 12l5 5L20 7" /> : turning ? <path d="M12 3a9 9 0 1 0 9 9" /> : <path d="M12 5v14M6 13l6 6 6-6" />}
-        </svg>
+        {phase === "done" ? <CheckIcon size="sm" /> : turning ? <SpinnerIcon size="sm" /> : (
+          <ArrowDownIcon size="sm" style={{ transform: `rotate(${Math.min(1, pull / PULL_THRESHOLD) * 180}deg)` }} />
+        )}
         {LABELS[phase]}
       </span>
     </div>
