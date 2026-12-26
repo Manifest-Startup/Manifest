@@ -50,7 +50,7 @@ import {
   getSimilarIdeasEntry,
 } from 'features/core/apollo/localState';
 import { client } from 'features/core/apollo/client';
-import { getLandscapeEntry, refreshLandscape } from 'features/ideas/utils/landscape';
+import { refreshLandscape } from 'features/ideas/utils/landscape';
 
 // Contexts
 import { useMessage } from "features/notifications/context/MessageContext";
@@ -226,8 +226,8 @@ const updateSimilarIdeasEntry = (
   });
 };
 
-/** How many words must differ before typing refreshes the similar-ideas landscape again. */
-const LANDSCAPE_MIN_CHANGED_WORDS = 8;
+/** How long the note must rest before its market research is asked for again. */
+const RESEARCH_PAUSE_MS = 4000;
 
 // Idea component integrates TipTap editor for editing and auto-saving idea content with debounce.
 interface IdeaProps {
@@ -457,6 +457,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     ideaSnapshotRef.current = ideaData?.idea || null;
   }, [ideaData]);
 
+  const researchedIdeaRef = useRef<string | null>(null);
   useEffect(() => {
     if (!currentIdeaId || ideaData?.idea?.ideaId !== currentIdeaId) {
       return;
@@ -464,10 +465,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
     const backendSimilarIdeas = ideaData?.idea?.similarIdeas || '';
 
-    // Opening an idea shows its landscape right away, not only after the next keystroke.
+    // Opening an idea asks for its research every time: the note may have changed elsewhere, or been
+    // left before the last edit was looked up. Unchanged, the saved one comes straight back.
     const loadedIdeaId = currentIdeaId;
     const noteText = ideaData?.idea?.description || '';
-    if (!getLandscapeEntry(landscapeVar(), loadedIdeaId).data) {
+    if (researchedIdeaRef.current !== loadedIdeaId) {
+      researchedIdeaRef.current = loadedIdeaId;
       void refreshLandscape(client, loadedIdeaId, {
         text: noteText,
         title: ideaData?.idea?.title || '',
@@ -671,41 +674,15 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     }, 1200)
   ).current;
 
-  // The words the similar-ideas landscape was last refreshed for.
-  const landscapeWordsRef = useRef<{ ideaId: string; words: Set<string> } | null>(null);
-  // Debounced background task updater
-  const debouncedBackgroundTasks = useRef(
-    debounce(async (content: string) => {
-      logIdea('debouncedBackgroundTasks called', { content });
-      const activeIdeaId = currentIdeaIdRef.current;
-      if (!content || !activeIdeaId) return;
-      
-      // Extract plain text from HTML for better AI processing
-      const plainText = content.replace(/<[^>]*>/g, '').trim();
-      if (!plainText || plainText.length < 10) {
-        logIdea('Skipping background tasks - content too short');
-        return;
-      }
-      
-      // Similar ideas only change when the idea does: a few edited words don't warrant another
-      // search (and AI summary on the founder's key) every time typing pauses.
-      const words = new Set(plainText.toLowerCase().split(/\W+/).filter(Boolean));
-      const previous = landscapeWordsRef.current;
-      if (previous && previous.ideaId === activeIdeaId) {
-        let changed = 0;
-        words.forEach((word) => { if (!previous.words.has(word)) changed += 1; });
-        previous.words.forEach((word) => { if (!words.has(word)) changed += 1; });
-        if (changed < LANDSCAPE_MIN_CHANGED_WORDS) {
-          logIdea('Skipping landscape refresh - small change', { changed });
-          return;
-        }
-      }
-      landscapeWordsRef.current = { ideaId: activeIdeaId, words };
-      logIdea('Refreshing related idea insights', { ideaId: activeIdeaId, contentLength: plainText.length });
-
-      // Similar ideas and their summary (written by AI when the founder has a key).
-      await refreshLandscape(client, activeIdeaId, { text: content });
-    }, 2000) // Increased debounce to 2 seconds to avoid too many calls
+  const titleRef = useRef('');
+  // Once writing pauses, ask for the note's market research again. The server answers with what is
+  // saved unless the words that matter changed, so asking is cheap.
+  const debouncedResearch = useRef(
+    debounce(() => {
+      const ideaId = currentIdeaIdRef.current;
+      const text = contentRef.current || ideaSnapshotRef.current?.description || '';
+      if (ideaId) void refreshLandscape(client, ideaId, { text, title: titleRef.current ?? '' });
+    }, RESEARCH_PAUSE_MS)
   ).current;
 
   // Log similar ideas from Redux
@@ -742,6 +719,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
   // Add local state for the title
   const [title, setTitle] = useState("");
+  titleRef.current = title;
   const titleInputRef = useRef<HTMLInputElement>(null);
   // Track whether the user is actively editing the title so we don't overwrite
   // the input value from a background update or need to imperatively blur.
@@ -885,10 +863,10 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       logger.log("[Idea] Cleaning up debounced saveIdea on unmount");
       debouncedSave.cancel();
       throttledTitleSave.cancel();
-      debouncedBackgroundTasks.cancel();
+      debouncedResearch.cancel();
       clearScheduledRefetches();
     };
-  }, [debouncedSave, throttledTitleSave, debouncedBackgroundTasks]);
+  }, [debouncedSave, throttledTitleSave, debouncedResearch]);
 
   const prevIdeaIdRef = useRef<string | null>(null);
 
@@ -905,7 +883,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     // 2️⃣ Cancel timers so they don't run against the new ideaId/context
     debouncedSave.cancel();
     throttledTitleSave.cancel();
-    debouncedBackgroundTasks.cancel();
+    debouncedResearch.cancel();
     clearScheduledRefetches();
 
     // 3️⃣ Reset local editor state for the new idea
@@ -999,6 +977,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     setTitle(nextTitle);
     syncIdeaTitleInCache(client.cache, currentIdeaId, nextTitle);
     throttledTitleSave(nextTitle, currentIdeaId);
+    debouncedResearch();
   };
 
   const handleTitleFocus = () => {
@@ -1050,7 +1029,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     if (hasChanged) {
       editorStatusVar('typing');
       debouncedSave(newContent, currentIdeaId);
-      debouncedBackgroundTasks(newContent);
+      debouncedResearch();
     }
   };
 

@@ -2,21 +2,22 @@
 
 from __future__ import annotations
 
+import re
 from datetime import datetime, timedelta, timezone
 from typing import Any
 
-from app.services.ideas.landscape import plain_text
+from app.services.ideas.landscape import STOPWORDS, plain_text
 from app.utils.logger import logger
 
 TABLE = "idea_market_research"
-# A few edited words don't make it another idea (the app uses the same number while typing).
-MIN_CHANGED_WORDS = 8
 KEEP = timedelta(days=30)
 RETRY_AI = timedelta(hours=1)  # after AI failed to read it
 
 
 def _words(note: str) -> set[str]:
-    return set(plain_text(note).lower().split())
+    """The words that say what the idea is. Swapping one ("bakeries" for "dentists") makes it another
+    idea; punctuation and words like "the" don't."""
+    return set(re.findall(r"\w+", plain_text(note).lower())) - STOPWORDS
 
 
 def load(db: Any, idea_id: str, note: str, *, ai: bool, agent: bool) -> dict[str, Any] | None:
@@ -29,7 +30,7 @@ def load(db: Any, idea_id: str, note: str, *, ai: bool, agent: bool) -> dict[str
             return None
         research = rows[0]["research"]
         age = datetime.now(timezone.utc) - datetime.fromisoformat(research["at"])
-        if len(_words(rows[0]["note"]) ^ _words(note)) >= MIN_CHANGED_WORDS or age > KEEP:
+        if _words(rows[0]["note"]) != _words(note) or age > KEEP:
             return None
         if research["problem"]:
             return research if age < RETRY_AI and research["agent"] == agent else None

@@ -21,6 +21,8 @@ const patch = (ideaId: string, next: Partial<LandscapeEntry>) => {
   landscapeVar({ ...all, [ideaId]: { ...getLandscapeEntry(all, ideaId), ...next } });
 };
 
+const latestRequest = new Map<string, number>();
+
 /** This idea's market research: saved with it, and redone by the server when the note changes. */
 export async function refreshLandscape(
   client: ApolloClient,
@@ -30,6 +32,11 @@ export async function refreshLandscape(
   const plain = plainNoteText(text);
   if (plain.length < 10) return;
 
+  // An older, slower answer must not replace a newer one.
+  const request = (latestRequest.get(ideaId) ?? 0) + 1;
+  latestRequest.set(ideaId, request);
+  const current = () => latestRequest.get(ideaId) === request;
+
   patch(ideaId, { loading: true, error: null });
   try {
     const { data } = await client.query({
@@ -37,10 +44,10 @@ export async function refreshLandscape(
       variables: { text: plain, title, ideaId },
       fetchPolicy: "network-only",
     });
-    patch(ideaId, { loading: false, data: data?.ideaLandscape ?? null });
+    if (current()) patch(ideaId, { loading: false, data: data?.ideaLandscape ?? null });
   } catch (error) {
     logError("Failed to load similar ideas", error);
-    patch(ideaId, { loading: false, error: error instanceof Error ? error.message : String(error) });
+    if (current()) patch(ideaId, { loading: false, error: error instanceof Error ? error.message : String(error) });
   }
 }
 

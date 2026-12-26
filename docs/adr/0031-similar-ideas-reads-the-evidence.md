@@ -22,12 +22,12 @@ The panel had good cited sources but left the thinking to the founder: a list of
 
 - **It takes about a third of the window** (420 to 560px, drag to change, never over half), so lines hold 50 or more characters and the note stays first. The edge is a fading hairline, the gap sits under the opening read, and nothing in the panel animates while the founder writes.
 
-- **Research is saved with its idea (2026-12-25).** `saved_research.py` keeps what was found and AI's read in `idea_market_research`, so opening an idea shows it at once on any device. It is redone when 8 or more words of the note change, when AI becomes able to read it, an hour after AI failed, or after 30 days. Empty searches are never kept, and neither is a `query` of the person's own.
+- **Research is saved with its idea (2026-12-25).** `saved_research.py` keeps what was found and AI's read in `idea_market_research`, so opening an idea shows it at once on any device. It is redone when a word that matters in the note or title changes (filler words and punctuation don't count), when AI becomes able to read it, an hour after AI failed, or after 30 days. Empty searches are never kept, and neither is a `query` of the person's own.
 - **An idea's made-up name doesn't steer the search**, the note's opening counts twice, and when nothing matches the whole note each phrase is searched alone.
 
 ## Consequences
 
-- The migration `20261225120000_idea_market_research.sql` makes the table. Until it is applied, research works but is done again each time.
+- The migration `20261226023746_idea_market_research.sql` makes the table. Until it is applied, research works but is done again each time.
 
 - `summary` stays for existing callers as the detail behind the read; its thirteen fixed leads are gone.
 - Reddit refuses automated access (HTTP 403), so it isn't a source. Hacker News comments stand in for conversations and skew technical.

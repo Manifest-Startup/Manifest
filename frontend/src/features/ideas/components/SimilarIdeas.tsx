@@ -432,6 +432,9 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       </header>
 
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
+        {landscape.loading && publicData ? (
+          <p className="manifest-document-updating" data-delayed role="status">Updating the market research…</p>
+        ) : null}
         {publicData && insight ? <InsightRead data={publicData} insight={insight} /> : null}
 
         {!insight && sources.length && publicData?.terms.length ? (

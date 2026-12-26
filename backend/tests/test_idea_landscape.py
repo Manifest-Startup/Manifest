@@ -924,17 +924,18 @@ def research(monkeypatch):
         calls.clear()
         kwargs = {"idea_id": "i1", **kwargs}
         found = asyncio.new_event_loop().run_until_complete(
-            ideas.read_landscape(db, "me", note, "Meals", **kwargs)
+            ideas.read_landscape(db, "me", note, case.title, **kwargs)
         )
         return found, list(calls)
 
-    return SimpleNamespace(run=run, db=db, ai=ai)
+    case = SimpleNamespace(run=run, db=db, ai=ai, title="Meals")
+    return case
 
 
 def test_research_is_saved_with_the_idea_and_not_done_again(research):
     first, work = research.run()
     assert work == ["search"]
-    again, work = research.run(NOTE + " Soon.")
+    again, work = research.run(NOTE.replace(".", "!") + " And that is it.")
     assert work == []
     assert again == first
 
@@ -943,6 +944,17 @@ def test_a_changed_note_is_researched_again(research):
     research.run()
     changed = NOTE + " It also sells solar panels to schools through county purchasing offices."
     assert research.run(changed)[1] == ["search"]
+
+
+def test_one_word_that_matters_is_enough_to_research_again(research):
+    research.run("An app that tells bakeries what to order for tomorrow.")
+    assert research.run("An app that tells dentists what to order for tomorrow.")[1] == ["search"]
+
+
+def test_a_new_title_is_researched_again(research):
+    research.run()
+    research.title = "Solar panels"
+    assert research.run()[1] == ["search"]
 
 
 def test_ai_reads_it_once_it_can(research):

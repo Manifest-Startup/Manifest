@@ -39,7 +39,7 @@ PER_SOURCE = 6
 MAX_TERMS = 6
 USER_AGENT = "ManifestLandscape/1.0 (+https://github.com/Manifest-Startup/Manifest)"
 
-_STOPWORDS = frozenset(
+STOPWORDS = frozenset(
     [
         "a",
         "about",
@@ -352,7 +352,7 @@ def _words(text: str) -> list[str]:
     # Punctuation ends a phrase: "library: neighbors" is two thoughts, not one.
     for word in re.findall(r"[a-z][a-z0-9+\-]*|[.,;:!?()\[\]\"“”]", plain_text(text).lower()):
         word = word.strip("-")
-        out.append(word if len(word) >= 3 and word not in _STOPWORDS else "")
+        out.append(word if len(word) >= 3 and word not in STOPWORDS else "")
     return out
 
 

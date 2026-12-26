@@ -29,6 +29,9 @@
 .manifest-document-state > :is(button, p + div:not(.manifest-idea-skeleton)) { margin-top: 20px; }
 .manifest-document-state .manifest-idea-skeleton { padding: 28px 0 0; }
 .manifest-document-updating { margin-bottom: 16px; color: var(--read-text-2); font-family: var(--read-sans); font-size: 0.875rem; }
+/* Saved research comes back at once, so the line only appears when there is a real wait. */
+.manifest-document-updating[data-delayed] { animation: manifest-updating-in 0.2s 0.8s both; }
+@keyframes manifest-updating-in { from { opacity: 0; } }
 .manifest-document-button {
   display: inline-flex;
   align-items: center;
