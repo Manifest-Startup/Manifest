@@ -1,5 +1,6 @@
 """Idea landscape: keyless public search for competitors, research and discussion."""
 
+import asyncio
 from types import SimpleNamespace
 
 import httpx
@@ -283,7 +284,7 @@ async def test_custom_query_replaces_note_terms():
 async def test_resolver_works_without_an_ai_key(monkeypatch):
     from app.graphql.resolvers.ideas import IdeasQuery
 
-    async def fake_search(text, title="", query=None, client=None, angles=None):
+    async def fake_search(text, title="", query=None, client=None, angles=None, market=None):
         return landscape.Landscape(
             query="meal plan",
             terms=["meal plan"],
@@ -799,3 +800,221 @@ async def test_epo_patents_one_per_family_in_english_with_a_reused_token(monkeyp
     assert found[0].url == "https://worldwide.espacenet.com/patent/search?q=pn%3DUS2024071234A1"
     assert found[0].snippet == "A system that builds a meal plan from receipts."
     assert found[0].kind == "patent"
+
+
+NAMED = (
+    "Run ML experiments overnight. LabLoop tests every change against a baseline. For a "
+    "Kaggle competition, LabLoop automates the experiments."
+)
+
+
+def test_the_ideas_own_made_up_name_does_not_steer_the_search():
+    terms = landscape.extract_terms(NAMED, "Labloop")
+    assert any("learning" in term for term in terms)
+    assert not any("labloop" in term for term in terms)
+    # A title made of ordinary words still leads.
+    assert "compost" in " ".join(landscape.extract_terms("Turn compost into soil.", "Compost"))
+
+
+def test_when_nothing_fits_the_whole_note_each_phrase_is_searched(monkeypatch):
+    asked = []
+
+    async def nothing(client, query):
+        asked.append(query)
+        return []
+
+    async def angles(client, phrases):
+        asked.append(("alone", *phrases))
+        return []
+
+    monkeypatch.setattr(landscape, "_SOURCES", (("OpenAlex", nothing, 4, "filter"),))
+    monkeypatch.setattr(landscape, "_search_angles", angles)
+    monkeypatch.setattr(landscape, "_follow_ups", _no_follow_ups)
+    asyncio.new_event_loop().run_until_complete(landscape.search_landscape(NAMED, "Labloop"))
+    phrases = [t for t in landscape.extract_terms(NAMED, "Labloop") if " " in t]
+    assert ("alone", *phrases) in asked
+
+
+async def _no_follow_ups(*_):
+    return [], []
+
+
+def test_an_empty_search_is_not_remembered_and_says_what_went_wrong(monkeypatch):
+    from app.graphql.resolvers import ideas
+
+    saved = []
+
+    async def rejected(_):
+        raise RuntimeError("OpenAI didn't accept your key (401).")
+
+    async def empty(*_, **__):
+        return landscape.Landscape(query="q", terms=["machine learning"])
+
+    monkeypatch.setattr(landscape, "problem_angles", rejected)
+    monkeypatch.setattr(landscape, "search_landscape", empty)
+    monkeypatch.setattr(ideas, "_get_ai_cache", lambda *_: None)
+    monkeypatch.setattr(ideas, "_set_ai_cache", lambda *args: saved.append(args))
+    _, problem = asyncio.new_event_loop().run_until_complete(
+        ideas._search_cached(NAMED, "Labloop", None, True)
+    )
+    assert "didn't accept your key" in problem
+    assert saved == []
+
+
+class ResearchDb:
+    """Two tables, enough for saved research: one row per idea, and which ideas are public."""
+
+    def __init__(self):
+        self.rows, self.public = {}, {"theirs"}
+
+    def table(self, name):
+        db, wanted = self, {}
+
+        class Query:
+            def __getattr__(self, _):
+                return lambda *a, **k: self
+
+            def eq(self, column, value):
+                wanted[column] = value
+                return self
+
+            def in_(self, column, values):
+                wanted[column] = values
+                return self
+
+            def upsert(self, row, **_):
+                db.rows[row["idea_id"]] = row
+                return self
+
+            def execute(self):
+                if name == "ideas":
+                    ids = wanted.get("idea_id") or []
+                    return SimpleNamespace(data=[{"idea_id": i} for i in ids if i in db.public])
+                row = db.rows.get(wanted.get("idea_id"))
+                return SimpleNamespace(data=[row] if row else [])
+
+        return Query()
+
+
+@pytest.fixture
+def research(monkeypatch):
+    """read_landscape on a fake search and AI; ``calls`` counts the work done."""
+    from app.graphql.resolvers import ideas
+
+    db, calls = ResearchDb(), []
+    ai = {"available": False, "agent": None}
+
+    async def search(*_, **__):
+        calls.append("search")
+        return landscape.Landscape(query="q", terms=["meal plan"], items=_items()), None
+
+    async def read(*_):
+        calls.append("read")
+        return {"take": []}, None
+
+    L = landscape.LandscapeItem
+    theirs = L(kind="idea", title="Meal plan", source="Manifest", idea_id="theirs")
+    monkeypatch.setattr(ideas, "_search_cached", search)
+    monkeypatch.setattr(ideas, "_read_cached", read)
+    monkeypatch.setattr(ideas, "_published_ideas", lambda *_: [theirs])
+    monkeypatch.setattr("app.services.ai.credentials.ai_available", lambda: ai["available"])
+    monkeypatch.setattr("app.services.ai.credentials.current_agent_user", lambda: ai["agent"])
+
+    def run(note=NOTE, **kwargs):
+        calls.clear()
+        kwargs = {"idea_id": "i1", **kwargs}
+        found = asyncio.new_event_loop().run_until_complete(
+            ideas.read_landscape(db, "me", note, case.title, **kwargs)
+        )
+        return found, list(calls)
+
+    case = SimpleNamespace(run=run, db=db, ai=ai, title="Meals")
+    return case
+
+
+def test_research_is_saved_with_the_idea_and_not_done_again(research):
+    first, work = research.run()
+    assert work == ["search"]
+    again, work = research.run(NOTE.replace(".", "!") + " And that is it.")
+    assert work == []
+    assert again == first
+
+
+def test_a_changed_note_is_researched_again(research):
+    research.run()
+    changed = NOTE + " It also sells solar panels to schools through county purchasing offices."
+    assert research.run(changed)[1] == ["search"]
+
+
+def test_one_word_that_matters_is_enough_to_research_again(research):
+    research.run("An app that tells bakeries what to order for tomorrow.")
+    assert research.run("An app that tells dentists what to order for tomorrow.")[1] == ["search"]
+
+
+def test_a_new_title_is_researched_again(research):
+    research.run()
+    research.title = "Solar panels"
+    assert research.run()[1] == ["search"]
+
+
+def test_ai_reads_it_once_it_can(research):
+    research.run()
+    research.ai["available"] = True
+    assert research.run()[1] == ["search", "read"]
+    assert research.run()[1] == []
+
+
+def test_an_idea_made_private_since_is_not_shown(research):
+    research.run()
+    research.db.public.clear()
+    assert research.run()[1] == ["search"]
+
+
+def test_a_different_search_is_neither_kept_nor_answered_from_the_saved_one(research):
+    research.run()
+    saved = dict(research.db.rows)
+    assert research.run(query="solar")[1] == ["search"]
+    assert research.db.rows == saved
+
+
+def test_research_that_ai_failed_to_read_waits_unless_an_agent_connects(research):
+    research.run()
+    row = research.db.rows["i1"]["research"]
+    row.update(problem="AI couldn't read these.", ai=True, agent=False)
+    research.ai["available"] = True
+    assert research.run()[1] == []
+    research.ai["agent"] = "me"
+    assert research.run()[1] == ["search", "read"]
+
+
+def test_reviews_come_from_known_apps_when_the_closest_ones_are_new(monkeypatch):
+    def app(title, ratings, url):
+        metric = f"4.8★ from {ratings} ratings · Free"
+        return landscape.LandscapeItem("product", title, "App Store", url, metric=metric)
+
+    new = app("Koi: Calm Habit Tracker", "13", "u/1")
+    found = [new, app("Habit Tracker", "150.1k", "u/2"), app("Sudoku", "900k", "u/3")]
+    asked = []
+
+    async def app_store(client, query):
+        return found if query == "habit tracker" else [new]
+
+    async def app_reviews(client, apps):
+        asked.extend(item.title for item in apps)
+        return []
+
+    async def nothing(*_):
+        return []
+
+    monkeypatch.setattr(landscape.market_sources, "app_store", app_store)
+    monkeypatch.setattr(landscape.market_sources, "app_reviews", app_reviews)
+    monkeypatch.setattr(landscape.public_data, "papers_by_year", nothing)
+
+    async def none(*_):
+        return True
+
+    monkeypatch.setattr(landscape.market_sources, "add_launch_years", none)
+    work = landscape._follow_ups(None, [new], ["calm habit", "habit tracker"])
+    _, extra = asyncio.new_event_loop().run_until_complete(work)
+    assert asked == ["Habit Tracker", "Koi: Calm Habit Tracker"]
+    assert [item.title for item in extra] == ["Habit Tracker"]

@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Refresh what US households spend, by type of household, for the market size picture (ADR 0031).
 
-    python3 scripts/update_consumer_spending.py
+    python3 scripts/update_consumer_spending.py            # everything
+    python3 scripts/update_consumer_spending.py TOTALEXP   # only these items
 
 Reads the Consumer Expenditure Surveys through the public BLS API (no key, 25 requests a day; this
 uses about 14) and writes backend/app/services/ideas/consumer_spending.json. BLS publishes once a
@@ -44,6 +45,7 @@ ITEMS = {
     "AUDIO": "TV, music, games and audio gear",
     "READING": "books and reading",
     "CASHCONT": "gifts and donations",
+    "TOTALEXP": "everything they buy",
 }
 GROUPS = {
     "household": {
@@ -82,8 +84,9 @@ def ask(series: list[str]) -> dict[str, dict[str, float]]:
 
 
 def main() -> None:
+    items = {code: ITEMS[code] for code in sys.argv[1:]} or ITEMS
     groups = [ALL, *(code for cut in GROUPS.values() for code in cut)]
-    wanted = [f"CXU{item}{group}M" for item in ("CONSUNIT", *ITEMS) for group in groups]
+    wanted = [f"CXU{item}{group}M" for item in ("CONSUNIT", *items) for group in groups]
     batches = [wanted[i : i + 25] for i in range(0, len(wanted), 25)]
     with ThreadPoolExecutor(4) as pool:
         found = {k: v for batch in pool.map(ask, batches) for k, v in batch.items()}
@@ -94,7 +97,12 @@ def main() -> None:
 
     homes = {group: value("CONSUNIT", group) for group in groups}
     out = {"year": int(year), "households": round(homes[ALL] * 1000), "spending": {}}
-    for item, label in ITEMS.items():
+    if items is not ITEMS:
+        kept = json.loads(OUT.read_text())
+        if kept["year"] != out["year"]:
+            sys.exit(f"{year} is out: refresh every item, so the years match")
+        out["spending"] = kept["spending"]
+    for item, label in items.items():
         average = value(item, ALL)
         if average is None:
             print(f"skipped {item}: not published")

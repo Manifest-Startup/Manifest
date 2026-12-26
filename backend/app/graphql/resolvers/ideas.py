@@ -291,6 +291,7 @@ class IdeasQuery:
         text: str,
         title: str | None = None,
         query: str | None = None,
+        idea_id: str | None = None,
     ) -> IdeaLandscape:
         """The world around a note: what exists, what people say, what's unknown, all cited.
 
@@ -307,33 +308,71 @@ class IdeasQuery:
         complain about, whether they pay, and what nothing nearby offers. `summary`
         holds more detail. With an OpenAI key the read is written for this idea and the problem
         behind it is searched too. Pass `query` to search your own words instead of the terms
-        taken from the note.
+        taken from the note. Pass `idea_id` with the note's text to keep the research with the
+        idea: it comes back at once next time and is redone only when the note changes.
         """
         user_id = get_current_user_id(info.context["request"])
-        return await read_landscape(info.context["db"], user_id, text, title, query)
+        if idea_id:
+            from app.services.ideas.collaboration import create_collaboration_service
+
+            collab = create_collaboration_service(info.context["db"])
+            if not await collab.check_access(idea_id, user_id, "view"):
+                raise Exception("Idea not found")
+        return await read_landscape(info.context["db"], user_id, text, title, query, idea_id)
 
 
 async def read_landscape(
-    db, user_id: str, text: str, title: str | None = None, query: str | None = None
+    db,
+    user_id: str,
+    text: str,
+    title: str | None = None,
+    query: str | None = None,
+    idea_id: str | None = None,
 ) -> IdeaLandscape:
-    """The one reader behind `idea_landscape` and the API's market research."""
-    from app.services.ai.credentials import ai_available
+    """The one reader behind `idea_landscape` and the API's market research. With ``idea_id`` (the
+    caller has checked access) the research is kept with the idea and reused until it changes."""
+    from app.services.ai.credentials import ai_available, current_agent_user
     from app.services.ideas import landscape as service
+    from app.services.ideas import saved_research
 
     text = (text or "")[:20000]
-    has_key = ai_available()
+    has_key = await asyncio.to_thread(ai_available)
+    note = f"{title or ''}\n{text}"
+    keep = bool(idea_id) and not (query and query.strip())
+    agent = keep and await asyncio.to_thread(current_agent_user) is not None
+    saved = None
+    if keep:
+        saved = await asyncio.to_thread(
+            saved_research.load, db, idea_id, note, ai=has_key, agent=agent
+        )
 
-    found = await _search_cached(text, title or "", query, has_key)
-    found.items.extend(_published_ideas(db, user_id, found))
-    ordered = service.mix_items(found.items)
+    if saved:
+        found, problem, read = service.from_dict(saved["found"]), saved["problem"], saved["read"]
+        ordered = found.items
+    else:
+        found, problem = await _search_cached(text, title or "", query, has_key)
+        found.items.extend(_published_ideas(db, user_id, found))
+        ordered = found.items = service.mix_items(found.items)
+        read = None
+        if has_key and ordered:
+            read, problem = await _read_cached(text or query or "", ordered)
+        if keep and service.found_anything(found):
+            research = {
+                "found": service.as_dict(found),
+                "read": read,
+                "problem": problem,
+                "ai": has_key,
+                "agent": agent,
+            }
+            await asyncio.to_thread(saved_research.save, db, idea_id, note, research)
+
     summary_by = "sources"
     insight = service.read_from_sources(ordered, found.sources, found.terms)
     said = {n for sentence in insight.take for n in sentence.citations}
     paragraphs = service.summarize_from_sources(ordered, found.terms, said)
-    problem = None
-    if has_key and ordered:
-        written, problem = await _read_cached(text or query or "", ordered)
-        if written and written[0].take:
+    if read is not None:
+        written = service.check_read(read, ordered, text or query or "")
+        if written[0].take:
             summary_by = "ai"
             insight, paragraphs = written
 
@@ -362,8 +401,8 @@ async def read_landscape(
 
 
 async def _search_cached(text: str, title: str, query: str | None, has_key: bool):
-    """One search of the public sources. Cached on its search terms, not the text, so small
-    edits reuse the same results."""
+    """(one search of the public sources, why AI could not help with it or None). Cached on its
+    search terms, not the text, so small edits reuse the same results."""
     from app.services.ideas import landscape as service
 
     terms = (
@@ -371,24 +410,27 @@ async def _search_cached(text: str, title: str, query: str | None, has_key: bool
         if query and query.strip()
         else service.extract_terms(text, title)
     )
-    key = "\x1f".join(["insight-2", "ai" if has_key else "", *terms])
+    key = "\x1f".join(["insight-4", "ai" if has_key else "", *terms])
     cached = _get_ai_cache("idea_landscape", key) if terms else None
+    problem = None
     if cached is None:
         angles: list[str] = []
+        market = None
         if has_key and terms:
             try:
-                angles = await service.problem_angles(text or query or "")
+                angles, market = await service.problem_angles(text or query or "")
             except Exception as exc:  # the note's own words still get searched
                 logger.warning(f"[idea_landscape] problem search failed: {exc}")
-        result = await service.search_landscape(text, title, query, angles=angles)
+                problem = _key_problem(str(exc))
+        result = await service.search_landscape(text, title, query, angles=angles, market=market)
         cached = service.as_dict(result)
-        if terms:
+        if service.found_anything(result):  # an empty search is tried again, never remembered
             _set_ai_cache("idea_landscape", key, cached)
-    return service.from_dict(cached)
+    return service.from_dict(cached), problem
 
 
 async def _read_cached(text: str, items: list):
-    """(the AI read of these exact sources, None), or (None, why it could not be written)."""
+    """(AI's raw read of these exact sources, None), or (None, why it could not be written)."""
     from app.services.ideas import landscape as service
 
     key = "\x1f".join(["insight-2", text, *(i.url or i.title for i in items)])
@@ -400,7 +442,7 @@ async def _read_cached(text: str, items: list):
             logger.warning(f"[idea_landscape] AI read failed: {exc}")
             return None, _key_problem(str(exc))
         _set_ai_cache("idea_landscape_insight", key, data)
-    return service.check_read(data, items, text), None
+    return data, None
 
 
 def _key_problem(error: str) -> str:
@@ -929,7 +971,9 @@ class IdeasMutation:
 
         try:
             file_bytes = base64.b64decode(file_content)
-            prepared_import = service.prepare_import(file_bytes, file_format, filename)
+            prepared_import = await asyncio.to_thread(
+                service.prepare_import, file_bytes, file_format, filename
+            )
             imported_ideas = prepared_import["ideas"]
             skipped_count += prepared_import["skipped_non_ideas"]
             errors.extend(prepared_import["warnings"])

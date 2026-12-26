@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "1742233c1a5c9f468ebfacfcec8498b10767692e22f62dcf29a14e1678f1c384",
+ "catalog_sha256": "6d657dc98e652ccb508589aa4cb1369778bd9f212fa7ead85cf3bec3e883fe94",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -4232,6 +4232,10 @@
      "query": {
       "type": "string",
       "description": "What to look for, in plain words."
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -4249,11 +4253,12 @@
    "_call": {
     "via": "graphql",
     "field": "ideaLandscape",
-    "document": "query IdeaLandscape($text: String!, $title: String, $query: String) { ideaLandscape(text: $text, title: $title, query: $query) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } gap { sentences { text citations quote basis } visual { kind takeaway note columns rows { source cells } points { label x y source } } } nextStep { text } } aiProblem } }",
+    "document": "query IdeaLandscape($text: String!, $title: String, $query: String, $ideaId: String) { ideaLandscape(text: $text, title: $title, query: $query, ideaId: $ideaId) { query terms items { kind title source url snippet year metric ideaId image screenshot price } sources { name ok count } aiAvailable summary { lead sentences { text citations quote } } summaryBy insight { take { text citations quote basis } cards { source problem audience relation difference } visuals { kind takeaway note columns rows { source cells } points { label x y source } } gap { sentences { text citations quote basis } visual { kind takeaway note columns rows { source cells } points { label x y source } } } nextStep { text } } aiProblem } }",
     "variables": [
      "text",
      "title",
-     "query"
+     "query",
+     "ideaId"
     ]
    }
   },
@@ -5765,7 +5770,7 @@
   {
    "name": "provisional_patent",
    "title": "Provisional patent",
-   "description": "Read the provisional patent draft generated for an idea.",
+   "description": "Read the provisional patent draft generated for an idea; empty until it is drafted.",
    "inputSchema": {
     "type": "object",
     "properties": {

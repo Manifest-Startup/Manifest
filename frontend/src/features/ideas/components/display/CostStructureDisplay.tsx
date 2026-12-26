@@ -10,6 +10,8 @@ import {
 interface CostStructureDisplayProps {
   cost: any;
   generationState?: DocumentGenerationState | null;
+  /** Shown when there are no costs and nothing is generating. */
+  emptyState?: React.ReactNode;
 }
 
 interface CostDriver {
@@ -469,6 +471,7 @@ const parseCostData = (cost: unknown) => {
 export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
   cost,
   generationState,
+  emptyState,
 }) => {
   const { setMessage } = useMessage();
 
@@ -489,7 +492,6 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
     return (
       <MarkdownDisplay
         content={cost}
-        fallbackMessage="No costs yet."
         title="Cost structure"
         generationState={generationState}
       />
@@ -502,22 +504,11 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
         <DocumentGenerationNotice
           state={generationState}
           title="Cost structure"
-          variant="cost-structure"
         />
       );
     }
 
-    return (
-      <div className="rounded-xl border border-dashed border-stone-300 bg-stone-50 px-6 py-10 text-center dark:border-neutral700 dark:bg-neutral900/60">
-        <h3 className="text-xl font-semibold tracking-tight text-neutral900 dark:text-white">
-          Cost Structure
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-gray500 dark:text-gray400">
-          Cost drivers will appear here once the business model canvas has
-          enough detail to infer the operating model.
-        </p>
-      </div>
-    );
+    return <>{emptyState}</>;
   }
 
   return (
@@ -527,7 +518,6 @@ export const CostStructureDisplay: React.FC<CostStructureDisplayProps> = ({
           layout="inline"
           state={generationState}
           title="Cost structure"
-          variant="cost-structure"
         />
       )}
       <header className="manifest-document-header">

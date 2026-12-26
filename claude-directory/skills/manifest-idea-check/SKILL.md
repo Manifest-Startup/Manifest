@@ -15,7 +15,7 @@ A founder asking "is it worth it?" wants a straight answer they can act on, not 
 
 ## 2. Gather evidence (in this order, all cheap)
 1. `find_similar_ideas` with the description: what already exists on Manifest.
-2. `idea_landscape` with the idea's text and title: competitors, money, complaints, research and rules from public sources, each cited. Works without an AI key.
+2. `idea_landscape` with the idea's text and title (and `ideaId` when it is saved in Manifest): competitors, money, complaints, research and rules from public sources, each cited. Works without an AI key.
 3. Only if they have an AI key (`ai_key_status`), `my_cost_preflight` allows it, and the landscape left the buyer or business model unclear: offer `research_market` (live web, about a minute, uses their key). Don't run it unasked.
 
 Keep what the sources say separate from your judgement, and never invent numbers that no tool returned.

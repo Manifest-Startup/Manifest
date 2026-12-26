@@ -155,6 +155,13 @@ def complete(
     return True
 
 
+def _running_loop() -> asyncio.AbstractEventLoop | None:
+    try:
+        return asyncio.get_running_loop()
+    except RuntimeError:
+        return None
+
+
 def ask(user_id: str, *, system: str, prompt: str, web_search: bool = False) -> dict[str, Any]:
     """Run one model call on the person's agent: ``{"text", "sources"}`` or AgentLinkError.
 
@@ -166,6 +173,9 @@ def ask(user_id: str, *, system: str, prompt: str, web_search: bool = False) -> 
             link = links[-1] if links else None
             if link is None:
                 raise AgentLinkError(AGENT_ASLEEP)
+            if link.loop is _running_loop():
+                # The answer arrives through this very loop: waiting here would block it.
+                raise RuntimeError("Call the AI from a worker thread (asyncio.to_thread).")
             job = Job(system=system, prompt=prompt, web_search=web_search)
             _jobs[(user_id, job.id)] = job
         link.put(job)

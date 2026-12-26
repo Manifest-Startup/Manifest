@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import { BusinessModelCanvasDisplay } from '../BusinessModelCanvasDisplay';
 import { CostStructureDisplay } from '../CostStructureDisplay';
 import { MarkdownDisplay } from '../MarkdownDisplay';
+import { ProvisionalPatentDisplay } from '../ProvisionalPatentDisplay';
 
 jest.mock('features/notifications/context/MessageContext', () => ({
   useMessage: () => ({
@@ -17,67 +18,55 @@ const generationState = {
   mode: 'initial' as const,
 };
 
-describe('document generation loading states', () => {
-  it('shows a full generation placeholder for empty markdown documents', () => {
-    render(
-      <MarkdownDisplay
-        content=""
-        fallbackMessage="Fallback"
-        generationState={generationState}
-        title="Pitch Deck"
-        variant="pitch-deck"
-      />
-    );
+jest.mock('features/common-ui/api/useSafeQuery', () => ({
+  useSafeQuery: () => ({ data: { provisionalPatent: {} }, loading: false }),
+}));
 
-    expect(screen.getByText('Generating the pitch deck')).toBeInTheDocument();
-    expect(screen.getByText(/You can keep editing/i)).toBeInTheDocument();
+describe('document generation loading states', () => {
+  const every = (props: { generationState?: typeof generationState; emptyState?: React.ReactNode }) => [
+    <BusinessModelCanvasDisplay content="" {...props} />,
+    <CostStructureDisplay cost="" {...props} />,
+    <MarkdownDisplay content="" title="Pitch deck" variant="pitch-deck" {...props} />,
+    <MarkdownDisplay content="" title="Product requirements document" variant="prd" {...props} />,
+    <ProvisionalPatentDisplay ideaId="i1" {...props} />,
+  ];
+
+  it('looks the same for every document while it is drafted, apart from its name', () => {
+    const looks = every({ generationState }).map((ui) => {
+      const { unmount } = render(ui);
+      const state = screen.getByTestId('document-state');
+      const title = screen.getByRole('heading').textContent as string;
+      const look = state.outerHTML.replace(title, 'NAME');
+      unmount();
+      return look;
+    });
+    expect(looks[0]).toContain('Drafting from your note.');
+    expect(new Set(looks).size).toBe(1);
   });
 
-  it('shows an inline refresh banner above existing generated content', () => {
+  it('shows the same empty state for every document', () => {
+    every({ emptyState: <b>EMPTY</b> }).forEach((ui) => {
+      const { unmount } = render(ui);
+      expect(screen.getByText('EMPTY')).toBeInTheDocument();
+      unmount();
+    });
+  });
+
+  it('says so when drafting takes longer than usual', () => {
+    render(<CostStructureDisplay cost="" generationState={{ ...generationState, startedAt: Date.now() - 200_000 }} />);
+    expect(screen.getByText(/taking longer than usual/)).toBeInTheDocument();
+  });
+
+  it('keeps an update to one line above the current draft', () => {
     render(
       <MarkdownDisplay
         content={'# Product Requirements Document\n## Goals\n- Improve clarity'}
-        fallbackMessage="Fallback"
         generationState={{ ...generationState, mode: 'refresh' }}
         title="Product Requirements Document"
         variant="prd"
-      />
+      />,
     );
-
-    expect(screen.getByText(/Updating product requirements document/i)).toBeInTheDocument();
-    expect(screen.getAllByText('Product Requirements Document').length).toBeGreaterThan(0);
-  });
-
-  it('shows a professional loading canvas instead of a blank fallback', () => {
-    render(
-      <BusinessModelCanvasDisplay
-        content=""
-        fallbackMessage="Fallback"
-        generationState={{
-          startedAt: Date.now(),
-          pendingDocuments: ['business-model-canvas'],
-          mode: 'initial',
-        }}
-      />
-    );
-
-    expect(screen.getByText('Generating the business model canvas')).toBeInTheDocument();
-    expect(screen.getByText(/Canvas Build/i)).toBeInTheDocument();
-  });
-
-  it('shows the same generation experience for cost structure when the canvas is still building', () => {
-    render(
-      <CostStructureDisplay
-        cost=""
-        generationState={{
-          startedAt: Date.now(),
-          pendingDocuments: ['business-model-canvas'],
-          mode: 'initial',
-        }}
-      />
-    );
-
-    expect(screen.getByText('Generating the cost structure')).toBeInTheDocument();
-    expect(screen.getByText(/Cost Model/i)).toBeInTheDocument();
+    expect(screen.getByRole('status')).toHaveTextContent('Updating the product Requirements Document…');
+    expect(screen.queryByTestId('document-state')).not.toBeInTheDocument();
   });
 });

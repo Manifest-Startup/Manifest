@@ -1,0 +1,490 @@
+{
+ "year": 2025,
+ "total": 10848937082100,
+ "groups": {
+  "110000": {
+   "label": "management",
+   "total": 1617136002000,
+   "jobs": {
+    "111021": {
+     "label": "General and operations managers",
+     "wages": 472697518800
+    },
+    "112021": {
+     "label": "Marketing managers",
+     "wages": 70261814800
+    },
+    "112022": {
+     "label": "Sales managers",
+     "wages": 104704098000
+    },
+    "113031": {
+     "label": "Financial managers",
+     "wages": 157324016100
+    },
+    "119021": {
+     "label": "Construction managers",
+     "wages": 47301569600
+    },
+    "119051": {
+     "label": "Food service managers",
+     "wages": 17853638400
+    },
+    "119111": {
+     "label": "Medical and health services managers",
+     "wages": 84170367600
+    },
+    "119141": {
+     "label": "Property managers",
+     "wages": 26048877800
+    }
+   }
+  },
+  "130000": {
+   "label": "business and finance",
+   "total": 1003461365200,
+   "jobs": {
+    "131071": {
+     "label": "HR specialists",
+     "wages": 74810135700
+    },
+    "131082": {
+     "label": "Project managers",
+     "wages": 118123035800
+    },
+    "131111": {
+     "label": "Management consultants",
+     "wages": 102215281200
+    },
+    "131161": {
+     "label": "Market research and marketing specialists",
+     "wages": 80503414200
+    },
+    "132011": {
+     "label": "Accountants and auditors",
+     "wages": 137340125000
+    },
+    "132051": {
+     "label": "Financial analysts",
+     "wages": 42279264000
+    },
+    "132052": {
+     "label": "Personal financial advisors",
+     "wages": 41799556000
+    }
+   }
+  },
+  "150000": {
+   "label": "computing and math",
+   "total": 631634008800,
+   "jobs": {
+    "151211": {
+     "label": "Systems analysts",
+     "wages": 59543333300
+    },
+    "151212": {
+     "label": "Information security analysts",
+     "wages": 25263031500
+    },
+    "151232": {
+     "label": "User support specialists",
+     "wages": 48288402700
+    },
+    "151244": {
+     "label": "Network and systems administrators",
+     "wages": 32590771200
+    },
+    "151252": {
+     "label": "Software developers",
+     "wages": 249976509000
+    },
+    "151253": {
+     "label": "Software testers",
+     "wages": 20819642600
+    },
+    "151254": {
+     "label": "Web developers",
+     "wages": 6932666300
+    },
+    "152051": {
+     "label": "Data scientists",
+     "wages": 33277392000
+    }
+   }
+  },
+  "170000": {
+   "label": "architecture and engineering",
+   "total": 279587997900,
+   "jobs": {
+    "171011": {
+     "label": "Architects",
+     "wages": 11345380200
+    },
+    "172051": {
+     "label": "Civil engineers",
+     "wages": 39973172800
+    },
+    "172071": {
+     "label": "Electrical engineers",
+     "wages": 24863625000
+    },
+    "172112": {
+     "label": "Industrial engineers",
+     "wages": 40194826000
+    },
+    "172141": {
+     "label": "Mechanical engineers",
+     "wages": 33720584100
+    }
+   }
+  },
+  "190000": {
+   "label": "science",
+   "total": 139370396000,
+   "jobs": {
+    "191042": {
+     "label": "Medical scientists",
+     "wages": 20136205600
+    },
+    "192031": {
+     "label": "Chemists",
+     "wages": 8314246500
+    },
+    "193033": {
+     "label": "Clinical and counseling psychologists",
+     "wages": 8567872500
+    }
+   }
+  },
+  "210000": {
+   "label": "community and social service",
+   "total": 169220998800,
+   "jobs": {
+    "211012": {
+     "label": "School and career counselors",
+     "wages": 25236933300
+    },
+    "211018": {
+     "label": "Mental health counselors",
+     "wages": 31699969200
+    },
+    "211021": {
+     "label": "Child and family social workers",
+     "wages": 25123200000
+    }
+   }
+  },
+  "230000": {
+   "label": "law",
+   "total": 182147046200,
+   "jobs": {
+    "231011": {
+     "label": "Lawyers",
+     "wages": 140216280000
+    },
+    "232011": {
+     "label": "Paralegals and legal assistants",
+     "wages": 27383736000
+    }
+   }
+  },
+  "250000": {
+   "label": "education",
+   "total": 614652497800,
+   "jobs": {
+    "252021": {
+     "label": "Elementary school teachers",
+     "wages": 100866533500
+    },
+    "252022": {
+     "label": "Middle school teachers",
+     "wages": 44665082700
+    },
+    "252031": {
+     "label": "High school teachers",
+     "wages": 81296827200
+    },
+    "253041": {
+     "label": "Tutors",
+     "wages": 8412113500
+    },
+    "259045": {
+     "label": "Teaching assistants",
+     "wages": 54385201500
+    }
+   }
+  },
+  "270000": {
+   "label": "arts, media and sport",
+   "total": 163273479100,
+   "jobs": {
+    "271024": {
+     "label": "Graphic designers",
+     "wages": 13958884800
+    },
+    "272022": {
+     "label": "Coaches and scouts",
+     "wages": 14976832000
+    },
+    "273031": {
+     "label": "PR specialists",
+     "wages": 23837925600
+    },
+    "273043": {
+     "label": "Writers and authors",
+     "wages": 4127154600
+    },
+    "274021": {
+     "label": "Photographers",
+     "wages": 2868021600
+    },
+    "274032": {
+     "label": "Film and video editors",
+     "wages": 2205789300
+    }
+   }
+  },
+  "290000": {
+   "label": "health care",
+   "total": 1067853582000,
+   "jobs": {
+    "291051": {
+     "label": "Pharmacists",
+     "wages": 45372012400
+    },
+    "291123": {
+     "label": "Physical therapists",
+     "wages": 28144502400
+    },
+    "291141": {
+     "label": "Registered nurses",
+     "wages": 342771202400
+    },
+    "291171": {
+     "label": "Nurse practitioners",
+     "wages": 44353392000
+    },
+    "292061": {
+     "label": "Licensed practical nurses",
+     "wages": 43475890500
+    }
+   }
+  },
+  "310000": {
+   "label": "health care support",
+   "total": 322388136000,
+   "jobs": {
+    "311120": {
+     "label": "Home health and personal care aides",
+     "wages": 155525857200
+    },
+    "319091": {
+     "label": "Dental assistants",
+     "wages": 19467058000
+    },
+    "319092": {
+     "label": "Medical assistants",
+     "wages": 37720164400
+    }
+   }
+  },
+  "330000": {
+   "label": "protective services",
+   "total": 229315759200,
+   "jobs": {
+    "333051": {
+     "label": "Police officers",
+     "wages": 53105184000
+    },
+    "339032": {
+     "label": "Security guards",
+     "wages": 54508970900
+    }
+   }
+  },
+  "350000": {
+   "label": "food service",
+   "total": 508239862500,
+   "jobs": {
+    "352014": {
+     "label": "Restaurant cooks",
+     "wages": 54605039700
+    },
+    "353023": {
+     "label": "Fast food and counter workers",
+     "wages": 123907707500
+    },
+    "353031": {
+     "label": "Waiters and waitresses",
+     "wages": 90972654600
+    }
+   }
+  },
+  "370000": {
+   "label": "cleaning and grounds care",
+   "total": 185932868800,
+   "jobs": {
+    "372011": {
+     "label": "Janitors and cleaners",
+     "wages": 85650297600
+    },
+    "372012": {
+     "label": "Housekeepers",
+     "wages": 31913643600
+    },
+    "373011": {
+     "label": "Landscapers",
+     "wages": 40287145600
+    }
+   }
+  },
+  "390000": {
+   "label": "personal care",
+   "total": 133715295300,
+   "jobs": {
+    "395012": {
+     "label": "Hairdressers and stylists",
+     "wages": 13439011600
+    },
+    "399011": {
+     "label": "Childcare workers",
+     "wages": 18177417300
+    },
+    "399031": {
+     "label": "Fitness trainers",
+     "wages": 16927990600
+    }
+   }
+  },
+  "410000": {
+   "label": "sales",
+   "total": 737799528000,
+   "jobs": {
+    "412011": {
+     "label": "Cashiers",
+     "wages": 102506623800
+    },
+    "412031": {
+     "label": "Retail salespeople",
+     "wages": 145429156600
+    },
+    "413021": {
+     "label": "Insurance agents",
+     "wages": 39037068000
+    },
+    "413091": {
+     "label": "Business services sales reps",
+     "wages": 103532904300
+    },
+    "419022": {
+     "label": "Real estate agents",
+     "wages": 13441148700
+    }
+   }
+  },
+  "430000": {
+   "label": "office and administrative work",
+   "total": 915366850800,
+   "jobs": {
+    "433031": {
+     "label": "Bookkeepers",
+     "wages": 73574300800
+    },
+    "434051": {
+     "label": "Customer service reps",
+     "wages": 120935992500
+    },
+    "436014": {
+     "label": "Secretaries and administrative assistants",
+     "wages": 84230086500
+    },
+    "439061": {
+     "label": "Office clerks",
+     "wages": 114422514800
+    }
+   }
+  },
+  "450000": {
+   "label": "farming, fishing and forestry",
+   "total": 18065152000,
+   "jobs": {
+    "452092": {
+     "label": "Farm and greenhouse workers",
+     "wages": 9990765000
+    }
+   }
+  },
+  "470000": {
+   "label": "construction",
+   "total": 419948457600,
+   "jobs": {
+    "472031": {
+     "label": "Carpenters",
+     "wages": 43978006700
+    },
+    "472061": {
+     "label": "Construction laborers",
+     "wages": 57065463400
+    },
+    "472111": {
+     "label": "Electricians",
+     "wages": 54133657800
+    },
+    "472152": {
+     "label": "Plumbers",
+     "wages": 33619672800
+    }
+   }
+  },
+  "490000": {
+   "label": "installation and repair",
+   "total": 385377550800,
+   "jobs": {
+    "493023": {
+     "label": "Car mechanics",
+     "wages": 39755788800
+    },
+    "499021": {
+     "label": "Heating and cooling technicians",
+     "wages": 26538422600
+    },
+    "499071": {
+     "label": "Maintenance workers",
+     "wages": 82267266000
+    }
+   }
+  },
+  "510000": {
+   "label": "production",
+   "total": 441993216000,
+   "jobs": {
+    "514121": {
+     "label": "Welders",
+     "wages": 23624079600
+    },
+    "519061": {
+     "label": "Quality inspectors",
+     "wages": 31929426500
+    }
+   }
+  },
+  "530000": {
+   "label": "transport and warehousing",
+   "total": 681805927500,
+   "jobs": {
+    "533032": {
+     "label": "Truck drivers",
+     "wages": 123124408400
+    },
+    "533033": {
+     "label": "Delivery drivers",
+     "wages": 47955541000
+    },
+    "537065": {
+     "label": "Stockers and packers",
+     "wages": 112048847400
+    }
+   }
+  }
+ }
+}

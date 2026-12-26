@@ -1,5 +1,7 @@
 """GraphQL resolvers for voice-platform test runs (admin only)."""
 
+import asyncio
+
 import strawberry
 from app.auth.current_user import get_current_user_id
 from app.graphql.types.voice import (
@@ -66,7 +68,8 @@ class VoiceMutation:
 
         user_id = get_current_user_id(info.context["request"])
         try:
-            row = vts.run_test_case_end_to_end(
+            row = await asyncio.to_thread(
+                vts.run_test_case_end_to_end,
                 db=info.context["db"],
                 ai_layer=shared_ai_layer(),
                 triggered_by_user_id=user_id,

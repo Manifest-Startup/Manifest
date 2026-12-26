@@ -1,7 +1,6 @@
 import React, { Suspense, useEffect, useMemo } from "react";
 import { useMessage } from "features/notifications/context/MessageContext";
 import { resolveBackendAssetUrl } from "features/core/network/urls";
-import { DocumentGenerationNotice } from "./DocumentGenerationNotice";
 import LoadingState from "features/common-ui/LoadingState";
 
 const PatentPdfViewer = React.lazy(
@@ -51,18 +50,7 @@ export const PdfViewerWrapper: React.FC<PdfViewerWrapperProps> = ({
   }, [fileUrl, pdf]);
 
   if (isLoading) {
-    return (
-      <DocumentGenerationNotice
-        layout="inline"
-        state={{
-          startedAt: Date.now(),
-          pendingDocuments: [title],
-          mode: "initial",
-        }}
-        title={title}
-        variant="pdf-packet"
-      />
-    );
+    return <LoadingState variant="block" label="Loading the PDF…" />;
   }
 
   if (error || !pdf) return null;

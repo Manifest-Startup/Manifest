@@ -72,7 +72,6 @@ Stripe can support payments, while DocuSign can streamline signature-heavy onboa
 
 # Channels
 Direct outbound and founder communities.`}
-            fallbackMessage="Fallback"
           />
         </MemoryRouter>
       </MockedProvider>,
