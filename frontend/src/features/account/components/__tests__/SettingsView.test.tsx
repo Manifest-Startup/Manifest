@@ -82,6 +82,15 @@ describe("SettingsView", () => {
     expect(screen.getByRole("heading", { name: "AI & sign-in" })).toBeInTheDocument();
   });
 
+  it("takes / before the app-wide search, and leaves ⌘K to it", () => {
+    render(<Harness />);
+    const search = screen.getByPlaceholderText("Search settings");
+    expect(fireEvent.keyDown(document.body, { key: "k", ctrlKey: true })).toBe(true);
+    expect(search).not.toHaveFocus();
+    expect(fireEvent.keyDown(document.body, { key: "/" })).toBe(false); // claimed
+    expect(search).toHaveFocus();
+  });
+
   it("says so when nothing matches", async () => {
     const user = userEvent.setup();
     render(<Harness />);

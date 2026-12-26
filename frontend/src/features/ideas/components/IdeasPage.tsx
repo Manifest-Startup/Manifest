@@ -1,6 +1,5 @@
-import { isTypingTarget, requestNoteFocus } from "../utils/noteFocus";
+import { hasMod, isTypingTarget, onListFocusRequest } from "../utils/noteFocus";
 import { WorkspaceShortcuts } from "./ShortcutsDialog";
-import { useCreateIdea } from "../hooks/useCreateIdea";
 import React, { lazy, Suspense, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 import { useReactiveVar } from "@apollo/client/react";
@@ -79,23 +78,27 @@ const IdeasPage: React.FC = () => {
 
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
-      if (isTypingTarget(event.target)) {
-        return;
-      }
-
-      if (event.key === "Escape" && layout.focusMode) {
-        setLayoutValue({ focusMode: false });
-        return;
-      }
-
-      if ((event.metaKey || event.ctrlKey) && event.shiftKey && event.key.toLowerCase() === "f") {
+      // Works while writing too: that is when focus mode is wanted.
+      if (hasMod(event) && event.shiftKey && !event.altKey && event.key.toLowerCase() === "f") {
         event.preventDefault();
         setLayoutValue({ focusMode: !layout.focusMode });
+        return;
+      }
+
+      if (event.key === "Escape" && layout.focusMode && !isTypingTarget(event.target)) {
+        setLayoutValue({ focusMode: false });
       }
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    // Esc in the note asks for the ideas list, which focus mode hides: bring the panels back.
+    const stopListRequests = onListFocusRequest(() => {
+      if (layout.focusMode) setLayoutValue({ focusMode: false });
+    });
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      stopListRequests();
+    };
   }, [layout.focusMode]);
 
   useEffect(() => {
@@ -130,11 +133,6 @@ const IdeasPage: React.FC = () => {
     setLayout((previous) => ({ ...previous, ...updates }));
   };
 
-  const { createAndOpen } = useCreateIdea();
-  const newIdeaFromKeyboard = React.useCallback(async () => {
-    const id = await createAndOpen("keyboard_shortcut");
-    if (id) window.setTimeout(requestNoteFocus, 200);
-  }, [createAndOpen]);
   const toggleLibrary = React.useCallback(
     () =>
       setLayout((previous) => ({
@@ -144,7 +142,7 @@ const IdeasPage: React.FC = () => {
       })),
     [],
   );
-  const shortcuts = <WorkspaceShortcuts onNewIdea={newIdeaFromKeyboard} onToggleLibrary={toggleLibrary} />;
+  const shortcuts = <WorkspaceShortcuts onToggleLibrary={toggleLibrary} />;
 
   // /ideas and /ideas/:id render the same tree around the list (only the slots change), so
   // opening the first idea keeps the list mounted, with its scroll position, instead of rebuilding it.

@@ -442,7 +442,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
     }
   };
 
-  // Esc in the note (or J/K anywhere) comes back to the open idea in the list.
+  // Esc in the note (or an arrow key with nothing focused) comes back to the open idea in the list.
   useEffect(
     () =>
       onListFocusRequest(() => {

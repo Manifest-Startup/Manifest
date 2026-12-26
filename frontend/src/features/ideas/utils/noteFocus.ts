@@ -72,11 +72,15 @@ export const isApple = () =>
 export const hasMod = (event: KeyboardEvent | React.KeyboardEvent) =>
   isApple() ? event.metaKey && !event.ctrlKey : event.ctrlKey && !event.metaKey;
 
-/** How a ⌥⌘<key> (Ctrl+Alt+<key>) shortcut reads on this platform, e.g. "⌥⌘D". */
-export const shortcutLabel = (key: string) => (isApple() ? `⌥⌘${key}` : `Ctrl+Alt+${key}`);
+/** How a ⌘<key> shortcut with an extra ⌥ or ⇧ reads on this platform, e.g. "⌥⌘V", "⇧⌘D". */
+export const shortcutLabel = (key: string, extra: "alt" | "shift" = "alt") =>
+  isApple() ? `${extra === "alt" ? "⌥" : "⇧"}⌘${key}` : `Ctrl+${extra === "alt" ? "Alt" : "Shift"}+${key}`;
 
 /** The same shortcut for `aria-keyshortcuts`. */
-export const ariaShortcut = (key: string) => (isApple() ? `Alt+Meta+${key}` : `Control+Alt+${key}`);
+export const ariaShortcut = (key: string, extra: "alt" | "shift" = "alt") => {
+  const second = extra === "alt" ? "Alt" : "Shift";
+  return isApple() ? `${second}+Meta+${key}` : `Control+${second}+${key}`;
+};
 
 /** The event comes from somewhere the person is typing (inputs, the note, contenteditable). */
 export function isTypingTarget(target: EventTarget | null): boolean {

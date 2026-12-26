@@ -38,6 +38,7 @@ import {
 } from "features/voice/usePipecatVoiceSession";
 
 import AiKeyNeeded from "features/ai/AiKeyNeeded";
+import { hasMod, isApple } from "features/ideas/utils/noteFocus";
 import AnswerText from "./AnswerText";
 import "./universalSearch.css";
 
@@ -479,7 +480,8 @@ const UniversalSearch: React.FC = () => {
 
   useEffect(() => {
     const handleGlobalKeyDown = (event: KeyboardEvent) => {
-      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+      // Only ⌘K on a Mac: Ctrl+K there deletes to the end of the line while typing.
+      if (hasMod(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "k") {
         event.preventDefault();
         if (isOpen) {
           inputRef.current?.focus();
@@ -497,6 +499,7 @@ const UniversalSearch: React.FC = () => {
 
       if (
         !isOpen &&
+        !event.defaultPrevented &&
         !event.metaKey &&
         !event.ctrlKey &&
         !event.altKey &&
@@ -1050,7 +1053,7 @@ const UniversalSearch: React.FC = () => {
           className="flex-none text-xs text-gray400 dark:text-gray500"
           aria-hidden="true"
         >
-          ⌘K
+          {isApple() ? "⌘K" : "Ctrl+K"}
         </span>
       </button>
 
