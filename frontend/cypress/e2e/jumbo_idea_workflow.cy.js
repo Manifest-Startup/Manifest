@@ -12,6 +12,6 @@ describe('Jumbo Idea Workflow', () => {
 
     cy.get('input[type="text"]').first().should('have.value', ideaTitle);
     cy.get('.ProseMirror[contenteditable="true"]').first().should('contain.text', ideaDescription);
-    cy.contains(/All changes saved|Saving/i, { timeout: 10000 }).should('exist');
+    cy.contains(/Saved|Saving/, { timeout: 10000 }).should('exist');
   });
 });
