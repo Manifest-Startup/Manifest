@@ -13,6 +13,7 @@ import type { InboxItem } from "features/core/apollo/operationTypes";
 import { livePollInterval, useLiveStatus } from "features/core/live/useLiveUpdates";
 import { MESSAGES_FALLBACK_POLL_MS } from "../hooks/useLiveMessages";
 import { formatClockTime, threadTimeParts } from "../utils/inboxTime";
+import { bodyParagraphs, isLongBody } from "../utils/messageBody";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
 import "../inbox.css";
@@ -29,27 +30,26 @@ const drafts = new Map<string, string>();
 /** How close to the bottom still counts as "reading the latest" (new messages then scroll into view). */
 const NEAR_BOTTOM_PX = 120;
 
-/** Open Media collapses long email to ten lines with "Show more". */
-const isLong = (item: InboxItem) => {
-  const text = item.body.map((segment) => segment.text).join("");
-  return text.length > 600 || text.split("\n").length > 10;
-};
-
 const MessageBody: React.FC<{ item: InboxItem }> = ({ item }) => {
-  const long = isLong(item);
+  const paragraphs = useMemo(() => bodyParagraphs(item.body), [item.body]);
+  const long = isLongBody(paragraphs);
   const [expanded, setExpanded] = useState(false);
   return (
     <>
       <div className="om-bubble-text" data-collapsed={long && !expanded}>
-        {item.body.map((segment, index) =>
-          segment.url ? (
-            <a key={index} href={segment.url} target="_blank" rel="noopener noreferrer nofollow">
-              {segment.text}
-            </a>
-          ) : (
-            <React.Fragment key={index}>{segment.text}</React.Fragment>
-          ),
-        )}
+        {paragraphs.map((paragraph, index) => (
+          <p key={index}>
+            {paragraph.map((segment, part) =>
+              segment.url ? (
+                <a key={part} href={segment.url} target="_blank" rel="noopener noreferrer nofollow">
+                  {segment.text}
+                </a>
+              ) : (
+                <React.Fragment key={part}>{segment.text}</React.Fragment>
+              ),
+            )}
+          </p>
+        ))}
       </div>
       {long ? (
         <button type="button" className="om-more" onClick={() => setExpanded((value) => !value)} aria-expanded={expanded}>

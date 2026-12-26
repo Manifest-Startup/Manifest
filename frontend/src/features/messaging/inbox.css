@@ -15,7 +15,11 @@
   --om-danger: #b42318;
   background: var(--om-surface);
   color: var(--om-text);
-  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* The note's own type, so a message reads like a note: 17px text, 15px beside it, 13px for times. */
+  font-family: var(--read-sans);
+  font-size: var(--read-size);
+  letter-spacing: var(--read-tracking);
+  -webkit-font-smoothing: antialiased;
 }
 .manifest-page-messages { height: 100%; min-height: 0; }
 .om-inbox { display: flex; height: 100%; min-height: 0; }
@@ -42,7 +46,7 @@
 }
 
 .om-heading { display: flex; align-items: center; gap: 8px; padding: 18px 14px 6px 18px; }
-.om-title { flex: 1; font-size: 28px; font-weight: 800; letter-spacing: -0.8px; line-height: 34px; }
+.om-title { flex: 1; font-family: var(--read-display); font-size: 26px; font-weight: 700; letter-spacing: -0.025em; line-height: 34px; }
 /* Open Media's round header button: quiet chrome, filled black while it's on. */
 .om-round-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--om-chrome); color: var(--om-text); cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
 .om-round-button:hover { background: var(--om-border); }
@@ -51,13 +55,13 @@
 /* Filter chips, as in Open Media: one row, the chosen one black. */
 .om-chips { display: flex; gap: 5px; align-items: center; padding: 2px 14px 10px 18px; overflow-x: auto; scrollbar-width: none; flex-shrink: 0; }
 .om-chips::-webkit-scrollbar { display: none; }
-.om-chip { height: 32px; padding: 0 11px; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--om-chrome); color: var(--om-text-secondary); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
+.om-chip { height: 32px; padding: 0 11px; flex-shrink: 0; border: 0; border-radius: 999px; background: var(--om-chrome); color: var(--om-text-secondary); font: inherit; font-size: var(--read-size-2); font-weight: 600; cursor: pointer; transition: background-color 120ms ease, color 120ms ease; }
 .om-chip:hover { background: var(--om-border); color: var(--om-text); }
 .om-chip[aria-pressed="true"] { background: var(--om-text); color: var(--om-surface); }
 .om-chip:focus-visible { outline: 2px solid var(--om-text); outline-offset: 2px; }
 .om-search { display: flex; align-items: center; gap: 8px; height: 38px; margin: 6px 14px 8px 18px; padding: 0 12px; border-radius: 12px; background: var(--om-chrome); color: var(--om-text-tertiary); }
 .om-search:focus-within { box-shadow: 0 0 0 1px var(--om-text-tertiary) inset; }
-.om-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--om-text); font: inherit; font-size: 14px; }
+.om-search input { flex: 1; min-width: 0; height: 100%; border: 0; outline: none; background: transparent; color: var(--om-text); font: inherit; font-size: var(--read-size-2); }
 .om-search input::placeholder { color: var(--om-text-tertiary); }
 .om-search input::-webkit-search-cancel-button { cursor: pointer; }
 .om-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding-bottom: 12px; }
@@ -71,17 +75,17 @@
 .om-row[aria-current="true"] { background: var(--om-bubble); }
 .om-row-main { flex: 1; min-width: 0; }
 .om-row-top { display: flex; align-items: baseline; gap: 8px; }
-.om-row-name { overflow: hidden; font-size: 15px; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
-.om-row[data-unread="true"] .om-row-name { font-weight: 700; }
-.om-row-time { margin-left: auto; flex-shrink: 0; font-size: 12px; color: var(--om-text-tertiary); font-variant-numeric: tabular-nums; }
+.om-row-name { overflow: hidden; font-size: var(--read-size); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+.om-row[data-unread="true"] .om-row-name { font-weight: 600; }
+.om-row-time { margin-left: auto; flex-shrink: 0; font-size: var(--read-size-3); color: var(--om-text-tertiary); font-variant-numeric: tabular-nums; }
 .om-row[data-unread="true"] .om-row-time { color: var(--om-unread); font-weight: 600; }
 .om-row-bottom { display: flex; align-items: flex-start; gap: 8px; margin-top: 2px; }
-.om-row-preview { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; font-size: 13px; line-height: 18px; color: var(--om-text-secondary); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
+.om-row-preview { display: -webkit-box; flex: 1; min-width: 0; overflow: hidden; font-size: var(--read-size-2); line-height: 1.4; color: var(--om-text-secondary); -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow-wrap: anywhere; }
 .om-row[data-unread="true"] .om-row-preview { color: var(--om-text); font-weight: 500; }
-.om-row-context { display: block; margin-top: 1px; overflow: hidden; font-size: 12px; font-weight: 600; color: var(--om-text-tertiary); text-overflow: ellipsis; white-space: nowrap; }
+.om-row-context { display: block; margin-top: 1px; overflow: hidden; font-size: var(--read-size-3); font-weight: 600; color: var(--om-text-tertiary); text-overflow: ellipsis; white-space: nowrap; }
 .om-row-kind { flex-shrink: 0; margin-top: 3px; color: var(--om-text-tertiary); }
-.om-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--om-unread); color: #fff; font-size: 11px; font-weight: 700; }
-.om-source { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: 11px; color: var(--om-text-tertiary); }
+.om-badge { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--om-unread); color: #fff; font-size: var(--read-size-3); font-weight: 600; }
+.om-source { display: inline-flex; align-items: center; gap: 4px; flex-shrink: 0; font-size: var(--read-size-3); color: var(--om-text-tertiary); }
 
 /* Avatar: 48px circle, image or initials on chrome */
 .om-avatar { display: flex; align-items: center; justify-content: center; flex-shrink: 0; width: 48px; height: 48px; overflow: hidden; border: 1px solid var(--om-border); border-radius: 999px; background: var(--om-chrome); color: var(--om-text); font-size: 16px; font-weight: 600; }
@@ -91,8 +95,8 @@
 /* Thread */
 .om-thread-header { display: flex; align-items: center; gap: 10px; min-height: 64px; padding: 8px 10px; border-bottom: 1px solid var(--om-border); }
 .om-thread-who { display: flex; flex: 1; min-width: 0; flex-direction: column; align-items: center; gap: 4px; }
-.om-thread-name { max-width: 100%; margin: 0; overflow: hidden; font-size: 15px; font-weight: 700; line-height: 20px; text-overflow: ellipsis; white-space: nowrap; }
-.om-thread-meta { font-size: 11px; color: var(--om-text-tertiary); }
+.om-thread-name { max-width: 100%; margin: 0; overflow: hidden; font-size: var(--read-size); font-weight: 600; line-height: 1.5; text-overflow: ellipsis; white-space: nowrap; }
+.om-thread-meta { font-size: var(--read-size-3); color: var(--om-text-tertiary); }
 .om-icon-button { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 999px; color: var(--om-text); }
 .om-icon-button:hover { background: var(--om-chrome); }
 .om-header-spacer { width: 38px; flex-shrink: 0; }
@@ -101,33 +105,39 @@
 @media (min-width: 760px) { .om-inbox .om-back { display: none; } }
 .om-thread-scroll { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
 .om-thread-content { width: 100%; max-width: 760px; margin: auto auto 0; padding: 16px 18px 20px; }
-.om-time { margin: 22px 0 8px; text-align: center; font-size: 11px; }
+.om-time { margin: 22px 0 8px; text-align: center; font-size: var(--read-size-3); }
 .om-time-day { font-weight: 600; color: var(--om-text-secondary); }
 .om-time-clock { color: var(--om-text-tertiary); }
-.om-message { display: flex; flex-direction: column; align-items: flex-start; max-width: 76%; margin-top: 2px; }
-.om-message[data-start="true"] { margin-top: 10px; }
+.om-message { display: flex; flex-direction: column; align-items: flex-start; max-width: 76%; margin-top: 4px; }
+.om-message[data-start="true"] { margin-top: 14px; }
 .om-message[data-mine="true"] { align-items: flex-end; margin-left: auto; }
-.om-message[data-email="true"] { max-width: 88%; }
+/* Emails are letters: one width for all of them, and room between them. */
+.om-message[data-email="true"] { width: 100%; max-width: 620px; margin-top: 14px; }
+.om-message[data-email="true"] .om-bubble { width: 100%; padding: 18px 20px; border-radius: 18px; }
 .om-message[data-pending="true"] .om-bubble { opacity: 0.6; }
 .om-bubble[data-failed="true"] { background: transparent !important; color: var(--om-text) !important; box-shadow: 0 0 0 1.5px var(--om-danger) inset; }
-.om-receipt { margin: 3px 6px 0; font-size: 11px; color: var(--om-text-tertiary); }
+.om-receipt { margin: 3px 6px 0; font-size: var(--read-size-3); color: var(--om-text-tertiary); }
 .om-receipt-failed { color: var(--om-danger); }
-.om-receipt button { font-weight: 700; text-decoration: underline; color: inherit; }
-.om-sender { margin: 0 0 3px 12px; font-size: 12px; font-weight: 600; color: var(--om-text-tertiary); }
-.om-bubble { max-width: 100%; padding: 9px 14px; border-radius: 20px; background: var(--om-bubble); color: var(--om-text); font-size: 15px; line-height: 21px; overflow-wrap: anywhere; }
+.om-receipt button { font-weight: 600; text-decoration: underline; color: inherit; }
+.om-sender { margin: 0 0 3px 12px; font-size: var(--read-size-3); font-weight: 600; color: var(--om-text-tertiary); }
+.om-bubble { max-width: 100%; padding: 10px 16px; border-radius: 20px; background: var(--om-bubble); color: var(--om-text); font-size: var(--read-size); line-height: 1.5; overflow-wrap: anywhere; }
 .om-message[data-mine="true"] .om-bubble { background: var(--om-text); color: var(--om-surface); }
 .om-message[data-end="true"]:not([data-mine="true"]) .om-bubble { border-bottom-left-radius: 6px; }
 .om-message[data-end="true"][data-mine="true"] .om-bubble { border-bottom-right-radius: 6px; }
-.om-bubble-subject { margin-bottom: 3px; font-weight: 700; }
+.om-bubble-subject { margin-bottom: 10px; font-weight: 600; line-height: 1.35; text-wrap: pretty; }
 .om-bubble-text { white-space: pre-wrap; }
-.om-bubble-text[data-collapsed="true"] { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 10; }
-.om-bubble a { font-weight: 600; text-decoration: underline; color: inherit; }
-.om-more { margin-top: 4px; font-size: 13px; font-weight: 600; text-decoration: underline; color: inherit; }
-.om-bubble-note { margin-top: 6px; font-size: 12px; opacity: 0.7; }
-.om-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 32px; text-align: center; color: var(--om-text-secondary); font-size: 14px; }
-.om-state strong { color: var(--om-text); font-size: 15px; }
+.om-bubble-text p + p { margin-top: 12px; }
+.om-bubble-text[data-collapsed="true"] { max-height: 236px; overflow: hidden; -webkit-mask-image: linear-gradient(#000 calc(100% - 56px), transparent); mask-image: linear-gradient(#000 calc(100% - 56px), transparent); }
+.om-bubble a { color: var(--read-link); text-decoration: none; }
+.om-bubble a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.om-message[data-mine="true"] .om-bubble a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.om-more { margin-top: 10px; font-size: var(--read-size-2); font-weight: 500; color: var(--om-text-secondary); }
+.om-more:hover { color: var(--om-text); }
+.om-bubble-note { margin-top: 6px; font-size: var(--read-size-3); opacity: 0.7; }
+.om-state { display: flex; flex: 1; flex-direction: column; align-items: center; justify-content: center; gap: 6px; padding: 32px; text-align: center; color: var(--om-text-secondary); font-size: var(--read-size-2); }
+.om-state strong { color: var(--om-text); font-size: var(--read-size); }
 .om-state svg { margin-bottom: 4px; color: var(--om-text-tertiary); }
-.om-pill-button { min-height: 38px; margin-top: 10px; padding: 0 18px; border-radius: 999px; background: var(--om-text); color: var(--om-surface); font-size: 13px; font-weight: 700; }
+.om-pill-button { min-height: 38px; margin-top: 10px; padding: 0 18px; border-radius: 999px; background: var(--om-text); color: var(--om-surface); font-size: var(--read-size-2); font-weight: 600; }
 
 /* Loading placeholders in the list's and thread's own shapes. */
 .om-skeleton { background: var(--om-chrome); animation: om-pulse 1.4s ease-in-out infinite; }
@@ -143,92 +153,78 @@
 .om-composer { padding: 8px 14px 10px; border-top: 1px solid var(--om-border); background: var(--om-surface); }
 .om-composer-shell { display: flex; align-items: flex-end; gap: 8px; min-height: 44px; padding: 3px 3px 3px 16px; border: 1px solid var(--om-border); border-radius: 23px; background: var(--om-chrome); }
 .om-composer-shell:focus-within { border-color: var(--om-text-tertiary); background: var(--om-surface); }
-.om-composer textarea { flex: 1; min-height: 36px; max-height: 136px; padding: 8px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--om-text); font: inherit; font-size: 15px; line-height: 20px; }
+.om-composer textarea { flex: 1; min-height: 36px; max-height: 160px; padding: 6px 0; border: 0; outline: none; resize: none; background: transparent; color: var(--om-text); font: inherit; font-size: var(--read-size); line-height: 24px; }
 .om-composer textarea::placeholder { color: var(--om-text-tertiary); }
 .om-send { display: inline-flex; align-items: center; justify-content: center; width: 38px; height: 38px; flex-shrink: 0; border-radius: 999px; background: var(--om-text); color: var(--om-surface); transition: opacity 0.15s, transform 0.15s; }
 .om-send:disabled { opacity: 0.28; transform: scale(0.86); }
-.om-composer-hint { margin: 6px 4px 0; font-size: 11px; color: var(--om-text-tertiary); }
-.om-composer-hint-solo { margin: 4px; text-align: center; font-size: 12px; }
+.om-composer-hint { margin: 6px 4px 0; font-size: var(--read-size-3); color: var(--om-text-tertiary); }
+.om-composer-hint-solo { margin: 4px; text-align: center; font-size: var(--read-size-3); }
 @media (pointer: coarse) { .om-composer-keys { display: none; } }
-.om-composer-error { margin: 6px 4px 0; font-size: 12px; color: var(--om-danger); }
+.om-composer-error { margin: 6px 4px 0; font-size: var(--read-size-3); color: var(--om-danger); }
 
 /* Goals Manifest is working on (GoalsPanel): approvals first, in the inbox's own style. */
 .om-goals:empty { display: none; }
 .om-goals { display: flex; flex-direction: column; gap: 8px; padding: 0 8px 10px; }
 .om-goal { padding: 12px; border-radius: 14px; background: var(--om-chrome); }
-.om-goal-title { font-size: 15px; font-weight: 700; }
-.om-goal-summary { font-size: 14px; font-weight: 600; margin-top: 8px; overflow-wrap: anywhere; }
-.om-goal-note { font-size: 13px; color: var(--om-text-secondary); margin-top: 3px; }
-.om-goal-error { font-size: 13px; color: var(--om-danger); margin-top: 6px; }
+.om-goal-title { font-size: var(--read-size); font-weight: 600; }
+.om-goal-summary { font-size: var(--read-size-2); font-weight: 600; margin-top: 8px; overflow-wrap: anywhere; }
+.om-goal-note { font-size: var(--read-size-2); color: var(--om-text-secondary); margin-top: 3px; }
+.om-goal-error { font-size: var(--read-size-2); color: var(--om-danger); margin-top: 6px; }
 .om-goal-actions { display: flex; gap: 8px; margin-top: 10px; }
-.om-goal-primary, .om-goal-secondary { min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: 14px; font-weight: 600; }
+.om-goal-primary, .om-goal-secondary { min-height: 36px; padding: 0 16px; border-radius: 999px; font-size: var(--read-size-2); font-weight: 600; }
 .om-goal-primary { background: var(--om-text); color: var(--om-surface); }
 .om-goal-secondary { background: var(--om-surface); color: var(--om-text); border: 1px solid var(--om-border); }
 .om-goal-primary:disabled, .om-goal-secondary:disabled { opacity: 0.4; }
-.om-goal-standing { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: 13px; color: var(--om-text-secondary); }
+.om-goal-standing { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-size: var(--read-size-2); color: var(--om-text-secondary); }
 .om-goal-standing-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 6px; }
-.om-goal-link { margin-top: 8px; padding: 0; font-size: 13px; font-weight: 600; color: var(--om-text); text-decoration: underline; text-underline-offset: 2px; background: none; }
+.om-goal-link { margin-top: 8px; padding: 0; font-size: var(--read-size-2); font-weight: 600; color: var(--om-text); text-decoration: underline; text-underline-offset: 2px; background: none; }
 .om-goal-timeline { margin-top: 6px; }
 .om-goal-timeline ol, .om-goal-timeline ul { display: flex; flex-direction: column; gap: 2px; padding-left: 16px; list-style: disc; }
-.om-goal-subtitle { margin-top: 8px; font-size: 13px; font-weight: 700; }
+.om-goal-subtitle { margin-top: 8px; font-size: var(--read-size-2); font-weight: 600; }
 .om-goal-kind { color: var(--om-text-tertiary); }
 .om-goals > div > .om-list-rows .om-row { width: 100%; margin: 0 0 2px; }
 .om-section-label.om-inbox-label { margin: 4px 18px 4px; }
-.om-section-label { margin: 6px 10px 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.2px; color: var(--om-text-tertiary); text-transform: uppercase; }
+.om-section-label { margin: 6px 10px 4px; font-size: var(--read-size-3); font-weight: 600; color: var(--om-text-tertiary); }
 
 /* A prepared message, in full, before the person says yes (OutreachDraft). */
 .om-draft { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 680px; margin: 0 auto; padding: 18px 18px 24px; }
-.om-draft-label { margin-bottom: 4px; font-size: 12px; font-weight: 700; letter-spacing: 0.2px; color: var(--om-text-tertiary); text-transform: uppercase; }
-.om-draft-why { padding: 12px 14px; border-radius: 14px; background: var(--om-chrome); font-size: 14px; line-height: 20px; color: var(--om-text-secondary); }
+.om-draft-label { margin-bottom: 4px; font-size: var(--read-size-3); font-weight: 600; color: var(--om-text-tertiary); }
+.om-draft-why { padding: 12px 14px; border-radius: 14px; background: var(--om-chrome); font-size: var(--read-size-2); line-height: 1.5; color: var(--om-text-secondary); }
 .om-draft-why ul { margin-top: 6px; padding-left: 18px; list-style: disc; }
 .om-draft-why a { font-weight: 600; color: var(--om-text); text-decoration: underline; text-underline-offset: 2px; }
 .om-draft-card { padding: 14px 16px 12px; border: 1px solid var(--om-border); border-radius: 16px; background: var(--om-surface); }
 .om-draft-card[data-editing="true"] { border-color: var(--om-text-tertiary); }
-.om-draft-fields { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--om-border); font-size: 14px; }
+.om-draft-fields { display: flex; flex-direction: column; gap: 4px; padding-bottom: 10px; margin-bottom: 12px; border-bottom: 1px solid var(--om-border); font-size: var(--read-size-2); }
 .om-draft-fields > div { display: flex; gap: 10px; align-items: baseline; }
 .om-draft-fields dt { width: 60px; flex-shrink: 0; color: var(--om-text-tertiary); }
 .om-draft-fields dd { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.om-draft-body { white-space: pre-wrap; font-size: 15px; line-height: 22px; overflow-wrap: anywhere; }
+.om-draft-body { white-space: pre-wrap; font-size: var(--read-size); line-height: 1.5; overflow-wrap: anywhere; }
 .om-draft-input { width: 100%; padding: 6px 8px; border: 1px solid var(--om-border); border-radius: 10px; background: var(--om-chrome); color: var(--om-text); font: inherit; outline: none; }
 .om-draft-input:focus { border-color: var(--om-text-tertiary); background: var(--om-surface); }
 textarea.om-draft-body { resize: vertical; }
-.om-draft-meta { font-size: 12px; color: var(--om-text-tertiary); }
+.om-draft-meta { font-size: var(--read-size-3); color: var(--om-text-tertiary); }
 .om-draft-card .om-draft-meta { margin-top: 8px; }
 .om-draft-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .om-draft-link { display: inline-flex; align-items: center; text-decoration: none; }
-.om-draft-follow { font-size: 13px; color: var(--om-text-secondary); }
+.om-draft-follow { font-size: var(--read-size-2); color: var(--om-text-secondary); }
 .om-draft-follow summary { cursor: pointer; font-weight: 600; color: var(--om-text); }
 .om-draft-follow p { margin-top: 6px; white-space: pre-wrap; }
-.om-draft-reply { padding: 12px 14px; border-left: 3px solid var(--om-text); border-radius: 4px 14px 14px 4px; background: var(--om-chrome); font-size: 15px; line-height: 22px; white-space: pre-wrap; }
-.om-draft-notice { font-size: 13px; font-weight: 600; color: var(--om-text); }
+.om-draft-reply { padding: 12px 14px; border-left: 3px solid var(--om-text); border-radius: 4px 14px 14px 4px; background: var(--om-chrome); font-size: var(--read-size); line-height: 1.5; white-space: pre-wrap; }
+.om-draft-notice { font-size: var(--read-size-2); font-weight: 600; color: var(--om-text); }
 /* Outreach as a conversation: the message is your bubble, dashed while it's a draft. */
-.om-draft-route { margin: 4px 0 -6px; text-align: center; font-size: 11px; color: var(--om-text-tertiary); overflow-wrap: anywhere; }
+.om-draft-route { margin: 4px 0 -6px; text-align: center; font-size: var(--read-size-3); color: var(--om-text-tertiary); overflow-wrap: anywhere; }
 .om-draft .om-message { max-width: 88%; }
 .om-draft .om-message[data-mine="true"] .om-bubble[data-draft="true"] { background: var(--om-surface); color: var(--om-text); outline: 1.5px dashed var(--om-text-tertiary); outline-offset: -1.5px; }
 .om-draft .om-message[data-mine="true"] .om-bubble[data-failed="true"] { background: transparent; color: var(--om-text); box-shadow: 0 0 0 1.5px var(--om-danger) inset; }
 .om-draft-editor { display: flex; flex-direction: column; gap: 6px; width: min(560px, 80vw); background: var(--om-surface) !important; color: var(--om-text) !important; box-shadow: 0 0 0 1.5px var(--om-text-tertiary) inset; }
-.om-draft-editor textarea { resize: vertical; line-height: 21px; }
+.om-draft-editor textarea { resize: vertical; line-height: 1.5; }
 .om-draft-footer { display: flex; flex-direction: column; gap: 6px; padding: 10px 18px 12px; border-top: 1px solid var(--om-border); background: var(--om-surface); }
 .om-draft-footer > * { width: 100%; max-width: 644px; margin-left: auto; margin-right: auto; }
-.om-draft-warning { font-size: 13px; line-height: 18px; color: var(--om-danger); }
+.om-draft-warning { font-size: var(--read-size-2); line-height: 1.4; color: var(--om-danger); }
 .om-draft-warning a { font-weight: 600; text-decoration: underline; color: inherit; }
-/* Outreach as a conversation: the message is your bubble, dashed while it's a draft. */
-.om-draft-route { margin: 4px 0 -6px; text-align: center; font-size: 11px; color: var(--om-text-tertiary); overflow-wrap: anywhere; }
-.om-draft .om-message { max-width: 88%; }
-.om-draft .om-message[data-mine="true"] .om-bubble[data-draft="true"] { background: var(--om-surface); color: var(--om-text); outline: 1.5px dashed var(--om-text-tertiary); outline-offset: -1.5px; }
-.om-draft .om-message[data-mine="true"] .om-bubble[data-failed="true"] { background: transparent; color: var(--om-text); box-shadow: 0 0 0 1.5px var(--om-danger) inset; }
-.om-draft-editor { display: flex; flex-direction: column; gap: 6px; width: min(560px, 80vw); background: var(--om-surface) !important; color: var(--om-text) !important; box-shadow: 0 0 0 1.5px var(--om-text-tertiary) inset; }
-.om-draft-editor textarea { resize: vertical; line-height: 21px; }
 .om-draft-footer { padding-right: 124px; }
-@media (max-width: 759px) { body:has(.om-inbox[data-open="true"]) /* Outreach as a conversation: the message is your bubble, dashed while it's a draft. */
-.om-draft-route { margin: 4px 0 -6px; text-align: center; font-size: 11px; color: var(--om-text-tertiary); overflow-wrap: anywhere; }
-.om-draft .om-message { max-width: 88%; }
-.om-draft .om-message[data-mine="true"] .om-bubble[data-draft="true"] { background: var(--om-surface); color: var(--om-text); outline: 1.5px dashed var(--om-text-tertiary); outline-offset: -1.5px; }
-.om-draft .om-message[data-mine="true"] .om-bubble[data-failed="true"] { background: transparent; color: var(--om-text); box-shadow: 0 0 0 1.5px var(--om-danger) inset; }
-.om-draft-editor { display: flex; flex-direction: column; gap: 6px; width: min(560px, 80vw); background: var(--om-surface) !important; color: var(--om-text) !important; box-shadow: 0 0 0 1.5px var(--om-text-tertiary) inset; }
-.om-draft-editor textarea { resize: vertical; line-height: 21px; }
-.om-draft-footer { padding-right: 18px; } }
-.om-draft-blocked { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; box-shadow: 0 0 0 1.5px var(--om-danger) inset; font-size: 14px; }
+@media (max-width: 759px) { .om-draft-footer { padding-right: 18px; } }
+.om-draft-blocked { display: flex; flex-direction: column; gap: 10px; padding: 12px 14px; border-radius: 14px; box-shadow: 0 0 0 1.5px var(--om-danger) inset; font-size: var(--read-size-2); }
 
 /* The floating Voice button keeps its corner beside the composer (which leaves room for it) instead
  * of covering Send or the thread; while the privacy banner is up, it sits just above the banner. */
