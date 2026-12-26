@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { ComposeIcon, MailIcon, MessageIcon, SearchIcon } from "features/common-ui/icons";
+import { ComposeIcon, MailIcon, SearchIcon } from "features/common-ui/icons";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 
@@ -18,6 +18,8 @@ import NewMessage from "./NewMessage";
 import OutreachDraft, { pendingApproval } from "./OutreachDraft";
 import "../inbox.css";
 import LoadingState from "features/common-ui/LoadingState";
+import Button from "features/common-ui/Button";
+import EmptyCanvas from "features/common-ui/EmptyCanvas";
 
 /** The same filters as Open Media's Messages: People are one person; Companies are a company's mail. */
 const FILTERS = [
@@ -52,6 +54,7 @@ const MessagesPage: React.FC = () => {
   const goals = goalsData?.goals ?? [];
   const waitingIds = goals.filter((g) => g.draft && pendingApproval(g)).map((g) => g.id);
   const draftGoal = draftId ? goals.find((g) => g.id === draftId && g.draft) : undefined;
+  const compose = () => navigate("/messages?new");
   const openDraft = useCallback(
     (goalId?: string) => {
       if (routeId) navigate(goalId ? `/messages?draft=${encodeURIComponent(goalId)}` : "/messages");
@@ -153,7 +156,7 @@ const MessagesPage: React.FC = () => {
               className="om-round-button"
               aria-label="New message"
               title="New message"
-              onClick={() => navigate("/messages?new")}
+              onClick={compose}
               data-testid="inbox-new-message"
             >
               <ComposeIcon size="sm" />
@@ -226,11 +229,12 @@ const MessagesPage: React.FC = () => {
           />
         ) : (
           <section className="om-thread-pane" data-testid="messages-empty-state">
-            <div className="om-state">
-              <MessageIcon size="hero" />
-              <strong>Choose a conversation</strong>
-              Your chats and email are together here. Replies go out through Open Media.
-            </div>
+            <EmptyCanvas art="bubbles" title="Select a conversation" copy="Pick one from the list, or write to someone new.">
+              <Button variant="primary" onClick={compose}>
+                <ComposeIcon size="sm" />
+                New message
+              </Button>
+            </EmptyCanvas>
           </section>
         )}
       </div>

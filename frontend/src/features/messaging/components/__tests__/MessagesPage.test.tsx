@@ -1,5 +1,5 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { within, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { MockedProvider } from "@apollo/client/testing/react";
 
@@ -130,6 +130,14 @@ describe("MessagesPage", () => {
     expect(screen.getByTestId("inbox-row-company:doordash.com")).toHaveAccessibleName(/2 unread/);
     expect(screen.queryByRole("tab")).not.toBeInTheDocument();
     expect(screen.getByTestId("messages-empty-state")).toBeInTheDocument();
+  });
+
+  it("offers a new message when no conversation is open", async () => {
+    renderPage([linkMock(), inboxMock()]);
+    const canvas = await screen.findByTestId("messages-empty-state");
+    expect(within(canvas).getByRole("heading", { name: "Select a conversation" })).toBeInTheDocument();
+    fireEvent.click(within(canvas).getByRole("button", { name: "New message" }));
+    expect(await screen.findByTestId("new-message")).toBeInTheDocument();
   });
 
   it("searches the list by person, company, message and idea", async () => {
