@@ -1,8 +1,9 @@
 """Each idea's knowledge graph: a small semantic model of the idea (ADR 0006, ADR 0009).
 
-Pure functions, no AI and no stored state, so the graph is always current and every part
-of it can be explained: it is rebuilt from the idea note, the founder's interview answers
-and the generated documents each time it is read. The app (``ideaKnowledgeGraph``) and the
+Pure functions and no AI, so every part of the graph can be explained: it is built from the
+idea note, the founder's interview answers and the generated documents. ``read_idea`` is what
+one idea says on its own, which ``knowledge_index`` stores and searches (ADR 0034);
+``build_graph`` adds the other ideas and the cited documents each time a graph is opened. The app (``ideaKnowledgeGraph``) and the
 local vault (``vault.build_files``) show the same ``[[wiki-links]]``.
 
 How the model is derived:
@@ -37,6 +38,7 @@ import json
 import math
 import re
 from collections import Counter, defaultdict
+from functools import lru_cache
 from typing import Any
 
 ROOT = "Manifest"
@@ -175,6 +177,7 @@ def plain(text: Any) -> str:
     return html.unescape(_TAGS.sub(" ", str(text or "")))
 
 
+@lru_cache(maxsize=50_000)
 def _stem(word: str) -> str:
     """A light, predictable stemmer: plurals, possessives, -ing/-ed, a trailing e."""
     word = word.replace("’", "'").removesuffix("'s").removesuffix("'")
@@ -226,9 +229,13 @@ def mentions(text: str, label: str) -> bool:
     return any(tokens[i : i + n] == words for i in range(len(tokens) - n + 1))
 
 
-def _mentions_any(text: str, keys: list[str]) -> bool:
-    tokens = " " + " ".join(_tokens(text)) + " "
-    return any(f" {k} " in tokens for k in keys if k)
+def _stemmed(text: str) -> str:
+    """``text`` as padded stems, read once and then checked against many keys."""
+    return f" {' '.join(_tokens(text))} "
+
+
+def _mentions_any(stemmed: str, keys: list[str]) -> bool:
+    return any(f" {k} " in stemmed for k in keys if k)
 
 
 def _stop(stem: str) -> bool:
@@ -720,10 +727,11 @@ def best_passage(
     for ws in pwords.values():
         df.update(ws)
     total = len(passages)
+    stemmed = _stemmed(line)
     line_concepts = {
         c["label"]
         for c in concepts or []
-        if _mentions_any(line, c.get("keys") or [key(c["label"])])
+        if _mentions_any(stemmed, c.get("keys") or [key(c["label"])])
     }
     best, best_score = None, 0.0
     for passage in passages:
@@ -911,6 +919,7 @@ def _connect_ideas(
         if str(o.get("idea_id")) != str(idea.get("idea_id"))
     }
     total = len(others) + 1
+    stemmed = {iid: _stemmed(idea_text(o)) for iid, o in others.items()}
     central: dict[str, set[str]] = {}
 
     def central_keys(iid: str) -> set[str]:
@@ -922,7 +931,7 @@ def _connect_ideas(
 
     shared: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for concept in concepts:
-        found = [iid for iid, o in others.items() if _mentions_any(idea_text(o), concept["keys"])]
+        found = [iid for iid, text in stemmed.items() if _mentions_any(text, concept["keys"])]
         concept["distinctiveness"] = math.log(1 + total / (1 + len(found))) if total > 1 else 1.0
         if total > 3 and len(found) + 1 > max(2, total * 0.6):
             found = []  # in most of the person's ideas: says nothing about this pair
@@ -953,6 +962,46 @@ def _connect_ideas(
     return related
 
 
+def read_idea(
+    idea: dict[str, Any], documents: dict[str, str], answers: list[str], skills: list[str]
+) -> dict[str, Any]:
+    """What one idea says on its own: passages, concepts with their evidence, and relations.
+
+    Nothing here depends on the person's other ideas, so it can be stored and reused until
+    this idea changes (``knowledge_index``).
+    """
+    passages = source_passages(idea.get("description"), answers)
+    by_id = {p["id"]: p["text"] for p in passages}
+    concepts = _derive_concepts(
+        str(idea.get("title") or ""), passages, [s for s in skills if s.strip()], MAX_CONCEPTS
+    )
+    stemmed = {d: _stemmed(t) for d, t in documents.items() if t}
+    for concept in concepts:
+        # Match by the name and multi-word aliases; a one-word fragment ("plan") is evidence
+        # for this idea but would match unrelated text elsewhere.
+        concept["keys"] = [
+            key(p)
+            for p in [concept["label"], *concept["aliases"]]
+            if p == concept["label"] or len(p.split()) > 1
+        ]
+        _assign_role(concept, by_id)
+        concept["why"] = _why(concept)
+        concept["documents"] = [
+            d for d, text in stemmed.items() if _mentions_any(text, concept["keys"])
+        ]
+    # A broad concept with narrower ones under it is the setting, not one part of the idea.
+    parents = {c["parent"] for c in concepts if c["parent"]}
+    for concept in concepts:
+        if (
+            concept["label"] in parents
+            and len(concept["gram"]) == 1
+            and concept["role"] in ("solution", "problem")
+        ):
+            concept["role"] = "context"
+            concept["why"] = _why(concept)
+    return {"passages": passages, "concepts": concepts, "relations": _relations(concepts)}
+
+
 def build_graph(
     idea: dict[str, Any],
     documents: dict[str, str],
@@ -971,37 +1020,9 @@ def build_graph(
     and other ideas that mention them), relations between concepts, related ideas with a
     reason, and the cited documents.
     """
-    passages = source_passages(idea.get("description"), answers)
-    by_id = {p["id"]: p["text"] for p in passages}
-    concepts = _derive_concepts(
-        str(idea.get("title") or ""), passages, [s for s in skills or [] if s.strip()], MAX_CONCEPTS
-    )
-    for concept in concepts:
-        # Match by the name and multi-word aliases; a one-word fragment ("plan") is evidence
-        # for this idea but would match unrelated text elsewhere.
-        concept["keys"] = [
-            key(p)
-            for p in [concept["label"], *concept["aliases"]]
-            if p == concept["label"] or len(p.split()) > 1
-        ]
-        _assign_role(concept, by_id)
-        concept["why"] = _why(concept)
-        concept["documents"] = [
-            d for d, t in documents.items() if t and _mentions_any(t, concept["keys"])
-        ]
-    # A broad concept with narrower ones under it is the setting, not one part of the idea.
-    parents = {c["parent"] for c in concepts if c["parent"]}
-    for concept in concepts:
-        if (
-            concept["label"] in parents
-            and len(concept["gram"]) == 1
-            and concept["role"] in ("solution", "problem")
-        ):
-            concept["role"] = "context"
-            concept["why"] = _why(concept)
-
+    own = read_idea(idea, documents, answers, skills or [])
+    passages, concepts, relations = own["passages"], own["concepts"], own["relations"]
     related = _connect_ideas(idea, concepts, other_ideas, idea_targets)
-    relations = _relations(concepts)
     cited = {
         doc: cite_document(text, idea_target, passages, concepts)
         for doc, text in documents.items()

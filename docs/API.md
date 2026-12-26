@@ -25,7 +25,7 @@ Manifest exposes multiple interfaces:
 - Transport: JSON body with `query` and optional `variables`
 - Subscriptions: WebSocket on the same path, subprotocol `graphql-transport-ws`; one field, `liveUpdates` (change hints). See [REALTIME.md](REALTIME.md)
 
-2. Public REST API (API key based)
+2. Public REST API (API key based; keys also work on `POST /graphql`)
 - Prefix: `/api/v1`
 - Auth: `Authorization: Bearer manifest_sk_...`
 
@@ -97,7 +97,18 @@ curl -s -X POST http://localhost:8000/graphql -H "Authorization: Bearer $(jq -r 
 
 ### API key auth
 
-Used by `/api/v1/*`.
+Used by `/api/v1/*` and `POST /graphql` ([ADR 0034](adr/0034-stored-knowledge-graphs-and-keys-on-graphql.md)). Other session routes refuse keys.
+
+On GraphQL each field asks for one permission (`FIELD_PERMISSIONS` in `schema.py`) and the key's scopes must include it:
+
+| Scope | Reaches |
+|---|---|
+| `read`, `write` | ideas and documents only (`ideas.*`, `documents.*`) |
+| `ideas.read`, `ideas.write`, `documents.read`, `documents.write` | that part, including search, memory, research, collaborators and decks |
+| `account.read`, `account.write` | messages, goals, integrations, GitHub, profile and settings; must be named |
+| `*` | all of the above |
+
+Never through a key: administration, sessions, keys, bulk export, account deletion, step-up and standing approvals. Each GraphQL request counts once toward the key's limits. If a request also carries a session cookie, the cookie is used.
 
 Header format:
 

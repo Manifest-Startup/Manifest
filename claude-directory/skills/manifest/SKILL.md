@@ -35,7 +35,7 @@ If tools answer that sign-in expired, ask the person to reconnect Manifest in th
 
 **Memory, for every agent.** Manifest remembers the person across conversations and agents (manifest-memory). At the start of Manifest work call `recall` for the idea; when they tell you something lasting, call `remember` with one short sentence and `source` naming you. Keep Manifest facts in Manifest memory, not only in your own, so the next agent (voice, Claude Code, Codex…) picks up where you left off.
 
-Start broad questions with `universal_search` (ideas, documents and people at once) or `ideas`, and `me` when you need to know who the person is.
+For what the person has already said about something, start with `search_knowledge`: it answers fast from the knowledge graphs of all their ideas, with their exact sentences. Start other broad questions with `universal_search` (ideas, documents and people at once) or `ideas`, and `me` when you need to know who the person is.
 
 ## Voice
 

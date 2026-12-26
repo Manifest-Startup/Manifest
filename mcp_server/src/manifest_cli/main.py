@@ -124,7 +124,7 @@ def rest_parser(cmd: rest.RestCommand) -> argparse.ArgumentParser:
         parser.add_argument(param, help=param.replace("_", " "))
     if cmd.upload:
         parser.add_argument("file", help="file to upload")
-    for flag in cmd.body:
+    for flag in (*cmd.query, *cmd.body):
         kwargs: dict[str, Any] = {"dest": "body__" + flag.name, "help": flag.help or flag.type}
         if flag.type == "list":
             kwargs["action"] = "append"
@@ -314,6 +314,14 @@ def cmd_api(ctx: Context, argv: list[str]) -> int:
     return 0
 
 
+def _rest_value(flag: rest.BodyFlag, value: Any) -> Any:
+    if flag.type == "bool":
+        return catalog.convert(value, "Boolean", what=flag.name)
+    if flag.type == "json":
+        return catalog.read_json_argument(value, what="--" + flag.name.replace("_", "-"))
+    return value
+
+
 def cmd_rest(ctx: Context, cmd: rest.RestCommand, argv: list[str]) -> int:
     ns = rest_parser(cmd).parse_args(argv)
     path = cmd.path
@@ -333,10 +341,13 @@ def cmd_rest(ctx: Context, cmd: rest.RestCommand, argv: list[str]) -> int:
                 if flag.required and flag.name not in body:
                     raise UsageError(f"missing required --{flag.name.replace('_', '-')}")
                 continue
-            body[flag.name] = (
-                catalog.convert(value, "Boolean", what=flag.name) if flag.type == "bool" else value
-            )
+            body[flag.name] = _rest_value(flag, value)
         body.update(cmd.extras)
+    params = {
+        flag.name: _rest_value(flag, value)
+        for flag in cmd.query
+        if (value := getattr(ns, "body__" + flag.name)) is not None
+    }
     files = None
     if cmd.upload:
         try:
@@ -347,7 +358,11 @@ def cmd_rest(ctx: Context, cmd: rest.RestCommand, argv: list[str]) -> int:
     if cmd.destructive:
         _confirm(ctx, ns, f"manifest {cmd.command}")
     try:
-        result = _run(_rest_call(ctx, ns, cmd.method, path, json_body=body, files=files))
+        result = _run(
+            _rest_call(
+                ctx, ns, cmd.method, path, json_body=body, files=files, params=params or None
+            )
+        )
     finally:
         if files:
             files[cmd.upload][1].close()

@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "785b8fe5e867670bbdb98136c8ec596878478e7e49a02329481352a9fd20a9c5",
+ "schema_sha256": "74d1c2f9485e1773af1f1727d6154f0334cec98f258123edad0fc7dcd362854b",
  "operations": [
   {
    "name": "me",
@@ -1970,6 +1970,44 @@
      "kind": "scalar",
      "required": false,
      "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "searchKnowledge",
+   "command": "search-knowledge",
+   "kind": "query",
+   "description": "Find what the person has already said about something, across all their ideas (or one with ideaId): the exact sentences from their notes and interview answers that fit best, and the concepts they name with the ideas that share them and how they connect. Fast, with no AI key: it reads the stored knowledge graphs, not the documents. Use it before reading whole ideas, and open one with `ideaKnowledgeGraph` or `idea` when you need more. For documents, messages, other people's ideas or the web use `universalSearch`. Owner only.",
+   "destructive": false,
+   "returns": "KnowledgeSearch!",
+   "selection": "{ query passages { ideaId title passageId kind text concepts score } concepts { label role roleLabel why connections } }",
+   "args": [
+    {
+     "name": "query",
+     "flag": "--query",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "limit",
+     "flag": "--limit",
+     "type": "Int!",
+     "kind": "scalar",
+     "required": false,
+     "default": 8,
      "description": ""
     }
    ]

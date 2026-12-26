@@ -82,7 +82,7 @@ open "http://localhost:8000/api/auth/open-media/start?next=/ideas"`,
   {
     kind: "API KEY",
     name: "Call the public REST API",
-    summary: "Use API keys only for the public `/api/v1` routes, not for the main GraphQL session-based surface.",
+    summary: "Use an API key for the public `/api/v1` routes. The same key works on `/graphql`, within its scopes.",
     code: `curl http://localhost:8000/api/v1/ideas \\
   -H "Authorization: Bearer manifest_sk_your_api_key"`,
   },
@@ -155,8 +155,8 @@ const ApiDocsPage: React.FC = () => {
               <div className="mt-6 rounded-lg border border-amber-200 bg-amber-50/80 px-5 py-5 dark:border-amber-900/50 dark:bg-amber-950/20">
                 <p className="text-xs font-medium text-amber-700 dark:text-amber-300">Important</p>
                 <p className="mt-2 text-sm leading-7 text-neutral900 dark:text-gray100">
-                  API keys are for <code className="rounded bg-white px-2 py-1 text-[0.82rem] dark:bg-neutral700">/api/v1/*</code>. The main
-                  GraphQL app surface uses a session JWT or auth cookies instead.
+                  API keys are for <code className="rounded bg-white px-2 py-1 text-[0.82rem] dark:bg-neutral700">/api/v1/*</code> and GraphQL, within
+                  their scopes. Messages, integrations and settings need an account scope. Every other route needs a signed-in session.
                 </p>
               </div>
             </section>
@@ -179,7 +179,7 @@ const ApiDocsPage: React.FC = () => {
                 <article className="manifest-card px-5 py-5">
                   <p className="text-xs font-medium text-gray500 dark:text-gray400">API key auth</p>
                   <p className="mt-3 text-sm leading-7 text-gray500 dark:text-gray300">
-                    Used only by the public REST API under <code className="rounded bg-gray100 px-2 py-1 text-[0.82rem] dark:bg-neutral700">/api/v1</code>.
+                    Used by GraphQL and by the public REST API under <code className="rounded bg-gray100 px-2 py-1 text-[0.82rem] dark:bg-neutral700">/api/v1</code>.
                     Create keys from Account settings, store them server-side, and use them for automation or external integrations.
                   </p>
                   <CodeBlock>{`Authorization: Bearer manifest_sk_xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx`}</CodeBlock>

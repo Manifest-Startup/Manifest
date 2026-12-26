@@ -396,6 +396,29 @@ def get_current_user_id_optional(request: Request):
     return user_id
 
 
+_API_KEY_SCOPES = "manifest.api_key_scopes"
+
+
+def accept_api_key(request: Request, user_id: str, scopes: list[str]) -> bool:
+    """Sign this one request in as an API key's owner; False when the account is disabled.
+    The scopes stay with the request, and GraphQL's auth gate holds every field to them."""
+    if _user_disabled(user_id, None):
+        return False
+    cache = _request_cache(request)
+    if cache is None:
+        return False
+    cache["required"] = (True, user_id)
+    cache["optional"] = user_id
+    request.scope[_API_KEY_SCOPES] = list(scopes)
+    return True
+
+
+def api_key_scopes(request: Request | None) -> list[str] | None:
+    """The API key's scopes when a key made this request, None for a signed-in person."""
+    scope = getattr(request, "scope", None)
+    return scope.get(_API_KEY_SCOPES) if isinstance(scope, dict) else None
+
+
 def prime_request_auth(request: Request) -> None:
     """Validate the request's session now (call from a worker thread, not the event loop).
 

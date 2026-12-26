@@ -163,6 +163,9 @@ manifest create-idea --title x --print-query               # show the GraphQL do
 | `manifest upload-profile-picture <file>` | `POST /api/account/profile-picture` |
 | `manifest github-bootstrap --idea-id … --repo-name …` | `POST /api/integrations/github/bootstrap` |
 | `manifest voice-capabilities` | `GET /api/voice-agent/capabilities` |
+| `manifest admin dsar-requests \| dsar-overdue \| open-dsar \| update-dsar` (admins) | `/api/admin/dsar/*` |
+| `manifest admin breach-timers \| open-breach-timer \| breach-notified \| close-breach-timer` (admins) | `/api/admin/incidents/breach-timers*` |
+| `manifest admin sso-tenants \| save-sso-tenant \| rotate-scim-token` (admins) | `/api/sso/admin/tenants*` |
 | `manifest trust-center` | `GET /api/trust-center` |
 
 Not wrapped on purpose: voice audio streaming and realtime sessions, internal and admin loops, SSO/SCIM, webhooks, and the API-key `/api/v1` routes (use `manifest api` with `MANIFEST_API_TOKEN=<key>`, or the MCP server).

@@ -231,6 +231,21 @@ def require_admin(principal: Principal = Depends(get_principal)) -> Principal:
     return principal
 
 
+def api_key_permissions(scopes: Iterable[str]) -> set[str]:
+    """What an API key with these scopes may do through GraphQL.
+
+    ``read`` and ``write`` reach ideas and documents only (``SERVICE_PERMISSIONS``): the person's
+    messages, integrations and account need ``account.read`` / ``account.write`` by name, or
+    ``*``. Admin, session and key management are never granted to a key, whoever owns it.
+    """
+    granted = set(scopes)
+    reachable = (USER_PERMISSIONS - {"api_keys.manage"}) - API_KEY_FORBIDDEN
+    if "*" in granted:
+        return reachable
+    coarse = {p for p in SERVICE_PERMISSIONS if p.rsplit(".", 1)[1] in granted}
+    return (granted & reachable) | coarse
+
+
 def filter_api_key_scopes(scopes: Iterable[str]) -> list[str]:
     """Drop any API-key scope that maps to a UI-only or sensitive permission."""
     return [s for s in scopes if s not in API_KEY_FORBIDDEN]

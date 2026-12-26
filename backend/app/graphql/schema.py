@@ -10,6 +10,7 @@ import os
 
 import strawberry
 from app.auth.current_user import (
+    api_key_scopes,
     get_current_user_id,
     get_current_user_id_optional,
     request_auth_row,
@@ -61,7 +62,7 @@ from app.graphql.resolvers.voice import VoiceMutation, VoiceQuery
 from app.graphql.types.account import AccountUpdateInput  # noqa: F401
 from app.graphql.types.integrations import ConnectIntegrationInput, Integration  # noqa: F401
 from app.graphql.types.survey import SubmitSurveyInput  # noqa: F401
-from app.security.permissions import resolve_principal
+from app.security.permissions import api_key_permissions, resolve_principal
 from app.utils.logger import logger
 from fastapi import HTTPException
 from strawberry.extensions import DisableIntrospection as _DisableIntrospection
@@ -148,6 +149,45 @@ def _request_principal(request, uid):
     return principal
 
 
+def _api_key_refusal(request, field_name: str, required: str | None) -> str | None:
+    """Why an API key can't use this field, or None when it can (or a person is signed in)."""
+    scopes = api_key_scopes(request)
+    if scopes is None:
+        return None
+    if field_name in API_KEY_BLOCKED_FIELDS or required not in api_key_permissions(["*"]):
+        return f"API keys can't use {field_name}: sign in to do this."
+    if required not in api_key_permissions(scopes):
+        return f"This API key needs the '{required}' scope for {field_name}."
+    return None
+
+
+def _refusal(request, uid, parent_name: str, field_name: str, required: str | None) -> str | None:
+    """Why this caller can't use the field: their key's scopes, then their own permissions."""
+    refusal = _api_key_refusal(request, field_name, required)
+    if refusal or not required:
+        return refusal
+    principal = _request_principal(request, uid)
+    if not principal or not principal.has(required):
+        return f"Permission '{required}' required for {parent_name}.{field_name}"
+    return None
+
+
+# Never through an API key, whatever its scopes: a leaked key must not end the account, hand out
+# another credential, or give itself standing permission to message people.
+API_KEY_BLOCKED_FIELDS = frozenset(
+    {
+        "requestAccountDeletion",
+        "exportIdeas",  # asks for a fresh sign-in, which a key doesn't have
+        "openMediaRealtimeToken",
+        "grantStandingAuthorization",
+        "requestStandingAuthorization",
+        "requestStepUp",
+        "requestApiKey",
+        "logoutUser",
+    }
+)
+
+
 class _DefaultDenyAuthExtension(SchemaExtension):
     """Default-deny authorization for every top-level Query/Mutation field.
 
@@ -226,6 +266,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "create_outreach_email_drafts": "ideas.write",
         "createOutreachEmailDrafts": "ideas.write",
         "ideaKnowledgeGraph": "ideas.read",
+        "searchKnowledge": "ideas.read",
+        "search_knowledge": "ideas.read",
         "idea_knowledge_graph": "ideas.read",
         "search_ideas": "ideas.read",
         "searchIdeas": "ideas.read",
@@ -620,13 +662,11 @@ class _DefaultDenyAuthExtension(SchemaExtension):
                             uid = None
                 if not uid:
                     raise PermissionError(f"Authentication required for {parent_name}.{field_name}")
-                required = self.FIELD_PERMISSIONS.get(field_name)
-                if required:
-                    principal = _request_principal(request, uid)
-                    if not principal or not principal.has(required):
-                        raise PermissionError(
-                            f"Permission '{required}' required for {parent_name}.{field_name}"
-                        )
+                refusal = _refusal(
+                    request, uid, parent_name, field_name, self.FIELD_PERMISSIONS.get(field_name)
+                )
+                if refusal:
+                    raise PermissionError(refusal)
         return _next(root, info, *args, **kwargs)
 
 

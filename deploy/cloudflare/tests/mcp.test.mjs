@@ -186,6 +186,20 @@ test("an operation that isn't a tool points at the tool that does its job", asyn
   }
 });
 
+test("filters of a REST read travel in the URL, and only the ones given", async () => {
+  const urls = [];
+  const proxy = async (request) => {
+    urls.push(request.url);
+    return Response.json({ count: 0, requests: [] });
+  };
+  await handleManifestMcpRequest(rpc("tools/call", { name: "admin_dsar_requests", arguments: { status: "open", limit: 5 } }), proxy);
+  await handleManifestMcpRequest(rpc("tools/call", { name: "admin_dsar_requests", arguments: {} }), proxy);
+  assert.deepEqual(urls, [
+    "https://manifeststartup.com/api/admin/dsar/requests?status=open&limit=5",
+    "https://manifeststartup.com/api/admin/dsar/requests",
+  ]);
+});
+
 test("a step-up refusal becomes a confirmation link, not a sign-in error", async () => {
   const link = { action: "step_up", url: "https://manifeststartup.com/api/handoff?t=abc", message: "Open the link", checkWith: "retry", expiresAt: "2026-11-28T00:15:00Z" };
   const calls = [];
