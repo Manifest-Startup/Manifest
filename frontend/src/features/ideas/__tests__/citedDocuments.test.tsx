@@ -27,7 +27,6 @@ const renderDoc = (value: { graph?: KnowledgeGraph | null }) =>
       <WikiLinksProvider value={{ graph: value.graph, resolve: makeResolver(value.graph) }}>
         <MarkdownDisplay
           content={stored}
-          fallbackMessage="none"
           variant="prd"
           documentType="product_requirements_document"
         />
@@ -50,7 +49,7 @@ describe("cited documents in the app", () => {
   it("never shows raw [[brackets]], even without a graph", () => {
     render(
       <MemoryRouter>
-        <MarkdownDisplay content={"See [[Manifest/Ideas/TideLine|TideLine]]."} fallbackMessage="none" />
+        <MarkdownDisplay content={"See [[Manifest/Ideas/TideLine|TideLine]]."} />
       </MemoryRouter>,
     );
     expect(screen.getByText(/See TideLine\./)).toBeInTheDocument();

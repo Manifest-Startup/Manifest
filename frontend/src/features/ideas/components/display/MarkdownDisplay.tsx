@@ -24,12 +24,11 @@ import InlineMessage from "features/common-ui/InlineMessage";
 type MarkdownDisplayVariant = "default" | "pitch-deck" | "prd" | "legal";
 interface MarkdownDisplayProps {
   content: unknown;
-  fallbackMessage: string;
   title?: string;
   className?: string;
   variant?: MarkdownDisplayVariant;
   generationState?: DocumentGenerationState | null;
-  /** Shown instead of `fallbackMessage` when there is no content and nothing is generating. */
+  /** Shown when there is no content and nothing is generating. */
   emptyState?: React.ReactNode;
   /** Backend document type; when the idea's knowledge graph has a cited copy, show that. */
   documentType?: string;
@@ -157,7 +156,6 @@ const PitchDeck: React.FC<{
 
 export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
   content,
-  fallbackMessage,
   title,
   className = "",
   variant = "default",
@@ -177,10 +175,9 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
       <DocumentGenerationNotice
         state={generationState}
         title={title || "Document"}
-        variant={variant === "default" ? "prd" : variant}
       />
     ) : (
-      emptyState ?? <p className="manifest-document-empty">{fallbackMessage}</p>
+      <>{emptyState}</>
     );
   }
   const headings = documentHeadings(markdown);
@@ -207,7 +204,6 @@ export const MarkdownDisplay: React.FC<MarkdownDisplayProps> = ({
       layout="inline"
       state={generationState}
       title={title || "Document"}
-      variant={variant === "default" ? "prd" : variant}
     />
   ) : null;
   if (variant === "pitch-deck" && hasPitchDeckSlideHeadings(content))

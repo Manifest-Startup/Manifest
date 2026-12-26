@@ -29,12 +29,14 @@ from app.services.ai import usage_tap as llm_usage_tap
 def db():
     inmem = InMemoryDatabaseClient()
     # Seed an idea so the service can fetch its description.
-    inmem.table("ideas").insert({
-        "idea_id": "idea-1",
-        "user_id": "u1",
-        "title": "Marketplace for indie game soundtracks",
-        "description": "An online marketplace where indie game devs license original soundtracks from independent composers.",
-    }).execute()
+    inmem.table("ideas").insert(
+        {
+            "idea_id": "idea-1",
+            "user_id": "u1",
+            "title": "Marketplace for indie game soundtracks",
+            "description": "An online marketplace where indie game devs license original soundtracks from independent composers.",
+        }
+    ).execute()
     return inmem
 
 
@@ -45,9 +47,12 @@ def ai_layer():
     return layer
 
 
-def _stub_llm_response(*, content: str = "Indie game devs and small studios.", needs_review: bool = False):
+def _stub_llm_response(
+    *, content: str = "Indie game devs and small studios.", needs_review: bool = False
+):
     """Return a function suitable as ai_layer.generate_structured_response.side_effect
     that also writes a usage entry into the tap (mirrors what the AIRouter does)."""
+
     def _call(messages, *args, **kwargs):
         llm_usage_tap.set_last_usage(
             "gpt-4o-mini",
@@ -59,6 +64,7 @@ def _stub_llm_response(*, content: str = "Indie game devs and small studios.", n
             "needs_user_review": needs_review,
             "rationale": "test",
         }
+
     return _call
 
 
@@ -68,23 +74,29 @@ def _stub_llm_response(*, content: str = "Indie game devs and small studios.", n
 def test_regenerate_rejects_unknown_section(db, ai_layer):
     with pytest.raises(bmc.BmcSectionError):
         bmc.regenerate_section(
-            db=db, ai_layer=ai_layer,
-            user_id="u1", idea_id="idea-1",
+            db=db,
+            ai_layer=ai_layer,
+            user_id="u1",
+            idea_id="idea-1",
             section_name="not_a_real_section",
         )
 
 
 def test_regenerate_rejects_idea_without_description(db, ai_layer):
-    db.table("ideas").insert({
-        "idea_id": "idea-empty",
-        "user_id": "u1",
-        "title": "Empty",
-        "description": "   ",
-    }).execute()
+    db.table("ideas").insert(
+        {
+            "idea_id": "idea-empty",
+            "user_id": "u1",
+            "title": "Empty",
+            "description": "   ",
+        }
+    ).execute()
     with pytest.raises(bmc.BmcSectionError):
         bmc.regenerate_section(
-            db=db, ai_layer=ai_layer,
-            user_id="u1", idea_id="idea-empty",
+            db=db,
+            ai_layer=ai_layer,
+            user_id="u1",
+            idea_id="idea-empty",
             section_name="customer_segments",
         )
 
@@ -94,8 +106,10 @@ def test_regenerate_requires_available_ai_layer(db):
     layer.is_available.return_value = False
     with pytest.raises(bmc.BmcSectionError):
         bmc.regenerate_section(
-            db=db, ai_layer=layer,
-            user_id="u1", idea_id="idea-1",
+            db=db,
+            ai_layer=layer,
+            user_id="u1",
+            idea_id="idea-1",
             section_name="customer_segments",
         )
 
@@ -113,14 +127,16 @@ def test_get_sections_returns_nine_placeholders_when_empty(db):
 def test_get_sections_preserves_canonical_order(db):
     # Insert a section out of canonical order — the service must still
     # return them in canonical order.
-    db.table(bmc.TABLE).insert({
-        "id": "bmc-1",
-        "idea_id": "idea-1",
-        "section_name": "key_partners",
-        "content": "Stripe, Slack",
-        "content_format": "markdown",
-        "needs_user_review": False,
-    }).execute()
+    db.table(bmc.TABLE).insert(
+        {
+            "id": "bmc-1",
+            "idea_id": "idea-1",
+            "section_name": "key_partners",
+            "content": "Stripe, Slack",
+            "content_format": "markdown",
+            "needs_user_review": False,
+        }
+    ).execute()
     rows = bmc.get_sections(db=db, idea_id="idea-1")
     assert [r["section_name"] for r in rows] == list(bmc.SECTION_NAMES)
     assert rows[bmc.SECTION_NAMES.index("key_partners")]["content"] == "Stripe, Slack"
@@ -134,8 +150,10 @@ def test_regenerate_section_persists_row_and_logs_cost(db, ai_layer):
         content="Customer segments: indie game devs (10K studios).",
     )
     row = bmc.regenerate_section(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
         section_name="customer_segments",
     )
     assert row["section_name"] == "customer_segments"
@@ -157,11 +175,14 @@ def test_regenerate_section_persists_row_and_logs_cost(db, ai_layer):
 
 def test_regenerate_section_sets_needs_user_review_flag(db, ai_layer):
     ai_layer.generate_structured_response.side_effect = _stub_llm_response(
-        content="Picked a specific niche", needs_review=True,
+        content="Picked a specific niche",
+        needs_review=True,
     )
     row = bmc.regenerate_section(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
         section_name="customer_segments",
     )
     assert row["needs_user_review"] is True
@@ -171,8 +192,10 @@ def test_regenerate_section_marks_run_failed_on_llm_error(db, ai_layer):
     ai_layer.generate_structured_response.side_effect = RuntimeError("LLM crashed")
     with pytest.raises(bmc.BmcSectionError):
         bmc.regenerate_section(
-            db=db, ai_layer=ai_layer,
-            user_id="u1", idea_id="idea-1",
+            db=db,
+            ai_layer=ai_layer,
+            user_id="u1",
+            idea_id="idea-1",
             section_name="customer_segments",
         )
     runs = db.table("agent_runs").select("*").eq("user_id", "u1").execute().data
@@ -185,8 +208,10 @@ def test_regenerate_section_rejects_empty_llm_content(db, ai_layer):
     ai_layer.generate_structured_response.side_effect = _stub_llm_response(content="  ")
     with pytest.raises(bmc.BmcSectionError):
         bmc.regenerate_section(
-            db=db, ai_layer=ai_layer,
-            user_id="u1", idea_id="idea-1",
+            db=db,
+            ai_layer=ai_layer,
+            user_id="u1",
+            idea_id="idea-1",
             section_name="customer_segments",
         )
 
@@ -200,8 +225,10 @@ def test_later_sections_see_earlier_sections_as_siblings(db, ai_layer):
         content="Indie game devs and small studios building narrative games.",
     )
     bmc.regenerate_section(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
         section_name="customer_segments",
     )
 
@@ -212,17 +239,22 @@ def test_later_sections_see_earlier_sections_as_siblings(db, ai_layer):
 
     def _capture(messages, *args, **kwargs):
         captured_messages.extend(messages)
-        llm_usage_tap.set_last_usage("gpt-4o-mini", {"prompt_tokens": 200, "completion_tokens": 100})
+        llm_usage_tap.set_last_usage(
+            "gpt-4o-mini", {"prompt_tokens": 200, "completion_tokens": 100}
+        )
         return {
             "section_name": "value_propositions",
             "content": "Royalty-free licensing in 60s",
             "needs_user_review": False,
         }
+
     ai_layer.generate_structured_response.side_effect = _capture
 
     bmc.regenerate_section(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
         section_name="value_propositions",
     )
     user_block = next(m["content"] for m in captured_messages if m["role"] == "user")
@@ -240,11 +272,14 @@ def test_regenerate_all_creates_runs_for_each_section(db, ai_layer):
             "content": f"content {counter['i']}",
             "needs_user_review": False,
         }
+
     ai_layer.generate_structured_response.side_effect = _per_call
 
     rows = bmc.regenerate_all_sections(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
     )
     assert len(rows) == 9
     runs = db.table("agent_runs").select("*").eq("user_id", "u1").execute().data
@@ -267,11 +302,14 @@ def test_regenerate_all_continues_after_section_failure(db, ai_layer):
             "content": f"call {call_count['n']}",
             "needs_user_review": False,
         }
+
     ai_layer.generate_structured_response.side_effect = _flaky
 
     rows = bmc.regenerate_all_sections(
-        db=db, ai_layer=ai_layer,
-        user_id="u1", idea_id="idea-1",
+        db=db,
+        ai_layer=ai_layer,
+        user_id="u1",
+        idea_id="idea-1",
     )
     # 8 successes, 1 failure recorded
     assert len(rows) == 8
@@ -279,3 +317,26 @@ def test_regenerate_all_continues_after_section_failure(db, ai_layer):
     statuses = [r["status"] for r in runs]
     assert statuses.count("failed") == 1
     assert statuses.count("complete") == 8
+
+
+def test_the_prompt_names_the_keys_the_code_reads():
+    """Told only "the output schema", a model once answered with ``content_md`` and lost the draft."""
+    asked = []
+
+    class Layer:
+        def is_available(self):
+            return True
+
+        def generate_structured_response(self, messages):
+            asked.append(messages[-1]["content"])
+            return {"section": "channels", "content": "Word of mouth"}
+
+    bmc._run_section_agent(
+        ai_layer=Layer(),
+        section_name="channels",
+        idea_description="A bakery planner",
+        qualification_summary="",
+        sibling_sections={},
+    )
+    assert '{"section": "channels", "content":' in asked[0]
+    assert "{{" not in asked[0]

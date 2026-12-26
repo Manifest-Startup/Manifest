@@ -90,7 +90,10 @@ async def app_store(client: httpx.AsyncClient, query: str) -> list[LandscapeItem
     )
     response.raise_for_status()
     items = []
+    about_games = re.search(r"\b(game|gam(er|ing)|puzzle|play)", query, re.IGNORECASE)
     for app in response.json().get("results", []):
+        if app.get("primaryGenreName") == "Games" and not about_games:
+            continue  # a game that mentions "machine learning" is not a rival tool
         rating = app.get("averageUserRating")
         ratings = int(app.get("userRatingCount") or 0)
         price = app.get("formattedPrice") or ("Free" if not app.get("price") else None)
@@ -148,7 +151,7 @@ def _pains(text: str) -> list[str]:
 _APP_ID = re.compile(r"/id(\d+)")
 
 
-def _rating_count(app: LandscapeItem) -> float:
+def rating_count(app: LandscapeItem) -> float:
     match = re.search(r"from ([\d.]+)(k?) ratings", app.metric or "")
     return float(match.group(1)) * (1000 if match.group(2) else 1) if match else 0
 
@@ -208,7 +211,7 @@ async def app_reviews(client: httpx.AsyncClient, apps: list[LandscapeItem]) -> l
         return found
 
     # The apps most people rate say the most about what customers want.
-    leaders = sorted(apps, key=_rating_count, reverse=True)[:REVIEW_APPS]
+    leaders = sorted(apps, key=rating_count, reverse=True)[:REVIEW_APPS]
     results = await asyncio.gather(*(one(app) for app in leaders), return_exceptions=True)
     reviews: list[LandscapeItem] = []
     for result in results:

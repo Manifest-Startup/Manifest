@@ -1,7 +1,8 @@
 import React from "react";
 
-import AiKeyNeeded from "features/ai/AiKeyNeeded";
+import { AI_KEY_WHY, AiKeyActions } from "features/ai/AiKeyNeeded";
 import Button from "features/common-ui/Button";
+import { DocumentState } from "./DocumentGenerationNotice";
 
 /** Whether the person has an OpenAI key: "unknown" while it loads. */
 export type AiKeyState = "missing" | "ready" | "unknown";
@@ -9,28 +10,38 @@ export type AiKeyState = "missing" | "ready" | "unknown";
 interface DocumentEmptyStateProps {
   /** "Pitch deck", "Business model canvas", … */
   title: string;
-  fallbackMessage: string;
   aiKey: AiKeyState;
   /** Draft the idea's documents now; offered once a key exists and the note has text. */
   onGenerate?: () => void;
 }
 
 /** A document that is not drafted yet: ask for a key, offer Generate, or explain what to do. */
-const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({ title, fallbackMessage, aiKey, onGenerate }) => {
+const DocumentEmptyState: React.FC<DocumentEmptyStateProps> = ({ title, aiKey, onGenerate }) => {
   if (aiKey === "missing") {
-    return <AiKeyNeeded heading={`Add your OpenAI key to draft the ${title}`} />;
-  }
-  if (aiKey === "ready" && onGenerate) {
     return (
-      <section className="flex flex-wrap items-center gap-3" data-testid="document-generate">
-        <p className="text-sm text-stone-600 dark:text-gray300">The {title} isn&apos;t drafted yet.</p>
+      <DocumentState title={title}>
+        <p>{AI_KEY_WHY}</p>
+        <AiKeyActions />
+      </DocumentState>
+    );
+  }
+  if (!onGenerate) {
+    return (
+      <DocumentState title={title}>
+        <p>Write a few sentences in your note first. This is drafted from it.</p>
+      </DocumentState>
+    );
+  }
+  return (
+    <DocumentState title={title}>
+      <p>Not drafted yet.</p>
+      {aiKey === "ready" ? (
         <Button type="button" onClick={onGenerate}>
           Generate
         </Button>
-      </section>
-    );
-  }
-  return <p className="manifest-document-empty">{fallbackMessage}</p>;
+      ) : null}
+    </DocumentState>
+  );
 };
 
 export default DocumentEmptyState;

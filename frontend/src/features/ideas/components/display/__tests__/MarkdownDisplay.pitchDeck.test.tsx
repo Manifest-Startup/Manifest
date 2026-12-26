@@ -26,7 +26,6 @@ describe('MarkdownDisplay pitch deck', () => {
     render(
       <MarkdownDisplay
         content={SAMPLE_DECK}
-        fallbackMessage="Fallback"
         title="Blockchain Loyalty Rewards Program"
         variant="pitch-deck"
       />,
@@ -47,7 +46,6 @@ describe('MarkdownDisplay pitch deck', () => {
     render(
       <MarkdownDisplay
         content={SAMPLE_DECK}
-        fallbackMessage="Fallback"
         title="Blockchain Loyalty Rewards Program"
         variant="pitch-deck"
       />,
@@ -67,7 +65,7 @@ describe('MarkdownDisplay pitch deck', () => {
     };
     render(
       <MockedProvider mocks={[file]}>
-        <MarkdownDisplay content={SAMPLE_DECK} fallbackMessage="" variant="pitch-deck" ideaId="i" />
+        <MarkdownDisplay content={SAMPLE_DECK} variant="pitch-deck" ideaId="i" />
       </MockedProvider>,
     );
     fireEvent.click(screen.getByRole('button', { name: /Download PowerPoint/i }));

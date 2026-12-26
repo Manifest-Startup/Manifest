@@ -227,11 +227,19 @@ summary:focus-visible,
   height: 10px;
 }
 
+/* Scroll bars show only while scrolling (features/core/scrollbars.ts) or under the pointer.
+   Don't set scrollbar-width: thin or scrollbar-color on a pane: they replace these rules. */
 ::-webkit-scrollbar-thumb {
-  background: rgba(86, 97, 112, 0.28);
+  background: transparent;
   border-radius: 999px;
   border: 2px solid transparent;
   background-clip: content-box;
+}
+
+[data-scrolling]::-webkit-scrollbar-thumb,
+::-webkit-scrollbar-thumb:hover,
+::-webkit-scrollbar-thumb:active {
+  background-color: rgba(128, 138, 152, 0.45);
 }
 
 ::-webkit-scrollbar-track {
@@ -2991,7 +2999,7 @@ summary:focus-visible,
 }
 .manifest-sidebar-sort svg { position: absolute; right: 4px; width: 10px; height: 10px; pointer-events: none; }
 
-.manifest-sidebar-scroll { padding: 4px 8px 16px; overscroll-behavior: contain; scrollbar-width: thin; }
+.manifest-sidebar-scroll { padding: 4px 8px 16px; overscroll-behavior: contain; }
 .manifest-sidebar-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; }
 .manifest-sidebar-item { animation: manifest-sidebar-in 420ms var(--sb-ease) both; animation-delay: calc(min(var(--i, 0), 10) * 24ms); }
 
@@ -3082,9 +3090,9 @@ summary:focus-visible,
   display: block; height: 14px; border-radius: 7px; background: rgba(0, 0, 0, 0.065);
   animation: manifest-sidebar-pulse 1.4s ease-in-out infinite;
 }
-.manifest-idea-skeleton i:nth-child(3) { width: 88%; animation-delay: 120ms; }
-.manifest-idea-skeleton i:nth-child(4) { width: 64%; animation-delay: 240ms; }
-.manifest-idea-skeleton i:nth-child(5) { width: 76%; animation-delay: 360ms; }
+.manifest-idea-skeleton i:nth-of-type(2) { width: 88%; animation-delay: 120ms; }
+.manifest-idea-skeleton i:nth-of-type(3) { width: 64%; animation-delay: 240ms; }
+.manifest-idea-skeleton i:nth-of-type(4) { width: 76%; animation-delay: 360ms; }
 .manifest-idea-skeleton--title { padding: 8px 0; }
 .manifest-idea-skeleton--title i { width: 55%; height: 28px; border-radius: 8px; }
 @media (prefers-reduced-motion: reduce) { .manifest-idea-skeleton i { animation: none; } }
@@ -3601,8 +3609,6 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 }
 /* Nothing moves at the edge of the eye while the founder writes. */
 .manifest-similar-panel .manifest-source { animation: none; }
-.manifest-workspace-context:has(.manifest-similar-panel) :is(.manifest-context-content, .manifest-related-body) { scrollbar-width: thin; scrollbar-color: transparent transparent; }
-.manifest-workspace-context:has(.manifest-similar-panel):is(:hover, :focus-within) :is(.manifest-context-content, .manifest-related-body) { scrollbar-color: var(--border-secondary) transparent; }
 .manifest-related.manifest-similar-panel { height: 100%; background: var(--bg-primary); }
 .manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 28px; }
 .manifest-similar-panel .manifest-related-body { padding: 4px 24px 40px 28px; }

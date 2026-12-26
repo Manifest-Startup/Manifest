@@ -7,24 +7,42 @@ mobile clients all consume the same capability boundary.
 """
 
 import asyncio
+import functools
 import inspect
 import json
 import os
 import time
-from collections.abc import Generator
+from collections.abc import Callable, Generator
 from typing import Any
 
 from app.services.ai import agent_link
 from app.services.ai.credentials import (
+    KeyRejectedError,
     MissingOpenAIKeyError,
     current_agent_user,
     current_openai_key,
+    mark_key_rejected,
 )
 from app.utils.logger import logger
 from openai import AsyncOpenAI, OpenAI
 
 _MAX_CACHED_CLIENTS = 64  # one OpenAI client per active customer key
 _pending_closes: set[asyncio.Task] = set()  # keeps evicted async clients alive until closed
+
+
+def _agent_if_key_rejected(method: Callable[..., Any]) -> Callable[..., Any]:
+    """When OpenAI rejects the key, ask once more: the person's own agent answers if connected."""
+
+    @functools.wraps(method)
+    def call(self: "AIRouter", *args: Any, **kwargs: Any) -> Any:
+        try:
+            return method(self, *args, **kwargs)
+        except KeyRejectedError:
+            if self._agent_user() is None:
+                raise
+            return method(self, *args, **kwargs)
+
+    return call
 
 
 def _discard_client(client: Any) -> None:
@@ -204,6 +222,7 @@ class AIRouter:
             return None
         return current_agent_user()
 
+    @_agent_if_key_rejected
     def chat(
         self,
         prompt: str | list[dict[str, str]],
@@ -411,7 +430,13 @@ class AIRouter:
                 return
             except Exception as exc:
                 last_error = exc
-                delay = self._retry_delay("Stream", attempt, exc)
+                try:
+                    delay = self._retry_delay("Stream", attempt, exc)
+                except KeyRejectedError:
+                    if self._agent_user() is None:
+                        raise
+                    yield self.chat(prompt, model, system_prompt, temperature, max_tokens)
+                    return
                 if delay is not None:
                     time.sleep(delay)
 
@@ -607,6 +632,7 @@ class AIRouter:
             "citation_details": [{"url": url, "title": None} for url in answer["sources"]],
         }
 
+    @_agent_if_key_rejected
     def web_search(
         self,
         query: str,
@@ -679,6 +705,7 @@ class AIRouter:
 
         raise self._exhausted("Web search", last_error)
 
+    @_agent_if_key_rejected
     def web_search_json(
         self,
         query: str,
@@ -789,6 +816,10 @@ class AIRouter:
     def _retry_delay(self, kind: str, attempt: int, exc: Exception) -> float | None:
         """Log a failed attempt; seconds to wait before the next one, None after the last."""
         logger.error("[AIRouter] %s error (attempt %s): %s", kind, attempt + 1, exc)
+        if getattr(exc, "status_code", None) == 401:  # trying the same key again can't help
+            if self._client is None and self._async_client is None and self.api_key:
+                mark_key_rejected(self.api_key)
+            raise KeyRejectedError() from exc
         if attempt < max(self.max_retries, 1) - 1:
             return float(2**attempt)
         return None

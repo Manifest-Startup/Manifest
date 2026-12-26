@@ -252,7 +252,7 @@ class DocumentsQuery:
         self, info: strawberry.Info, idea_id: str
     ) -> ProvisionalPatentOutput:
         # Try to get patent data from intellectual_properties table
-        """Read the provisional patent draft generated for an idea."""
+        """Read the provisional patent draft generated for an idea; empty until it is drafted."""
         user_id = get_current_user_id(info.context["request"])
 
         coversheet_pdf = None
@@ -299,12 +299,11 @@ class DocumentsQuery:
             .single()
             .execute()
         )
+        if not idea_response.data:
+            raise Exception("Idea not found")
         provisional_patent_text = without_template(
             "provisional_patent", (idea_response.data or {}).get("provisional_patent")
         )
-
-        if not provisional_patent_text and not coversheet_pdf and not specification_pdf:
-            raise Exception("Provisional patent draft not found")
 
         return ProvisionalPatentOutput(
             provisional_patent=provisional_patent_text or "",

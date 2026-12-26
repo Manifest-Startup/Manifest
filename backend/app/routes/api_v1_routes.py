@@ -5,6 +5,7 @@ REST API endpoints for programmatic access to Manifest features.
 Similar to OpenAI's API structure.
 """
 
+import asyncio
 import dataclasses
 import time
 import uuid
@@ -471,7 +472,7 @@ async def generate_documents(
 
             result_key, generate = generator_def
             try:
-                generated = generate(manager)
+                generated = await asyncio.to_thread(generate, manager)
                 results[result_key] = {"status": "generated" if generated else "failed"}
             except Exception as gen_err:
                 logger.error(f"Error generating {doc_type}: {gen_err}")
@@ -724,6 +725,7 @@ async def market_research(
                 idea.get("description") or "",
                 idea.get("title"),
                 query,
+                idea_id,
             )
         return {"object": "market_research", **dataclasses.asdict(found)}
 

@@ -147,6 +147,7 @@ type AiKeyStatus {
   configured: Boolean!
   source: String!
   last4: String
+  agent: String
 }
 
 type ApolloKeyStatus {
@@ -1460,7 +1461,7 @@ type Query {
   ideas(first: Int! = 100, after: String = null): [IdeaSummary!]!
   idea(ideaId: String!): Idea!
   findSimilarIdeas(ideaDescription: String!): SimilarIdeas!
-  ideaLandscape(text: String!, title: String = null, query: String = null): IdeaLandscape!
+  ideaLandscape(text: String!, title: String = null, query: String = null, ideaId: String = null): IdeaLandscape!
   surveyInsights(windowDays: Int! = 90): SurveyInsights!
   aiKeyStatus: AiKeyStatus!
   connectors: [Connector!]!
