@@ -250,6 +250,12 @@ scopes: `ideas.read` to read ideas and `ideas.write` to create, update, delete a
 (the coarse `read` and `write` scopes cover all `*.read` and `*.write` permissions). New
 keys default to `read`.
 
+A key can also do everything else in Manifest through `POST /graphql`, within its scopes:
+`ideas.*` and `documents.*` (or `read` / `write`) for ideas, research, documents, memory and
+search; `account.read` and `account.write` for messages, goals, integrations and settings; `*`
+for all of these. Deleting the account, sessions, keys, bulk export and administration always
+need a person signed in.
+
 ## Endpoints
 
 - `GET /api/v1/` - API name, version and status (no key needed).

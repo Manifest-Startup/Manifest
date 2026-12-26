@@ -183,7 +183,7 @@ const sections: GuideSection[] = [
       "Open the API reference when you need to create clients, issue keys, or integrate Manifest workflows with external tools.",
     ],
     details: [
-      "API keys are managed in account settings, but they apply to `/api/v1` routes. The main GraphQL app API uses session auth instead.",
+      "API keys are managed in account settings, but they work on `/api/v1` routes and on GraphQL, within the scopes you give them.",
       "Manifest Voice exposes a deterministic app-control catalog behind the scenes, which is documented in the API reference as well.",
     ],
     tip: "If you are building on top of Manifest, use this page for product usage and jump to the dedicated API page for the technical contract.",

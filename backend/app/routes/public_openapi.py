@@ -255,7 +255,8 @@ def _build() -> dict[str, Any]:
             "Public REST API for Manifest. Authenticate with an API key sent as "
             "`Authorization: Bearer manifest_sk_...`. Keys carry scopes: `ideas.read` "
             "for reads and `ideas.write` for writes and generation (the coarse `read` and "
-            "`write` scopes cover every `*.read` / `*.write` permission). Limits depend "
+            "`write` scopes cover every `*.read` / `*.write` permission). The same key works on "
+            "`POST /graphql` for everything else its scopes allow. Limits depend "
             f"on the API tier; see {SITE_ORIGIN}/pricing.md. Generated documents are AI "
             "drafts to review, not legal, financial or investment advice."
         ),

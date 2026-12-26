@@ -8,12 +8,17 @@ from app.graphql.types.vault import (
     CitedDocument,
     IdeaKnowledgeGraph,
     KnowledgeConcept,
+    KnowledgeConceptMatch,
     KnowledgeIdeaRef,
+    KnowledgeMatch,
     KnowledgePassage,
     KnowledgeRelation,
+    KnowledgeSearch,
+    KnowledgeSearchIdea,
     VaultExport,
     VaultFile,
 )
+from app.services.ideas import knowledge_index
 from app.services.ideas import vault as vault_service
 
 
@@ -48,6 +53,32 @@ class VaultQuery:
             ],
             paths=data.get("paths") or [],
             fingerprint=data.get("fingerprint"),
+        )
+
+    @strawberry.field
+    async def search_knowledge(
+        self, info: strawberry.Info, query: str, idea_id: str | None = None, limit: int = 8
+    ) -> KnowledgeSearch:
+        """Find what the person has already said about something, across all their ideas (or one
+        with ideaId): the exact sentences from their notes and interview answers that fit best,
+        and the concepts they name with the ideas that share them and how they connect. Fast,
+        with no AI key: it reads the stored knowledge graphs, not the documents. Use it before
+        reading whole ideas, and open one with `ideaKnowledgeGraph` or `idea` when you need more.
+        For documents, messages, other people's ideas or the web use `universalSearch`. Owner only."""
+        user_id = str(get_current_user_id(info.context["request"]))
+        db = info.context["db"]
+        found = await asyncio.to_thread(
+            lambda: knowledge_index.search(knowledge_index.load(db, user_id), query, idea_id, limit)
+        )
+        return KnowledgeSearch(
+            query=query,
+            passages=[KnowledgeMatch(**p) for p in found["passages"]],
+            concepts=[
+                KnowledgeConceptMatch(
+                    **{**c, "ideas": [KnowledgeSearchIdea(**i) for i in c["ideas"]]}
+                )
+                for c in found["concepts"]
+            ],
         )
 
     @strawberry.field

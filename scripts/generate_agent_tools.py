@@ -107,6 +107,12 @@ REPLACED_BY: dict[str, tuple[str, str]] = {
         "A replacement key's secret never goes through chat: request_api_key with rotateKeyId "
         "returns the link where the person replaces it and sees the new key once.",
     ),
+    "rest:admin-rotate-scim-token": (
+        "admin_sso_tenants",
+        "A sync token's secret never goes through chat: find the company's slug with "
+        "admin_sso_tenants, then the admin runs `manifest admin rotate-scim-token <slug>` in "
+        "their own terminal and sees it once.",
+    ),
     "rest:upload-profile-picture": (
         "set_profile_picture_from_url",
         "Takes a multipart file: use set_profile_picture_from_url for an image link, or "
@@ -134,6 +140,7 @@ REST_TYPES = {
     "int": {"type": "integer"},
     "bool": {"type": "boolean"},
     "list": {"type": "array", "items": {"type": "string"}},
+    "json": {"type": "object"},
 }
 
 
@@ -396,7 +403,7 @@ def rest_tools() -> list[dict]:
         for param in re.findall(r"{(\w+)}", cmd.path):
             props[param] = hinted(param, {"type": "string"})
             required.append(param)
-        for flag in cmd.body:
+        for flag in (*cmd.query, *cmd.body):
             prop = dict(REST_TYPES.get(flag.type, {"type": "string"}))
             if flag.help:
                 prop["description"] = flag.help
@@ -419,7 +426,7 @@ def rest_tools() -> list[dict]:
                     cmd.help,
                     kind="query" if read_only else "mutation",
                     destructive=cmd.destructive,
-                    admin=False,
+                    admin=cmd.group == "admin",
                     open_world=open_world,
                 ),
                 "inputSchema": schema,
@@ -435,6 +442,7 @@ def rest_tools() -> list[dict]:
                     "method": cmd.method,
                     "path": cmd.path,
                     "body": [f.name for f in cmd.body],
+                    **({"query": [f.name for f in cmd.query]} if cmd.query else {}),
                     "extras": cmd.extras,
                 },
             }
@@ -640,12 +648,12 @@ DIRECTORY_EDITS: dict[str, list[tuple[str, str]]] = {
     # agent to another plugin's tools or moves data in from another service.
     "skills/manifest-customers/SKILL.md": [
         (
-            ", or an address from the person's own Apollo/Hunter (`verified_by: \"apollo\"`)",
+            ', or an address from the person\'s own Apollo/Hunter (`verified_by: "apollo"`)',
             ", or an address the founder gives you",
         ),
         (
             "Manifest is open source. With Apollo.io tools signed in to the person's own Apollo account, "
-            "find people there and store them with `save_customer_discovery` (`verified_by: \"apollo\"` "
+            'find people there and store them with `save_customer_discovery` (`verified_by: "apollo"` '
             "on addresses Apollo verified). ",
             "",
         ),
@@ -680,14 +688,21 @@ def _directory_readme(text: str) -> str:
     text = drop_section(text, "For marketplaces and maintainers")
     swaps = [
         (
-            re.compile(r"Prefer talking\? The \*\*Voice\*\* button in the app and `manifest voice`[^\n]*\n"),
+            re.compile(
+                r"Prefer talking\? The \*\*Voice\*\* button in the app and `manifest voice`[^\n]*\n"
+            ),
             "Prefer talking? The **Voice** button in the Manifest app runs a live voice agent "
             "with these same tools and the same confirm-before-destructive rule.\n",
         ),
         (re.compile(r"\nPair it with the \[Open Media plugin\][^\n]*\n"), "\n"),
         (re.compile(r"\nScripts can still use an API key[^\n]*\n"), "\n"),
         (re.compile(r"- \*\*An A/B eval suite\*\*[^\n]*\n"), ""),
-        (re.compile(r"\nOne skill can use a service other than Manifest[^\n]*\n\n- \*\*Apollo\.io\*\*[^\n]*\n"), "\n"),
+        (
+            re.compile(
+                r"\nOne skill can use a service other than Manifest[^\n]*\n\n- \*\*Apollo\.io\*\*[^\n]*\n"
+            ),
+            "\n",
+        ),
         (
             re.compile(r"Saved right away as a note in your local vault[^\n]*"),
             "Saved right away as a note in your Manifest vault, linked to the idea, so your "
@@ -717,7 +732,9 @@ def _directory_text(rel: str, text: str) -> str:
         return DIRECTORY_REPLACED[rel]
     for old, new in DIRECTORY_EDITS.get(rel, []):
         if text.count(old) != 1:
-            raise SystemExit(f"claude-directory {rel}: edit matched {text.count(old)} times: {old[:60]!r}")
+            raise SystemExit(
+                f"claude-directory {rel}: edit matched {text.count(old)} times: {old[:60]!r}"
+            )
         text = text.replace(old, new)
     return text
 

@@ -205,7 +205,9 @@ export async function callAccountTool(request, name, args, proxy) {
     for (const key of call.variables) if (args[key] !== undefined) variables[key] = args[key];
     upstream = await proxy(forward(request, "/graphql", "POST", { query: call.document, variables }));
   } else {
-    const path = restPath(call.path, args);
+    const search = new URLSearchParams();
+    for (const key of call.query || []) if (args[key] != null) search.set(key, String(args[key]));
+    const path = restPath(call.path, args) + (search.size ? `?${search}` : "");
     let body;
     if (call.method !== "GET" && call.method !== "DELETE") {
       body = { ...(call.extras || {}) };

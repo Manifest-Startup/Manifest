@@ -297,6 +297,7 @@ from app.routes.agent_link_routes import router as agent_link_router
 from app.routes.agent_oauth_routes import router as agent_oauth_router
 from app.routes.api_keys_routes import router as api_keys_router
 from app.routes.api_v1_routes import files_router as deck_files_router
+from app.routes.api_v1_routes import graphql_api_key
 from app.routes.api_v1_routes import router as api_v1_router
 from app.routes.auth_routes import router as auth_router
 from app.routes.bug_fix_routes import router as bug_fix_router
@@ -369,6 +370,7 @@ def get_context(request: HTTPConnection, response: Response):
         from app.auth.current_user import prime_request_auth
 
         prime_request_auth(request)
+        graphql_api_key(request)
     return {
         "request": request,
         "response": response,

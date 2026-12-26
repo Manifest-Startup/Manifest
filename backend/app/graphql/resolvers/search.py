@@ -19,6 +19,7 @@ from app.graphql.types.search import (
     UniversalSearchResults,
     UniversalSearchWebSource,
 )
+from app.services.ideas import knowledge_index
 from app.utils.logger import logger
 
 SEARCHABLE_IDEA_FIELDS = [
@@ -188,6 +189,39 @@ def _search_idea_records(
     return ranked_results[: max(limit, 1)]
 
 
+def _search_own_words(db, user_id: str, query: str) -> list[dict[str, Any]]:
+    """Sentences the person wrote that fit the query by meaning of its words ("scheduling" finds
+    "schedule"), from the stored knowledge graphs. Never fails the whole search."""
+    try:
+        graphs = knowledge_index.load(db, user_id)
+        return knowledge_index.search(graphs, query, limit=knowledge_index.MAX_RESULTS)["passages"]
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("[universal_search] Knowledge search failed: %s", type(exc).__name__)
+        return []
+
+
+def _add_own_words(
+    matches: list[dict[str, Any]],
+    own_ideas: list[dict[str, Any]],
+    passages: list[dict[str, Any]],
+    limit: int,
+) -> list[dict[str, Any]]:
+    """Fill the places keyword matches left with ideas only the knowledge graph found."""
+    found = {str(m.get("idea_id")) for m in matches}
+    by_id = {str(i.get("idea_id")): i for i in own_ideas}
+    result = list(matches)
+    for passage in passages:
+        if len(result) >= limit:
+            break
+        idea = by_id.get(passage["idea_id"])
+        if idea is None or passage["idea_id"] in found:
+            continue
+        found.add(passage["idea_id"])
+        label = "Description" if passage["kind"] == "note" else "Interview"
+        result.append({**idea, "snippet": passage["text"][:190], "matched_in": label})
+    return result
+
+
 def _fetch_user_search_profiles(db, user_ids: list[str | None]) -> dict[str, dict[str, object]]:
     unique_ids = sorted({str(user_id) for user_id in user_ids if user_id})
     if not unique_ids:
@@ -339,11 +373,16 @@ class SearchQuery:
                 .execute()
             )
 
-        my_ideas_response, published_response = await asyncio.gather(
-            asyncio.to_thread(own_ideas), asyncio.to_thread(published_ideas_page)
+        my_ideas_response, published_response, own_words = await asyncio.gather(
+            asyncio.to_thread(own_ideas),
+            asyncio.to_thread(published_ideas_page),
+            asyncio.to_thread(_search_own_words, db, str(user_id), search_query),
         )
         my_idea_matches = _search_idea_records(
             my_ideas_response.data or [], search_query, search_limit
+        )
+        my_idea_matches = _add_own_words(
+            my_idea_matches, my_ideas_response.data or [], own_words, search_limit
         )
         published_matches = _search_idea_records(
             published_response.data or [], search_query, search_limit

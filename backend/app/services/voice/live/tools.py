@@ -118,6 +118,7 @@ TOOL_LABELS: dict[str, str] = {
     "create_idea": "Creating the idea",
     "update_idea": "Updating the idea",
     "universal_search": "Searching Manifest",
+    "search_knowledge": "Looking through what you've said",
     "find_similar_ideas": "Checking similar ideas",
     "start_idea_qualification": "Starting the idea guide",
     "continue_idea_qualification": "Asking the idea guide",
@@ -362,7 +363,8 @@ class ToolExecutor:
         if call["method"] not in ("GET", "DELETE"):
             body = {**(call.get("extras") or {})}
             body.update({k: args[k] for k in call["body"] if k in args})
-        return await self.client().request(call["method"], path, json=body)
+        params = {k: args[k] for k in call.get("query") or [] if args.get(k) is not None}
+        return await self.client().request(call["method"], path, json=body, params=params or None)
 
 
 def _interpret(call: dict[str, Any], response: httpx.Response) -> dict[str, Any]:

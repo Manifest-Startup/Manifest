@@ -137,6 +137,88 @@
    }
   },
   {
+   "name": "admin_breach_notified",
+   "title": "Admin breach notified",
+   "description": "Record that the regulator was told about a breach; it sends nothing itself. Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timer_id": {
+      "type": "string"
+     },
+     "notes": {
+      "type": "string",
+      "description": "How and when they were told"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "timer_id"
+    ]
+   },
+   "annotations": {
+    "title": "Admin breach notified",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_breach_timers",
+   "title": "Admin breach timers",
+   "description": "Open breach-notification clocks and when each is due. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "within_hours": {
+      "type": "integer",
+      "description": "Due in this many hours (0-720)"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin breach timers",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_close_breach_timer",
+   "title": "Admin close breach timer",
+   "description": "Close a breach-notification clock. Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "timer_id": {
+      "type": "string"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "timer_id"
+    ]
+   },
+   "annotations": {
+    "title": "Admin close breach timer",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "admin_cost_overview",
    "title": "Admin cost overview",
    "description": "Platform-wide AI cost overview for the last windowDays days. Admins only; others get a permission error.",
@@ -154,6 +236,149 @@
     "readOnlyHint": true,
     "destructiveHint": false,
     "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_dsar_overdue",
+   "title": "Admin dsar overdue",
+   "description": "Data requests past their legal deadline, or about to be. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "within_hours": {
+      "type": "integer",
+      "description": "Also those due in this many hours (0-168)"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin dsar overdue",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_dsar_requests",
+   "title": "Admin dsar requests",
+   "description": "The queue of people's data requests, with their legal deadlines. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "status": {
+      "type": "string",
+      "description": "open, in_progress, completed, escalated or rejected"
+     },
+     "overdue_only": {
+      "type": "boolean",
+      "description": "Only requests past their deadline"
+     },
+     "limit": {
+      "type": "integer",
+      "description": "Most requests to return (1-500)"
+     }
+    },
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin dsar requests",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_open_breach_timer",
+   "title": "Admin open breach timer",
+   "description": "Start the legal notification clock for a data breach. Admins only; others get a permission error. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "incident_id": {
+      "type": "string",
+      "description": "Your incident's id"
+     },
+     "kind": {
+      "type": "string",
+      "description": "gdpr, hipaa or ccpa"
+     },
+     "affected_count": {
+      "type": "integer",
+      "description": "People affected"
+     },
+     "affected_jurisdiction": {
+      "type": "string",
+      "description": "Where they are"
+     },
+     "regulator": {
+      "type": "string",
+      "description": "Who must be told"
+     },
+     "notes": {
+      "type": "string",
+      "description": "What happened"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "incident_id",
+     "kind"
+    ]
+   },
+   "annotations": {
+    "title": "Admin open breach timer",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_open_dsar",
+   "title": "Admin open dsar",
+   "description": "Open a data request for someone who asked outside the app. Admins only; others get a permission error. Changes the person's Manifest account; say what you will do before calling.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "type": {
+      "type": "string",
+      "description": "access, portability, rectification, objection, erasure, restriction or automated_decision_review"
+     },
+     "subject_user_id": {
+      "type": "string",
+      "description": "Their Manifest user id, if they have an account"
+     },
+     "subject_email": {
+      "type": "string",
+      "description": "Their email address"
+     },
+     "jurisdiction": {
+      "type": "string",
+      "description": "Whose law applies, which sets the deadline"
+     },
+     "notes": {
+      "type": "string",
+      "description": "What they asked for"
+     },
+     "sla_days": {
+      "type": "integer",
+      "description": "Days to answer (1-120), instead of the legal default"
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "type"
+    ]
+   },
+   "annotations": {
+    "title": "Admin open dsar",
+    "readOnlyHint": false,
+    "destructiveHint": false,
+    "idempotentHint": false,
     "openWorldHint": false
    }
   },
@@ -211,6 +436,82 @@
    }
   },
   {
+   "name": "admin_save_sso_tenant",
+   "title": "Admin save sso tenant",
+   "description": "Add a company's single sign-on, or replace its settings (matched by slug). Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "slug": {
+      "type": "string",
+      "description": "Short id used in its sign-in link"
+     },
+     "display_name": {
+      "type": "string",
+      "description": "Company name"
+     },
+     "protocol": {
+      "type": "string",
+      "description": "saml or oidc"
+     },
+     "email_domain": {
+      "type": "string",
+      "description": "Its email domain, e.g. acme.com"
+     },
+     "idp_entity_id": {
+      "type": "string",
+      "description": "SAML: the identity provider's entity id"
+     },
+     "idp_sso_url": {
+      "type": "string",
+      "description": "SAML: the identity provider's sign-in URL"
+     },
+     "idp_x509_cert": {
+      "type": "string",
+      "description": "SAML: the identity provider's public certificate"
+     },
+     "oidc_issuer": {
+      "type": "string",
+      "description": "OIDC: issuer URL"
+     },
+     "oidc_client_id": {
+      "type": "string",
+      "description": "OIDC: client id"
+     },
+     "jit_provisioning": {
+      "type": "boolean",
+      "description": "Create people on first sign-in (default true)"
+     },
+     "require_mfa": {
+      "type": "boolean",
+      "description": "Ask for a second factor (default true)"
+     },
+     "default_role": {
+      "type": "string",
+      "description": "Role for new people (default member)"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "slug",
+     "display_name",
+     "protocol",
+     "email_domain"
+    ]
+   },
+   "annotations": {
+    "title": "Admin save sso tenant",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "admin_set_user_role",
    "title": "Admin set user role",
    "description": "Admin: change a user's RBAC role. Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
@@ -237,6 +538,68 @@
    },
    "annotations": {
     "title": "Admin set user role",
+    "readOnlyHint": false,
+    "destructiveHint": true,
+    "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_sso_tenants",
+   "title": "Admin sso tenants",
+   "description": "Companies that sign in with their own identity provider. Admins only; others get a permission error.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Admin sso tenants",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "admin_update_dsar",
+   "title": "Admin update dsar",
+   "description": "Move a data request on; completed and rejected can't be undone. Admins only; others get a permission error. Destructive or hard to undo: show the person what will change, ask, then call again with confirm: true.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "request_id": {
+      "type": "string"
+     },
+     "new_status": {
+      "type": "string",
+      "description": "in_progress, completed, escalated or rejected"
+     },
+     "notes": {
+      "type": "string",
+      "description": "Why"
+     },
+     "assignee": {
+      "type": "string",
+      "description": "Who handles it"
+     },
+     "evidence_entry": {
+      "type": "object",
+      "description": "Proof of what was done, as a JSON object"
+     },
+     "confirm": {
+      "type": "boolean",
+      "description": "Set to true only after the person has seen exactly what this will do and said yes."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "request_id",
+     "new_status"
+    ]
+   },
+   "annotations": {
+    "title": "Admin update dsar",
     "readOnlyHint": false,
     "destructiveHint": true,
     "idempotentHint": false,
@@ -5358,6 +5721,40 @@
     "readOnlyHint": false,
     "destructiveHint": false,
     "idempotentHint": false,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "search_knowledge",
+   "title": "Search knowledge",
+   "description": "Find what the person has already said about something, across all their ideas (or one with ideaId): the exact sentences from their notes and interview answers that fit best, and the concepts they name with the ideas that share them and how they connect. Fast, with no AI key: it reads the stored knowledge graphs, not the documents. Use it before reading whole ideas, and open one with `idea_knowledge_graph` or `idea` when you need more. For documents, messages, other people's ideas or the web use `universal_search`. Owner only.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "query": {
+      "type": "string",
+      "description": "What to look for, in plain words."
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     },
+     "limit": {
+      "type": "integer",
+      "default": 8,
+      "description": "Most items to return; keep it small (10-20) and ask for more only if needed."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "query"
+    ]
+   },
+   "annotations": {
+    "title": "Search knowledge",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
     "openWorldHint": false
    }
   },

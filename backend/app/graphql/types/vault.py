@@ -82,6 +82,50 @@ class KnowledgeRelation:
 
 
 @strawberry.type
+class KnowledgeMatch:
+    """Something the person wrote or answered that fits the search."""
+
+    idea_id: str
+    title: str
+    passage_id: str = strawberry.field(
+        description="The sentence in `ideaKnowledgeGraph`'s passages (p1…, or a1… for an answer)."
+    )
+    kind: str = strawberry.field(description="note or answer")
+    text: str
+    concepts: list[str] = strawberry.field(
+        description="Concepts in the search that this sentence is evidence for."
+    )
+    score: float
+
+
+@strawberry.type
+class KnowledgeSearchIdea:
+    idea_id: str
+    title: str
+
+
+@strawberry.type
+class KnowledgeConceptMatch:
+    """A concept the search names, across every idea that has it."""
+
+    label: str
+    role: str
+    role_label: str
+    why: str = strawberry.field(description="How the concept was derived.")
+    ideas: list[KnowledgeSearchIdea]
+    connections: list[str] = strawberry.field(
+        description="How the person's own words connect it, e.g. 'nurse struggles with burnout'."
+    )
+
+
+@strawberry.type
+class KnowledgeSearch:
+    query: str
+    passages: list[KnowledgeMatch]
+    concepts: list[KnowledgeConceptMatch]
+
+
+@strawberry.type
 class CitedDocument:
     document_type: str
     markdown: str

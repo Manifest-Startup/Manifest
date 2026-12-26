@@ -179,6 +179,11 @@ def _document_text(idea: dict[str, Any], canvas: list[dict[str, Any]], column: s
     return without_template(column, idea.get(column))
 
 
+def idea_documents(idea: dict[str, Any], canvas: list[dict[str, Any]]) -> dict[str, str]:
+    """Every document of an idea by type, empty when there is none."""
+    return {column: _document_text(idea, canvas, column) or "" for column, _ in DOCUMENTS}
+
+
 def _canvas_text(idea: dict[str, Any], canvas: list[dict[str, Any]]) -> str | None:
     """The whole canvas (what the app shows); its per-section rows when only those exist."""
     whole = without_template("business_model_canvas", idea.get("business_model_canvas"))
@@ -241,10 +246,7 @@ def idea_graphs(
     graphs = {}
     for idea in ideas:
         iid = idea["idea_id"]
-        documents = {
-            column: _document_text(idea, sections.get(iid) or [], column) or ""
-            for column, _ in DOCUMENTS
-        }
+        documents = idea_documents(idea, sections.get(iid) or [])
         graphs[iid] = knowledge_graph.build_graph(
             idea,
             documents,
@@ -710,7 +712,7 @@ def idea_knowledge_graph(db: Any, user_id: str, idea_id: str) -> dict[str, Any] 
         everyone.append(idea)
     names = _note_names(everyone)
     targets = {iid: f"{ROOT}/Ideas/{name}" for iid, name in names.items()}
-    documents = {column: _document_text(idea, sections, column) or "" for column, _ in DOCUMENTS}
+    documents = idea_documents(idea, sections)
     graph = knowledge_graph.build_graph(
         idea,
         documents,

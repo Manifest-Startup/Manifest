@@ -13,12 +13,13 @@ from collections.abc import Awaitable, Callable
 from datetime import datetime
 from typing import Any, TypedDict
 
+from app.auth.current_user import accept_api_key
 from app.db.database import db_client
 from app.managers.manifest_manager import ManifestManager
 from app.services.documents.provisional_patent import ProvisionalPatent
 from app.services.ideas.collaboration import create_collaboration_service
 from app.services.ideas.deck_share import DeckShareService
-from app.services.identity.api_keys import api_key_service, api_usage_service
+from app.services.identity.api_keys import API_KEY_PREFIX, api_key_service, api_usage_service
 from app.utils.logger import logger
 from fastapi import APIRouter, Depends, Header, HTTPException, Request
 from fastapi.responses import JSONResponse, Response
@@ -105,6 +106,9 @@ class ApiKeyAuth:
     """Dependency for API key authentication."""
 
     async def __call__(self, authorization: str | None = Header(None)) -> AuthInfo:
+        return self.check(authorization)
+
+    def check(self, authorization: str | None) -> AuthInfo:
         if not authorization:
             raise _api_error(
                 status_code=401,
@@ -167,6 +171,23 @@ class ApiKeyAuth:
 
 
 api_key_auth = ApiKeyAuth()
+
+
+def graphql_api_key(request: Request) -> None:
+    """Let an API key call ``/graphql`` as its owner, within its scopes (ADR 0034).
+
+    Only that endpoint: every other session route still refuses keys. A browser session wins
+    when both are sent. Each request counts toward the key's limits like any ``/api/v1`` call.
+    """
+    authorization = request.headers.get("authorization") or ""
+    if not authorization.startswith(f"Bearer {API_KEY_PREFIX}"):
+        return
+    if request.cookies.get("session_token") or request.cookies.get("access_token"):
+        return
+    auth_info = api_key_auth.check(authorization)
+    if not accept_api_key(request, auth_info["user_id"], auth_info["scopes"]):
+        raise _api_error(403, "This account is disabled.", "permission_error", "account_disabled")
+    _record_usage(auth_info, "POST /graphql", 200, time.time())
 
 
 def require_scope(*required: str) -> Callable:
