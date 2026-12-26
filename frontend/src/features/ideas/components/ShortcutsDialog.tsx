@@ -1,4 +1,5 @@
 import React, { useEffect, useRef } from "react";
+import { CloseIcon } from "features/common-ui/icons";
 import { hasMod, isApple, isTypingTarget, requestListFocus } from "../utils/noteFocus";
 
 /**
@@ -102,9 +103,7 @@ export const ShortcutsDialog: React.FC<{ open: boolean; onClose: () => void }> =
             Keyboard shortcuts
           </h2>
           <button ref={closeRef} type="button" onClick={onClose} aria-label="Close" className="manifest-shortcuts-close">
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <CloseIcon />
           </button>
         </div>
         <div className="manifest-modal-body manifest-shortcuts-body">

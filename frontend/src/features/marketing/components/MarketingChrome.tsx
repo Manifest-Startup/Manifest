@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from "react";
+import { GithubIcon } from "features/common-ui/icons";
 import { useReactiveVar } from "@apollo/client/react";
 import { Link, useLocation, useNavigate } from "react-router-dom";
-import { FiGithub } from "react-icons/fi";
 
 import Button from "features/common-ui/Button";
 import ManifestLogo from "features/common-ui/ManifestLogo";
@@ -71,7 +71,7 @@ export const MarketingHeader: React.FC = () => {
           aria-label="Free and open source on GitHub"
           className="manifest-hit-area hidden items-center gap-1.5 rounded-full px-3 py-1.5 text-[0.82rem] font-medium text-neutral600 hover:bg-black/[0.04] hover:text-neutral900 sm:inline-flex dark:text-gray300 dark:hover:bg-white/[0.06] dark:hover:text-white"
         >
-          <FiGithub aria-hidden="true" className="h-4 w-4" />
+          <GithubIcon size="sm" />
           Open source
         </a>
         {pathname === "/login" ? null : (

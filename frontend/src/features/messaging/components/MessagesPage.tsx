@@ -1,4 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
+import { ComposeIcon, MessageIcon, SearchIcon } from "features/common-ui/icons";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 
@@ -143,17 +144,11 @@ const MessagesPage: React.FC = () => {
               onClick={() => setUnreadOnly((value) => !value)}
               data-testid="inbox-unread-filter"
             >
-              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 5.5H5.5A2.5 2.5 0 0 0 3 8v9.5A2.5 2.5 0 0 0 5.5 20h13a2.5 2.5 0 0 0 2.5-2.5V11M3.5 8l8.5 5.5 4-2.6" />
-                <circle cx="19" cy="5.5" r="2.8" fill="currentColor" stroke="none" />
-              </svg>
+              <ComposeIcon />
             </button>
           </div>
           <div className="om-search">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-              <circle cx="11" cy="11" r="7" />
-              <path strokeLinecap="round" d="m20 20-3.5-3.5" />
-            </svg>
+            <SearchIcon size="sm" />
             <input
               type="search"
               value={search}
@@ -218,9 +213,7 @@ const MessagesPage: React.FC = () => {
         ) : (
           <section className="om-thread-pane" data-testid="messages-empty-state">
             <div className="om-state">
-              <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M8 10h8M8 14h5m-9 6 2.4-3.2A8 8 0 1 1 20 12a8 8 0 0 1-8 8H4z" />
-              </svg>
+              <MessageIcon size="hero" />
               <strong>Choose a conversation</strong>
               Your chats and email are together here. Replies go out through Open Media.
             </div>

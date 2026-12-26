@@ -1,20 +1,7 @@
 import React from "react";
+import { ArrowRightIcon, BookIcon, CompassIcon, DownloadIcon, GithubIcon, KeyIcon, LayersIcon, LockIcon, RefreshIcon, SearchIcon, UsersIcon, ZapIcon } from "features/common-ui/icons";
 import { useReactiveVar } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
-import {
-  FiArrowRight,
-  FiBookOpen,
-  FiCompass,
-  FiDownload,
-  FiGithub,
-  FiKey,
-  FiLayers,
-  FiLock,
-  FiRefreshCw,
-  FiSearch,
-  FiUsers,
-  FiZap,
-} from "react-icons/fi";
 
 import { useStartGuestSession } from "features/auth/hooks/useStartGuestSession";
 import { trackEvent } from "features/analytics/projectAnalytics";
@@ -30,12 +17,12 @@ import { GITHUB_URL, onSpotlight, vars } from "./marketingUi";
 
 /** The journey is a direction, not a checklist: people stop wherever it makes sense. */
 const journey: { icon: React.ComponentType<{ className?: string }>; title: string; copy: string; early?: boolean }[] = [
-  { icon: FiZap, title: "Thought", copy: "Write it the way it came to you. No company, plan or pitch needed." },
-  { icon: FiSearch, title: "Discovery", copy: "See what already exists and where the gaps are." },
-  { icon: FiBookOpen, title: "Research", copy: "Draft who it's for, how it could work and what it would take, for you to question." },
-  { icon: FiCompass, title: "Talk to people", copy: "Find people who might need it and draft outreach that only goes out when you approve.", early: true },
-  { icon: FiUsers, title: "Collaborate", copy: "Invite people with the skills you're missing, as editors, commenters or viewers." },
-  { icon: FiLayers, title: "Build", copy: "Start a GitHub repository from the idea when it's ready to become something real." },
+  { icon: ZapIcon, title: "Thought", copy: "Write it the way it came to you. No company, plan or pitch needed." },
+  { icon: SearchIcon, title: "Discovery", copy: "See what already exists and where the gaps are." },
+  { icon: BookIcon, title: "Research", copy: "Draft who it's for, how it could work and what it would take, for you to question." },
+  { icon: CompassIcon, title: "Talk to people", copy: "Find people who might need it and draft outreach that only goes out when you approve.", early: true },
+  { icon: UsersIcon, title: "Collaborate", copy: "Invite people with the skills you're missing, as editors, commenters or viewers." },
+  { icon: LayersIcon, title: "Build", copy: "Start a GitHub repository from the idea when it's ready to become something real." },
 ];
 
 const outcomes = [
@@ -76,7 +63,7 @@ const Feature: React.FC<{ icon: React.ComponentType<{ className?: string }>; col
 }) => (
   <article className={`mf-card mf-reveal p-7 sm:p-8 ${className}`} style={vars({ "--d": d })}>
     <span className="mf-icon" style={vars({ "--c": `var(${color})` })} aria-hidden="true">
-      <Icon className="h-[1.15rem] w-[1.15rem]" />
+      <Icon />
     </span>
     <h3 className="mt-5 text-[1.15rem] font-semibold tracking-[-0.022em]">{title}</h3>
     <p className="mf-muted mt-2 text-[0.95rem] leading-7">{copy}</p>
@@ -117,7 +104,7 @@ const PitchPageContent = () => {
         <a href={GITHUB_URL} target="_blank" rel="noreferrer" className="mf-pill mf-fade-up" style={vars({ "--i": -4 })}>
           <span className="rounded-full bg-[var(--mf-text)] px-2 py-0.5 text-[0.68rem] font-semibold text-[var(--mf-bg)]">Free</span>
           Open source on GitHub
-          <FiArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+          <ArrowRightIcon size="xs" />
         </a>
 
         <h1 className="mf-display mt-8 text-[clamp(2.75rem,7.2vw,5.6rem)]">
@@ -137,7 +124,7 @@ const PitchPageContent = () => {
         <div className="mf-fade-up mt-10 flex flex-col items-center justify-center gap-3 sm:flex-row" style={vars({ "--i": 1 })}>
           <Button variant="primary" className="mf-cta" onClick={() => void handleStart("hero")} disabled={guestSessionLoading}>
             {guestSessionLoading ? "Opening a fresh page…" : isLoggedIn ? CTA.openWorkspace : CTA.exploreGuest}
-            {!guestSessionLoading ? <FiArrowRight aria-hidden="true" /> : null}
+            {!guestSessionLoading ? <ArrowRightIcon size="sm" /> : null}
           </Button>
           <Button variant="secondary" className="mf-cta mf-cta-quiet" onClick={() => navigate("/learn-more")}>
             {CTA.howItWorks}
@@ -186,7 +173,7 @@ const PitchPageContent = () => {
             <li key={title} className="mf-card mf-reveal p-7" style={vars({ "--d": i % 3 })}>
               <div className="flex items-center gap-3">
                 <span className="mf-icon" style={vars({ "--c": "var(--mf-blue)" })} aria-hidden="true">
-                  <Icon className="h-[1.1rem] w-[1.1rem]" />
+                  <Icon />
                 </span>
                 <span className="mf-muted text-[0.75rem] font-semibold tabular-nums">{String(i + 1).padStart(2, "0")}</span>
                 {early ? (
@@ -245,11 +232,11 @@ const PitchPageContent = () => {
           </h2>
         </div>
         <div className="mt-16 grid gap-4 md:grid-cols-6" onPointerMove={onSpotlight}>
-          <Feature className="md:col-span-3" icon={FiLayers} color="--mf-indigo" title="First drafts, from one thought" copy="Similar ideas and competitors with their sources, a business model canvas, pitch deck, product requirements and patent notes, drafted from your words for you to question and edit." />
-          <Feature className="md:col-span-3" d={1} icon={FiRefreshCw} color="--mf-orange" title="One idea, kept in step" copy="Refine the idea and its drafts are redrafted to match, with versions you can go back to." />
-          <Feature className="md:col-span-2" icon={FiUsers} color="--mf-green" title="Bring people in" copy="Invite collaborators to an idea and choose whether each can edit, comment or only view." />
-          <Feature className="md:col-span-2" d={1} icon={FiKey} color="--mf-blue" title="Your key, your cost" copy="Bring the OpenAI key you already have. OpenAI bills you directly, with no markup from us." />
-          <Feature className="md:col-span-2" d={2} icon={FiGithub} color="--mf-text" title="Open source" copy="Read every line, run it yourself, or help build it." />
+          <Feature className="md:col-span-3" icon={LayersIcon} color="--mf-indigo" title="First drafts, from one thought" copy="Similar ideas and competitors with their sources, a business model canvas, pitch deck, product requirements and patent notes, drafted from your words for you to question and edit." />
+          <Feature className="md:col-span-3" d={1} icon={RefreshIcon} color="--mf-orange" title="One idea, kept in step" copy="Refine the idea and its drafts are redrafted to match, with versions you can go back to." />
+          <Feature className="md:col-span-2" icon={UsersIcon} color="--mf-green" title="Bring people in" copy="Invite collaborators to an idea and choose whether each can edit, comment or only view." />
+          <Feature className="md:col-span-2" d={1} icon={KeyIcon} color="--mf-blue" title="Your key, your cost" copy="Bring the OpenAI key you already have. OpenAI bills you directly, with no markup from us." />
+          <Feature className="md:col-span-2" d={2} icon={GithubIcon} color="--mf-text" title="Open source" copy="Read every line, run it yourself, or help build it." />
         </div>
       </section>
 
@@ -302,7 +289,7 @@ const PitchPageContent = () => {
               Keep your ideas a click away in your Dock or taskbar. Always up to date, and free on Mac, Windows and Linux, with an iPhone beta.
             </p>
             <Button variant="primary" className="mf-cta mt-9" onClick={() => void handleGetApp()}>
-              <FiDownload aria-hidden="true" />
+              <DownloadIcon size="sm" />
               {canPrompt ? CTA.installApp : CTA.getApp}
             </Button>
           </div>
@@ -317,10 +304,10 @@ const PitchPageContent = () => {
         </h2>
         <Button variant="primary" className="mf-cta mt-10" onClick={() => void handleStart("footer")} disabled={guestSessionLoading}>
           {isLoggedIn ? CTA.openWorkspace : CTA.explore}
-          <FiArrowRight aria-hidden="true" />
+          <ArrowRightIcon size="sm" />
         </Button>
         <p className="mf-muted mt-5 flex items-center justify-center gap-1.5 text-[0.8rem]">
-          <FiLock aria-hidden="true" className="h-3.5 w-3.5" /> Ideas are private until you choose to share them.
+          <LockIcon size="xs" /> Ideas are private until you choose to share them.
         </p>
       </section>
     </MarketingShell>

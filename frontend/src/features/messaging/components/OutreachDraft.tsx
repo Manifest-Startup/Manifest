@@ -1,4 +1,5 @@
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { ChevronLeftIcon } from "features/common-ui/icons";
 import { useMutation } from "@apollo/client/react";
 
 import {
@@ -238,9 +239,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
     <section className="om-thread-pane" aria-label={`Message to ${name}`} data-testid={`outreach-draft-${goal.id}`}>
       <header className="om-thread-header">
         <button type="button" className="om-icon-button om-back" aria-label="Back to messages" onClick={onBack}>
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="m15 18-6-6 6-6" />
-          </svg>
+          <ChevronLeftIcon />
         </button>
         <div className="om-thread-who">
           <InboxAvatar name={name} initials={initialsOf(name)} small />

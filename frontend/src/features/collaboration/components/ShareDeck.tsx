@@ -137,11 +137,11 @@ export const ShareDeck: React.FC<{ ideaId: string; onLoaded?: (share: IdeaDeckSh
       <div className="manifest-share-row manifest-share-tools">
         <div>
           <button type="button" className="manifest-sidebar-icon" aria-label="Previous slide" disabled={at === 0} onClick={() => setIndex(at - 1)}>
-            <ChevronLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            <ChevronLeftIcon />
           </button>
           <span className="manifest-share-count" aria-live="polite">{at + 1} of {slides.length}</span>
           <button type="button" className="manifest-sidebar-icon" aria-label="Next slide" disabled={at === slides.length - 1} onClick={() => setIndex(at + 1)}>
-            <ChevronRightIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+            <ChevronRightIcon />
           </button>
         </div>
         <div>

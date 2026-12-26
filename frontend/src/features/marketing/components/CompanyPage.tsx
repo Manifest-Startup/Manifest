@@ -1,6 +1,6 @@
 import React from "react";
+import { ArrowRightIcon, CodeIcon, CompassIcon, HeartIcon, MailIcon, ShieldIcon } from "features/common-ui/icons";
 import { Link } from "react-router-dom";
-import { FiArrowRight, FiCode, FiCompass, FiHeart, FiMail, FiShield } from "react-icons/fi";
 
 import ManifestLogo from "features/common-ui/ManifestLogo";
 
@@ -14,25 +14,25 @@ import { GITHUB_URL, onSpotlight, vars } from "./marketingUi";
  */
 const beliefs = [
   {
-    icon: FiCompass,
+    icon: CompassIcon,
     color: "var(--mf-blue)",
     title: "Innovation shouldn’t need a business first",
     copy: "Most good ideas stop at the question “is this worth it?” We build tools that make that question cheap to answer.",
   },
   {
-    icon: FiShield,
+    icon: ShieldIcon,
     color: "var(--mf-green)",
     title: "Honest by design",
     copy: "Sources are shown, drafts are labelled as drafts, and nothing early is sold as finished. Stopping is a good outcome too.",
   },
   {
-    icon: FiCode,
+    icon: CodeIcon,
     color: "var(--mf-indigo)",
     title: "Open in the open",
     copy: `${BRAND.name} is open source under AGPL-3.0. Anyone can read the code, run it themselves or help build it.`,
   },
   {
-    icon: FiHeart,
+    icon: HeartIcon,
     color: "var(--mf-purple)",
     title: "Your ideas stay yours",
     copy: "Ideas are private until you share them, AI runs on your own key, and you choose who can see or change anything.",
@@ -91,10 +91,10 @@ const CompanyPage: React.FC = () => (
           </p>
           <div className="mt-6 flex flex-wrap justify-center gap-3 sm:justify-start">
             <Link to="/learn-more" className="mf-cta !min-h-11 !px-5 text-[0.9rem]">
-              How {BRAND.name} works <FiArrowRight aria-hidden="true" />
+              How {BRAND.name} works <ArrowRightIcon size="sm" />
             </Link>
             <a href={GITHUB_URL} target="_blank" rel="noopener noreferrer" className="mf-cta mf-cta-quiet !min-h-11 !px-5 text-[0.9rem]">
-              <FiCode aria-hidden="true" /> Source code
+              <CodeIcon size="sm" /> Source code
             </a>
           </div>
         </div>
@@ -112,7 +112,7 @@ const CompanyPage: React.FC = () => (
         {beliefs.map(({ icon: Icon, color, title, copy }, i) => (
           <article key={title} className="mf-card mf-reveal p-8" style={vars({ "--d": i % 2 })}>
             <span className="mf-icon" style={vars({ "--c": color })} aria-hidden="true">
-              <Icon className="h-[1.1rem] w-[1.1rem]" />
+              <Icon />
             </span>
             <h3 className="mt-5 text-[1.15rem] font-semibold tracking-[-0.022em]">{title}</h3>
             <p className="mf-muted mt-2 text-[0.95rem] leading-7">{copy}</p>
@@ -149,7 +149,7 @@ const CompanyPage: React.FC = () => (
       </p>
       <div className="mt-9 flex flex-wrap justify-center gap-3">
         <a href="mailto:hello@manifeststartup.com" className="mf-cta">
-          <FiMail aria-hidden="true" /> hello@manifeststartup.com
+          <MailIcon size="sm" /> hello@manifeststartup.com
         </a>
         <Link to="/contact" className="mf-cta mf-cta-quiet">
           Other ways to reach us

@@ -64,7 +64,7 @@ const KeyPartnerConnections: React.FC<KeyPartnerConnectionsProps> = ({ suggested
       className={`manifest-partner-chip${partner.connected ? "" : " manifest-partner-chip--suggested"}`}
       aria-label={partner.connected ? `${partner.name}: connected` : `Connect ${partner.name}`}
     >
-      {partner.Icon ? <partner.Icon size={14} aria-hidden="true" /> : <span className="manifest-partner-initial" aria-hidden="true">{partner.name.charAt(0)}</span>}
+      {partner.Icon ? <partner.Icon size={16} aria-hidden="true" /> : <span className="manifest-partner-initial" aria-hidden="true">{partner.name.charAt(0)}</span>}
       <span>{partner.name}</span>
       {partner.connected ? null : <span className="manifest-partner-action">Connect</span>}
     </Link>

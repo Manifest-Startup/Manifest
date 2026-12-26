@@ -31,7 +31,7 @@ export const ShareButton: React.FC<ShareButtonProps> = ({ ideaId, className = ''
         title="Share"
         type="button"
       >
-        <ShareIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+        <ShareIcon />
       </button>
 
       <ShareModal ideaId={ideaId} isOpen={isOpen} onClose={() => setIsOpen(false)} />

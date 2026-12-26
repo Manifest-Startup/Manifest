@@ -1,4 +1,5 @@
 import React, { useState, useRef, useEffect } from "react";
+import { BuildingIcon, MonitorIcon, MoonIcon, SunIcon } from "features/common-ui/icons";
 import { useApolloClient, useQuery, useMutation, useReactiveVar } from "@apollo/client/react";
 import { GUEST_LABEL, isGuestIdentity, visibleEmail } from "features/auth/guestIdentity";
 import { accountVar, userVar } from "features/core/apollo/localState";
@@ -210,9 +211,7 @@ const IOSAccountPage: React.FC = () => {
               </div>
             ) : investments.length === 0 ? (
               <div className="bg-white dark:bg-neutral800 rounded-xl p-8 shadow-none border border-gray-100 dark:border-neutral700 text-center transition-colors">
-                <svg className="w-12 h-12 mx-auto mb-3 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
-                </svg>
+                <BuildingIcon className="mx-auto mb-3 text-gray-300 dark:text-gray-600" size="hero" />
                 <h3 className="font-semibold text-gray-900 dark:text-white mb-2">No contributions recorded yet</h3>
                 <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">Browse pitch shorts to follow ideas you care about</p>
                 <Link
@@ -272,19 +271,13 @@ const IOSAccountPage: React.FC = () => {
                     }`}
                   >
                     {mode === 'light' && (
-                      <svg className="w-5 h-5 mb-1 text-yellow-500" fill="currentColor" viewBox="0 0 24 24">
-                        <path d="M12 2.25a.75.75 0 01.75.75v2.25a.75.75 0 01-1.5 0V3a.75.75 0 01.75-.75zM7.5 12a4.5 4.5 0 119 0 4.5 4.5 0 01-9 0zM18.894 6.166a.75.75 0 00-1.06-1.06l-1.591 1.59a.75.75 0 101.06 1.061l1.591-1.59z" />
-                      </svg>
+                      <SunIcon className="mb-1 text-yellow-500" />
                     )}
                     {mode === 'dark' && (
-                      <svg className="w-5 h-5 mb-1 text-blue-500" fill="currentColor" viewBox="0 0 24 24">
-                        <path fillRule="evenodd" d="M9.528 1.718a.75.75 0 01.162.819A8.97 8.97 0 009 6a9 9 0 009 9 8.97 8.97 0 003.463-.69.75.75 0 01.981.98 10.503 10.503 0 01-9.694 6.46c-5.799 0-10.5-4.701-10.5-10.5 0-4.368 2.667-8.112 6.46-9.694a.75.75 0 01.818.162z" clipRule="evenodd" />
-                      </svg>
+                      <MoonIcon className="mb-1 text-blue-500" />
                     )}
                     {mode === 'system' && (
-                      <svg className="w-5 h-5 mb-1 text-gray-500" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M9 17.25v1.007a3 3 0 01-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0115 18.257V17.25m6-12V15a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 15V5.25m18 0A2.25 2.25 0 0018.75 3H5.25A2.25 2.25 0 003 5.25m18 0V12a2.25 2.25 0 01-2.25 2.25H5.25A2.25 2.25 0 013 12V5.25" />
-                      </svg>
+                      <MonitorIcon className="mb-1 text-gray-500" />
                     )}
                     <span className={`text-xs font-medium capitalize ${theme === mode ? 'text-accent-600 dark:text-accent-400' : 'text-gray-700 dark:text-gray-300'}`}>
                       {mode}

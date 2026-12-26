@@ -1,6 +1,6 @@
 import React, { useState } from "react";
+import { CheckIcon, DownloadIcon, FolderIcon, MonitorIcon, PhoneIcon, RefreshIcon } from "features/common-ui/icons";
 import { Link } from "react-router-dom";
-import { FiCheck, FiDownload, FiFolder, FiMonitor, FiRefreshCw, FiSmartphone } from "react-icons/fi";
 
 import { trackEvent } from "features/analytics/projectAnalytics";
 import ManifestLogo from "features/common-ui/ManifestLogo";
@@ -27,27 +27,27 @@ const primaryFor: Record<InstallPlatform, { label: string; how: string }> = {
 
 const benefits = [
   {
-    icon: FiMonitor,
+    icon: MonitorIcon,
     title: "Opens like an app",
     copy: "From your Dock or taskbar, in its own window, away from a crowd of tabs.",
   },
   {
-    icon: FiFolder,
+    icon: FolderIcon,
     title: "Your ideas, in your folder",
     copy: "Keep ideas as plain files on your computer or in iCloud Drive, and open them offline. In Chrome, Edge, Arc and Brave.",
   },
   {
-    icon: FiRefreshCw,
+    icon: RefreshIcon,
     title: `Always the newest ${BRAND.name}`,
     copy: `It’s the same ${BRAND.name} as the website, so every improvement reaches it the moment it ships. Nothing to update.`,
   },
 ];
 
 const platforms = [
-  { name: "Mac", note: "Chrome, Edge, Arc, Brave or Safari", icon: FiMonitor },
-  { name: "Windows and Linux", note: "Chrome, Edge, Arc or Brave", icon: FiMonitor },
-  { name: "iPhone and iPad", note: "Public beta on TestFlight", icon: FiSmartphone, href: IPHONE_BETA_URL, action: "Join the beta" },
-  { name: "Android", note: "Chrome", icon: FiSmartphone },
+  { name: "Mac", note: "Chrome, Edge, Arc, Brave or Safari", icon: MonitorIcon },
+  { name: "Windows and Linux", note: "Chrome, Edge, Arc or Brave", icon: MonitorIcon },
+  { name: "iPhone and iPad", note: "Public beta on TestFlight", icon: PhoneIcon, href: IPHONE_BETA_URL, action: "Join the beta" },
+  { name: "Android", note: "Chrome", icon: PhoneIcon },
 ];
 
 const DownloadPage: React.FC = () => {
@@ -98,15 +98,15 @@ const DownloadPage: React.FC = () => {
                 rel="noreferrer"
                 onClick={() => trackEvent("app_install_prompted", { outcome: "testflight", source: "download_page" })}
               >
-                <FiDownload aria-hidden="true" /> {primary.label}
+                <DownloadIcon size="sm" /> {primary.label}
               </a>
             ) : done ? (
               <p role="status" className="flex items-center gap-2 text-base font-semibold">
-                <FiCheck aria-hidden="true" /> Installed. {BRAND.name} is in your apps.
+                <CheckIcon size="sm" /> Installed. {BRAND.name} is in your apps.
               </p>
             ) : (
               <button type="button" className="mf-cta" onClick={() => void onPrimary()}>
-                <FiDownload aria-hidden="true" /> {primary.label}
+                <DownloadIcon size="sm" /> {primary.label}
               </button>
             )}
             {showHow && primary.how ? (
@@ -135,7 +135,7 @@ const DownloadPage: React.FC = () => {
         {benefits.map(({ icon: Icon, title, copy }, i) => (
           <article key={title} className="mf-card mf-reveal p-8" style={vars({ "--d": i })}>
             <span className="mf-icon" style={vars({ "--c": "var(--mf-blue)" })} aria-hidden="true">
-              <Icon className="h-[1.1rem] w-[1.1rem]" />
+              <Icon />
             </span>
             <h2 className="mt-5 text-[1.15rem] font-semibold tracking-[-0.022em]">{title}</h2>
             <p className="mf-muted mt-2 text-[0.95rem] leading-7">{copy}</p>
@@ -150,7 +150,7 @@ const DownloadPage: React.FC = () => {
         <div className="mt-10 grid grid-cols-2 gap-3 lg:grid-cols-4" onPointerMove={onSpotlight}>
           {platforms.map(({ name, note, icon: Icon, href, action }) => (
             <div key={name} className="mf-card flex flex-col !rounded-xl p-5">
-              <Icon aria-hidden="true" className="mf-muted h-5 w-5" />
+              <Icon className="mf-muted" />
               <p className="mt-4 text-[0.95rem] font-semibold">{name}</p>
               <p className="mf-muted mt-1 text-[0.8rem] leading-5">{note}</p>
               {href ? (

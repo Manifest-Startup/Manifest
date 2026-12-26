@@ -1,7 +1,7 @@
 import React from "react";
+import { ArrowRightIcon } from "features/common-ui/icons";
 import { useReactiveVar } from "@apollo/client/react";
 import { useNavigate } from "react-router-dom";
-import { FiArrowRight } from "react-icons/fi";
 
 import { useStartGuestSession } from "features/auth/hooks/useStartGuestSession";
 import { trackEvent } from "features/analytics/projectAnalytics";
@@ -27,7 +27,7 @@ const ExploreButton: React.FC<{ placement: string; className?: string; label?: s
   return (
     <button type="button" className={`mf-cta ${className}`} onClick={() => void onClick()} disabled={loading}>
       {loading ? "Opening a fresh page…" : isLoggedIn ? CTA.openWorkspace : (label ?? CTA.explore)}
-      {!loading ? <FiArrowRight aria-hidden="true" /> : null}
+      {!loading ? <ArrowRightIcon size="sm" /> : null}
     </button>
   );
 };

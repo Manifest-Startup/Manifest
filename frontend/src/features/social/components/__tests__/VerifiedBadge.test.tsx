@@ -184,13 +184,13 @@ describe("VerifiedBadge X/Instagram-style verified mark", () => {
 
     expect(badge).toHaveClass("rounded-full", "bg-blue-500", "text-white");
     expect(svg).toBeInTheDocument();
-    expect(svg?.querySelector("path")?.getAttribute("d")).toContain("M9 12.5");
+    expect(svg?.querySelector("path")?.getAttribute("d")).toBe("M20 6 9 17l-5-5");
   });
 
   test("unpublished state shows plus affordance", () => {
     renderBadge({ isPublished: false });
     const paths = screen.getByRole("button").querySelectorAll("svg path");
     expect(paths.length).toBeGreaterThanOrEqual(1);
-    expect(Array.from(paths).some((p) => p.getAttribute("d")?.includes("M12 8.5"))).toBe(true);
+    expect(Array.from(paths).some((p) => p.getAttribute("d") === "M5 12h14")).toBe(true);
   });
 });

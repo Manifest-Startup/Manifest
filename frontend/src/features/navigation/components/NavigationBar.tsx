@@ -1,4 +1,5 @@
 import { isVaultMode } from "features/vault/mode";
+import { ChevronDownIcon } from "features/common-ui/icons";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useQuery, useReactiveVar } from "@apollo/client/react";
@@ -287,9 +288,7 @@ const NavigationBar: React.FC = () => {
                       {profileName}
                     </p>
                   </div>
-                  <svg aria-hidden="true" className="hidden h-4 w-4 text-gray500 lg:block dark:text-gray400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.8} d="m6 9 6 6 6-6" />
-                  </svg>
+                  <ChevronDownIcon className="hidden text-gray500 lg:block dark:text-gray400" size="sm" />
                 </button>
 
                 {showDropdown ? (

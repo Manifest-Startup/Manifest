@@ -1,4 +1,5 @@
 import React, { ReactNode, RefObject, useId } from "react";
+import { CloseIcon } from "features/common-ui/icons";
 import { createPortal } from "react-dom";
 import { useDialog } from "./hooks/useDialog";
 
@@ -64,9 +65,7 @@ export const Dialog: React.FC<DialogProps> = ({
             className="manifest-control manifest-control-ghost -mr-2 -mt-1 w-11 px-0"
             data-testid={testId ? `${testId}-close` : undefined}
           >
-            <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-            </svg>
+            <CloseIcon />
           </button>
         </div>
         <div className="manifest-modal-body">{children}</div>

@@ -1,4 +1,5 @@
 import React, { memo } from "react";
+import { MailIcon } from "features/common-ui/icons";
 
 import type { InboxConversation } from "features/core/apollo/operationTypes";
 
@@ -55,10 +56,7 @@ const InboxRow = memo(function InboxRow({
           {context ? <span className="om-row-context">{context}</span> : null}
           <span className="om-row-bottom">
             {conversation.kind === "email" ? (
-              <svg className="om-row-kind" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <rect x="3" y="5" width="18" height="14" rx="2" />
-                <path d="m3 7 9 6 9-6" />
-              </svg>
+              <MailIcon className="om-row-kind" size="xs" />
             ) : null}
             <span className="om-row-preview">{conversation.preview || "No messages yet"}</span>
             {unread ? (
