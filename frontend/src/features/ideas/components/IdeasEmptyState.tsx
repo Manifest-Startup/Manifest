@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 
 import Button from "features/common-ui/Button";
+import EmptyCanvas from "features/common-ui/EmptyCanvas";
 import { PlusIcon } from "features/common-ui/icons";
 import { useCreateIdea } from "features/ideas/hooks/useCreateIdea";
 
@@ -16,21 +17,14 @@ const IdeasEmptyState: React.FC = () => {
   };
 
   return (
-    <section className="manifest-ideas-empty" aria-labelledby="ideas-empty-title" data-testid="ideas-empty-workspace">
-      <div className="manifest-ideas-empty-inner">
-        <div className="manifest-ideas-empty-pages" aria-hidden="true">
-          <span />
-          <span />
-          <span><i /><i /><i /><i /></span>
-        </div>
-        <h2 id="ideas-empty-title" className="manifest-ideas-empty-title">Select an idea</h2>
-        <p className="manifest-ideas-empty-copy">Pick one from the list, or start something new.</p>
-        <Button variant="primary" onClick={handleCreate} disabled={creating} className="manifest-ideas-empty-action">
+    <div className="manifest-ideas-empty" data-testid="ideas-empty-workspace">
+      <EmptyCanvas art="pages" title="Select an idea" copy="Pick one from the list, or start something new.">
+        <Button variant="primary" onClick={handleCreate} disabled={creating}>
           <PlusIcon size="sm" />
           New idea
         </Button>
-      </div>
-    </section>
+      </EmptyCanvas>
+    </div>
   );
 };
 
