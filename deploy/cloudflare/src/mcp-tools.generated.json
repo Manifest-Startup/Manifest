@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "3f9cf5b39eea2d9e155ed4e698d38fa1abe47617621406022d1df03c941723af",
+ "catalog_sha256": "ec432274804cacd8164c474930eb964c6bcf859a9b9fb91af9a81cf59b5a7728",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -26,6 +26,11 @@
    "operation": "connectIntegration",
    "use": "start_integration_connection",
    "why": "Takes raw provider tokens; start_integration_connection runs the provider's own sign-in and returns its link."
+  },
+  "email_person": {
+   "operation": "emailPerson",
+   "use": "create_goal",
+   "why": "The person writing an email by hand in Messages; create_goal with email.prepare and email.send sends one from the same mailbox once the person approves it."
   },
   "run_background_tasks": {
    "operation": "runBackgroundTasks",
@@ -2438,7 +2443,7 @@
   {
    "name": "find_people_to_message",
    "title": "Find people to message",
-   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: a conversation starts only with people on the person's contact list (outreach_contacts) or who wrote to them first.",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: an agent starts a conversation only with people on the outreach list (outreach_contacts) or who wrote to the person first.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5542,7 +5547,7 @@
   {
    "name": "message_person",
    "title": "Message person",
-   "description": "Open (or reuse) a direct Open Media conversation with someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Open (or reuse) a direct Open Media conversation. The person can write to anyone themselves in Manifest. An agent acting for them reaches only people on the outreach list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -5844,6 +5849,29 @@
     "via": "graphql",
     "field": "mySharedIdeas",
     "document": "query MySharedIdeas { mySharedIdeas { ideaId title description userRole createdAt } }",
+    "variables": []
+   }
+  },
+  {
+   "name": "open_media_contacts",
+   "title": "Open media contacts",
+   "description": "New message: the person's own Open Media contacts by the name they saved, each with the Open Media handle or email address that reaches them. Private to the person. Being a contact isn't agreeing to hear from an agent: message_person still asks for the outreach list (outreach_contacts).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Open media contacts",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "openMediaContacts",
+    "document": "query OpenMediaContacts { openMediaContacts { id name handle email } }",
     "variables": []
    }
   },

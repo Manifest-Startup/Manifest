@@ -1166,6 +1166,13 @@ type Message {
   isMine: Boolean!
 }
 
+type MessageContact {
+  id: String!
+  name: String!
+  handle: String
+  email: String
+}
+
 type MessagePerson {
   id: String!
   handle: String!
@@ -1251,6 +1258,7 @@ type Mutation {
   messagePerson(handle: String!): Conversation!
   sendMessage(conversationId: String!, content: String!, clientId: String = null): Message!
   replyInInbox(conversationId: String!, content: String!, replyToMessageId: String = null, clientId: String = null): Boolean!
+  emailPerson(email: String!, subject: String!, content: String!, clientId: String!, name: String = null): Boolean!
   markInboxRead(conversationId: String!): Boolean!
   markConversationRead(conversationId: String!): Boolean!
   inviteCollaborator(input: InviteCollaboratorInput!): InviteResult!
@@ -1548,6 +1556,7 @@ type Query {
   myConversations(limit: Int! = 50, offset: Int! = 0, allApps: Boolean! = false): [Conversation!]!
   myInbox(limit: Int! = 100): [InboxConversation!]!
   findPeopleToMessage(query: String!): [MessagePerson!]!
+  openMediaContacts: [MessageContact!]!
   inboxConversation(conversationId: String!): InboxThread!
   conversationMessages(conversationId: String!, limit: Int! = 100, beforeId: String = null): [Message!]!
   unreadMessageCount: UnreadCount!

@@ -1794,7 +1794,7 @@
   {
    "name": "find_people_to_message",
    "title": "Find people to message",
-   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: a conversation starts only with people on the person's contact list (outreach_contacts) or who wrote to them first.",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: an agent starts a conversation only with people on the outreach list (outreach_contacts) or who wrote to the person first.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4169,7 +4169,7 @@
   {
    "name": "message_person",
    "title": "Message person",
-   "description": "Open (or reuse) a direct Open Media conversation with someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
+   "description": "Open (or reuse) a direct Open Media conversation. The person can write to anyone themselves in Manifest. An agent acting for them reaches only people on the outreach list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true. Acts outside Manifest (on GitHub, or where other people see it); say what you will do before calling.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -4389,6 +4389,23 @@
    },
    "annotations": {
     "title": "My shared ideas",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
+   "name": "open_media_contacts",
+   "title": "Open media contacts",
+   "description": "New message: the person's own Open Media contacts by the name they saved, each with the Open Media handle or email address that reaches them. Private to the person. Being a contact isn't agreeing to hear from an agent: message_person still asks for the outreach list (outreach_contacts).",
+   "inputSchema": {
+    "type": "object",
+    "properties": {},
+    "additionalProperties": false
+   },
+   "annotations": {
+    "title": "Open media contacts",
     "readOnlyHint": true,
     "destructiveHint": false,
     "idempotentHint": true,

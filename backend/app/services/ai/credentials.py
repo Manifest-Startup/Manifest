@@ -70,10 +70,49 @@ def mark_key_rejected(key: str) -> None:
     for old in [k for k, until in list(_rejected.items()) if until <= now]:
         _rejected.pop(old, None)
     _rejected[_key_hash(key)] = now + _REJECTED_SECONDS
+    _accepted.pop(_key_hash(key), None)
 
 
 def _usable(key: str | None) -> bool:
     return bool(key) and _rejected.get(_key_hash(key), 0) <= time.monotonic()
+
+
+# Keys OpenAI accepted, by hash, and when to check them again.
+_ACCEPTED_SECONDS = 600
+_accepted: dict[str, float] = {}
+
+
+def working_user_key(user_id: str) -> str | None:
+    """The person's own key if OpenAI accepts it, else None (none saved, or refused).
+
+    For live voice and ⌘K, which choose between the key and the person's own agent before
+    they start: a saved key that OpenAI refuses must not keep the agent from answering. Asks
+    OpenAI (a models list, no cost) at most once in ten minutes for a key; trouble reaching
+    OpenAI is not a refusal. Blocking: call it from a worker thread.
+    """
+    from app.services.ai.user_keys import load_user_key
+
+    key = load_user_key(user_id)
+    if not key or not _usable(key):
+        return None
+    now = time.monotonic()
+    if _accepted.get(_key_hash(key), 0) > now:
+        return key
+    from openai import AuthenticationError, OpenAI, OpenAIError
+
+    try:
+        with OpenAI(api_key=key, timeout=5.0, max_retries=0) as client:
+            client.models.list()
+    except AuthenticationError:
+        mark_key_rejected(key)
+        return None
+    except OpenAIError as exc:
+        logger.warning("[byok] could not check the key: %s", type(exc).__name__)
+        return key
+    for old in [k for k, until in list(_accepted.items()) if until <= now]:
+        _accepted.pop(old, None)
+    _accepted[_key_hash(key)] = now + _ACCEPTED_SECONDS
+    return key
 
 
 def platform_key() -> str | None:

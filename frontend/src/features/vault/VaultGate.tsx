@@ -1,22 +1,38 @@
 import React, { useCallback, useEffect, useState } from "react";
 import {
+  accountKnown,
   chooseVaultFolder,
+  cloudSyncEnabled,
+  folderFirst,
   isVaultMode,
   loadVaultHandle,
+  rememberAccount,
   switchToCloudStorage,
+  usesVaultFolder,
   vaultPermission,
 } from "./mode";
 import type { ApolloClient } from "@apollo/client";
 
 type State = { kind: "checking" } | { kind: "ready" } | { kind: "allow"; name: string } | { kind: "missing" };
 
+/** How long to wait, once, for the account before opening the folder on its own. */
+const ACCOUNT_WAIT_MS = 4000;
+
+/** A folder that syncs with a signed-in account, but hasn't opened on it here yet. */
+async function findAccount(): Promise<boolean> {
+  if (!isVaultMode() || !cloudSyncEnabled() || accountKnown() || folderFirst() || !navigator.onLine) return false;
+  const { graphqlCloud } = await import("./cloudSync");
+  const late = new Promise<null>((resolve) => window.setTimeout(resolve, ACCOUNT_WAIT_MS, null));
+  return Boolean(await Promise.race([graphqlCloud().account(), late]));
+}
+
 /**
- * In vault mode, the app waits until the browser may read the vault folder again: after a
+ * With a vault folder, the app waits until the browser may read the vault folder again: after a
  * restart, Chrome asks for one click before a site can reopen a folder. Cloud mode renders
  * straight through.
  */
 export const VaultGate: React.FC<{ client: ApolloClient; children: React.ReactNode }> = ({ client, children }) => {
-  const vault = isVaultMode();
+  const vault = usesVaultFolder();
   const [state, setState] = useState<State>(vault ? { kind: "checking" } : { kind: "ready" });
 
   const start = useCallback(() => {
@@ -32,6 +48,12 @@ export const VaultGate: React.FC<{ client: ApolloClient; children: React.ReactNo
     if (!vault) return;
     let alive = true;
     void (async () => {
+      if (await findAccount().catch(() => false)) {
+        if (!alive) return;
+        rememberAccount(true);
+        if (accountKnown()) return window.location.reload(); // starts on the account from now on
+      }
+      if (!alive) return;
       const handle = await loadVaultHandle();
       if (!alive) return;
       if (!handle) return setState({ kind: "missing" });

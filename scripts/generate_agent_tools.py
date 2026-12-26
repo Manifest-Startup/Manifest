@@ -88,6 +88,11 @@ REPLACED_BY: dict[str, tuple[str, str]] = {
         "Takes raw provider tokens; start_integration_connection runs the provider's own "
         "sign-in and returns its link.",
     ),
+    "emailPerson": (
+        "create_goal",
+        "The person writing an email by hand in Messages; create_goal with email.prepare and "
+        "email.send sends one from the same mailbox once the person approves it.",
+    ),
     "runBackgroundTasks": (
         "enqueue_background_tasks",
         "Superseded: enqueue_background_tasks is durable and deduplicated.",

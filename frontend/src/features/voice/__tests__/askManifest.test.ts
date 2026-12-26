@@ -62,7 +62,7 @@ describe('asking the agent on this Mac', () => {
 
   const noKeyServer = () =>
     jest.spyOn(global, 'fetch' as never).mockImplementation((async (url: string) => {
-      if (url === '/api/voice-agent/ask') return { status: 402, ok: false } as Response;
+      if (url === '/api/voice-agent/ask') return { status: 402, ok: false, json: async () => ({}) } as Response;
       throw new Error(`unexpected request to ${url}`);
     }) as never);
 
@@ -96,13 +96,58 @@ describe('asking the agent on this Mac', () => {
   });
 });
 
+describe('a key OpenAI refuses, or no sign-in', () => {
+  const answer = async (server: Partial<Response>, bridge: unknown = { agent: 'Claude Code' }) => {
+    const localAgent = await import('../localAgent');
+    const known = jest.spyOn(localAgent, 'probeKnownBridge').mockResolvedValue(bridge as never);
+    const probe = jest.spyOn(localAgent, 'probeBridge').mockResolvedValue(bridge as never);
+    jest.spyOn(localAgent, 'runBridgeTurn').mockImplementation(async (_q, _c, onEvent) => onEvent({ kind: 'say', text: 'Nine.' }));
+    global.fetch = jest.fn().mockResolvedValue(server) as never;
+    const texts: string[] = [];
+    const asked = askManifest({
+      question: 'How many ideas?',
+      messages: [],
+      context: { path: '/ideas' },
+      onEvent: e => void (e.kind === 'text' && texts.push(e.text)),
+    });
+    return { asked, texts, known, probe };
+  };
+  afterEach(() => jest.restoreAllMocks());
+
+  it('asks the agent when the key fails before anything is written', async () => {
+    const frame = 'data: {"type":"error","error":"Your OpenAI key was refused.","use_agent":true}\n\n';
+    const read = jest.fn().mockResolvedValueOnce({ done: false, value: new TextEncoder().encode(frame) });
+    const { asked, texts } = await answer({ ok: true, status: 200, body: { getReader: () => ({ read }) } as never });
+    await expect(asked).resolves.toMatchObject({ source: { via: 'bridge', agent: 'Claude Code' } });
+    expect(texts).toEqual(['Nine.']);
+  });
+
+  it('asks the agent when signed out', async () => {
+    const { asked, texts } = await answer({ ok: false, status: 401 });
+    await asked;
+    expect(texts).toEqual(['Nine.']);
+  });
+
+  it('looks for a connected agent even in a browser that has not used it before', async () => {
+    const { asked, known, probe } = await answer({ ok: false, status: 402, json: async () => ({ agent: 'Codex' }) });
+    await asked;
+    expect(probe).toHaveBeenCalled();
+    expect(known).not.toHaveBeenCalled();
+  });
+
+  it('never asks for a key while an agent is connected', async () => {
+    const { asked } = await answer({ ok: false, status: 402, json: async () => ({ agent: 'Codex' }) }, null);
+    await expect(asked).rejects.toThrow(/^Codex answers on your computer/);
+  });
+});
+
 describe('no OpenAI key and no local agent', () => {
   afterEach(() => jest.restoreAllMocks());
 
   it('asks for a key (the card), without mentioning a bridge that is not running', async () => {
     const localAgent = await import('../localAgent');
     jest.spyOn(localAgent, 'probeKnownBridge').mockResolvedValue(null as never);
-    global.fetch = jest.fn().mockResolvedValue({ status: 402, ok: false }) as never;
+    global.fetch = jest.fn().mockResolvedValue({ status: 402, ok: false, json: async () => ({}) }) as never;
     const asked = askManifest({ question: 'hi', messages: [], context: { path: '/ideas' }, onEvent: () => {} });
     await expect(asked).rejects.toBeInstanceOf(AskNeedsKeyError);
     await expect(asked).rejects.toThrow(/^Add your OpenAI key to ask Manifest\.$/);

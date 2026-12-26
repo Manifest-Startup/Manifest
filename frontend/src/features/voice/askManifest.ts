@@ -2,13 +2,13 @@ import { buildSessionHeaders } from 'features/auth/session';
 import { userVar } from 'features/core/apollo/localState';
 
 import { interpretServerMessage, type LiveActivity, type LiveVoiceContext } from './liveVoice';
-import { probeKnownBridge, runBridgeTurn } from './localAgent';
+import { probeBridge, probeKnownBridge, runBridgeTurn } from './localAgent';
 
 /**
  * Typed questions to the same agent that answers in voice (⌘K search, issue: one Manifest AI).
  *
  * With the person's OpenAI key the server runs Manifest's voice agent (same prompt, tools and
- * model; `POST /api/voice-agent/ask`). Without one, like voice, the question goes to their own
+ * model; `POST /api/voice-agent/ask`). Without one that works, or signed out, like voice, the question goes to their own
  * agent through `manifest bridge` on this Mac. The conversation lives here, in the client.
  */
 
@@ -36,6 +36,13 @@ export class AskUnavailableError extends Error {
   }
 }
 
+/** The server can't answer: why, and the person's agent if one is connected to Manifest. */
+interface AskAgent {
+  ask: 'agent';
+  agent?: string | null;
+  signedOut?: boolean;
+}
+
 /** No OpenAI key and no local agent running: the app shows the "add your key" card. */
 export class AskNeedsKeyError extends AskUnavailableError {
   constructor() {
@@ -60,7 +67,7 @@ interface AskOptions {
 /** One `data:` frame from the server, mapped to an app event (or a terminal marker). */
 export function parseAskFrame(
   frame: string,
-): AskEvent | { kind: 'done'; messages: unknown[] } | { kind: 'error'; error: string } | null {
+): AskEvent | { kind: 'done'; messages: unknown[] } | { kind: 'error'; error: string; useAgent?: boolean } | null {
   const data = frame
     .split('\n')
     .filter(line => line.startsWith('data:'))
@@ -76,7 +83,11 @@ export function parseAskFrame(
   if (parsed.type === 'delta') return { kind: 'text', text: typeof parsed.text === 'string' ? parsed.text : '' };
   if (parsed.type === 'done') return { kind: 'done', messages: Array.isArray(parsed.messages) ? parsed.messages : [] };
   if (parsed.type === 'error') {
-    return { kind: 'error', error: typeof parsed.error === 'string' ? parsed.error : "Manifest couldn't answer that." };
+    return {
+      kind: 'error',
+      error: typeof parsed.error === 'string' ? parsed.error : "Manifest couldn't answer that.",
+      ...(parsed.use_agent === true ? { useAgent: true } : {}),
+    };
   }
   const action = interpretServerMessage(parsed);
   if (!action) return null;
@@ -86,7 +97,7 @@ export function parseAskFrame(
   return null;
 }
 
-async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
+async function askServer(options: AskOptions): Promise<AskResult | AskAgent> {
   const response = await fetch(ASK_ENDPOINT, {
     method: 'POST',
     headers: buildSessionHeaders({ 'Content-Type': 'application/json', Accept: 'text/event-stream' }),
@@ -100,8 +111,11 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
       idea_title: options.context.ideaTitle ?? null,
     }),
   });
-  if (response.status === 402) return 'no_key';
-  if (response.status === 401) throw new AskUnavailableError('Sign in to ask Manifest.');
+  if (response.status === 402) {
+    const body = (await response.json().catch(() => ({}))) as { agent?: unknown };
+    return { ask: 'agent', agent: typeof body.agent === 'string' ? body.agent : null };
+  }
+  if (response.status === 401) return { ask: 'agent', signedOut: true };
   if (!response.ok || !response.body) throw new Error(`ask failed: ${response.status}`);
 
   const reader = response.body.getReader();
@@ -117,7 +131,10 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
       const event = parseAskFrame(frame);
       if (!event) continue;
       if (event.kind === 'done') messages = event.messages;
-      else if (event.kind === 'error') throw new Error(event.error);
+      else if (event.kind === 'error') {
+        if (event.useAgent) return { ask: 'agent' };
+        throw new Error(event.error);
+      }
       else options.onEvent(event);
     }
     if (done) break;
@@ -125,9 +142,20 @@ async function askServer(options: AskOptions): Promise<AskResult | 'no_key'> {
   return { source: { via: 'manifest' }, messages };
 }
 
-async function askBridge(options: AskOptions): Promise<AskResult> {
-  // Guests never have a bridge, and nobody is probed until voice setup has found one.
-  const bridge = userVar().isGuest ? null : await probeKnownBridge(BRIDGE_PROBE_MS);
+async function askBridge(options: AskOptions, why?: AskAgent): Promise<AskResult> {
+  // Guests never have a bridge. Others are probed once voice setup has found one here, or
+  // when their agent is connected to Manifest: it may well run on this computer.
+  const bridge = userVar().isGuest
+    ? null
+    : why?.agent
+      ? await probeBridge()
+      : await probeKnownBridge(BRIDGE_PROBE_MS);
+  if (!bridge && why?.signedOut) throw new AskUnavailableError('Sign in to ask Manifest.');
+  if (!bridge && why?.agent) {
+    throw new AskUnavailableError(
+      `${why.agent} answers on your computer. Ask there, and allow Manifest to reach devices on your network if the browser asks.`,
+    );
+  }
   if (!bridge) throw new AskNeedsKeyError();
   options.onEvent({ kind: 'source', source: { via: 'bridge', agent: bridge.agent } });
   let said = false;
@@ -158,7 +186,8 @@ async function askBridge(options: AskOptions): Promise<AskResult> {
 export async function askManifest(options: AskOptions): Promise<AskResult> {
   if (!options.preferBridge) {
     const answered = await askServer(options);
-    if (answered !== 'no_key') return answered;
+    if (!('ask' in answered)) return answered;
+    return askBridge(options, answered);
   }
   return askBridge(options);
 }

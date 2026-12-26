@@ -4,12 +4,13 @@ import asyncio
 from typing import Optional
 
 import strawberry
-from app.auth.current_user import get_current_user_id
+from app.auth.current_user import get_current_user_id, made_by_hand
 from app.graphql.open_media_types import (
     Conversation,
     InboxConversation,
     InboxThread,
     Message,
+    MessageContact,
     MessagePerson,
     OpenMediaLink,
     OpenMediaRealtimeToken,
@@ -68,13 +69,24 @@ class MessagingQuery:
         self, info: strawberry.Info, query: str
     ) -> list[MessagePerson]:
         """New message: people on Open Media by handle or shown name (blocked people left out).
-        Finding someone doesn't make them reachable: a conversation starts only with people on
-        the person's contact list (outreach_contacts) or who wrote to them first."""
+        Finding someone doesn't make them reachable: an agent starts a conversation only with
+        people on the outreach list (outreach_contacts) or who wrote to the person first."""
         user_id = get_current_user_id(info.context["request"])
         from app.services.integrations.open_media import messaging as om_messaging
 
         people = await call_open_media(om_messaging.find_people, user_id, query)
         return [map_message_person(p) for p in people[:20]]
+
+    @strawberry.field
+    async def open_media_contacts(self, info: strawberry.Info) -> list[MessageContact]:
+        """New message: the person's own Open Media contacts by the name they saved, each with
+        the Open Media handle or email address that reaches them. Private to the person. Being a
+        contact isn't agreeing to hear from an agent: message_person still asks for the outreach
+        list (outreach_contacts)."""
+        user_id = get_current_user_id(info.context["request"])
+        from app.services.integrations.open_media import messaging as om_messaging
+
+        return [MessageContact(**c) for c in await call_open_media(om_messaging.contacts, user_id)]
 
     @strawberry.field
     async def inbox_conversation(self, info: strawberry.Info, conversation_id: str) -> InboxThread:
@@ -216,8 +228,9 @@ class MessagingMutation:
 
     @strawberry.mutation
     async def message_person(self, info: strawberry.Info, handle: str) -> Conversation:
-        """Open (or reuse) a direct Open Media conversation with someone on the person's contact
-        list (their customer, or someone who agreed to hear from them; see outreach_contacts) or
+        """Open (or reuse) a direct Open Media conversation. The person can write to anyone
+        themselves in Manifest. An agent acting for them reaches only people on the outreach list
+        (their customer, or someone who agreed to hear from them; see outreach_contacts) or
         someone who already wrote to them. Anyone else is refused: add them with
         add_outreach_contact only once that's true."""
         db = info.context["db"]
@@ -228,7 +241,9 @@ class MessagingMutation:
         clean = handle.strip().lstrip("@")
         if not clean or len(clean) > 64:
             raise Exception("Choose someone to message.")
-        await call_open_media(consent.require, db, user_id, clean)  # its message is user-safe
+        # Someone writing to a person they chose, one at a time, needs no list, as in Open Media.
+        if not made_by_hand(info.context["request"]):
+            await call_open_media(consent.require, db, user_id, clean)  # its message is user-safe
         conv = await call_open_media(om_messaging.start_conversation, user_id, handle=clean)
         return map_conversation(conv)
 
@@ -275,6 +290,46 @@ class MessagingMutation:
             client_id=client_id,
         )
         live_updates.publish("messages", user_ids=[user_id], conversation_id=conversation_id)
+        return True
+
+    @strawberry.mutation
+    async def email_person(
+        self,
+        info: strawberry.Info,
+        email: str,
+        subject: str,
+        content: str,
+        client_id: str,
+        name: str | None = None,
+    ) -> bool:
+        """Start an email conversation from the person's own mailbox in Open Media, written and
+        sent by them in Manifest (``clientId``, a UUID, makes retries land once). An agent
+        prepares email with create_goal (email.prepare, then email.send) instead, so the
+        person approves it first."""
+        user_id = _require_full_account(info.context["db"], info.context["request"])
+        if not made_by_hand(info.context["request"]):
+            raise Exception(
+                "Prepare the email with create_goal (email.prepare, then email.send): the person "
+                "approves it and it's sent."
+            )
+        from app.services.integrations.open_media import mail as om_mail
+
+        def send() -> None:
+            box = om_mail.sending_mailbox(user_id)
+            if box is None:
+                raise ValueError("Connect a mailbox that can send in Open Media first.")
+            om_mail.send(
+                user_id,
+                to=email,
+                subject=subject,
+                text=content,
+                idempotency_key=client_id,
+                mailbox_id=box.get("id"),
+                to_name=name,
+            )
+
+        await call_open_media(send)
+        live_updates.publish("messages", user_ids=[user_id])
         return True
 
     @strawberry.mutation

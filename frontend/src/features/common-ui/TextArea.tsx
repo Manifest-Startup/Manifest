@@ -27,6 +27,7 @@ import {
   saveNoteCursor,
 } from "features/ideas/utils/noteFocus";
 import { DictationHighlight, registerDictationTarget } from "features/ideas/utils/noteDictation";
+import { TypingSuggestion, dismissSuggestion } from "features/typing/TypingSuggestion";
 import { ContradictionHighlight, contradictionKey } from "features/ideas/knowledge/contradictions";
 
 interface TextAreaProps {
@@ -108,6 +109,7 @@ const TextArea: React.FC<TextAreaProps> = ({
         }),
         SourceHighlight.configure({ getTargets: () => highlightsRef.current }),
         DictationHighlight,
+        TypingSuggestion.configure({ sourceKey: () => noteKeyRef.current ?? "note" }),
         // Where people writing together disagree (shared notes only).
         ContradictionHighlight.configure({ enabled: () => Boolean(liveRef.current) }),
         ...(live
@@ -150,7 +152,8 @@ const TextArea: React.FC<TextAreaProps> = ({
         onChange(html);
       },
       editorProps: {
-        handleKeyDown: (_view, event) => {
+        handleKeyDown: (view, event) => {
+          if (event.key === "Escape" && dismissSuggestion(view)) return true;
           if (event.key === "Escape" && noteKeyRef.current) {
             event.preventDefault();
             requestListFocus();
@@ -161,6 +164,8 @@ const TextArea: React.FC<TextAreaProps> = ({
         attributes: {
           class:
             "manifest-reading focus:outline-none",
+          // Safari and Edge draw their own suggestions; two at once would overlap.
+          writingsuggestions: "false",
         },
       },
     },

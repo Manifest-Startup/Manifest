@@ -87,6 +87,13 @@ import type {
   ResharePitchReelData,
   ResharePitchReelVariables,
   RevokeOtherAccountSessionsData,
+  EmailPersonData,
+  EmailPersonVariables,
+  FindPeopleToMessageData,
+  FindPeopleToMessageVariables,
+  MessagePersonData,
+  MessagePersonVariables,
+  OpenMediaContactsData,
   StartConversationData,
   StartConversationVariables,
   StartGuestSessionData,
@@ -1073,6 +1080,42 @@ export const GET_INBOX_CONVERSATION: TypedDocumentNode<GetInboxConversationData,
         groupEnd
       }
     }
+  }
+`;
+
+export const OPEN_MEDIA_CONTACTS: TypedDocumentNode<OpenMediaContactsData> = gql`
+  query OpenMediaContacts {
+    openMediaContacts {
+      id
+      name
+      handle
+      email
+    }
+  }
+`;
+
+export const FIND_PEOPLE_TO_MESSAGE: TypedDocumentNode<FindPeopleToMessageData, FindPeopleToMessageVariables> = gql`
+  query FindPeopleToMessage($query: String!) {
+    findPeopleToMessage(query: $query) {
+      id
+      handle
+      displayName
+      avatarUrl
+    }
+  }
+`;
+
+export const MESSAGE_PERSON: TypedDocumentNode<MessagePersonData, MessagePersonVariables> = gql`
+  mutation MessagePerson($handle: String!) {
+    messagePerson(handle: $handle) {
+      conversationId
+    }
+  }
+`;
+
+export const EMAIL_PERSON: TypedDocumentNode<EmailPersonData, EmailPersonVariables> = gql`
+  mutation EmailPerson($email: String!, $subject: String!, $content: String!, $clientId: String!, $name: String) {
+    emailPerson(email: $email, subject: $subject, content: $content, clientId: $clientId, name: $name)
   }
 `;
 
