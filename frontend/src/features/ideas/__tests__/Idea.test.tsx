@@ -238,6 +238,28 @@ describe('Idea Component - Title Editing', () => {
     });
   });
 
+  it('never says the note is saved when saving it failed', async () => {
+    jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    const { editorStatusVar } = jest.requireActual('features/core/apollo/localState');
+    // ⌘S on Apple devices, Ctrl+S elsewhere.
+    const saveNow = () => {
+      fireEvent.keyDown(window, { key: 's', metaKey: true });
+      fireEvent.keyDown(window, { key: 's', ctrlKey: true });
+    };
+    render(<Idea />);
+    await screen.findByTestId('idea-textarea');
+    mockPatchIdea.mockRejectedValue(new Error('offline'));
+    fireEvent.change(screen.getByTestId('idea-textarea'), { target: { value: '<p>A new thought</p>' } });
+    expect(editorStatusVar()).toBe('typing');
+    saveNow();
+    await waitFor(() => expect(editorStatusVar()).toBe('error'));
+
+    mockPatchIdea.mockResolvedValue({ data: { updateIdea: { title: 'Saved' } } });
+    fireEvent.change(screen.getByTestId('idea-textarea'), { target: { value: '<p>A new thought, again</p>' } });
+    saveNow();
+    await waitFor(() => expect(editorStatusVar()).toBe('idle'));
+  });
+
   it('should not overwrite title while save is in progress', async () => {
     const user = userEvent.setup({ delay: null });
     

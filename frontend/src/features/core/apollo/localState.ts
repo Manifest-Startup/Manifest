@@ -45,7 +45,7 @@ export const sidebarVar = makeVar<SidebarVar>({
   allIdeaIds: [],
 });
 
-export type EditorStatus = 'idle' | 'typing' | 'saving';
+export type EditorStatus = 'idle' | 'typing' | 'saving' | 'error';
 export const editorStatusVar = makeVar<EditorStatus>('idle');
 
 // ---------------------- Similar Ideas ------------------------------------

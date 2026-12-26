@@ -1,5 +1,4 @@
 import React, { Suspense, lazy, useRef, useEffect, useMemo, useState } from "react";
-import { CircleCheckIcon, SpinnerIcon } from 'features/common-ui/icons';
 import debounce from "lodash.debounce";
 import { useWarnBeforeUnload } from "features/core/unsaved/useWarnBeforeUnload";
 import throttle from "lodash/throttle";
@@ -63,6 +62,7 @@ import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
 import { DocumentLines } from './display/DocumentGenerationNotice';
 import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
+import { SaveStatus } from './SaveStatus';
 import { bridgeKnown } from 'features/voice/bridgeKnown';
 import { useDocumentGeneration, type GeneratedDocumentKey } from '../hooks/useDocumentGeneration';
 
@@ -217,7 +217,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   logIdea('rendered');
   // -------------------- Context and State Hooks --------------------
   const { currentIdeaId } = useReactiveVar(sidebarVar);
-  const status = useReactiveVar(editorStatusVar);
   const { setMessage } = useMessage();
   const { ideaAspect = "description", idea_id: routeIdeaId } = useParams();
 
@@ -512,6 +511,16 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
   // -------------------- Editor Setup --------------------
   // debouncedSave is a debounced function that saves the editor content to the backend
+  // Which of the two saves failed last: the note isn't "Saved" until both have gone through.
+  const failedSavesRef = useRef({ note: false, title: false });
+  const settleSave = useRef((what: 'note' | 'title', ideaId: string, saved: boolean) => {
+    // A save that ends after switching ideas says nothing about the one now open.
+    if (currentIdeaIdRef.current !== ideaId) return;
+    failedSavesRef.current[what] = !saved;
+    const { note, title } = failedSavesRef.current;
+    const stillWriting = saved && contentRef.current !== lastSavedRef.current.content;
+    editorStatusVar(note || title ? 'error' : stillWriting ? 'typing' : 'idle');
+  }).current;
   const debouncedSave = useRef(
     debounce(async (content: string, ideaId: string | null) => {
       logIdea('debouncedSave called', { content, ideaId });
@@ -555,11 +564,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         // ✅ Remember the last successfully saved version so we can
         // detect unsaved local edits later and avoid overwriting them
         lastSavedRef.current = { content, ideaId };
+        settleSave('note', ideaId, true);
       } catch (error) {
         logError("Failed to patch idea content", error, { content: contentRef.current, ideaId: currentIdeaId });
         setMessage("Couldn't save your changes. Try again.", "error");
+        settleSave('note', ideaId, false);
       }
-      editorStatusVar('idle');
     }, 1200)
   ).current;
 
@@ -583,6 +593,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   // (regression #16). The Note view starts at `idle` — that's the truthful
   // baseline for a freshly mounted aspect.
   useEffect(() => {
+    failedSavesRef.current = { note: false, title: false };
     editorStatusVar('idle');
   }, [currentIdeaId, ideaAspect]);
 
@@ -690,17 +701,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         );
         // Clear the pending save ref after successful save
         pendingTitleSaveRef.current = null;
+        settleSave('title', ideaId, true);
       } catch (error) {
         logError("Failed to patch idea title", error);
         setMessage("Couldn't save the title. Try again.", "error");
         // Clear pending save ref on error so we can retry
         pendingTitleSaveRef.current = null;
+        settleSave('title', ideaId, false);
       } finally {
         // Always clear the saving flag
         isSavingTitleRef.current = false;
       }
-
-      editorStatusVar('idle');
     }, 2000)
   ).current;
 
@@ -960,7 +971,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         <div className="manifest-note-toolbar">
           <div className="manifest-note-tools text-xs font-medium text-gray500 dark:text-gray400">
             {panelActions}
-            {showHeaderLabel ? <span>{currentAspectLabel}</span> : null}
+            {/* Only the note is edited here; the drafted documents are read-only (regression #16). */}
+            {showHeaderLabel ? <span>{currentAspectLabel}</span> : ideaReady ? <SaveStatus /> : null}
           </div>
 
           {currentIdeaId && (
@@ -1100,38 +1112,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           )}
         </div>
         </WikiLinksProvider>
-        {/* Status footer is only meaningful on the editable Note (description)
-            view. Read-only generated aspects (BMC, Pitch Deck, PRD, Patent,
-            etc.) shouldn't display "Typing…" or "Saving…" since the user
-            isn't editing them — this caused regression #16 where the
-            indicator persisted across asset tabs. */}
-        {ideaAspect === "description" ? (
-          <div className="manifest-note-status shrink-0 border-t border-theme-primary px-4 py-2">
-            {/* Left-aligned: the voice button floats at the bottom right. */}
-            <div
-              className="text-left text-xs font-medium text-theme-secondary"
-              data-testid="idea-status-footer"
-              role="status"
-              aria-live="polite"
-            >
-              {status === "saving" && (
-                <span className="flex items-center gap-2">
-                  <SpinnerIcon size="xs" />
-                  Saving…
-                </span>
-              )}
-              {status === "typing" && (
-                <span>Typing…</span>
-              )}
-              {status === "idle" && (
-                <span className="text-success-600 dark:text-success-400 flex items-center gap-1.5">
-                  <CircleCheckIcon size="xs" />
-                  All changes saved
-                </span>
-              )}
-            </div>
-          </div>
-        ) : null}
       </div>
     </div>
   );
