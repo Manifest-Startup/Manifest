@@ -1,7 +1,7 @@
 import React, { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
 
 /** The composer grows with the text up to six lines, like Open Media's. */
-const COMPOSER_LINE = 20;
+const COMPOSER_LINE = 24;
 const COMPOSER_MAX_LINES = 6;
 
 interface InboxComposerProps {
@@ -31,7 +31,7 @@ const InboxComposer = forwardRef<HTMLTextAreaElement | null, InboxComposerProps>
     node.style.height = "0px";
     // Empty: one line (a long placeholder must not make it taller).
     const content = value ? node.scrollHeight : 0;
-    const height = Math.min(Math.max(content, COMPOSER_LINE + 16), COMPOSER_LINE * COMPOSER_MAX_LINES + 16);
+    const height = Math.min(Math.max(content, COMPOSER_LINE + 12), COMPOSER_LINE * COMPOSER_MAX_LINES + 12);
     node.style.height = `${height}px`;
     node.style.overflowY = node.scrollHeight > height ? "auto" : "hidden";
   }, [value]);

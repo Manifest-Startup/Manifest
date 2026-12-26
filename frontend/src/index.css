@@ -482,6 +482,10 @@ summary:focus-visible,
   --read-mono: "Geist Mono", "SF Mono", ui-monospace, Menlo, monospace;
   /* The note's body type. The note and the similar ideas beside it both use these. */
   --read-size: 17px;
+  /* Beside the text: 16px for lists of ideas, 15px for what is secondary, 13px for times and counts. */
+  --read-size-list: 16px;
+  --read-size-2: 15px;
+  --read-size-3: 13px;
   --read-leading: 1.62;
   --read-tracking: -0.012em;
 }
@@ -2568,13 +2572,13 @@ summary:focus-visible,
 
 @media (min-width: 1024px) {
   .manifest-workspace-grid[data-library-open="true"] {
-    grid-template-columns: 248px minmax(0, 1fr);
+    grid-template-columns: 272px minmax(0, 1fr);
   }
   .manifest-workspace-grid[data-context-open="true"] {
     grid-template-columns: minmax(0, 1fr) 320px;
   }
   .manifest-workspace-grid[data-library-open="true"][data-context-open="true"] {
-    grid-template-columns: 248px minmax(0, 1fr) 320px;
+    grid-template-columns: 272px minmax(0, 1fr) 320px;
   }
   .manifest-workspace-grid > * {
     height: calc(100dvh - 58px);
@@ -2951,6 +2955,8 @@ summary:focus-visible,
   font-feature-settings: "cv11", "ss01";
   -webkit-font-smoothing: antialiased;
 }
+/* The note's typeface and spacing, one step smaller than the note. */
+.manifest-sidebar { font-family: var(--read-sans); font-size: var(--read-size-list); letter-spacing: var(--read-tracking); }
 .dark .manifest-sidebar,
 .dark .manifest-note-toolbar,
 .dark .manifest-related {
@@ -2963,9 +2969,9 @@ summary:focus-visible,
 
 .manifest-sidebar-header { padding: 10px 8px 4px 16px; }
 .manifest-sidebar-header-row { display: flex; align-items: center; gap: 6px; min-height: 36px; }
-.manifest-sidebar-title { color: var(--text-primary); font-size: 0.9375rem; font-weight: 600; letter-spacing: -0.022em; }
+.manifest-sidebar-title { color: var(--text-primary); font-size: var(--read-size); font-weight: 600; letter-spacing: var(--read-tracking); }
 .manifest-sidebar-count {
-  color: var(--text-tertiary); font-size: 0.8125rem; font-variant-numeric: tabular-nums;
+  color: var(--text-tertiary); font-size: var(--read-size-2); font-variant-numeric: tabular-nums;
   transition: opacity 200ms var(--sb-ease);
 }
 .manifest-sidebar-icon {
@@ -2994,8 +3000,8 @@ summary:focus-visible,
 .manifest-sidebar-sort:hover { color: var(--text-primary); }
 .manifest-sidebar-sort select {
   appearance: none; -webkit-appearance: none;
-  height: 24px; padding: 0 18px 0 6px; border: 0; border-radius: 6px;
-  background: transparent; color: inherit; font-size: 0.75rem; font-weight: 500; cursor: pointer;
+  height: 28px; padding: 0 18px 0 6px; border: 0; border-radius: 6px;
+  background: transparent; color: inherit; font-size: var(--read-size-2); font-weight: 400; letter-spacing: inherit; cursor: pointer;
 }
 .manifest-sidebar-sort svg { position: absolute; right: 4px; width: 10px; height: 10px; pointer-events: none; }
 
@@ -3005,13 +3011,13 @@ summary:focus-visible,
 
 .manifest-sidebar-row {
   display: flex; align-items: center; gap: 4px;
-  min-height: 34px; padding: 0 4px 0 6px; border-radius: 8px;
+  min-height: 38px; padding: 0 4px 0 6px; border-radius: 8px;
   color: var(--text-primary); cursor: pointer; user-select: none;
   transition: background-color 180ms var(--sb-ease);
 }
 .manifest-sidebar-row:hover { background: var(--sb-hover); }
 .manifest-sidebar-open {
-  display: flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 4px;
+  display: flex; flex: 1; min-width: 0; align-self: stretch; align-items: center; gap: 6px;
   border: 0; border-radius: 8px; background: transparent; padding: 0; color: inherit; text-align: left; cursor: pointer;
 }
 .manifest-sidebar-row[data-selected="true"] { background: var(--sb-active); }
@@ -3024,7 +3030,7 @@ summary:focus-visible,
 .manifest-sidebar-disclosure[data-open="true"] { transform: rotate(90deg); }
 .manifest-sidebar-label {
   flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-  font-size: 0.8125rem; font-weight: 500; letter-spacing: -0.008em;
+  font-weight: 500; line-height: 1.4;
 }
 .manifest-sidebar-row[data-selected="true"] .manifest-sidebar-label { font-weight: 600; }
 @media (pointer: coarse) {
@@ -3035,6 +3041,10 @@ summary:focus-visible,
 
 /* Row actions stay out of the way until the row is hovered, focused or open. */
 .manifest-sidebar-actions { display: flex; align-items: center; gap: 2px; }
+/* Until then they take no room either, so a name is cut short only when it really doesn't fit. */
+@media (hover: hover) and (pointer: fine) {
+  .manifest-sidebar-row:not(:hover, :focus-within, [data-selected="true"]) .manifest-sidebar-actions:not([data-published="true"]) { width: 0; overflow: hidden; }
+}
 .manifest-sidebar-actions > * { opacity: 0; transition: opacity 180ms var(--sb-ease), transform 160ms var(--sb-ease); }
 .manifest-sidebar-row:hover .manifest-sidebar-actions > *,
 .manifest-sidebar-row:focus-within .manifest-sidebar-actions > *,
@@ -3046,29 +3056,29 @@ summary:focus-visible,
   .manifest-sidebar-actions > * { opacity: 1; }
 }
 
-.manifest-sidebar-aspects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 6px 16px; }
+.manifest-sidebar-aspects { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1px; padding: 2px 0 8px 14px; }
 .manifest-sidebar-aspects > li { animation: manifest-sidebar-aspect-in 300ms var(--sb-ease) both; animation-delay: calc(var(--i, 0) * 26ms); }
 .manifest-sidebar-aspect {
-  position: relative; display: block; line-height: 30px; width: 100%;
-  min-height: 30px; padding: 0 8px 0 10px; border-radius: 7px; text-align: left;
+  position: relative; display: block; line-height: 34px; width: 100%;
+  min-height: 34px; padding: 0 8px 0 10px; border-radius: 7px; text-align: left;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
-  color: var(--text-secondary); font-size: 0.8125rem; letter-spacing: -0.006em;
+  color: var(--text-secondary); font-size: var(--read-size-2);
   transition: background-color 160ms var(--sb-ease), color 160ms var(--sb-ease);
 }
 .manifest-sidebar-aspect:hover { background: var(--sb-hover); color: var(--text-primary); }
 .manifest-sidebar-aspect::before {
-  content: ""; position: absolute; left: 0; top: 8px; bottom: 8px; width: 2px; border-radius: 2px;
+  content: ""; position: absolute; left: 0; top: 9px; bottom: 9px; width: 2px; border-radius: 2px;
   background: var(--accent); transform: scaleY(0); opacity: 0;
   transition: transform 260ms var(--sb-ease), opacity 160ms var(--sb-ease);
 }
 .manifest-sidebar-aspect[data-selected="true"] { color: var(--text-primary); font-weight: 500; }
 .manifest-sidebar-aspect[data-selected="true"]::before { transform: scaleY(1); opacity: 1; }
 
-.manifest-sidebar-note { padding: 12px 8px; color: var(--text-secondary); font-size: 0.8125rem; line-height: 1.55; }
+.manifest-sidebar-note { padding: 12px 8px; color: var(--text-secondary); font-size: var(--read-size-2); line-height: 1.55; }
 .manifest-sidebar-note p + p { margin-top: 4px; }
 .manifest-sidebar-more {
   width: 100%; margin-top: 8px; padding: 8px; border-radius: 8px;
-  color: var(--text-secondary); font-size: 0.8125rem; font-weight: 500;
+  color: var(--text-secondary); font-size: var(--read-size-2); font-weight: 500;
   transition: background-color 160ms var(--sb-ease), color 160ms var(--sb-ease);
 }
 .manifest-sidebar-more:hover { background: var(--sb-hover); color: var(--text-primary); }
@@ -3585,7 +3595,7 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 @media (min-width: 1280px) {
   .manifest-workspace-grid { --context: min(var(--context-width, clamp(420px, 34vw, 560px)), 50vw); }
   .manifest-workspace-grid[data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: minmax(0, 1fr) var(--context); }
-  .manifest-workspace-grid[data-library-open="true"][data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: 248px minmax(0, 1fr) var(--context); }
+  .manifest-workspace-grid[data-library-open="true"][data-context-open="true"]:has(.manifest-similar-panel) { grid-template-columns: 272px minmax(0, 1fr) var(--context); }
 }
 /* Part of the note: same canvas, same type (--read-size), with 13px for details. Titles are medium,
    not semibold: bold in a narrow column reads larger than the note. */
