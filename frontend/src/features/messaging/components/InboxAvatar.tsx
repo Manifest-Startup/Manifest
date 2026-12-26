@@ -7,13 +7,15 @@ interface InboxAvatarProps {
   initials: string;
   url?: string | null;
   small?: boolean;
+  /** Beside a message in a thread. */
+  message?: boolean;
 }
 
 /** Open Media's avatar: a 48px circle with the picture, or initials on the chrome fill. */
-const InboxAvatar: React.FC<InboxAvatarProps> = ({ name, initials, url, small }) => {
+const InboxAvatar: React.FC<InboxAvatarProps> = ({ name, initials, url, small, message }) => {
   const [failed, setFailed] = useState(false);
   return (
-    <span className={`om-avatar${small ? " om-avatar-small" : ""}`} aria-hidden="true">
+    <span className={`om-avatar${small ? " om-avatar-small" : ""}${message ? " om-avatar-message" : ""}`} aria-hidden="true">
       {url && !failed ? (
         <img src={resolveBackendAssetUrl(url)} alt="" onError={() => setFailed(true)} />
       ) : (

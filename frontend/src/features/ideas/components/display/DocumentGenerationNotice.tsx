@@ -2,7 +2,6 @@ import React, { useEffect, useState } from "react";
 
 export interface DocumentGenerationState {
   startedAt: number;
-  pendingDocuments: string[];
   mode: "initial" | "refresh";
 }
 

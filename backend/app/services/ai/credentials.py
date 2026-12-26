@@ -110,7 +110,8 @@ def current_openai_key() -> str | None:
     return platform_key()
 
 
-def _current_user_id() -> str | None:
+def ai_user_id() -> str | None:
+    """The person this AI work is for."""
     user_id = _pinned_agent_user.get()
     request = _request.get()
     if not user_id and request is not None:
@@ -130,7 +131,7 @@ def current_agent_user() -> str | None:
 
     if _usable(_pinned_key.get()):
         return None
-    user_id = _current_user_id()
+    user_id = ai_user_id()
     if not user_id or not connected_agent(user_id):
         return None
     request = _request.get()
@@ -181,7 +182,7 @@ def start_thread_with_current_key(target: Callable[..., Any], *args: Any) -> thr
     Plain threads do not inherit context variables, and the request may be
     finished by the time the thread runs, so the key is resolved now.
     """
-    agent_user = _current_user_id()
+    agent_user = ai_user_id()
     key = None if current_agent_user() else current_openai_key()
 
     def run() -> None:

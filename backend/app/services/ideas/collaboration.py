@@ -8,6 +8,7 @@ from datetime import datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
+from app.services.documents.legacy_templates import without_template
 from app.services.ideas.versioning_policy import (
     VERSION_KIND_AUTO,
     VERSION_KIND_MANUAL,
@@ -19,6 +20,13 @@ from app.services.ideas.versioning_policy import (
     compute_content_hash_from_version_row,
 )
 from app.utils.logger import logger
+
+VERSION_DOCUMENTS = (
+    "business_model_canvas",
+    "pitch_deck",
+    "product_requirements_document",
+    "provisional_patent",
+)
 
 
 class CollaborationService:
@@ -615,8 +623,27 @@ class CollaborationService:
             logger.error(f"[CollaborationService] Error getting versions: {e}")
             return []
 
-    async def restore_version(self, idea_id: str, version_id: str, user_id: str) -> dict[str, Any]:
-        """Restore an idea to a previous version"""
+    def _documents_after_restore(
+        self, idea_id: str, version: dict[str, Any]
+    ) -> tuple[dict[str, str], frozenset[str]]:
+        """The documents a version brings back, and every document that is right afterwards.
+
+        A version is saved before its documents are drafted, so it can lack some: those never
+        blank what the idea has now, and the idea's own count when the note is the same.
+        """
+        carried = {
+            column: text
+            for column in VERSION_DOCUMENTS
+            if (text := without_template(column, version.get(column)))
+        }
+        rows = self.db.table(self.ideas_table).select("*").eq("idea_id", idea_id).execute().data
+        now = rows[0] if isinstance(rows, list) and rows else rows or {}
+        same_note = now.get("description") == version.get("description")
+        current = {c for c in VERSION_DOCUMENTS if same_note and without_template(c, now.get(c))}
+        return carried, frozenset(carried) | current
+
+    async def restore_version(self, idea_id: str, version_id: str, user_id: str) -> frozenset[str]:
+        """Restore an idea to a previous version; returns the documents that needn't be drafted."""
         has_access = await self.check_access(idea_id, user_id, "edit")
         idea_owner = await self.get_idea_owner(idea_id)
 
@@ -644,14 +671,12 @@ class CollaborationService:
                 raise ValueError("Version not found")
 
             version = version_response.data
+            carried, kept = self._documents_after_restore(idea_id, version)
 
             update_data = {
                 "title": version.get("title"),
                 "description": version.get("description"),
-                "business_model_canvas": version.get("business_model_canvas"),
-                "pitch_deck": version.get("pitch_deck"),
-                "product_requirements_document": version.get("product_requirements_document"),
-                "provisional_patent": version.get("provisional_patent"),
+                **carried,
             }
 
             response = (
@@ -668,7 +693,7 @@ class CollaborationService:
                 logger.info(
                     f"[CollaborationService] Restored idea {idea_id} to version {version_id}"
                 )
-                return response.data
+                return kept
             raise Exception("Failed to restore version")
 
         except Exception as e:

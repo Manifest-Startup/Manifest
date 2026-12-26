@@ -16,7 +16,6 @@ import {
 } from 'features/core/apollo/queries';
 import { sidebarVar, userVar } from 'features/core/apollo/localState';
 import { useMessage } from 'features/notifications/context/MessageContext';
-import { emitIdeaPublished } from 'features/ideas/events/ideaPublishEvents';
 import { safeNavigate } from 'utils/safeNavigate';
 import { performLogout } from 'features/auth/logout';
 
@@ -402,9 +401,6 @@ export function useVoiceAppCommands() {
         }
 
         await togglePublishIdea({ variables: { ideaId: activeIdeaId } });
-        if (command.published) {
-          emitIdeaPublished(activeIdeaId);
-        }
         return {
           response: command.published
             ? 'Published the current idea to discovery.'

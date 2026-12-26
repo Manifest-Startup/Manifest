@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "74d1c2f9485e1773af1f1727d6154f0334cec98f258123edad0fc7dcd362854b",
+ "schema_sha256": "451250bf16a6f886f06f14bd69cd3270d8ccb20e9c716c3f92d120096484038b",
  "operations": [
   {
    "name": "me",
@@ -67,14 +67,34 @@
    "name": "generationJob",
    "command": "generation-job",
    "kind": "query",
-   "description": "Status of a document-generation job from ``enqueueBackgroundTasks``: queued, running, completed or failed. Poll every 10-20 seconds until it finishes.",
+   "description": "Status of a document-generation job from ``enqueueBackgroundTasks``: queued, running, succeeded or failed. Poll every 10-20 seconds until it finishes.",
    "destructive": false,
    "returns": "GenerationJob",
-   "selection": "{ id status documentTypes ideaId errorMessage createdAt updatedAt }",
+   "selection": "{ id status documentTypes ideaId errorMessage createdAt updatedAt savedDocuments failedDocuments }",
    "args": [
     {
      "name": "jobId",
      "flag": "--job-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "documentGeneration",
+   "command": "document-generation",
+   "kind": "query",
+   "description": "Whether an idea's documents are being drafted now (queued, running) and how the last drafting ended (succeeded, failed): which are saved, which failed and why. Null when nothing was ever drafted here. Check it before starting another run.",
+   "destructive": false,
+   "returns": "GenerationJob",
+   "selection": "{ id status documentTypes ideaId errorMessage createdAt updatedAt savedDocuments failedDocuments }",
+   "args": [
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
      "type": "String!",
      "kind": "scalar",
      "required": true,
@@ -3970,7 +3990,7 @@
    "name": "runBackgroundTasks",
    "command": "run-background-tasks",
    "kind": "mutation",
-   "description": "Trigger asynchronous background tasks that were previously exposed via REST (POST /api/idea/{idea_id}/background-tasks).",
+   "description": "Draft the documents an idea is still missing, in the background; when it has them all, draft them again from this description. False: no AI is connected to draft with. ``documentGeneration`` says how it is going.",
    "destructive": false,
    "returns": "Boolean!",
    "selection": "",

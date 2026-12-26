@@ -252,7 +252,8 @@ Ideas and generation:
 - `updateIdea(ideaId, title, description)`
 - `deleteIdea(ideaId)`
 - `togglePublishIdea(ideaId)` — also syncs `pitch_reels` for the idea and may enqueue Gemini video generation (see env vars below)
-- `runBackgroundTasks(ideaId, description)` — legacy fire-and-forget (threaded).
+- `runBackgroundTasks(ideaId, description)` — what Generate calls. Drafts the documents the idea is missing (all of them again when none is missing), saves each one as soon as it is written, and carries on after a server restart. Returns false when no AI is connected. Same run as a note edit (`app/services/ideas/document_runs.py`).
+- `documentGeneration(ideaId)` (query) → the idea's current or last drafting run: `status`, `documentTypes`, `savedDocuments`, `failedDocuments`, `errorMessage`. Anyone with access to the idea can read it. Permission: `ideas.read`.
 - `enqueueBackgroundTasks(ideaId, documentTypes, idempotencyKey)` → `{ jobId, status }` — durable, restart-safe alternative. Enqueues a `generation_jobs` row that the dedicated generation worker drains (`FOR UPDATE SKIP LOCKED`); returns immediately with a job id. Poll `generationJob(jobId)` for status, and deduplicated per `idempotencyKey` (a retried request joins the in-flight job). Permission: `ideas.write`.
 - `generationJob(jobId)` (query) → `{ id, status, documentTypes, ideaId, errorMessage, createdAt, updatedAt }` — status of an async job; only the owner can read it. Permission: `ideas.read`.
 - `generatePitchDeck(ideaId, description)`
@@ -548,7 +549,7 @@ curl -s -b cookies.txt -X POST http://localhost:8000/graphql \
 ## Known Caveats (Current Code)
 
 - `updateIdea` rejects empty title/description updates and only accepts description with meaningful text after HTML stripping.
-- `runBackgroundTasks` is fire-and-forget (threaded) and returns immediately; work is lost on process restart. Prefer `enqueueBackgroundTasks` (durable queue + `generationJob` status) once the generation worker is deployed.
+- `runBackgroundTasks` returns immediately; follow it with `documentGeneration`. A run whose server stopped is resumed within about two minutes, drafting only what is left.
 - `/api/v1/ideas/{idea_id}/generate` performs generation inline and can be slow for large prompts; failures are returned per document in the `documents` payload.
 - `/api/internal/website-testing/sync-issues` is internal-only and requires `MANIFEST_AGENT_LOOP_SECRET` (or `AGENT_LOOP_SECRET`) plus backend GitHub configuration (`MANIFEST_GITHUB_TOKEN` or `GITHUB_TOKEN`) before it can create issues.
 - `/api/internal/production-signals/event` uses the same agent key; GitHub issue creation is opt-in per request and shares the same GitHub token requirements.

@@ -394,9 +394,9 @@ async def update_idea(
 
         if idea.description is not None:
             # Same as the app: a new description refreshes the documents and canvas.
-            from app.graphql.resolvers.documents import _start_background_generation
+            from app.services.ideas import document_runs
 
-            _start_background_generation(idea_id, idea.description)
+            document_runs.start(idea_id, idea.description)
 
         _record_usage(
             auth_info, endpoint="PATCH /ideas/{id}", response_code=200, start_time=start_time
@@ -593,8 +593,9 @@ async def restore_version(
         from app.graphql.resolvers.collaboration import after_restore
 
         user_id = auth_info["user_id"]
-        await create_collaboration_service(db_client).restore_version(idea_id, version_id, user_id)
-        await after_restore(db_client, request, idea_id, user_id)
+        service = create_collaboration_service(db_client)
+        kept = await service.restore_version(idea_id, version_id, user_id)
+        await after_restore(db_client, request, idea_id, user_id, kept)
         return {"object": "idea", **format_idea(_get_user_idea_or_raise(idea_id, auth_info))}
 
     return await _for_idea(auth_info, idea_id, "POST /ideas/{id}/versions/{id}/restore", work)

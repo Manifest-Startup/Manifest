@@ -41,6 +41,7 @@ class BusinessModelCanvas:
         self._revenue_streams = RevenueStreams()
         self._model = Model
         self._summary = None  # Stores full BMC markdown summary
+        self.last_error: Exception | None = None  # why the last generation failed
         logger.info("[BMC] Successfully initialized all nine BMC components")
 
     key_partners = AutoProperty("key_partners")
@@ -160,6 +161,7 @@ class BusinessModelCanvas:
         """
         Internal method to generate BMC content from AI and update components.
         """
+        self.last_error = None
         if not hasattr(self._model, "idea"):
             logger.warning("[BMC] Missing 'idea' attribute in model - cannot generate BMC")
             return
@@ -233,3 +235,4 @@ class BusinessModelCanvas:
             logger.error(f"[BMC] Failed to generate BMC from AI: {str(e)}")
             logger.error(f"[BMC] Exception traceback: {traceback.format_exc()}")
             # Don't raise - allow the method to complete, but summary will remain None
+            self.last_error = e

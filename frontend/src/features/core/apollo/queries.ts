@@ -13,6 +13,7 @@ import type {
   UpdateMemoryData,
   UpdateMemoryVariables,
   GetAiKeyStatusData,
+  GetDocumentGenerationData,
   GetApolloKeyStatusData,
   RemoveApolloApiKeyData,
   RemoveOpenaiApiKeyData,
@@ -200,6 +201,21 @@ export const GET_IDEA_DOCUMENTS = gql`
     }
   }
   ${IDEA_DOCUMENT_FIELDS}
+`;
+
+/** Whether the idea's documents are being drafted, and how the last drafting ended. */
+export const GET_DOCUMENT_GENERATION: TypedDocumentNode<GetDocumentGenerationData, { ideaId: string }> = gql`
+  query GetDocumentGeneration($ideaId: String!) {
+    documentGeneration(ideaId: $ideaId) {
+      id
+      status
+      documentTypes
+      savedDocuments
+      failedDocuments
+      errorMessage
+      createdAt
+    }
+  }
 `;
 
 export const CREATE_IDEA: TypedDocumentNode<CreateIdeaData, CreateIdeaVariables> = gql`

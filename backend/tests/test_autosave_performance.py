@@ -6,8 +6,8 @@ from unittest.mock import MagicMock, patch
 
 import pytest
 from app.db.database import InMemoryDatabaseClient
-from app.graphql.resolvers import documents
 from app.graphql.schema import Mutation, Query
+from app.services.ideas import document_runs as runs
 from app.services.ideas.collaboration import CollaborationService
 
 
@@ -78,20 +78,19 @@ def _add_version(db, number, age_seconds, *, kind="auto", by=OWNER, text="old") 
 
 @pytest.fixture
 def generation_starts(monkeypatch):
-    for store in (
-        documents._pending_generation,
-        documents._running_generation,
-        documents._last_generation_started,
-        documents._last_generated_description,
-    ):
+    stores = (runs._pending, runs._running, runs._last_started, runs._last_description)
+    for store in stores:
         store.clear()
     starts: list[str] = []
+    monkeypatch.setattr(runs, "_ai_ready", lambda: True)
+    monkeypatch.setattr(runs, "create_database_client", InMemoryDatabaseClient)
+    monkeypatch.setattr(runs.document_generation, "_get_idea_user_id", lambda _idea: OWNER)
     monkeypatch.setattr(
-        documents, "start_thread_with_current_key", lambda target, idea_id: starts.append(idea_id)
+        runs, "start_thread_with_current_key", lambda target, idea_id, _record: starts.append(idea_id)
     )
     yield starts
-    documents._pending_generation.clear()
-    documents._running_generation.clear()
+    for store in stores:
+        store.clear()
 
 
 async def _save(db, text):
@@ -120,7 +119,7 @@ async def test_autosave_is_four_queries_and_does_not_regenerate_every_save(gener
     assert len(db._store["idea_versions"]) == 2  # no new version per save
     # One generation run started; the later saves wait for it and collapse into one.
     assert generation_starts == [IDEA]
-    assert documents._pending_generation[IDEA] == "<p>edit 7</p>"
+    assert runs._pending[IDEA].description == "<p>edit 7</p>"
 
 
 @pytest.mark.asyncio

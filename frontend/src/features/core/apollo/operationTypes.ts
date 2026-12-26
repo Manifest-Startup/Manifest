@@ -831,6 +831,20 @@ export interface AiKeyStatus {
   agent: string | null;
 }
 
+export interface DocumentGeneration {
+  id: string;
+  status: "queued" | "running" | "succeeded" | "failed" | "cancelled";
+  documentTypes: string[];
+  savedDocuments: string[];
+  failedDocuments: string[];
+  errorMessage: string | null;
+  createdAt: string | null;
+}
+
+export interface GetDocumentGenerationData {
+  documentGeneration: DocumentGeneration | null;
+}
+
 export interface GetAiKeyStatusData {
   aiKeyStatus: AiKeyStatus;
 }

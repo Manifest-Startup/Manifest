@@ -34,6 +34,12 @@ class GenerationJob:
     error_message: str | None = None
     created_at: str | None = None
     updated_at: str | None = None
+    saved_documents: list[str] = strawberry.field(
+        default_factory=list, description="Documents of this run that are drafted and saved."
+    )
+    failed_documents: list[str] = strawberry.field(
+        default_factory=list, description="Documents that couldn't be drafted; see errorMessage."
+    )
 
 
 @strawberry.type
@@ -42,15 +48,22 @@ class EnqueueJobResult:
     status: str
 
 
+def _text(value: Any) -> str | None:
+    return value.isoformat() if isinstance(value, datetime) else str(value) if value else None
+
+
 def _to_generation_job(job: dict[str, Any]) -> GenerationJob:
+    result = job.get("result") if isinstance(job.get("result"), dict) else {}
     return GenerationJob(
         id=str(job.get("id") or ""),
         status=str(job.get("status") or ""),
         document_types=list(job.get("document_types") or []),
-        idea_id=job.get("idea_id"),
+        idea_id=_text(job.get("idea_id")),
         error_message=job.get("error_message"),
-        created_at=job.get("created_at"),
-        updated_at=job.get("updated_at"),
+        created_at=_text(job.get("created_at")),
+        updated_at=_text(job.get("updated_at")),
+        saved_documents=list(result.get("saved") or []),
+        failed_documents=list(result.get("failed") or []),
     )
 
 

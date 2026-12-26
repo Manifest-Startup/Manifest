@@ -137,13 +137,13 @@ def clean_content(content: str) -> str:
     return text
 
 
-def save(*, idea_id: str, owner_id: str, document_type: str, content: str) -> DocumentKind:
+def save(*, idea_id: str, owner_id: str | None, document_type: str, content: str) -> DocumentKind:
     """Store a written document exactly where generated ones are stored."""
     from app.services.ideas import document_generation
 
     kind = kind_for(document_type)
     text = clean_content(content)
     document_generation._update_idea_documents(idea_id, {kind.column: text, "user_id": owner_id})
-    if kind.table:
+    if kind.table and owner_id:
         document_generation._upsert_generated_document(kind.table, idea_id, owner_id, text)
     return kind
