@@ -486,3 +486,36 @@ def test_similar_ideas_without_a_key_are_empty_not_made_up():
     assert "Nothing was searched" in result.note
     assert "don't need the person's OpenAI key" in result.note
     manager.similar_ideas.update.assert_not_called()
+
+
+def _patent_for(row):
+    import asyncio
+    from types import SimpleNamespace
+    from unittest.mock import patch
+
+    from app.graphql.resolvers import documents
+
+    class Table:
+        def __init__(self, name):
+            self.data = row if name == "ideas" else None
+
+        def __getattr__(self, _):
+            return lambda *a, **k: self
+
+        def execute(self):
+            return SimpleNamespace(data=self.data)
+
+    info = SimpleNamespace(context={"request": None, "db": SimpleNamespace(table=Table)})
+    with patch.object(documents, "get_current_user_id", lambda _: "me"):
+        return asyncio.new_event_loop().run_until_complete(documents.DocumentsQuery().provisional_patent(info, "i1"))
+
+
+def test_a_patent_that_is_not_drafted_yet_is_empty_not_an_error():
+    assert _patent_for({"provisional_patent": None}).provisional_patent == ""
+
+
+def test_the_patent_of_a_missing_idea_is_still_an_error():
+    import pytest
+
+    with pytest.raises(Exception, match="Idea not found"):
+        _patent_for(None)

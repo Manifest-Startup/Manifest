@@ -44,6 +44,19 @@ _STOPWORDS = frozenset(
         "a",
         "about",
         "above",
+        "imagine",
+        "case",
+        "yes",
+        "ones",
+        "proven",
+        "improves",
+        "improve",
+        "existing",
+        "newer",
+        "running",
+        "run",
+        "process",
+        "against",
         "after",
         "again",
         "all",
@@ -347,6 +360,22 @@ def _words(text: str) -> list[str]:
 PLACEHOLDER_TITLES = frozenset({"brand new idea", "untitled idea", "untitled", "new idea"})
 
 
+OPENING_WORDS = 50
+_ML = re.compile(r"\bML\b")  # too short to be a search word, and searched for in full
+
+
+def _coined_name(title: str, text: str) -> str:
+    """A one-word title the note only ever writes as a name ("LabLoop"), or "".
+
+    No public source knows a name the founder just made up, so it must not steer the search."""
+    name = plain_text(title).strip()
+    if not re.fullmatch(r"[A-Za-z][A-Za-z0-9]{2,}", name):
+        return ""
+    said = re.findall(rf"(?<![A-Za-z0-9]){name}(?![A-Za-z0-9])", plain_text(text), re.IGNORECASE)
+    is_name = said and all(word[0].isupper() for word in said)
+    return name.lower() if is_name and any(word[1:] != word[1:].lower() for word in said) else ""
+
+
 def extract_terms(text: str, title: str = "", limit: int = MAX_TERMS) -> list[str]:
     """The note's most telling phrases and words, most important first.
 
@@ -355,11 +384,15 @@ def extract_terms(text: str, title: str = "", limit: int = MAX_TERMS) -> list[st
     """
     if (title or "").strip().lower() in PLACEHOLDER_TITLES:
         title = ""
+    name = _coined_name(title, text)
     counts: Counter[str] = Counter()
     pairs: Counter[str] = Counter()
     order: dict[str, int] = {}
-    for weight, source in ((2, title), (1, text)):
-        words = _words(source)
+    text = _ML.sub("machine learning", plain_text(text))
+    # A note says what the idea is first and argues for it later, so its opening counts twice.
+    opening = " ".join(text.split()[:OPENING_WORDS])
+    for weight, source in ((2, title), (1, opening), (1, text)):
+        words = ["" if word == name else word for word in _words(source)]
         for index, word in enumerate(words):
             if not word:
                 continue
@@ -689,6 +722,26 @@ async def _ask(
         return SourceStatus(name=name, ok=False), []
 
 
+KNOWN_APP = 200  # ratings; below this an app rarely has reviews to learn from
+
+
+async def _known_apps(client: httpx.AsyncClient, terms: list[str]) -> list[LandscapeItem]:
+    """The two most-rated apps for the note's own phrases. The closest apps can all be new ones
+    nobody has reviewed, while the pain is written under the ones people already use."""
+    phrases = [term for term in terms if " " in term][:3]
+    found = await asyncio.gather(
+        *(market_sources.app_store(client, phrase) for phrase in phrases), return_exceptions=True
+    )
+    known = {
+        app.url: app
+        for phrase, apps in zip(phrases, found, strict=True)
+        if isinstance(apps, list)
+        for app in apps
+        if _names_topic(app, [phrase]) and market_sources.rating_count(app) >= KNOWN_APP
+    }
+    return sorted(known.values(), key=market_sources.rating_count, reverse=True)[:2]
+
+
 async def _follow_ups(
     client: httpx.AsyncClient, items: list[LandscapeItem], terms: list[str]
 ) -> tuple[list[SourceStatus], list[LandscapeItem]]:
@@ -699,8 +752,13 @@ async def _follow_ups(
     apps = sorted(apps, key=lambda item: _closeness(item, terms), reverse=True)[:6]
     statuses: list[SourceStatus] = []
 
+    known: list[LandscapeItem] = []
+
     async def reviews():
-        return await market_sources.app_reviews(client, apps) if apps else []
+        if not any(market_sources.rating_count(app) >= KNOWN_APP for app in apps):
+            known.extend(await _known_apps(client, terms))
+        asked = [*known, *apps]
+        return await market_sources.app_reviews(client, asked) if asked else []
 
     async def census():
         return await market_sources.census_market(client, terms)
@@ -714,8 +772,8 @@ async def _follow_ups(
         public_data.papers_by_year(client, terms),
         return_exceptions=True,
     )
-    extra: list[LandscapeItem] = []
-    if apps:
+    extra: list[LandscapeItem] = list(known)
+    if apps or known:
         ok = not isinstance(found_reviews, Exception)
         reviews_list = found_reviews if ok else []
         statuses.append(SourceStatus("App Store reviews", ok, len(reviews_list)))
@@ -766,9 +824,11 @@ async def search_landscape(
     query: str | None = None,
     client: httpx.AsyncClient | None = None,
     angles: list[str] | None = None,
+    market: dict[str, Any] | None = None,
 ) -> Landscape:
     """Search every public source at once. ``query`` overrides the terms taken from the note;
-    ``angles`` add searches for the underlying problem in other words."""
+    ``angles`` add searches for the underlying problem in other words, ``market`` is AI's choice
+    of the published numbers closest to it."""
     terms = extract_terms(query, limit=8) if query and query.strip() else extract_terms(text, title)
     landscape = Landscape(query=(query or "").strip() or " ".join(terms), terms=terms)
     if not terms:
@@ -789,6 +849,10 @@ async def search_landscape(
             _search_angles(client, angles or []),
         )
         found = [item for _, items in results for item in items]
+        if not found and not any(items for _, items in extra):
+            # Nothing mentions enough of the note at once: search each of its phrases alone.
+            extra = await _search_angles(client, [t for t in terms if " " in t] or terms[:2])
+            found = [item for _, items in extra for item in items]
         follow_statuses, follow_items = await _follow_ups(client, found, terms)
     finally:
         if owns_client:
@@ -814,12 +878,17 @@ async def search_landscape(
                 seen.add(key)
                 landscape.items.append(item)
                 by_name[status.name].count += 1
-    if size := market_size.household_market(f"{title}\n{text}"):
-        landscape.sources.append(SourceStatus(size.source, True, 1))
-        landscape.items.append(size)
+    size = market_size.market(f"{title}\n{text}", market)
+    landscape.sources.append(SourceStatus(size.source, True, 1))
+    landscape.items.append(size)
     landscape.sources.extend(follow_statuses)
     landscape.items.extend(follow_items)
     return landscape
+
+
+def found_anything(landscape: Landscape) -> bool:
+    """More than the market size, which every idea has."""
+    return any(item.source != market_size.SOURCE for item in landscape.items)
 
 
 def as_dict(landscape: Landscape) -> dict[str, Any]:
@@ -1145,10 +1214,16 @@ async def _ask_model(prompt: str) -> Any:
     )
 
 
-async def problem_angles(idea: str) -> list[str]:
-    """Two general searches for the problem behind the note, written with the founder's key."""
-    data = await _ask_model(landscape_insight.ANGLES_PROMPT.format(idea=_clip(idea, 1500)))
-    return landscape_insight.clean_angles(data)
+async def problem_angles(idea: str) -> tuple[list[str], dict[str, Any] | None]:
+    """Two general searches for the problem behind the note, and the published market closest to
+    it, chosen by AI."""
+    data = await _ask_model(
+        landscape_insight.ANGLES_PROMPT.format(
+            idea=_clip(idea, 1500), markets=market_size.choices()
+        )
+    )
+    pick = market_size.clean_pick(data.get("market")) if isinstance(data, dict) else None
+    return landscape_insight.clean_angles(data), pick
 
 
 async def ask_for_read(idea: str, items: list[LandscapeItem]) -> Any:

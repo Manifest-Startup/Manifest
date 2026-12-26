@@ -381,6 +381,25 @@
     "55 to 64": 67499418000,
     "65 and over": 132036058000
    }
+  },
+  "TOTALEXP": {
+   "label": "everything they buy",
+   "total": 11302398570000,
+   "household": {
+    "Couples without children": 2704686868000,
+    "Couples with children": 3707482274000,
+    "Other married households": 590515310000,
+    "Single parents": 447098932000,
+    "Singles and other households": 3825734436000
+   },
+   "age": {
+    "Under 25": 321621976000,
+    "25 to 34": 1647723051000,
+    "35 to 44": 2319804150000,
+    "45 to 54": 2401511528000,
+    "55 to 64": 2043687198000,
+    "65 and over": 2569937710000
+   }
   }
  }
 }

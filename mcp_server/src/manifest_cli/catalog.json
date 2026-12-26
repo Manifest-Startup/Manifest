@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "2d1f45ded13be4fa8092d4058c3ecf158c21790fd89d3c13934ba5b7c177bc1b",
+ "schema_sha256": "cb5d9b911497f01cc0f05b495f0f4fa85cb9f60618d409846c14cd00dc69530c",
  "operations": [
   {
    "name": "me",
@@ -147,7 +147,7 @@
    "name": "provisionalPatent",
    "command": "provisional-patent",
    "kind": "query",
-   "description": "Read the provisional patent draft generated for an idea.",
+   "description": "Read the provisional patent draft generated for an idea; empty until it is drafted.",
    "destructive": false,
    "returns": "ProvisionalPatentOutput!",
    "selection": "{ provisionalPatent coversheetPdf specificationPdf }",
@@ -264,6 +264,15 @@
     {
      "name": "query",
      "flag": "--query",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "ideaId",
+     "flag": "--idea-id",
      "type": "String",
      "kind": "scalar",
      "required": false,

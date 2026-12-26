@@ -5,7 +5,7 @@ Resolution order for the current request or job:
 1. a key pinned explicitly with :func:`use_openai_key` (background jobs);
 2. the signed-in user's own key (looked up lazily, only when an AI call
    happens, then cached on the request);
-3. no key, but ``manifest bridge`` runs on their computer: their own Claude Code or
+3. no key, or one OpenAI just rejected (:func:`mark_key_rejected`), but ``manifest bridge`` runs on their computer: their own Claude Code or
    Codex answers (:func:`current_agent_user`, ``agent_link``, ADR 0033);
 4. the platform key ``OPENAI_API_KEY`` if the operator set one (local dev);
 5. none: AI features raise :class:`MissingOpenAIKeyError`, whose message is
@@ -18,8 +18,10 @@ anywhere in the call stack, including ``asyncio.to_thread`` workers.
 from __future__ import annotations
 
 import contextvars
+import hashlib
 import os
 import threading
+import time
 from collections.abc import Callable, Generator
 from contextlib import contextmanager
 from typing import Any
@@ -44,6 +46,34 @@ _UNSET = object()
 class MissingOpenAIKeyError(RuntimeError):
     def __init__(self) -> None:
         super().__init__(MISSING_KEY_MESSAGE)
+
+
+class KeyRejectedError(RuntimeError):
+    def __init__(self) -> None:
+        super().__init__(
+            "OpenAI didn't accept your key (401). Check it in Account → AI settings, or use "
+            "Claude Code or Codex on your computer instead."
+        )
+
+
+# Keys OpenAI answered 401 for, by hash, and when to try them again.
+_REJECTED_SECONDS = 600
+_rejected: dict[str, float] = {}
+
+
+def _key_hash(key: str) -> str:
+    return hashlib.sha256(key.encode()).hexdigest()
+
+
+def mark_key_rejected(key: str) -> None:
+    now = time.monotonic()
+    for old in [k for k, until in list(_rejected.items()) if until <= now]:
+        _rejected.pop(old, None)
+    _rejected[_key_hash(key)] = now + _REJECTED_SECONDS
+
+
+def _usable(key: str | None) -> bool:
+    return bool(key) and _rejected.get(_key_hash(key), 0) <= time.monotonic()
 
 
 def platform_key() -> str | None:
@@ -80,13 +110,7 @@ def current_openai_key() -> str | None:
     return platform_key()
 
 
-def current_agent_user() -> str | None:
-    """The person whose own agent should do this AI work: they have no key of their own and
-    their computer is connected now. A key they saved always wins (it was their choice)."""
-    from app.services.ai.agent_link import connected_agent
-
-    if _pinned_key.get():
-        return None
+def _current_user_id() -> str | None:
     user_id = _pinned_agent_user.get()
     request = _request.get()
     if not user_id and request is not None:
@@ -95,10 +119,28 @@ def current_agent_user() -> str | None:
         try:
             user_id = get_current_user_id_optional(request)
         except Exception:  # noqa: BLE001 - same as a failed key lookup: carry on without
-            user_id = None
-        if user_id and connected_agent(user_id) and _user_key_for_request(request):
             return None
-    return str(user_id) if user_id and connected_agent(user_id) else None
+    return str(user_id) if user_id else None
+
+
+def current_agent_user() -> str | None:
+    """The person whose own agent should do this AI work: their computer is connected now, and
+    they have no key of their own that works. A working key they saved wins (their choice)."""
+    from app.services.ai.agent_link import connected_agent
+
+    if _usable(_pinned_key.get()):
+        return None
+    user_id = _current_user_id()
+    if not user_id or not connected_agent(user_id):
+        return None
+    request = _request.get()
+    if (
+        not _pinned_agent_user.get()
+        and request is not None
+        and _usable(_user_key_for_request(request))
+    ):
+        return None
+    return user_id
 
 
 def ai_available() -> bool:
@@ -139,8 +181,8 @@ def start_thread_with_current_key(target: Callable[..., Any], *args: Any) -> thr
     Plain threads do not inherit context variables, and the request may be
     finished by the time the thread runs, so the key is resolved now.
     """
-    agent_user = current_agent_user()
-    key = None if agent_user else current_openai_key()
+    agent_user = _current_user_id()
+    key = None if current_agent_user() else current_openai_key()
 
     def run() -> None:
         with use_openai_key(key), use_agent_of(agent_user):

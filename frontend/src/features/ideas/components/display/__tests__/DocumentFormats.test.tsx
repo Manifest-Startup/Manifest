@@ -12,7 +12,6 @@ describe("standard document formats", () => {
       <MarkdownDisplay
         variant="prd"
         title="Product Requirements Document"
-        fallbackMessage="Empty"
         content={`# Product Requirements Document
 A full introduction that must be preserved.
 
@@ -41,7 +40,6 @@ Needs user validation.`}
   it("keeps repeated headings addressable and fenced headings out of the contents", () => {
     const { container } = render(
       <MarkdownDisplay
-        fallbackMessage="Empty"
         content={
           "# Draft\n## Scope\nOne\n\n```md\n# Example only\n```\n\n## Scope\nTwo"
         }

@@ -162,6 +162,60 @@ def test_the_account_says_which_agent_drafts(monkeypatch):
         assert _ai_key_status("u1").source == "user"
 
 
+def test_waiting_on_the_servers_own_loop_is_refused_at_once():
+    """Blocking the loop that carries the stream could never get an answer."""
+
+    async def run():
+        stream = agent_link.stream("u1", "Claude Code")
+        await stream.__anext__()
+        try:
+            with pytest.raises(RuntimeError, match="worker thread"):
+                agent_link.ask("u1", system="", prompt="Go")
+        finally:
+            await stream.aclose()
+
+    asyncio.new_event_loop().run_until_complete(run())
+
+
+@pytest.mark.parametrize(
+    ("module", "function", "mutation"),
+    [
+        ("app.services.canvas.orchestrator", "regenerate_section", "regenerate_bmc_section"),
+        (
+            "app.services.canvas.orchestrator",
+            "regenerate_all_sections",
+            "regenerate_all_bmc_sections",
+        ),
+        ("app.services.ideas.partner_discovery", "run_discovery", "run_partner_discovery"),
+    ],
+)
+def test_canvas_work_runs_off_the_event_loop(monkeypatch, module, function, mutation):
+    import importlib
+    from unittest.mock import MagicMock
+
+    from app.graphql.resolvers import canvas
+    from app.services.ai import cost_tracking
+
+    seen = []
+
+    def work(**_):
+        seen.append(agent_link._running_loop())
+        return []
+
+    monkeypatch.setattr(importlib.import_module(module), function, work)
+    monkeypatch.setattr(cost_tracking, "enforce_cap_or_raise", lambda **_: None)
+    monkeypatch.setattr(canvas, "get_current_user_id", lambda _: "u1")
+    monkeypatch.setattr(canvas, "_map_bmc_section", lambda row: row)
+    info = MagicMock()
+    info.context = {"db": MagicMock(), "request": None}
+    resolver = getattr(canvas.CanvasMutation, mutation)
+    args = {"section_name": "channels"} if mutation == "regenerate_bmc_section" else {}
+    asyncio.new_event_loop().run_until_complete(
+        resolver(canvas.CanvasMutation(), info, idea_id="i1", **args)
+    )
+    assert seen == [None]
+
+
 # -- who may connect -------------------------------------------------------------------------
 
 
@@ -203,3 +257,64 @@ def test_one_person_cannot_answer_anothers_job(client):
         assert client.post(path, json={"text": "twice"}, headers=owner).status_code == 404
     finally:
         agent_link._jobs.pop(("u1", job.id), None)
+
+
+# -- a saved key OpenAI rejects ---------------------------------------------------
+
+
+class Rejecting:
+    """An OpenAI client whose key is refused; counts how often it is tried."""
+
+    def __init__(self):
+        self.calls = 0
+        self.chat = self.completions = self
+
+    def create(self, **_):
+        self.calls += 1
+        error = RuntimeError("Incorrect API key provided")
+        error.status_code = 401
+        raise error
+
+
+@pytest.fixture
+def refused(monkeypatch):
+    monkeypatch.setattr(credentials, "_rejected", {})
+    openai = Rejecting()
+    router = AIRouter()
+    router._clients["sk-dead"] = openai
+    return router, openai
+
+
+def test_the_agent_takes_over_when_openai_rejects_the_key(refused):
+    router, openai = refused
+    with Bridge("u1", lambda job: {"text": "From the agent"}):
+        with credentials.use_openai_key("sk-dead"), credentials.use_agent_of("u1"):
+            assert router.chat("Go") == "From the agent"
+            assert router.chat("Again") == "From the agent"
+            assert list(router.chat_stream("Go")) == ["From the agent"]
+    assert openai.calls == 1  # not retried, and not asked again for a while
+
+
+def test_a_stream_hands_over_too(refused):
+    router, _ = refused
+    with Bridge("u1", lambda job: {"text": "From the agent"}):
+        with credentials.use_openai_key("sk-dead"), credentials.use_agent_of("u1"):
+            assert list(router.chat_stream("Go")) == ["From the agent"]
+
+
+def test_a_rejected_key_without_an_agent_says_so(refused):
+    router, openai = refused
+    with (
+        credentials.use_openai_key("sk-dead"),
+        pytest.raises(credentials.KeyRejectedError, match="didn't accept your key"),
+    ):
+        router.chat("Go")
+    assert openai.calls == 1
+
+
+def test_the_key_is_tried_again_later(refused, monkeypatch):
+    credentials.mark_key_rejected("sk-dead")
+    assert not credentials._usable("sk-dead")
+    later = credentials.time.monotonic() + credentials._REJECTED_SECONDS + 1
+    monkeypatch.setattr(credentials.time, "monotonic", lambda: later)
+    assert credentials._usable("sk-dead")

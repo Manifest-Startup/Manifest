@@ -22,11 +22,13 @@
   letter-spacing: -0.025em;
 }
 .manifest-document-header p,
-.manifest-document-empty {
-  margin: 6px 0 0;
-  font-size: 12px;
-  color: var(--text-secondary);
-}
+/* Every document before its draft exists (DocumentGenerationNotice.tsx): one look for all. */
+.manifest-document-state { max-width: 720px; margin-inline: auto; padding: 16px 0; font-family: var(--read-sans); }
+.manifest-document-state h3 { color: var(--read-text); font-family: var(--read-display); font-size: 1.25rem; font-weight: 600; letter-spacing: -0.015em; }
+.manifest-document-state p { margin-top: 4px; color: var(--read-text-2); font-size: var(--read-size); line-height: var(--read-leading); letter-spacing: var(--read-tracking); }
+.manifest-document-state > :is(button, p + div:not(.manifest-idea-skeleton)) { margin-top: 20px; }
+.manifest-document-state .manifest-idea-skeleton { padding: 28px 0 0; }
+.manifest-document-updating { margin-bottom: 16px; color: var(--read-text-2); font-family: var(--read-sans); font-size: 0.875rem; }
 .manifest-document-button {
   display: inline-flex;
   align-items: center;

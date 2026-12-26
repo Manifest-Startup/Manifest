@@ -13,7 +13,7 @@ The Agent Client Protocol (ACP) is the open standard editors use to talk to codi
 
 **With no key, the server sends its model calls to the person's own computer, where `manifest bridge` runs them on their agent over ACP.**
 
-- The bridge opens one outbound stream (`GET /api/agent-link/stream`) with the `manifest login` session, so no port is opened. `AIRouter` hands it each text or web-research call. Order: a saved key, then the connected agent, then an operator key.
+- The bridge opens one outbound stream (`GET /api/agent-link/stream`) with the `manifest login` session, so no port is opened. `AIRouter` hands it each text or web-research call. Order: a saved key, then the connected agent, then an operator key. A key OpenAI rejects (401) is skipped for 10 minutes, so the connected agent does the work instead of every draft failing (2026-12-25).
 - Only a CLI session in the `Authorization` header is accepted, and work goes only to streams of the same person. A job is delivered at most once; a computer that doesn't acknowledge it in 8 s is dropped, so requests fail quickly with a plain message.
 - **The prompt is untrusted.** Each job is a new, unsaved session in an empty folder with every tool off except web search when the job asks for it. Permission requests are declined, and any other tool call ends the job. API keys are removed from the agent's environment, so it can't bill one by accident.
 - Citations are kept only if the agent's search returned them, when the agent reports its results (Claude Code does; Codex reports only its queries).

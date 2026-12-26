@@ -34,7 +34,9 @@ def test_the_keyless_read_cites_what_it_observes_and_says_what_is_open():
     opened = " ".join(s.text for s in read.take if s.basis == "open")
     assert "whether people would pay" in opened and "GitHub didn't answer" in opened
     assert [c.source for c in read.cards] == [1, 2]
-    assert read.gap is None  # one review with no counts shows no gap
+    # One review with no counts still names the pain, as one voice.
+    assert [s.basis for s in read.gap.sentences] == ["observed", "reading"]
+    assert "one person's" in read.gap.sentences[0].text and read.gap.visual is None
 
 
 def test_finding_no_product_is_never_reported_as_proof():
@@ -96,7 +98,8 @@ def test_the_ai_read_drops_invented_numbers_citations_and_quotes():
 @pytest.mark.parametrize("junk", [None, [], "text", {"take": "x", "cards": [1], "gap": "x"}])
 def test_a_malformed_answer_is_an_empty_read_not_an_error(junk):
     read = insight.clean_insight(junk, _items())
-    assert read.take == [] and read.cards == [] and read.gap is None
+    assert read.take == [] and read.cards == []
+    assert "one person's" in read.gap.sentences[0].text  # from the reviews, not the answer
 
 
 def test_a_positioning_map_is_coarse_and_needs_three_products():
@@ -356,7 +359,7 @@ def test_papers_must_name_the_topic_not_just_share_its_words():
 
 
 def test_the_market_picture_uses_published_spending_and_the_customers_in_the_note():
-    item = market_size.household_market("An app that reads grocery receipts for busy families")
+    item = market_size.market("An app that reads grocery receipts for busy families")
     spending = market_size._survey()["spending"]["FOODHOME"]
     whole = market_size.dollars(spending["total"])
     marked = {name for name, _, theirs in item.series if theirs}
@@ -372,17 +375,65 @@ def test_the_market_picture_uses_published_spending_and_the_customers_in_the_not
     assert "not on products like yours" in donut.note and "not a forecast" in donut.note
 
 
-def test_no_customer_in_the_note_means_no_customer_slice():
-    item = market_size.household_market("Meal planning for people with cats")
+def _sizes(item):
     [donut] = [v for v in insight.insight_from_sources([item], []).visuals if v.kind == "donut"]
-    assert donut.rows == [] and not any(p.x for p in donut.points)
+    return donut, [row.cells for row in donut.rows]
 
 
 @pytest.mark.parametrize(
-    "note", ["A calm habit tracker", "Payroll for small businesses that run restaurants"]
+    ("note", "topic", "customers"),
+    [
+        (
+            "Run machine learning experiments overnight",
+            "computing and math jobs",
+            "Data scientists",
+        ),
+        ("Payroll for small businesses that run restaurants", "business and finance jobs", None),
+        ("Software that helps companies", "all jobs", None),
+        ("A calm habit tracker", "everything they buy", None),
+        ("A marketplace for drones", "everything they buy", None),
+        ("", "everything they buy", None),
+    ],
 )
-def test_household_spending_is_not_guessed(note):
-    assert market_size.household_market(note) is None
+def test_every_idea_gets_its_three_sizes_in_dollars(note, topic, customers):
+    item = market_size.market(note)
+    donut, sizes = _sizes(item)
+    assert item.topic == topic and topic in donut.note
+    assert [name[-5:] for name, _ in sizes] == ["(TAM)", "(SAM)", "(SOM)"]
+    assert all(size.startswith("$") for _, size in sizes)
+    assert "not a forecast" in donut.note
+    if customers:
+        assert [p.label for p in donut.points if p.x] == [customers]
+
+
+def test_unnamed_customers_are_never_called_yours():
+    donut, sizes = _sizes(market_size.market("Meal planning for people with cats"))
+    assert sizes[1][0] == "Largest group (SAM)" and "used the largest group" in donut.note
+
+
+def test_ai_may_only_pick_published_numbers():
+    assert market_size.clean_pick({"code": "MADEUP"}) is None
+    assert market_size.clean_pick("PETS") is None and market_size.clean_pick(None) is None
+    pick = market_size.clean_pick({"code": "PETS", "who": ["65 and over", "Martians"]})
+    item = market_size.market("Payroll for small businesses", pick)
+    assert item.topic == "pets"
+    assert [name for name, _, marked in item.series if marked] == ["65 and over"]
+    assert market_size.market("x", market_size.clean_pick({"code": "231011"})).topic == "law jobs"
+
+
+def test_jobs_fit_inside_their_group_and_groups_inside_the_total():
+    wages = market_size._wages()
+    assert sum(g["total"] for g in wages["groups"].values()) == pytest.approx(wages["total"], 0.01)
+    for group in wages["groups"].values():
+        assert sum(job["wages"] for job in group["jobs"].values()) <= group["total"]
+    for code in market_size._JOBS:
+        assert market_size._job_group(code), code
+
+
+def test_the_pain_is_named_even_when_nobody_was_found_complaining():
+    read = insight.insight_from_sources([market_size.market("A calm habit tracker")], [])
+    [said] = read.gap.sentences
+    assert said.basis == "open" and "still open" in said.text
 
 
 def test_every_split_of_spending_adds_up_to_its_total():

@@ -3188,6 +3188,10 @@
      "query": {
       "type": "string",
       "description": "What to look for, in plain words."
+     },
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
      }
     },
     "additionalProperties": false,
@@ -4338,7 +4342,7 @@
   {
    "name": "provisional_patent",
    "title": "Provisional patent",
-   "description": "Read the provisional patent draft generated for an idea.",
+   "description": "Read the provisional patent draft generated for an idea; empty until it is drafted.",
    "inputSchema": {
     "type": "object",
     "properties": {

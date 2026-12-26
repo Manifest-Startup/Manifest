@@ -195,6 +195,7 @@ export interface IdeaLandscapeVariables {
   text: string;
   title?: string | null;
   query?: string | null;
+  ideaId?: string | null;
 }
 
 export interface ExportIdeasData {

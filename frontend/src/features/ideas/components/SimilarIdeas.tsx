@@ -434,7 +434,7 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
       <div className="manifest-related-body min-h-0 flex-1 overflow-y-auto overflow-x-hidden" data-testid="similar-ideas-body">
         {publicData && insight ? <InsightRead data={publicData} insight={insight} /> : null}
 
-        {!insight && publicData?.terms.length ? (
+        {!insight && sources.length && publicData?.terms.length ? (
           <p className="manifest-source-intro">
             {publicData.summaryBy === 'ai' ? 'Market assessment written by AI from ' : 'Compiled from '}
             {sources.length} public sources matching <strong>{listWords(publicData.terms.slice(0, 3))}</strong>
@@ -451,11 +451,13 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
           <SourceList items={sources} quotes={quotes} focus={focus} onFocus={setFocus} />
         ) : unstructuredBrief ? null : (
           <div className="manifest-related-note">
-            <h4>No market research yet</h4>
+            <h4>{publicData?.terms.length ? 'No matches yet' : 'No market research yet'}</h4>
             <p>
               {landscape.error
                 ? 'Market research could not be loaded. It will try again when you edit the note.'
-                : 'Write a sentence or two about the idea and similar products, papers and discussions appear here.'}
+                : publicData?.terms.length
+                  ? 'Nothing public matched this note. Say in a sentence what it does and who it is for, and it looks again.'
+                  : 'Write a sentence or two about the idea and similar products, papers and discussions appear here.'}
             </p>
           </div>
         )}
@@ -468,7 +470,7 @@ const SimilarIdeas = ({ similarIdeas = '', ideaId = null, headerAction = null }:
 
         {(!insight && answered.length) || (publicData && !publicData.aiAvailable) || publicData?.aiProblem ? (
           <p className="manifest-source-footnote">
-            {!insight && answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
+            {!insight && sources.length && answered.length ? `From ${listWords(answered)}. Public matches, so check one before you rely on it.` : null}
             {publicData && !publicData.aiAvailable ? (
               <>
                 {' '}

@@ -17,9 +17,8 @@ import { citedFor } from "../../knowledge/wikiLinks";
 
 interface BusinessModelCanvasDisplayProps {
   content: any;
-  fallbackMessage: string;
   generationState?: DocumentGenerationState | null;
-  /** Shown instead of `fallbackMessage` when there is no canvas and nothing is generating. */
+  /** Shown when there is no canvas and nothing is generating. */
   emptyState?: React.ReactNode;
 }
 
@@ -91,7 +90,7 @@ const KeyPartnerConnections: React.FC<KeyPartnerConnectionsProps> = ({ suggested
 
 export const BusinessModelCanvasDisplay: React.FC<
   BusinessModelCanvasDisplayProps
-> = ({ content: stored, fallbackMessage, generationState, emptyState }) => {
+> = ({ content: stored, generationState, emptyState }) => {
   // Prefer the knowledge graph's cited copy (same text plus [[wiki-link]] citations).
   const { graph } = useWikiLinks();
   const content = citedFor(graph, "business_model_canvas", stored) ?? stored;
@@ -101,20 +100,11 @@ export const BusinessModelCanvasDisplay: React.FC<
         <DocumentGenerationNotice
           state={generationState}
           title="Business model canvas"
-          variant="business-model-canvas"
         />
       );
     }
 
-    if (emptyState) {
-      return <>{emptyState}</>;
-    }
-
-    return (
-      <div className="text-gray-500 dark:text-gray-400 italic">
-        {fallbackMessage}
-      </div>
-    );
+    return <>{emptyState}</>;
   }
 
   const parsedSections = parseBusinessModelCanvasSections(content);
@@ -162,7 +152,6 @@ export const BusinessModelCanvasDisplay: React.FC<
           layout="inline"
           state={generationState}
           title="Business model canvas"
-          variant="business-model-canvas"
         />
       )}
       <header className="manifest-document-header">

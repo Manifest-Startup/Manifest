@@ -62,7 +62,7 @@ import { useMessage } from "features/notifications/context/MessageContext";
 import { MarkdownDisplay } from './display/MarkdownDisplay';
 import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
-import type { DocumentGenerationState } from './display/DocumentGenerationNotice';
+import { DocumentLines, type DocumentGenerationState } from './display/DocumentGenerationNotice';
 import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
 import { bridgeKnown } from 'features/voice/bridgeKnown';
 import { subscribeToIdeaPublished } from '../events/ideaPublishEvents';
@@ -590,10 +590,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           }
         }
       : undefined;
-  const emptyStateFor = (title: string, fallbackMessage: string) => (
+  const emptyStateFor = (title: string) => (
     <DocumentEmptyState
       title={title}
-      fallbackMessage={fallbackMessage}
       aiKey={aiKey}
       onGenerate={
         openAiKey === 'missing' && localAgent && currentIdeaId && generateDocuments
@@ -1099,6 +1098,13 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   const awaitingIdea = !ideaReady && (isFetching || !currentIdeaId || Boolean(routeIdeaId && routeIdeaId !== currentIdeaId));
   const awaitingDocuments =
     ideaAspect !== 'description' && shouldLoadDocumentPayload && documentsLoading && !ideaDocumentsData?.idea;
+  // Until it is drafted, every document sits in the same reading column, whatever its layout.
+  const canvas = ideaData?.idea?.businessModelCanvas;
+  const isUndrafted =
+    !awaitingDocuments &&
+    ((ideaAspect === 'business-model-canvas' && !canvas) ||
+      (ideaAspect === 'cost-structure' && !(canvas && extractCostStructure(canvas))) ||
+      (ideaAspect === 'pitch-deck' && !ideaData?.idea?.pitchDeck));
   const currentAspectLabel = aspectLabelMap[ideaAspect] || "Note";
   const showHeaderLabel = currentAspectLabel !== "Note";
 
@@ -1142,7 +1148,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               aria-describedby="idea-title-helper"
               aria-label="Idea title"
               className="manifest-note-title manifest-note-title--column"
-              data-column={titleColumnFor(ideaAspect)}
+              data-column={isUndrafted ? 'reading' : titleColumnFor(ideaAspect)}
               id="idea-title-input"
               onBlur={handleTitleBlur}
               onChange={handleTitleInputChange}
@@ -1174,16 +1180,12 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         <WikiLinksProvider value={wikiLinks}>
         <div className="manifest-note-content flex-1 overflow-auto">
           {awaitingIdea || awaitingDocuments ? (
-            <div className="manifest-idea-skeleton" role="status" aria-busy="true" data-testid="idea-loading">
-              <span className="sr-only">Opening idea…</span>
-              <i /><i /><i /><i />
-            </div>
+            <DocumentLines label="Opening idea…" />
           ) : ideaAspect === 'business-model-canvas' ? (
-            <Suspense fallback={<div className="min-h-[16rem]" aria-busy="true" />}>
+            <Suspense fallback={<DocumentLines label="Opening idea…" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
-                fallbackMessage="Start typing your idea to generate the business model canvas automatically."
-                emptyState={emptyStateFor("Business model canvas", "Start typing your idea to generate the business model canvas automatically.")}
+              emptyState={emptyStateFor("Business model canvas")}
                 generationState={getDocumentGenerationState('business-model-canvas')}
               />
             </Suspense>
@@ -1194,6 +1196,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               return (
                 <CostStructureDisplay
                   cost={costData}
+                  emptyState={emptyStateFor("Cost structure")}
                   generationState={getDocumentGenerationState('business-model-canvas')}
                 />
               );
@@ -1201,8 +1204,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           ) : ideaAspect === 'pitch-deck' ? (
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
-              fallbackMessage="Start typing your idea to generate the Pitch Deck automatically."
-                emptyState={emptyStateFor("Pitch deck", "Start typing your idea to generate the Pitch Deck automatically.")}
+              emptyState={emptyStateFor("Pitch deck")}
               generationState={getDocumentGenerationState('pitch-deck')}
               title="Pitch deck"
               variant="pitch-deck"
@@ -1212,8 +1214,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           ) : ideaAspect === 'product-requirements-document' ? (
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
-              fallbackMessage="Start typing your idea to generate the Product Requirements Document automatically."
-                emptyState={emptyStateFor("Product requirements document", "Start typing your idea to generate the Product Requirements Document automatically.")}
+              emptyState={emptyStateFor("Product requirements document")}
               generationState={getDocumentGenerationState('product-requirements-document')}
               title="Product requirements document"
               variant="prd"
@@ -1225,7 +1226,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           ) : ideaAspect === 'patent' ? (
             <ProvisionalPatentDisplay
               ideaId={currentIdeaId}
-              fallbackMessage="Start typing your idea to generate the Provisional Patent Draft automatically."
+              emptyState={emptyStateFor("Provisional patent application")}
               generationState={getDocumentGenerationState('patent')}
             />
           ) : (

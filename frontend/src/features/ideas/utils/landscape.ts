@@ -21,7 +21,7 @@ const patch = (ideaId: string, next: Partial<LandscapeEntry>) => {
   landscapeVar({ ...all, [ideaId]: { ...getLandscapeEntry(all, ideaId), ...next } });
 };
 
-/** Search public sources for ideas like this note (no AI key needed). */
+/** This idea's market research: saved with it, and redone by the server when the note changes. */
 export async function refreshLandscape(
   client: ApolloClient,
   ideaId: string,
@@ -34,7 +34,7 @@ export async function refreshLandscape(
   try {
     const { data } = await client.query({
       query: IDEA_LANDSCAPE,
-      variables: { text: plain, title },
+      variables: { text: plain, title, ideaId },
       fetchPolicy: "network-only",
     });
     patch(ideaId, { loading: false, data: data?.ideaLandscape ?? null });

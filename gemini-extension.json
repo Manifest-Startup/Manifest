@@ -1,6 +1,6 @@
 {
   "name": "manifest",
-  "version": "2.30.0",
+  "version": "2.31.1",
   "description": "Manifest for Gemini CLI: find out whether an idea is worth pursuing, with your Manifest account over OAuth.",
   "contextFileName": "agent-plugin/CONTEXT.md",
   "mcpServers": {

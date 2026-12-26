@@ -1,5 +1,7 @@
 """GraphQL resolvers for Business Model Canvas sections and partner discovery."""
 
+import asyncio
+
 import strawberry
 from app.auth.current_user import get_current_user_id
 from app.graphql.types.canvas import (
@@ -118,7 +120,8 @@ class CanvasMutation:
         except cost_tracking_service.CapBlockedError as exc:
             raise Exception(str(exc)) from exc
         try:
-            row = bmc.regenerate_section(
+            row = await asyncio.to_thread(
+                bmc.regenerate_section,
                 db=info.context["db"],
                 ai_layer=shared_ai_layer(),
                 user_id=user_id,
@@ -166,7 +169,8 @@ class CanvasMutation:
         except cost_tracking_service.CapBlockedError as exc:
             raise Exception(str(exc)) from exc
         try:
-            rows = bmc.regenerate_all_sections(
+            rows = await asyncio.to_thread(
+                bmc.regenerate_all_sections,
                 db=info.context["db"],
                 ai_layer=shared_ai_layer(),
                 user_id=user_id,
@@ -212,7 +216,8 @@ class CanvasMutation:
         except cost_tracking_service.CapBlockedError as exc:
             raise Exception(str(exc)) from exc
         try:
-            rows = pd.run_discovery(
+            rows = await asyncio.to_thread(
+                pd.run_discovery,
                 db=info.context["db"],
                 ai_layer=shared_ai_layer(),
                 user_id=user_id,

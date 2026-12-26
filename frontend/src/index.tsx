@@ -11,6 +11,7 @@ import { PrivacyConsentProvider } from "features/privacy/PrivacyConsentContext";
 import { VaultGate } from "features/vault/VaultGate";
 import { captureInstallPrompt } from "features/install/installApp";
 import { noteBridgeFromInstaller } from "features/voice/bridgeKnown";
+import { showScrollbarsWhileScrolling } from "features/core/scrollbars";
 import { startUpdateWatch } from "features/core/appUpdates";
 import { CREATE_IDEA, GET_IDEA, GET_IDEAS, UPDATE_IDEA } from "features/core/apollo/queries";
 
@@ -52,6 +53,7 @@ window.dispatchEvent(new Event("manifest:webmcp-ready"));
 captureInstallPrompt();
 noteBridgeFromInstaller();
 startUpdateWatch();
+showScrollbarsWhileScrolling();
 
 // Create React root and render application wrapped in necessary providers
 const container = document.getElementById("root"); // Getting the root element from the DOM

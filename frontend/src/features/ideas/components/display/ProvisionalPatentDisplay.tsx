@@ -5,6 +5,7 @@ import { GET_PROVISIONAL_PATENT } from "features/core/apollo/queries";
 
 import {
   DocumentGenerationNotice,
+  DocumentLines,
   type DocumentGenerationState,
 } from "./DocumentGenerationNotice";
 import { MarkdownDisplay } from "./MarkdownDisplay";
@@ -12,8 +13,9 @@ import { PdfViewerWrapper } from "./PdfViewerWrapper";
 
 interface ProvisionalPatentDisplayProps {
   ideaId?: string | null;
-  fallbackMessage: string;
   generationState?: DocumentGenerationState | null;
+  /** Shown when there is no draft and nothing is generating. */
+  emptyState?: React.ReactNode;
 }
 
 type PatentTab = {
@@ -25,7 +27,7 @@ type PatentTab = {
 
 export const ProvisionalPatentDisplay: React.FC<
   ProvisionalPatentDisplayProps
-> = ({ ideaId, fallbackMessage, generationState }) => {
+> = ({ ideaId, generationState, emptyState }) => {
   const { data, error, loading } = useSafeQuery(GET_PROVISIONAL_PATENT, {
     variables: { ideaId },
     skip: !ideaId,
@@ -73,6 +75,8 @@ export const ProvisionalPatentDisplay: React.FC<
     Boolean(patent?.provisionalPatent) &&
     tabs.length === 0;
 
+  if (loading && !patent) return <DocumentLines label="Opening the draft…" />;
+
   if (!tabs.length) {
     return (
       <div className="space-y-5">
@@ -81,14 +85,13 @@ export const ProvisionalPatentDisplay: React.FC<
             layout="inline"
             state={generationState as DocumentGenerationState}
             title="Provisional patent packet"
-            variant="pdf-packet"
           />
         ) : null}
         <MarkdownDisplay
           content={patent?.provisionalPatent}
-          fallbackMessage={fallbackMessage}
           generationState={generationState}
           title="Provisional patent application"
+          emptyState={emptyState}
           variant="legal"
           documentType="provisional_patent"
         />
@@ -103,7 +106,6 @@ export const ProvisionalPatentDisplay: React.FC<
           layout="inline"
           state={generationState}
           title="Provisional patent packet"
-          variant="pdf-packet"
         />
       ) : null}
       <header className="manifest-document-header">
@@ -150,7 +152,6 @@ export const ProvisionalPatentDisplay: React.FC<
           <MarkdownDisplay
             className="pt-2"
             content={patent.provisionalPatent}
-            fallbackMessage={fallbackMessage}
             title="Draft text"
             variant="legal"
             documentType="provisional_patent"
