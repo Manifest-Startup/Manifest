@@ -821,11 +821,13 @@ export interface InviteCollaboratorData {
 }
 
 // --------------------------- Bring your own key --------------------------
-/** `source`: "user" (customer's own key), "platform" (operator fallback) or "none". */
+/** `source`: "user" (customer's own key), "agent" (their Claude Code or Codex, no key), "platform" or "none". */
 export interface AiKeyStatus {
   configured: boolean;
-  source: "user" | "platform" | "none";
+  source: "user" | "agent" | "platform" | "none";
   last4: string | null;
+  /** The agent's name when `source` is "agent". */
+  agent: string | null;
 }
 
 export interface GetAiKeyStatusData {

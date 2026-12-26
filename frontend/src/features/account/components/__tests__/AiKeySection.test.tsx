@@ -13,24 +13,35 @@ import {
   SAVE_OPENAI_API_KEY,
 } from "features/core/apollo/queries";
 
-const status = (source: "user" | "none", last4: string | null = null) => ({
-  aiKeyStatus: { __typename: "AiKeyStatus", configured: source !== "none", source, last4 },
+const status = (source: "user" | "agent" | "none", last4: string | null = null) => ({
+  aiKeyStatus: { __typename: "AiKeyStatus", configured: source !== "none", source, last4, agent: source === "agent" ? "Claude Code" : null },
 });
 
-const statusMock = (source: "user" | "none", last4: string | null = null) => ({
+const statusMock = (source: "user" | "agent" | "none", last4: string | null = null) => ({
   request: { query: GET_AI_KEY_STATUS },
   result: { data: status(source, last4) },
 });
 
 describe("AiKeySection", () => {
-  it("explains that AI is off until a key is added", async () => {
+  it("offers the one-line setup for people without a key", async () => {
     render(
       <MockedProvider mocks={[statusMock("none")]}>
         <AiKeySection />
       </MockedProvider>,
     );
-    expect(await screen.findByText(/No key yet/)).toBeInTheDocument();
+    expect(await screen.findByText(/Claude Code or Codex with no key/)).toBeInTheDocument();
+    expect(screen.getByText(/voice\.sh \| sh/)).toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Save key" })).toBeDisabled();
+  });
+
+  it("says which agent drafts when no key is needed", async () => {
+    render(
+      <MockedProvider mocks={[statusMock("agent")]}>
+        <AiKeySection />
+      </MockedProvider>,
+    );
+    expect(await screen.findByText("Connected: Claude Code on your computer. No key needed.")).toBeInTheDocument();
+    expect(screen.queryByText(/voice\.sh/)).not.toBeInTheDocument();
   });
 
   it("shows only the last four characters of a connected key", async () => {

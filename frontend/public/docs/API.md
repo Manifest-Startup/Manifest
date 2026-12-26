@@ -23,6 +23,7 @@ Manifest exposes multiple interfaces:
 1. GraphQL (primary app API)
 - Endpoint: `POST /graphql`
 - Transport: JSON body with `query` and optional `variables`
+- Subscriptions: WebSocket on the same path, subprotocol `graphql-transport-ws`; one field, `liveUpdates` (change hints). See [REALTIME.md](REALTIME.md)
 
 2. Public REST API (API key based)
 - Prefix: `/api/v1`
@@ -43,6 +44,10 @@ Manifest exposes multiple interfaces:
 - Prefix: `/api/privacy`
 - Auth: optional; the same endpoints work for anonymous browsers and signed-in users
 
+7. Manifest CLI sign-in
+- Prefix: `/api/cli` (browser approval + token exchange, below)
+- The `manifest` CLI ([CLI.md](CLI.md)) wraps every GraphQL operation and the user REST routes with `Authorization: Bearer <cli session>`
+
 ## Authentication
 
 Two auth mechanisms are used in this codebase.
@@ -56,6 +61,8 @@ Accepted token locations (`backend/app/auth/current_user.py`):
 - `session_token` cookie
 - `access_token` cookie
 - `Authorization: Bearer <jwt>` header
+
+Bearer tokens and cookies are interchangeable: GraphQL and every session REST route accept either (the cookie wins if both are sent). The Manifest CLI uses `Authorization: Bearer` with a CLI session (below).
 
 Browsers get the session cookie only from **Continue with Open Media** (`/api/auth/open-media/*`, below; [ADR 0002](adr/0002-open-media-is-the-only-sign-in.md)). There is no password login, registration, password reset or Manifest MFA: passkeys, passwords and second factors live in Open Media. Scripts and agents use API keys.
 
@@ -74,6 +81,20 @@ Sensitive REST routes (API key create/rotate/revoke, DSAR erase/export) need a r
 curl -si "http://localhost:8000/api/auth/open-media/start?next=/ideas" | grep -i -E "^(location|set-cookie):"
 ```
 
+### Manifest CLI sign-in (REST, browser + CLI)
+
+Loopback redirect + PKCE ([ADR 0003](adr/0003-manifest-cli-browser-login.md), `backend/app/routes/cli_auth_routes.py`). `manifest login` does all of this for you.
+
+- `GET /api/cli/authorize?redirect_uri=http://127.0.0.1:<port>/callback&state=<8-256 url-safe chars>&code_challenge=<S256>&code_challenge_method=S256` — browser navigation. `redirect_uri` must be `http://127.0.0.1:<port>/callback` or `http://localhost:<port>/callback`; invalid parameters get a 400 page (never a redirect). No session, a guest session, or a CLI token → `303 /login?next=/api/cli/authorize?…` (Continue with Open Media, then back). A session whose sign-in (`auth_iat`) is older than 5 minutes → `303 /api/auth/open-media/start?next=<this URL>&reauth=1` for a fresh sign-in; with `reauth=1` already set and still stale, a 401 page (no loop). Otherwise a `no-store`, non-frameable page "Allow Manifest CLI on this computer?"; **Allow** (`&confirm=<session-bound HMAC>`) redirects `303` to `redirect_uri?code=<one-time code>&state=<state>`, **Cancel** (`&deny=1`) to `redirect_uri?error=access_denied&state=<state>`. The code expires after 2 minutes and works once.
+- `POST /api/cli/token` — JSON `{"code", "code_verifier", "redirect_uri", "hostname"}`. Checks the code, PKCE verifier and redirect URI; refuses guests (`403 access_denied`) and codes whose approving browser session has been signed out. Returns `{"access_token", "token_type": "Bearer", "expires_at", "label": "Manifest CLI · <hostname>", "user": {"user_id", "email"}}`: a revocable session JWT (`kind: "cli"`, 30 days, 14-day idle timeout, `CLI_SESSION_TTL_DAYS` / `CLI_SESSION_IDLE_TIMEOUT_SECONDS`). Errors are `400 {"error": "invalid_request" | "invalid_grant", "error_description"}`. No refresh token: sign in again when it expires.
+- Revoke with `POST /api/auth/logout` and the bearer token (what `manifest logout` does), from Account → Security → Active sessions (`mySessions` returns `kind: "cli"` with the label in `userAgent`), or with `revokeAccountSession` / `revokeOtherAccountSessions`.
+
+```bash
+manifest login --base-url http://localhost:8000 && manifest whoami
+curl -s -X POST http://localhost:8000/graphql -H "Authorization: Bearer $(jq -r .token ~/.config/manifest/cli.json)" \
+  -H "Content-Type: application/json" -d '{"query":"{ mySessions { kind userAgent current } }"}'
+```
+
 ### API key auth
 
 Used by `/api/v1/*`.
@@ -90,12 +111,24 @@ The schema is implemented in `backend/app/graphql/schema.py`.
 
 ### AI keys (bring your own key)
 
-Every AI feature runs on the signed-in customer's own OpenAI API key.
+AI features run on the signed-in customer's own agent, with no key, or on their own OpenAI API key. A saved key is used first. Speech, embeddings and ⌘K summaries need a key.
 
-- `aiKeyStatus` → `{ configured, source, last4 }`, where `source` is `user`, `platform` (an operator `OPENAI_API_KEY` fallback, used for local development only) or `none`.
+- `aiKeyStatus` → `{ configured, source, last4, agent }`, where `source` is `user`, `agent` (their Claude Code or Codex is connected through `manifest bridge`; `agent` is its name, ADR 0033), `platform` (an operator `OPENAI_API_KEY` fallback, used for local development only) or `none`.
 - `saveOpenaiApiKey(apiKey)` checks the key with OpenAI, encrypts it with the user's tenant data key and stores it (`integrations.service_id = 'openai'`, ciphertext only). Malformed or rejected keys return a readable error.
 - `removeOpenaiApiKey` deletes the stored key.
+- `GET /api/agent-link/stream`, `POST /api/agent-link/jobs/{id}/accept` and `POST /api/agent-link/jobs/{id}` are how the bridge receives and answers that work. They accept only a `manifest login` session in the `Authorization` header.
 - An AI request made without a key fails with a message that starts with "Add your OpenAI API key". The web app turns that message into a banner linking to `/account#ai-key`.
+- Agents and the CLI never send a key: `startIntegrationConnection(serviceId: "openai" | "apollo")` returns `needs_browser` and a `connectUrl` hand-off page where the person pastes it (ADR 0027).
+
+### Connectors and hand-offs (ADR 0027)
+
+- `connectors` → `[{ serviceId, name, kind, connected, unlocks, tools, howToConnect, install }]`: everything Manifest can connect to (Open Media, OpenAI key, GitHub, Gmail, Apollo.io key, Google, the person's partners), read from storage, never live. `kind` is `sign_in`, `key` or `partner`.
+- `startIntegrationConnection(serviceId, name)` connects anything; `needs_browser` comes with a `connectUrl` (the provider's sign-in, or a hand-off page for a key).
+- Steps only the person can do return a `HandoffLink { action, url, message, checkWith, expiresAt }` (15 minutes, bound to the person and the asking session; the page at `GET/POST /api/handoff` opens only in a browser signed in as them):
+  - `requestStepUp`: confirm it's them; the asking session passes step-up for 5 minutes. Step-up refusals all read `Re-authentication required: …` (REST: `401` + `X-Step-Up-Required: 1`).
+  - `requestStandingAuthorization(recipients, maxPerWeek = 3, days = 30, note, action = "message.send")`: validated first, then given by the person on the page (ADR 0022).
+  - `requestProfilePictureUpload`: pick a file on the page.
+- `setProfilePictureFromUrl(imageUrl)`: public https PNG, JPEG, WebP or GIF up to 3 MB, fetched through `safe_http`; returns the stored URL.
 
 ### Query operations
 
@@ -104,6 +137,7 @@ Core:
 - `me`
 - `profile`
 - `account`
+- `mySessions` — the caller's sessions (`sessionId`, `current`, timestamps, `requestIp`, `userAgent`, `kind`). `kind` is `browser` or `cli`; a CLI session's `userAgent` is its label, `Manifest CLI · <hostname>`.
 - `ideas(first: Int = 100, after: String)` — lightweight `IdeaSummary` rows for the workspace sidebar; ordered by `created_at` DESC; capped at 200 per page. `after` is an opaque cursor from the previous page (base64 JSON of `{created_at, idea_id}`). List queries read denormalized `generated_asset_count` / `has_description` columns and **do not** load multi-MB document blobs.
 - `idea(ideaId)`
 
@@ -113,7 +147,6 @@ Documents:
 - `productRequirementsDocument(ideaId)`
 - `provisionalPatent(ideaId)`
 - `findSimilarIdeas(ideaDescription)`
-- `ideaLandscape(text, title, query)`: competitors, papers, launches and similar published ideas from public sources (OpenAlex, Hacker News, GitHub, Wikipedia, Manifest), with the search terms used. Needs no AI key.
 
 Idea qualification (pre-build conversational agent):
 
@@ -255,10 +288,14 @@ Messaging/collaboration:
 - `respondToInvitation(ideaId, accept)`
 - `updateCollaboratorRole(ideaId, targetUserId, newRole)`
 - `removeCollaborator(ideaId, targetUserId)`
-- `shareIdeaDeck(ideaId)` — turns on the link to the idea's pitch deck, or updates the slides it shows; owner only. `ideaDeckShare(ideaId)` reads the deck and the link, `ideaDeckFile(ideaId, format)` returns a 10-minute download link to the PDF or PowerPoint file, and `sharedDeck(token)` is public (ADR 0032)
+- `shareIdeaDeck(ideaId)` — turns on the link to the idea's pitch deck, or updates the slides it shows; owner only. `ideaDeckShare(ideaId)` reads the deck and the link, `ideaDeckFile(ideaId, format)` returns a 10-minute download link to the PDF or PowerPoint file, and `sharedDeck(token)` is public ([ADR 0032](adr/0032-an-idea-is-shared-as-a-pitch-deck.md))
 - `stopSharingIdeaDeck(ideaId)` — turns the link off for good
 - `createIdeaVersion(ideaId, changeSummary)`
 - `restoreIdeaVersion(ideaId, versionId)`
+
+### Subscription operations
+
+- `liveUpdates` — change hints for the signed-in person (`kind` = `ready`, `messages`, `goals`, `documents`, `generation` or `pitchReels`, plus ids; never content). WebSocket only (`graphql-transport-ws` on `/graphql`), authenticated at `connection_init` by the session cookie from an allowed `Origin` or `Authorization: Bearer`; anonymous or foreign-origin sockets close with 4403, and `LIVE_UPDATES_ENABLED=false` turns it off (4406). Protocol, events and fallback: [REALTIME.md](REALTIME.md).
 
 ## REST Endpoints
 
@@ -385,9 +422,12 @@ Auth:
 
 ### `/api/keys` (session/JWT)
 
+CLI: `manifest keys clients | create-client | delete-client | create | rotate | revoke | tiers | usage`.
+
 - `GET /api/keys/clients`
 - `POST /api/keys/clients`
 - `POST /api/keys/keys`
+- `POST /api/keys/keys/rotate`
 - `DELETE /api/keys/keys/{key_id}`
 - `DELETE /api/keys/clients/{client_id}`
 - `GET /api/keys/usage`

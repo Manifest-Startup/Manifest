@@ -1,12 +1,14 @@
-"""Which OpenAI key an AI call should use (bring-your-own-key).
+"""What an AI call runs on: the person's OpenAI key, or their own agent (no key).
 
 Resolution order for the current request or job:
 
 1. a key pinned explicitly with :func:`use_openai_key` (background jobs);
 2. the signed-in user's own key (looked up lazily, only when an AI call
    happens, then cached on the request);
-3. the platform key ``OPENAI_API_KEY`` if the operator set one (local dev);
-4. none: AI features raise :class:`MissingOpenAIKeyError`, whose message is
+3. no key, but ``manifest bridge`` runs on their computer: their own Claude Code or
+   Codex answers (:func:`current_agent_user`, ``agent_link``, ADR 0033);
+4. the platform key ``OPENAI_API_KEY`` if the operator set one (local dev);
+5. none: AI features raise :class:`MissingOpenAIKeyError`, whose message is
    shown to the user.
 
 ``AIRequestContextMiddleware`` binds each HTTP request so step 2 works from
@@ -25,12 +27,15 @@ from typing import Any
 from app.utils.logger import logger
 
 MISSING_KEY_MESSAGE = (
-    "Add your OpenAI API key in Account → AI settings to use AI features. "
-    "Manifest uses your own key, so you only pay OpenAI for what you generate."
+    "Add your OpenAI API key in Account → AI settings to use AI features, or use Claude Code "
+    "or Codex on your computer instead: no key needed. Both are in Account → AI settings."
 )
 
 _pinned_key: contextvars.ContextVar[str | None] = contextvars.ContextVar(
     "manifest_openai_key", default=None
+)
+_pinned_agent_user: contextvars.ContextVar[str | None] = contextvars.ContextVar(
+    "manifest_agent_user", default=None
 )
 _request: contextvars.ContextVar[Any] = contextvars.ContextVar("manifest_ai_request", default=None)
 _UNSET = object()
@@ -75,6 +80,32 @@ def current_openai_key() -> str | None:
     return platform_key()
 
 
+def current_agent_user() -> str | None:
+    """The person whose own agent should do this AI work: they have no key of their own and
+    their computer is connected now. A key they saved always wins (it was their choice)."""
+    from app.services.ai.agent_link import connected_agent
+
+    if _pinned_key.get():
+        return None
+    user_id = _pinned_agent_user.get()
+    request = _request.get()
+    if not user_id and request is not None:
+        from app.auth.current_user import get_current_user_id_optional
+
+        try:
+            user_id = get_current_user_id_optional(request)
+        except Exception:  # noqa: BLE001 - same as a failed key lookup: carry on without
+            user_id = None
+        if user_id and connected_agent(user_id) and _user_key_for_request(request):
+            return None
+    return str(user_id) if user_id and connected_agent(user_id) else None
+
+
+def ai_available() -> bool:
+    """Whether AI work can run for the current person: a key, or their own agent."""
+    return current_agent_user() is not None or bool(current_openai_key())
+
+
 def require_openai_key() -> str:
     key = current_openai_key()
     if not key:
@@ -92,16 +123,27 @@ def use_openai_key(key: str | None) -> Generator[None, None, None]:
         _pinned_key.reset(token)
 
 
+@contextmanager
+def use_agent_of(user_id: str | None) -> Generator[None, None, None]:
+    """Let ``user_id``'s own agent do AI calls inside the block when no key is pinned."""
+    token = _pinned_agent_user.set(user_id)
+    try:
+        yield
+    finally:
+        _pinned_agent_user.reset(token)
+
+
 def start_thread_with_current_key(target: Callable[..., Any], *args: Any) -> threading.Thread:
-    """Start a daemon thread that keeps using the caller's OpenAI key.
+    """Start a daemon thread that keeps using the caller's OpenAI key, or their agent.
 
     Plain threads do not inherit context variables, and the request may be
     finished by the time the thread runs, so the key is resolved now.
     """
-    key = current_openai_key()
+    agent_user = current_agent_user()
+    key = None if agent_user else current_openai_key()
 
     def run() -> None:
-        with use_openai_key(key):
+        with use_openai_key(key), use_agent_of(agent_user):
             target(*args)
 
     thread = threading.Thread(target=run, daemon=True)

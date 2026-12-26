@@ -399,8 +399,8 @@ const IOSAccountPage: React.FC = () => {
             </div>
 
             <div id="ai-key" className="bg-white dark:bg-neutral800 rounded-xl p-4 shadow-none border border-gray-100 dark:border-neutral700 transition-colors">
-              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">Your OpenAI key</h3>
-              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">AI features run on your own OpenAI account. The key is verified, encrypted, and never shown again.</p>
+              <h3 className="font-semibold text-gray-900 dark:text-white mb-2">AI</h3>
+              <p className="text-sm text-gray-500 dark:text-gray-400 mb-4">AI features run on Claude Code or Codex on your computer, with no key, or on your own OpenAI key, which is verified, encrypted and never shown again.</p>
               <AiKeySection />
             </div>
 

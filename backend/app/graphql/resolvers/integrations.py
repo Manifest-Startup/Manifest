@@ -33,12 +33,16 @@ def _is_linked(row: dict) -> bool:
 
 
 def _ai_key_status(user_id: str) -> AiKeyStatus:
+    from app.services.ai.agent_link import connected_agent
     from app.services.ai.credentials import platform_key
     from app.services.ai.user_keys import key_last4
 
     last4 = key_last4(user_id)
     if last4:
         return AiKeyStatus(configured=True, source="user", last4=last4)
+    agent = connected_agent(user_id)
+    if agent:
+        return AiKeyStatus(configured=True, source="agent", agent=agent)
     if platform_key():
         return AiKeyStatus(configured=True, source="platform")
     return AiKeyStatus(configured=False, source="none")
@@ -78,7 +82,8 @@ def _key_connection(info: strawberry.Info, user_id: str, service_id: str) -> Int
 class IntegrationsQuery:
     @strawberry.field
     async def ai_key_status(self, info: strawberry.Info) -> AiKeyStatus:
-        """Whether you have your own OpenAI key saved (never the key itself)."""
+        """What Manifest's AI runs on: your own agent on your computer (source "agent", no key),
+        or your OpenAI key (never the key itself)."""
         user_id = get_current_user_id(info.context["request"])
         return await asyncio.to_thread(_ai_key_status, str(user_id))
 

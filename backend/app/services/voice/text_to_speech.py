@@ -47,7 +47,7 @@ class TTSService:
             self.DEFAULT_INSTRUCTIONS,
         )
 
-        if self.router.is_available():
+        if self.router.has_key():
             logger.info("[TTS] AIRouter initialized for TTS")
         else:
             logger.warning("[TTS] AIRouter not configured")
@@ -71,7 +71,7 @@ class TTSService:
         Returns:
             Audio bytes in MP3 format, or None if failed
         """
-        if not self.router.is_available():
+        if not self.router.has_key():
             logger.warning("[TTS] AIRouter not available")
             return None
 
@@ -133,7 +133,7 @@ class TTSService:
 
     def is_available(self) -> bool:
         """Check if TTS service is available."""
-        return self.router.is_available()
+        return self.router.has_key()
 
 
 tts_service = TTSService()

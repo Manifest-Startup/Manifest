@@ -23,11 +23,13 @@ class Integration:
 
 @strawberry.type
 class AiKeyStatus:
-    """Bring-your-own-key status. ``source``: "user", "platform" or "none"."""
+    """What the AI runs on. ``source``: "user" (your OpenAI key), "agent" (your own Claude Code
+    or Codex through ``manifest bridge``, no key), "platform" or "none"."""
 
     configured: bool
     source: str
     last4: str | None = None
+    agent: str | None = None
 
 
 @strawberry.input

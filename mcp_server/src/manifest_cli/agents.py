@@ -3,9 +3,14 @@
 Manifest's voice server listens and speaks (relay mode); the agent the person already uses
 answers each turn here, on their computer, with its own tools, permissions and history:
 
+Claude Code, Codex and any other agent are driven through the Agent Client Protocol
+(acp_agents.py, ADR 0033) when its adapters are installed; the classes here are the fallback
+without Node.js, and what both share.
+
     claude   Claude Code (`claude -p`). Sessions are shared with the Claude Code VS Code
              extension, so `--continue` picks up the newest conversation in this folder.
     codex    OpenAI Codex CLI (`codex exec`).
+    acp:<cmd>  any agent that speaks ACP, e.g. "acp:gemini --acp".
     <cmd>    any command: the turn arrives on stdin, whatever it prints is spoken.
 
 Each agent yields ("say", text) for words to speak and ("tool", name) for activity.
@@ -859,21 +864,36 @@ def make_agent(
     key = spec.strip().lower()
     if key in ("", "auto", "active"):
         key = detect_agent()
-    if key in ("claude", "claude-code", "claude_code"):
+    if key in ("claude-code", "claude_code"):
+        key = "claude"
+    if key == "claude" or (key == "codex" and not common["extra_args"]):  # it takes no flags
+        from manifest_cli import acp_agents
+
+        if acp_agents.ready(key):  # the Agent Client Protocol (ADR 0033)
+            name = "Claude Code" if key == "claude" else "Codex"
+            return acp_agents.AcpAgent(name=name, key=key, **common)
+    # No Node.js 22 for the ACP adapters: each agent's own protocol still works for voice.
+    if key == "claude":
         return ClaudeCodeAgent(**common)
     if key == "codex":
         # Persistent and interruptible when this Codex can; `--continue` keeps `exec resume`.
         if not continue_last and codex_app_server_available():
             return CodexAppAgent(**common)
         return CodexAgent(**common)
+    if key.startswith("acp:"):
+        from manifest_cli.acp_agents import AcpAgent
+
+        words = shlex.split(spec.strip()[4:])
+        return AcpAgent(name=words[0] if words else "agent", key=spec.strip(), **common)
     words = shlex.split(spec)
     return CommandAgent(name=words[0] if words else "agent", shell_command=spec, **common)
 
 
 def missing_agent(agent: LocalAgent) -> str | None:
     binary = {"Claude Code": "claude", "Codex": "codex"}.get(agent.name)
-    if isinstance(agent, CommandAgent):
-        words = shlex.split(agent.shell_command)
+    command = getattr(agent, "shell_command", "") or getattr(agent, "key", "")
+    if not binary and command:
+        words = shlex.split(command.removeprefix("acp:"))
         binary = words[0] if words else None
     if binary and not shutil.which(binary):
         return f"`{binary}` isn't on your PATH. Install it, or pass another --agent."

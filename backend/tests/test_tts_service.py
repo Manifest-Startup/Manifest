@@ -15,7 +15,7 @@ class TestTTSService:
     def mock_router(self):
         """Create a mock AIRouter for TTS"""
         mock = MagicMock()
-        mock.is_available.return_value = True
+        mock.has_key.return_value = True
         mock.tts.return_value = b"fake_audio_data"
         return mock
 
@@ -51,7 +51,7 @@ class TestTTSService:
         """Test handling when router is not available"""
         with patch("app.services.voice.text_to_speech.AIRouter") as mock_class:
             mock_router = MagicMock()
-            mock_router.is_available.return_value = False
+            mock_router.has_key.return_value = False
             mock_class.return_value = mock_router
 
             from app.services.voice.text_to_speech import TTSService
@@ -73,7 +73,7 @@ class TestTTSService:
         """Test base64 method with router not available"""
         with patch("app.services.voice.text_to_speech.AIRouter") as mock_class:
             mock_router = MagicMock()
-            mock_router.is_available.return_value = False
+            mock_router.has_key.return_value = False
             mock_class.return_value = mock_router
 
             from app.services.voice.text_to_speech import TTSService
@@ -91,7 +91,7 @@ class TestTTSService:
         """Test availability check without router"""
         with patch("app.services.voice.text_to_speech.AIRouter") as mock_class:
             mock_router = MagicMock()
-            mock_router.is_available.return_value = False
+            mock_router.has_key.return_value = False
             mock_class.return_value = mock_router
 
             from app.services.voice.text_to_speech import TTSService

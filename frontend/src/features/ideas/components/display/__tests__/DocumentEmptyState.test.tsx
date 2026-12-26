@@ -22,7 +22,7 @@ describe("a document that is not drafted yet", () => {
       />,
     );
     expect(screen.getByText("Add your OpenAI key to draft the Pitch Deck")).toBeInTheDocument();
-    expect(screen.getByText(/you only pay OpenAI for what you use/)).toBeInTheDocument();
+    expect(screen.getByText(/Claude Code or Codex on your computer, with no key/)).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Add your OpenAI key" })).toHaveAttribute("href", AI_KEY_SETTINGS_PATH);
     expect(screen.getByRole("link", { name: "Get a key from OpenAI" })).toBeInTheDocument();
     expect(screen.queryByText("Start typing")).not.toBeInTheDocument();

@@ -59,7 +59,7 @@ def agent_key(spec: str) -> str:
 
 
 def agent_name(key: str) -> str:
-    return KNOWN_AGENTS.get(key) or (shlex.split(key) or ["agent"])[0]
+    return KNOWN_AGENTS.get(key) or (shlex.split(key.removeprefix("acp:")) or ["agent"])[0]
 
 
 @dataclass
@@ -340,7 +340,7 @@ def agent_signed_in(key: str) -> bool | None:
 
 def check_agent(key: str, profile: AgentProfile, *, auth: bool = True) -> list[Problem]:
     """Can this agent answer a turn from its folder? (Fast; runs no model.)"""
-    words = [key] if key in KNOWN_AGENTS else shlex.split(key)
+    words = [key] if key in KNOWN_AGENTS else shlex.split(key.removeprefix("acp:"))
     binary = words[0] if words else key
     name = agent_name(key)
     if not shutil.which(binary):
@@ -587,6 +587,18 @@ def uses_saved_settings(args: list[str] | None) -> bool:
     return bool(args) and any(a == "--config" or a.startswith("--config=") for a in args or [])
 
 
+def _drafts_row(health: dict[str, Any] | None) -> tuple[str, str, str]:
+    """Whether Manifest's AI features run on the person's own agent (agent_link)."""
+    from manifest_cli import agent_link
+
+    status = (health or {}).get("drafts")
+    if status == agent_link.CONNECTED:
+        return ("ok", "Drafts with no key", "connected: Manifest's AI uses your agent")
+    if not status:
+        return ("warn", "Drafts with no key", "start or update the bridge first")
+    return ("warn", "Drafts with no key", agent_link.NEXT_STEP.get(status, str(status)))
+
+
 def doctor(settings: BridgeSettings, *, run_probe: bool = False) -> list[tuple[str, str, str]]:
     """Every check as (status, name, detail): status is ok, warn or fail."""
     from manifest_cli import bridge_tls, speech
@@ -632,6 +644,7 @@ def doctor(settings: BridgeSettings, *, run_probe: bool = False) -> list[tuple[s
                 + ("" if ready else ", not ready: see above, then `manifest bridge --restart`"),
             )
         )
+    rows.append(_drafts_row(health))
     args = installed_args()
     if args is not None and not uses_saved_settings(args):
         rows.append(

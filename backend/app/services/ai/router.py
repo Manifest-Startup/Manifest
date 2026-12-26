@@ -14,7 +14,12 @@ import time
 from collections.abc import Generator
 from typing import Any
 
-from app.services.ai.credentials import MissingOpenAIKeyError, current_openai_key
+from app.services.ai import agent_link
+from app.services.ai.credentials import (
+    MissingOpenAIKeyError,
+    current_agent_user,
+    current_openai_key,
+)
 from app.utils.logger import logger
 from openai import AsyncOpenAI, OpenAI
 
@@ -182,8 +187,22 @@ class AIRouter:
         return client
 
     def is_available(self) -> bool:
-        """True when an OpenAI key is available for the current user or platform."""
+        """True when AI work can run: the person's own agent, or an OpenAI key."""
+        return self._agent_user() is not None or self.has_key()
+
+    def has_key(self) -> bool:
+        """True when an OpenAI key can be used: speech and embeddings need one."""
         return bool(self.api_key)
+
+    def _agent_user(self) -> str | None:
+        """Whose own agent answers instead of OpenAI (no key; ADR 0033), or None.
+
+        Text and web research only: speech and embeddings need OpenAI, and the async
+        methods (⌘K search, which must answer at once) stay on the key.
+        """
+        if self._explicit_key or self._client is not None:
+            return None
+        return current_agent_user()
 
     def chat(
         self,
@@ -208,6 +227,12 @@ class AIRouter:
         Returns:
             AI response text
         """
+        agent_user = self._agent_user()
+        if agent_user:
+            return agent_link.ask_messages(
+                agent_user, self._prepare_messages(prompt, system_prompt)
+            )["text"]
+
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
@@ -338,6 +363,13 @@ class AIRouter:
         Yields:
             Response text chunks
         """
+        agent_user = self._agent_user()
+        if agent_user:  # whole at once: the agent's answer arrives when it is finished
+            yield agent_link.ask_messages(
+                agent_user, self._prepare_messages(prompt, system_prompt)
+            )["text"]
+            return
+
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
@@ -400,7 +432,7 @@ class AIRouter:
         Returns:
             List of embedding vectors
         """
-        if not self.is_available():
+        if not self.has_key():
             raise MissingOpenAIKeyError()
 
         inputs = [text] if isinstance(text, str) else text
@@ -434,7 +466,7 @@ class AIRouter:
         Returns:
             Audio bytes or None if failed
         """
-        if not self.is_available():
+        if not self.has_key():
             logger.warning("[AIRouter] TTS unavailable - no API key")
             return None
 
@@ -495,7 +527,7 @@ class AIRouter:
         Returns:
             Transcript text or None if transcription failed
         """
-        if not self.is_available():
+        if not self.has_key():
             logger.warning("[AIRouter] Transcription unavailable - no API key")
             return None
 
@@ -565,6 +597,16 @@ class AIRouter:
 
         return messages
 
+    @staticmethod
+    def _agent_web_search(user_id: str, messages: list[dict[str, str]]) -> dict[str, Any]:
+        """Web research by the person's own agent, in :meth:`web_search`'s shape."""
+        answer = agent_link.ask_messages(user_id, messages, web_search=True)
+        return {
+            "content": answer["text"],
+            "citations": answer["sources"],
+            "citation_details": [{"url": url, "title": None} for url in answer["sources"]],
+        }
+
     def web_search(
         self,
         query: str,
@@ -582,6 +624,10 @@ class AIRouter:
         Returns:
             Dict with 'content' (search results) and 'citations' (sources)
         """
+        agent_user = self._agent_user()
+        if agent_user:
+            return self._agent_web_search(agent_user, self._prepare_messages(query))
+
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
@@ -646,6 +692,12 @@ class AIRouter:
         Returns:
             Dict with parsed 'content' plus citation URLs/details.
         """
+        agent_user = self._agent_user()
+        if agent_user:
+            asked = self._prepare_messages(query, self._json_system_prompt(system_prompt))
+            found = self._agent_web_search(agent_user, asked)
+            return {**found, "content": self._parse_json_content(found["content"])}
+
         if not self.is_available():
             raise MissingOpenAIKeyError()
 
@@ -923,7 +975,15 @@ class AIRouter:
                 cleaned = cleaned[3:]
             if cleaned.endswith("```"):
                 cleaned = cleaned[:-3]
-            return json.loads(cleaned.strip())
+            cleaned = cleaned.strip()
+            try:
+                return json.loads(cleaned)
+            except json.JSONDecodeError:
+                # An agent may put a sentence around the object: take the object itself.
+                start = cleaned.find("{")
+                if start < 0:
+                    raise
+                return json.JSONDecoder().raw_decode(cleaned[start:])[0]
 
 
 ai_router = AIRouter()

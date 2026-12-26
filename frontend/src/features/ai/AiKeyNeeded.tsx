@@ -6,7 +6,8 @@ import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import { userVar } from "features/core/apollo/localState";
 import { AI_KEY_SETTINGS_PATH } from "./aiKeyRequired";
 
-export const AI_KEY_WHY = "Manifest drafts with your own OpenAI key, so you only pay OpenAI for what you use.";
+export const AI_KEY_WHY = 
+  "Manifest drafts with Claude Code or Codex on your computer, with no key, or with your own OpenAI key.";
 
 interface AiKeyNeededProps {
   /** What the key unlocks here, e.g. "Add your OpenAI key to draft the Pitch Deck". */

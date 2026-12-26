@@ -1,6 +1,6 @@
 #!/bin/sh
 # Manifest voice on this computer: talk to Claude Code or Codex from the Manifest app,
-# with no API key. Installs the `manifest` CLI (from the public Manifest repo, with uv) and
+# and let Manifest draft with it, with no API key. Installs the `manifest` CLI (from the public Manifest repo, with uv) and
 # runs `manifest bridge` at login. Safe to run again: it updates and restarts the bridge.
 #
 #   curl -fsSL https://manifeststartup.com/voice.sh | sh

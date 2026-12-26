@@ -22,7 +22,10 @@ classifiers = [
 dependencies = [
     "mcp>=1.2.0",
     "httpx>=0.25.0",
-    "pydantic>=2.0.0",
+    "pydantic>=2.7",
+    # The bridge drives Claude Code, Codex and other agents over ACP (acp_agents.py).
+    "agent-client-protocol>=1.1,<2",
+    "tomli>=2.0; python_version < '3.11'",
 ]
 
 [project.optional-dependencies]

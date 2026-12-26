@@ -10,6 +10,7 @@ import {
 } from "features/core/apollo/queries";
 import { userFacingError } from "features/core/userFacingError";
 import InlineMessage from "features/common-ui/InlineMessage";
+import { VOICE_SETUP_COMMAND } from "features/voice/localAgent";
 
 /**
  * Bring-your-own-key: customers paste their OpenAI API key once. It is
@@ -56,7 +57,7 @@ const AiKeySection: React.FC = () => {
         setError(result.error.message);
         return;
       }
-      setNotice("Key removed. AI features are paused until you add a key.");
+      setNotice("Key removed.");
     } catch (err) {
       setError(userFacingError(err, "Couldn't remove the key. Try again."));
     }
@@ -69,10 +70,17 @@ const AiKeySection: React.FC = () => {
           ? "Checking your AI key…"
           : hasOwnKey
             ? `Connected: OpenAI key ending in ${status?.last4}.`
-            : status?.source === "platform"
+            : status?.source === "agent"
+              ? `Connected: ${status.agent} on your computer. No key needed.`
+              : status?.source === "platform"
               ? "Using Manifest's shared key for now. Add your own to keep AI working."
-              : "No key yet. AI generation is off until you add one."}
+              : "Use Claude Code or Codex with no key: paste this in Terminal once. Or add an OpenAI key."}
       </p>
+      {status?.source === "none" ? (
+        <code className="block select-all break-all rounded-lg bg-stone-100 p-3 text-xs dark:bg-neutral800">
+          {VOICE_SETUP_COMMAND}
+        </code>
+      ) : null}
 
       <form onSubmit={onSave} className="space-y-3">
         <Input

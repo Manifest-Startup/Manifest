@@ -448,6 +448,8 @@ def gmail_get_draft(conn: GmailConnection, draft_id: str) -> dict[str, Any] | No
 
 def capability_status(db: Any, user_id: str, ai_layer: Any) -> dict[str, dict[str, Any]]:
     """Which capabilities work right now for this person, and how to enable the rest."""
+    from app.services.ai.credentials import current_agent_user
+
     router = getattr(ai_layer, "router", None)
     has_ai = bool(router is not None and router.is_available())
     apollo_source = apollo_key_source(user_id)[1]
@@ -468,7 +470,7 @@ def capability_status(db: Any, user_id: str, ai_layer: Any) -> dict[str, dict[st
     return {
         "web.search": {
             "available": has_ai,
-            "provider": "openai-search",
+            "provider": "your agent" if current_agent_user() else "openai-search",
             "hint": None if has_ai else "Add your OpenAI key in Account → AI settings.",
         },
         "web.read": {"available": True, "provider": "safe-http", "hint": None},

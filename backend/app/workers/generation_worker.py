@@ -106,7 +106,7 @@ def _owner_key(job: dict[str, Any]) -> str | None:
 
 def run_job(db: Any, job: dict[str, Any]) -> dict[str, Any]:
     """Execute every requested document generation for one claimed job and save it on the idea."""
-    from app.services.ai.credentials import use_openai_key
+    from app.services.ai.credentials import use_agent_of, use_openai_key
     from app.services.ideas import document_generation
 
     generators = _load_generators()
@@ -114,7 +114,7 @@ def run_job(db: Any, job: dict[str, Any]) -> dict[str, Any]:
     description = _idea_description(db, idea_id)
     requested = [str(t) for t in job.get("document_types") or []]
     results: dict[str, Any] = {}
-    with use_openai_key(_owner_key(job)):
+    with use_openai_key(_owner_key(job)), use_agent_of(job.get("user_id")):
         if FULL_PIPELINE_TYPES.intersection(requested) and idea_id:
             document_generation.generate_background_tasks(description, idea_id)
             results["full_pipeline"] = "saved"
