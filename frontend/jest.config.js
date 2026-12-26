@@ -19,7 +19,8 @@ module.exports = {
   },
   // Transform node_modules to support ESM-only packages used in the app
   // (e.g. react-markdown and its transitive deps) in Jest's CJS runtime.
-  transformIgnorePatterns: ['^.+\\.module\\.(css|sass|scss)$'],
+  // react-icons already ships CommonJS; compiling its large bundles only slows every run.
+  transformIgnorePatterns: ['^.+\\.module\\.(css|sass|scss)$', '/node_modules/react-icons/'],
   modulePaths: ['<rootDir>/src'],
   moduleNameMapper: {
     '^react-native$': 'react-native-web',

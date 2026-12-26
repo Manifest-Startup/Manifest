@@ -1,5 +1,7 @@
 /** Shared layout tokens for idea publish / verified control (X/Instagram-scale, professional). */
 
+import type { IconSize } from "features/common-ui/icons";
+
 export type PublishBadgeSize = "sm" | "md" | "lg" | "xl";
 
 const buttonSize: Record<PublishBadgeSize, string> = {
@@ -9,19 +11,14 @@ const buttonSize: Record<PublishBadgeSize, string> = {
   xl: "h-10 w-10 min-h-10 min-w-10",
 };
 
-const iconBox: Record<PublishBadgeSize, string> = {
-  sm: "h-[13px] w-[13px]",
-  md: "h-4 w-4",
-  lg: "h-[18px] w-[18px]",
-  xl: "h-5 w-5",
-};
+const iconSize: Record<PublishBadgeSize, IconSize> = { sm: "xs", md: "xs", lg: "sm", xl: "md" };
 
 export function publishBadgeButtonSizeClass(size: PublishBadgeSize): string {
   return buttonSize[size] ?? buttonSize.md;
 }
 
-export function publishBadgeIconBoxClass(size: PublishBadgeSize): string {
-  return iconBox[size] ?? iconBox.md;
+export function publishBadgeIconSize(size: PublishBadgeSize): IconSize {
+  return iconSize[size] ?? iconSize.md;
 }
 
 export const publishBadgeButtonBaseClass = `

@@ -5,7 +5,7 @@ import { useMutation, useQuery } from "@apollo/client/react";
 import Button from "features/common-ui/Button";
 import { useConfirm } from "features/common-ui/ConfirmDialog";
 import { useDialog } from "features/common-ui/hooks/useDialog";
-import { ChevronLeftIcon, ChevronRightIcon } from "features/common-ui/icons";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon } from "features/common-ui/icons";
 import LoadingState from "features/common-ui/LoadingState";
 import type { IdeaVersion } from "features/core/apollo/operationTypes";
 import { GET_IDEA_VERSIONS, RESTORE_IDEA_VERSION } from "features/core/apollo/queries";
@@ -185,9 +185,7 @@ const VersionHistoryDialog: React.FC<Omit<VersionHistoryProps, "isOpen">> = ({
         <header className="manifest-versions-header">
           <h2 id="version-history-modal-title">Version history</h2>
           <button type="button" onClick={onClose} data-testid="close-modal" aria-label="Close" className="manifest-sidebar-icon">
-            <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeWidth={1.6} d="M6.5 17.5l11-11M6.5 6.5l11 11" />
-            </svg>
+            <CloseIcon />
           </button>
         </header>
 
@@ -229,7 +227,7 @@ const VersionHistoryDialog: React.FC<Omit<VersionHistoryProps, "isOpen">> = ({
               </div>
               <div className="manifest-versions-track">
                 <button type="button" className="manifest-sidebar-icon" aria-label="Older version" disabled={index === 0} onClick={() => goTo(index - 1)}>
-                  <ChevronLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                  <ChevronLeftIcon />
                 </button>
                 <div className="manifest-versions-slider" style={{ "--at": index / last } as React.CSSProperties}>
                   {stops.length <= MAX_MARKS ? (
@@ -252,7 +250,7 @@ const VersionHistoryDialog: React.FC<Omit<VersionHistoryProps, "isOpen">> = ({
                   />
                 </div>
                 <button type="button" className="manifest-sidebar-icon" aria-label="Newer version" disabled={index === last} onClick={() => goTo(index + 1)}>
-                  <ChevronRightIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+                  <ChevronRightIcon />
                 </button>
               </div>
             </>

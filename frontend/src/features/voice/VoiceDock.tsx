@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { MicIcon, StopIcon } from 'features/common-ui/icons';
 import { Link } from 'react-router-dom';
 import type { PipecatClient } from '@pipecat-ai/client-js';
 
@@ -242,20 +243,9 @@ const VoiceDock: React.FC<VoiceDockProps> = ({ path, ideaId, onTalk, agentRef })
           type="button"
         >
           {phase === 'listening' ? (
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16">
-              <rect x="6" y="6" width="12" height="12" rx="3" fill="currentColor" />
-            </svg>
+            <StopIcon filled size="xs" />
           ) : (
-            <svg aria-hidden="true" viewBox="0 0 24 24" width="20" height="20">
-              <rect x="9" y="2.5" width="6" height="12" rx="3" fill="currentColor" />
-              <path
-                d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21"
-                fill="none"
-                stroke="currentColor"
-                strokeLinecap="round"
-                strokeWidth="1.8"
-              />
-            </svg>
+            <MicIcon />
           )}
         </button>
         {!active ? (

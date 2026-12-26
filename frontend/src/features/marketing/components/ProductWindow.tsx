@@ -1,16 +1,16 @@
 import React from "react";
-import { FiCheck, FiFileText, FiGrid, FiLayers, FiSearch, FiShield } from "react-icons/fi";
+import { CheckIcon, DocumentIcon, GridIcon, LayersIcon, SearchIcon, ShieldIcon } from "features/common-ui/icons";
 
 import ManifestLogo from "features/common-ui/ManifestLogo";
 
 import { vars } from "./marketingUi";
 
 const workspaceDocs = [
-  { icon: FiSearch, label: "Similar ideas" },
-  { icon: FiGrid, label: "Business model" },
-  { icon: FiLayers, label: "Pitch deck" },
-  { icon: FiCheck, label: "Product requirements" },
-  { icon: FiShield, label: "Patent notes" },
+  { icon: SearchIcon, label: "Similar ideas" },
+  { icon: GridIcon, label: "Business model" },
+  { icon: LayersIcon, label: "Pitch deck" },
+  { icon: CheckIcon, label: "Product requirements" },
+  { icon: ShieldIcon, label: "Patent notes" },
 ];
 
 const canvasCells = [
@@ -49,12 +49,12 @@ const ProductWindow: React.FC = () => (
         <p className="mf-muted px-2.5 pb-2 pt-1 text-[0.68rem] font-semibold">Example idea</p>
         <ul className="space-y-0.5 text-[0.8rem]">
           <li className="flex items-center gap-2.5 rounded-lg bg-[color-mix(in_srgb,var(--mf-blue)_12%,transparent)] px-2.5 py-2 font-semibold text-[var(--mf-blue)]">
-            <FiFileText aria-hidden="true" className="h-3.5 w-3.5 shrink-0" />
+            <DocumentIcon size="xs" />
             The thought
           </li>
           {workspaceDocs.map(({ icon: Icon, label }, i) => (
             <li key={label} className="flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[var(--mf-text)]">
-              <Icon aria-hidden="true" className="mf-muted h-3.5 w-3.5 shrink-0" />
+              <Icon className="mf-muted" size="xs" />
               {label}
               <span className="mf-status ml-auto shrink-0" style={vars({ "--i": i })} aria-hidden="true" />
             </li>

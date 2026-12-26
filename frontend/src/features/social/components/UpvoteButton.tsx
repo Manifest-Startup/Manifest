@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { HeartIcon } from 'features/common-ui/icons';
 import { useMutation } from '@apollo/client/react';
 import { TOGGLE_UPVOTE } from 'features/core/apollo/queries';
 
@@ -49,10 +50,10 @@ const UpvoteButton: React.FC<UpvoteButtonProps> = ({
   };
 
   const iconSizes = {
-    sm: 16,
-    md: 20,
-    lg: 24
-  };
+    sm: 'sm',
+    md: 'md',
+    lg: 'lg'
+  } as const;
 
   const isIconVariant = variant === 'icon';
 
@@ -74,18 +75,7 @@ const UpvoteButton: React.FC<UpvoteButtonProps> = ({
         `}
         aria-label={voted ? 'Remove upvote' : 'Upvote'}
       >
-        <svg
-          width={iconSizes[size]}
-          height={iconSizes[size]}
-          viewBox="0 0 24 24"
-          fill={voted ? 'currentColor' : 'none'}
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-        >
-          <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-        </svg>
+        <HeartIcon filled={voted} size={iconSizes[size]} />
       </button>
       {showCount && (
         <span className={`text-sm font-semibold mt-1 ${isIconVariant ? 'text-white' : (voted ? 'text-red-500' : 'text-gray-500')}`}>

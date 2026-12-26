@@ -20,7 +20,7 @@ import { withRenderLog } from "hoc/withRenderLog";
 import { useCreateIdea } from "features/ideas/hooks/useCreateIdea";
 import { safeNavigate } from "utils/safeNavigate";
 import { toSlug } from "utils/toSlug";
-import { ChevronRightIcon, PlusIcon, SidebarLeftIcon } from "features/common-ui/icons";
+import { ChevronDownIcon, ChevronRightIcon, PlusIcon, SidebarLeftIcon, TrashIcon } from "features/common-ui/icons";
 import { userFacingError } from "features/core/userFacingError";
 
 const logger = createLogger("IdeasList");
@@ -557,7 +557,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
               type="button"
               variant="secondary"
             >
-              <ChevronRightIcon className="h-6 w-6" />
+              <ChevronRightIcon />
             </Button>
             <Button
               aria-label="Create new idea"
@@ -568,16 +568,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
               type="button"
               variant="primary"
             >
-              <svg
-                aria-hidden="true"
-                className="text-current"
-                fill="none"
-                stroke="currentColor"
-                style={{ flexShrink: 0, height: "1.5rem", minHeight: "1.5rem", minWidth: "1.5rem", width: "1.5rem" }}
-                viewBox="0 0 24 24"
-              >
-                <path d="M12 5v14M5 12h14" strokeLinecap="round" strokeWidth="2" />
-              </svg>
+              <PlusIcon />
             </Button>
           </div>
         </div>
@@ -633,11 +624,11 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
           <div className="ml-auto flex items-center">
             <button type="button" className="manifest-sidebar-icon" onClick={handleNewIdeaClick}
               aria-label="New idea" title="New idea" data-testid="new-idea-button">
-              <PlusIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+              <PlusIcon />
             </button>
             {onToggleCollapse && <button type="button" className="manifest-sidebar-icon" onClick={onToggleCollapse}
               aria-expanded aria-label="Collapse ideas" title="Collapse ideas">
-              <SidebarLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+              <SidebarLeftIcon />
             </button>}
           </div>
         </div>
@@ -646,7 +637,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
           <select aria-label="Sort ideas" data-testid="ideas-sort-select" onChange={handleIdeasSortChange} value={ideasSort}>
             <option value="newest">Newest</option><option value="oldest">Oldest</option><option value="alpha">A–Z</option>
           </select>
-          <svg aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor"><path d="m3 4.5 3 3 3-3" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <ChevronDownIcon size="xs" />
         </label>}
       </header>
 
@@ -671,7 +662,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
             <p>{autoCreateError ? "Automatic setup failed, but you can still start manually." : "Click “New Idea” to start."}</p>
             {autoCreateError ? (
               <Button variant="primary" onClick={handleNewIdeaClick} className="mt-3 justify-center" data-testid="new-idea-button">
-                <PlusIcon className="h-4 w-4" />
+                <PlusIcon size="sm" />
                 New idea
               </Button>
             ) : null}
@@ -707,9 +698,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                     aria-expanded={isExpanded}
                     aria-label={`Open idea ${displayTitle}`}
                   >
-                    <svg className="manifest-sidebar-disclosure" data-open={isExpanded} aria-hidden="true" viewBox="0 0 12 12" fill="none" stroke="currentColor">
-                      <path d="m4.5 3 3 3-3 3" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                    </svg>
+                    <ChevronRightIcon className={`manifest-sidebar-disclosure ${isExpanded ? "is-open" : ""}`} size="xs" />
                     {/* #10: full title on hover disambiguates similar prefixes in a narrow sidebar. */}
                     <span className="manifest-sidebar-label" title={displayTitle}>{displayTitle}</span>
                   </button>
@@ -722,11 +711,7 @@ const IdeasList: React.FC<IdeasListProps> = ({ collapsed = false, onToggleCollap
                       title="Delete idea"
                       type="button"
                     >
-                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
-                        <path d="M4 7h16" />
-                        <path d="M18 7v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V7" />
-                        <path d="M9 7V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                      </svg>
+                      <TrashIcon size="sm" />
                     </button>
                   </span>
                 </div>

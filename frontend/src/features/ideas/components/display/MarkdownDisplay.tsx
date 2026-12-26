@@ -1,7 +1,7 @@
 import React, { useId, useState } from "react";
+import { DownloadIcon } from "features/common-ui/icons";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
-import { FiDownload } from "react-icons/fi";
 import {
   DocumentGenerationNotice,
   type DocumentGenerationState,
@@ -101,7 +101,7 @@ const PowerPointButton: React.FC<{
         download().catch(() => onError("Couldn't download the deck. Try again."));
       }}
     >
-      <FiDownload aria-hidden="true" />
+      <DownloadIcon size="sm" />
       {preparing ? "Preparing…" : "Download PowerPoint"}
     </button>
   );

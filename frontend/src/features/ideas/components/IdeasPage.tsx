@@ -185,10 +185,10 @@ const IdeasPage: React.FC = () => {
               panelActions={<>
                 {(layout.focusMode || layout.libraryCollapsed) && <button type="button" className="manifest-sidebar-icon"
                   aria-label="Show ideas" title="Show ideas" aria-expanded={false} aria-controls="workspace-library"
-                  onClick={() => setLayoutValue({ libraryCollapsed: false, focusMode: false })}><SidebarLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.6} /></button>}
+                  onClick={() => setLayoutValue({ libraryCollapsed: false, focusMode: false })}><SidebarLeftIcon /></button>}
                 {(layout.focusMode || layout.contextCollapsed) && <button type="button" className="manifest-sidebar-icon"
                   aria-label="Show market research" title="Show market research" aria-expanded={false} aria-controls="workspace-context"
-                  onClick={() => setLayoutValue({ contextCollapsed: false, focusMode: false })}><SidebarRightIcon className="h-[18px] w-[18px]" strokeWidth={1.6} /></button>}
+                  onClick={() => setLayoutValue({ contextCollapsed: false, focusMode: false })}><SidebarRightIcon /></button>}
               </>}
             />
             </Suspense>

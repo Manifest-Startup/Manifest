@@ -71,11 +71,11 @@ export const DeckStage: React.FC<DeckStageProps> = ({ title, slides, startAt = 0
         <div><span>{title}</span></div>
         <div>
           <button type="button" className="manifest-deck-button" aria-label="Previous slide" disabled={index === 0} onClick={() => go(-1)}>
-            <ChevronLeftIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            <ChevronLeftIcon />
           </button>
           <span className="manifest-deck-count">{index + 1} of {slides.length}</span>
           <button type="button" className="manifest-deck-button" aria-label="Next slide" disabled={index === last} onClick={() => go(1)}>
-            <ChevronRightIcon className="h-[18px] w-[18px]" strokeWidth={1.8} />
+            <ChevronRightIcon />
           </button>
         </div>
         <div>

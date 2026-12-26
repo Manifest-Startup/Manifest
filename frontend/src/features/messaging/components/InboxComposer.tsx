@@ -1,4 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
+import { ArrowUpIcon } from "features/common-ui/icons";
 
 /** The composer grows with the text up to six lines, like Open Media's. */
 const COMPOSER_LINE = 24;
@@ -58,9 +59,7 @@ const InboxComposer = forwardRef<HTMLTextAreaElement | null, InboxComposerProps>
           data-testid="inbox-composer"
         />
         <button type="button" className="om-send" onClick={onSend} disabled={!canSend} aria-label="Send" data-testid="inbox-send">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" aria-hidden="true">
-            <path strokeLinecap="round" strokeLinejoin="round" d="M12 19V5m0 0l-6 6m6-6l6 6" />
-          </svg>
+          <ArrowUpIcon />
         </button>
       </div>
       <p className="om-composer-hint">

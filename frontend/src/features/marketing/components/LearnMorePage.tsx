@@ -1,5 +1,5 @@
 import React from "react";
-import { FiCheck, FiClock, FiEye, FiLock, FiShield, FiUsers } from "react-icons/fi";
+import { CheckIcon, ClockIcon, EyeIcon, LockIcon, ShieldIcon, UsersIcon } from "features/common-ui/icons";
 
 import { BRAND } from "../brand";
 import ExploreButton from "./ExploreButton";
@@ -38,10 +38,10 @@ const roles = [
 ];
 
 const principles = [
-  { icon: FiEye, title: "Evidence over polish", copy: "Sources are shown. AI drafts are labelled as drafts, and a guess is never presented as a finding." },
-  { icon: FiCheck, title: "You decide", copy: "Nothing is sent, published or spent without your approval. Stopping is a valid outcome." },
-  { icon: FiLock, title: "Private by default", copy: "Ideas stay private until you share them, and you choose who can edit, comment or view." },
-  { icon: FiClock, title: "A record, not a pitch", copy: "Each idea keeps its history, so the next person doesn’t start from scratch." },
+  { icon: EyeIcon, title: "Evidence over polish", copy: "Sources are shown. AI drafts are labelled as drafts, and a guess is never presented as a finding." },
+  { icon: CheckIcon, title: "You decide", copy: "Nothing is sent, published or spent without your approval. Stopping is a valid outcome." },
+  { icon: LockIcon, title: "Private by default", copy: "Ideas stay private until you share them, and you choose who can edit, comment or view." },
+  { icon: ClockIcon, title: "A record, not a pitch", copy: "Each idea keeps its history, so the next person doesn’t start from scratch." },
 ];
 
 const LearnMorePage: React.FC = () => (
@@ -81,7 +81,7 @@ const LearnMorePage: React.FC = () => (
             <ul className="mt-3 space-y-2.5 text-[0.92rem] leading-6">
               {role.today.map((item) => (
                 <li key={item} className="flex gap-2.5">
-                  <FiCheck aria-hidden="true" className="mt-1 h-4 w-4 shrink-0 text-[var(--mf-green)]" />
+                  <CheckIcon className="mt-1 text-[var(--mf-green)]" size="sm" />
                   {item}
                 </li>
               ))}
@@ -104,7 +104,7 @@ const LearnMorePage: React.FC = () => (
         {principles.map(({ icon: Icon, title, copy }, i) => (
           <article key={title} className="mf-card mf-reveal p-8" style={vars({ "--d": i % 2 })}>
             <span className="mf-icon" style={vars({ "--c": "var(--mf-blue)" })} aria-hidden="true">
-              <Icon className="h-[1.1rem] w-[1.1rem]" />
+              <Icon />
             </span>
             <h3 className="mt-5 text-[1.15rem] font-semibold tracking-[-0.022em]">{title}</h3>
             <p className="mf-muted mt-2 text-[0.95rem] leading-7">{copy}</p>
@@ -112,7 +112,7 @@ const LearnMorePage: React.FC = () => (
         ))}
       </div>
       <p className="mf-reveal mf-muted mx-auto mt-10 flex max-w-2xl items-start justify-center gap-2 text-center text-[0.85rem] leading-6">
-        <FiShield aria-hidden="true" className="mt-1 h-4 w-4 shrink-0" />
+        <ShieldIcon className="mt-1" size="sm" />
         An idea’s history shows who contributed what and when. That is recognition, not legal ownership: it doesn’t create
         patent rights, equity or a right to be paid.
       </p>
@@ -137,7 +137,7 @@ const LearnMorePage: React.FC = () => (
             hello@manifeststartup.com
           </a>
           <a href="https://www.mihirkavishwar.com" target="_blank" rel="noopener noreferrer" className="mf-cta mf-cta-quiet !min-h-10 !px-5 text-[0.85rem]">
-            <FiUsers aria-hidden="true" /> Founder’s site
+            <UsersIcon size="sm" /> Founder’s site
           </a>
         </div>
       </div>

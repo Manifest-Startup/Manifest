@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeftIcon } from "features/common-ui/icons";
 import { useMutation, useQuery } from "@apollo/client/react";
 
 import {
@@ -184,9 +185,7 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
         <span className="om-header-side">
           {onBack ? (
             <button type="button" className="om-icon-button om-back" onClick={onBack} aria-label="Back to messages">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" aria-hidden="true">
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
-              </svg>
+              <ChevronLeftIcon />
             </button>
           ) : null}
         </span>

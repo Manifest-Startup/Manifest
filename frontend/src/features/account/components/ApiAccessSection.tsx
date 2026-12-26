@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
+import { CheckIcon, CloseIcon, CopyIcon, KeyIcon } from "features/common-ui/icons";
 import { useDialog } from "features/common-ui/hooks/useDialog";
 
 import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
@@ -330,9 +331,7 @@ const ApiAccessSection: React.FC = () => {
               {allKeys.length === 0 ? (
                 <div className="manifest-empty px-5 py-8 text-center">
                   <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-xl bg-white/80 shadow-none dark:bg-neutral800">
-                    <svg className="h-6 w-6 text-accent-500" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M15 7a2 2 0 012 2m4 0a6 6 0 01-7.743 5.743L11 17H9v2H7v2H4a1 1 0 01-1-1v-2.586a1 1 0 01.293-.707l5.964-5.964A6 6 0 1121 9z" />
-                    </svg>
+                    <KeyIcon className="text-accent-500" size="lg" />
                   </div>
                   <p className="mt-4 text-sm font-semibold text-neutral900 dark:text-white">No API keys yet</p>
                   <p className="mt-1 text-sm text-gray500 dark:text-gray400">Create a key to start using the API.</p>
@@ -391,13 +390,9 @@ const ApiAccessSection: React.FC = () => {
                       className="absolute right-2 top-2 flex h-11 w-11 items-center justify-center rounded-lg bg-white/10 text-white hover:bg-white/20"
                     >
                       {copied ? (
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
-                        </svg>
+                        <CheckIcon size="sm" />
                       ) : (
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 5H6a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2v-1M8 5a2 2 0 002 2h2a2 2 0 002-2M8 5a2 2 0 012-2h2a2 2 0 012 2m0 0h2a2 2 0 012 2v3m2 4H10m0 0l3-3m-3 3l3 3" />
-                        </svg>
+                        <CopyIcon size="sm" />
                       )}
                     </button>
                   </div>
@@ -431,9 +426,7 @@ const ApiAccessSection: React.FC = () => {
                       setNewKeyName("My API key");
                     }}
                   >
-                    <svg className="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M6 18L18 6M6 6l12 12" />
-                    </svg>
+                    <CloseIcon />
                   </button>
                 </div>
                 <div className="manifest-modal-body space-y-5">

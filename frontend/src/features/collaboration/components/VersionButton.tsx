@@ -38,7 +38,7 @@ export const VersionButton: React.FC<VersionButtonProps> = ({
         title="Version history"
         type="button"
       >
-        <HistoryIcon className="h-[18px] w-[18px]" strokeWidth={1.6} />
+        <HistoryIcon />
       </button>
 
       <VersionHistory 

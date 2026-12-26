@@ -1,4 +1,5 @@
 import React, { lazy, Suspense, useEffect, useState } from "react";
+import { ChevronDownIcon, ChevronRightIcon, LightbulbIcon } from "features/common-ui/icons";
 import { useParams, useNavigate } from "react-router-dom";
 import { useReactiveVar } from "@apollo/client/react";
 import { useMutation } from '@apollo/client/react';
@@ -102,9 +103,7 @@ const IOSIdeasPage: React.FC = () => {
                       </p>
                     )}
                   </div>
-                  <svg className="w-5 h-5 text-gray-400 dark:text-gray-500 flex-shrink-0 mt-1" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
-                  </svg>
+                  <ChevronRightIcon className="mt-1 text-gray-400 dark:text-gray-500" />
                 </div>
               </button>
             ))}
@@ -117,9 +116,7 @@ const IOSIdeasPage: React.FC = () => {
             )}
             {!loading && !error && ideas.length === 0 && (
               <div className="text-center py-12">
-                <svg className="w-16 h-16 mx-auto mb-4 text-gray-300 dark:text-gray-600" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={1.5} d="M12 18v-5.25m0 0a6.01 6.01 0 001.5-.189m-1.5.189a6.01 6.01 0 01-1.5-.189m3.75 7.478a12.06 12.06 0 01-4.5 0m3.75 2.383a14.406 14.406 0 01-3 0M14.25 18v-.192c0-.983.658-1.823 1.508-2.316a7.5 7.5 0 10-7.517 0c.85.493 1.509 1.333 1.509 2.316V18" />
-                </svg>
+                <LightbulbIcon className="mx-auto mb-4 text-gray-300 dark:text-gray-600" size="hero" />
                 <p className="text-gray-500 dark:text-gray-400 mb-4">No ideas yet</p>
                 <button type="button"
                   onClick={handleCreateIdea}
@@ -151,9 +148,7 @@ const IOSIdeasPage: React.FC = () => {
           >
             <span className="font-medium">Similar ideas</span>
             <span className={`transform transition-transform ${showSimilarIdeas ? 'rotate-180' : ''}`}>
-              <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
-              </svg>
+              <ChevronDownIcon />
             </span>
           </button>
           {showSimilarIdeas && (

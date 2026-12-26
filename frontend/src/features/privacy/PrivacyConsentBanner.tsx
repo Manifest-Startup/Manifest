@@ -1,6 +1,6 @@
 import React from "react";
+import { ShieldIcon } from "features/common-ui/icons";
 
-import { FiShield } from "react-icons/fi";
 
 import PrivacyPreferenceFields, { buildDraftFromConsent } from "./PrivacyPreferenceFields";
 import { usePrivacyConsent } from "./PrivacyConsentContext";
@@ -83,7 +83,7 @@ const PrivacyConsentBanner: React.FC = () => {
       <div className={`mf-consent-card w-full ${expanded ? "max-w-[34rem]" : "max-w-[25rem]"}`}>
         <div className="flex items-start gap-3.5">
           <span className="mf-consent-icon" aria-hidden="true">
-            <FiShield className="h-[1.05rem] w-[1.05rem]" />
+            <ShieldIcon size="sm" />
           </span>
           <div className="min-w-0 flex-1">
             <p className="text-[0.95rem] font-semibold tracking-[-0.016em] text-[var(--mf-consent-ink)]">Privacy choices</p>

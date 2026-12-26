@@ -1,4 +1,5 @@
 import React, { useCallback, useState } from "react";
+import { CloseIcon } from "features/common-ui/icons";
 import { createPortal } from "react-dom";
 import { useDialog } from "features/common-ui/hooks/useDialog";
 import { useMutation, useQuery } from "@apollo/client/react";
@@ -133,9 +134,7 @@ export const ShareModal: React.FC<ShareModalProps> = ({ ideaId, isOpen, onClose 
         <header className="manifest-versions-header">
           <h2 id="share-idea-modal-title">Share your pitch deck</h2>
           <button type="button" onClick={onClose} data-testid="close-modal" aria-label="Close" className="manifest-sidebar-icon">
-            <svg className="h-[18px] w-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
-              <path strokeLinecap="round" strokeWidth={1.6} d="M6.5 17.5l11-11M6.5 6.5l11 11" />
-            </svg>
+            <CloseIcon />
           </button>
         </header>
 
