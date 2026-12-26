@@ -3,7 +3,6 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { GET_IDEAS, TOGGLE_PUBLISH_IDEA } from "features/core/apollo/queries";
 import { useMessage } from "features/notifications/context/MessageContext";
-import { emitIdeaPublished } from "features/ideas/events/ideaPublishEvents";
 
 export interface UseIdeaPublishToggleOptions {
   onToggle?: (isPublished: boolean) => void;
@@ -58,7 +57,6 @@ export function useIdeaPublishToggle(
       try {
         await togglePublish({ variables: { ideaId } });
         if (next) {
-          emitIdeaPublished(ideaId);
           window.setTimeout(() => {
             setJustPublishedBurst(true);
             window.setTimeout(() => setJustPublishedBurst(false), 700);

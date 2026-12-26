@@ -193,11 +193,13 @@ describe("MessagesPage", () => {
     renderPage([linkMock(), inboxMock(), threadMock, readMock, replyMock, threadMock, inboxMock()], "/messages/company%3Adoordash.com");
     expect(await screen.findByText("Your order")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Track it" })).toHaveAttribute("href", "https://doordash.com/t");
+    // Their picture (or initials) sits beside their message.
+    expect(screen.getByText("Your order").closest(".om-message")?.querySelector(".om-avatar")).toHaveTextContent("D");
     fireEvent.change(screen.getByTestId("inbox-composer"), { target: { value: "Thanks!" } });
     fireEvent.click(screen.getByTestId("inbox-send"));
     // The reply shows at once while it's on its way, and the composer is ready for the next one.
     expect(screen.getByTestId("inbox-composer")).toHaveValue("");
-    expect(screen.getByText("Thanks!")).toBeInTheDocument();
+    expect(screen.getByText("Thanks!").closest(".om-message")?.querySelector(".om-avatar")).toBeNull();
     expect(screen.getByText("Sending…")).toBeInTheDocument();
     await waitFor(() => expect(screen.queryByText("Sending…")).not.toBeInTheDocument());
   });

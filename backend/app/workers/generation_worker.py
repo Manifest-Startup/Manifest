@@ -116,9 +116,10 @@ def run_job(db: Any, job: dict[str, Any]) -> dict[str, Any]:
     results: dict[str, Any] = {}
     with use_openai_key(_owner_key(job)), use_agent_of(job.get("user_id")):
         if FULL_PIPELINE_TYPES.intersection(requested) and idea_id:
-            document_generation.generate_background_tasks(description, idea_id)
+            failed = document_generation.generate_background_tasks(description, idea_id)
+            if failed:
+                raise RuntimeError(next(iter(failed.values())))
             results["full_pipeline"] = "saved"
-        updates: dict[str, Any] = {}
         for doc_type in requested:
             if doc_type in FULL_PIPELINE_TYPES:
                 continue
@@ -127,12 +128,12 @@ def run_job(db: Any, job: dict[str, Any]) -> dict[str, Any]:
                 logger.warning("[worker] no generator for document_type=%s", doc_type)
                 results[doc_type] = "unsupported"
                 continue
-            updates[IDEA_COLUMNS[doc_type]] = generator(description)
+            text = generator(description)
+            if idea_id:  # saved as soon as it is written: a later failure can't lose it
+                document_generation._update_idea_documents(
+                    idea_id, {IDEA_COLUMNS[doc_type]: text, "user_id": job.get("user_id")}
+                )
             results[doc_type] = "saved"
-        if updates and idea_id:
-            document_generation._update_idea_documents(
-                idea_id, {**updates, "user_id": job.get("user_id")}
-            )
     return results
 
 
@@ -144,7 +145,8 @@ def process_once(db: Any, worker_id: str) -> bool:
     job_id = job["id"]
     logger.info("[worker] claimed job %s (%s)", job_id, job.get("document_types"))
     try:
-        results = run_job(db, job)
+        with job_service.heartbeat(lambda: db, job_id):
+            results = run_job(db, job)
         job_service.mark_succeeded(db, job_id, results)
         logger.info("[worker] job %s succeeded", job_id)
     except Exception as exc:  # noqa: BLE001 — a bad job must not kill the worker
@@ -166,6 +168,16 @@ def _sweep_goals(db: Any) -> None:
         sweep(db)
     except Exception as exc:  # noqa: BLE001
         logger.error("[worker] goal sweep failed: %s", type(exc).__name__)
+
+
+def _resume_interrupted(db: Any) -> None:
+    """Carry on with drafting that a restart cut off. Never stops the worker."""
+    try:
+        from app.services.ideas.document_runs import resume_interrupted
+
+        resume_interrupted(db)
+    except Exception as exc:  # noqa: BLE001
+        logger.error("[worker] resuming drafts failed: %s", type(exc).__name__)
 
 
 def run_loop(
@@ -190,6 +202,7 @@ def run_loop(
     while not stop.is_set():
         if sweep_every > 0 and time.monotonic() - last_sweep >= sweep_every:
             last_sweep = time.monotonic()
+            _resume_interrupted(db)
             _sweep_goals(db)
         try:
             did_work = process_once(db, worker_id)

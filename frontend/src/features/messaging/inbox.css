@@ -110,9 +110,13 @@
 .om-time-clock { color: var(--om-text-tertiary); }
 .om-message { display: flex; flex-direction: column; align-items: flex-start; max-width: 76%; margin-top: 4px; }
 .om-message[data-start="true"] { margin-top: 14px; }
+/* Their messages sit on the left, beside their picture at the foot of the last one. */
+.om-message:not([data-mine="true"]) { position: relative; max-width: calc(76% + 42px); padding-left: 42px; }
+.om-avatar-message { position: absolute; bottom: 0; left: 0; width: 32px; height: 32px; font-size: 12px; }
 .om-message[data-mine="true"] { align-items: flex-end; margin-left: auto; }
 /* Emails are letters: one width for all of them, and room between them. */
 .om-message[data-email="true"] { width: 100%; max-width: 620px; margin-top: 14px; }
+.om-message[data-email="true"]:not([data-mine="true"]) { max-width: 662px; }
 .om-message[data-email="true"] .om-bubble { width: 100%; padding: 18px 20px; border-radius: 18px; }
 .om-message[data-pending="true"] .om-bubble { opacity: 0.6; }
 .om-bubble[data-failed="true"] { background: transparent !important; color: var(--om-text) !important; box-shadow: 0 0 0 1.5px var(--om-danger) inset; }

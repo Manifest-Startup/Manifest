@@ -31,11 +31,9 @@ from app.graphql.resolvers.discovery import DiscoveryMutation, DiscoveryQuery
 from app.graphql.resolvers.documents import (  # noqa: F401
     DocumentsMutation,
     DocumentsQuery,
-    _generate_documents_for_idea,
     _get_pitch_deck,
     _get_product_requirements_document,
     _get_provisional_patent,
-    _start_background_generation,
 )
 from app.graphql.resolvers.github import GithubMutation, GithubQuery
 from app.graphql.resolvers.goals import GoalsMutation, GoalsQuery
@@ -231,6 +229,8 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "idea": "ideas.read",
         "generation_job": "ideas.read",
         "generationJob": "ideas.read",
+        "document_generation": "ideas.read",
+        "documentGeneration": "ideas.read",
         "vaultExport": "ideas.read",
         "vault_files": "ideas.read",
         "vaultFiles": "ideas.read",

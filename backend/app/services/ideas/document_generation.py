@@ -322,219 +322,145 @@ def _extract_markdown_section(section, text):
     return match.group(1).strip() if match else ""
 
 
-# Helper function to generate background tasks for updating the idea
-def generate_background_tasks(  # noqa: C901
-    idea_description, idea_id, sio=None, sid=None, loop=None
-):
-    from app.managers.manifest_manager import ManifestManager
+def reason_for(exc: Exception) -> str:
+    """Why a document wasn't drafted, in words for the person."""
+    from app.services.ai.agent_link import AgentLinkError
+    from app.services.ai.credentials import KeyRejectedError, MissingOpenAIKeyError
 
+    if isinstance(exc, AgentLinkError | KeyRejectedError | MissingOpenAIKeyError):
+        return str(exc)
+    return "Something went wrong while drafting. Try again."
+
+
+def _draft_canvas(manager) -> str | None:
+    manager.bmc.update()
+    if not manager.bmc.summary:  # the canvas service logs its errors instead of raising them
+        manager.bmc.update()
+    if not manager.bmc.summary and isinstance(manager.bmc.last_error, Exception):
+        raise manager.bmc.last_error
+    return manager.bmc.summary
+
+
+def _draft_similar_ideas(manager) -> str | None:
+    manager.similar_ideas.update()
+    return manager.get_similar_ideas()
+
+
+def _draft_patent(manager) -> str | None:
+    from app.services.documents.provisional_patent import ProvisionalPatent
+
+    return ProvisionalPatent(manager).generate()
+
+
+# Document kind (services/documents/authored.KINDS) -> how it is drafted, in this order.
+DRAFTERS = {
+    "business_model_canvas": _draft_canvas,
+    "pitch_deck": lambda manager: manager.generate_pitch_deck(),
+    "product_requirements_document": lambda manager: (
+        manager.generate_product_requirements_document()
+    ),
+    "provisional_patent": _draft_patent,
+    "similar_ideas": _draft_similar_ideas,
+}
+
+
+def _keep_in_versions(idea_id: str, column: str, description: str, text: str) -> None:
+    """Versions are saved while their documents are still being drafted: complete the ones of
+    this same note, so restoring one brings its documents back."""
+    if column == "similar_ideas":  # versions don't store it
+        return
+    try:
+        (
+            create_database_client()
+            .table("idea_versions")
+            .update({column: text})
+            .eq("idea_id", idea_id)
+            .eq("description", description)
+            .is_(column, None)
+            .execute()
+        )
+    except Exception as exc:  # noqa: BLE001 — the document itself is saved
+        logger.warning("[documents] version not completed: %s", type(exc).__name__)
+
+
+def _owner_of(idea_id: str) -> tuple[dict | None, str | None]:
+    """The owner's profile (for the patent cover sheet) and user id, as far as they are known."""
+    profile, user_id = None, None
+    try:
+        profile = _get_idea_owner_profile(idea_id)
+        user_id = str((profile or {}).get("user_id") or "") or _get_idea_user_id(idea_id)
+    except Exception as e:
+        logger.error(f"Error fetching owner for idea_id {idea_id}: {e}")
+    return profile, user_id
+
+
+def _draft_one(manager, kind: str, idea_id: str, user_id: str | None, description: str) -> str:
+    """Write one document and save it at once."""
+    from app.services.documents import authored
+
+    text = DRAFTERS[kind](manager)
+    if not text or not text.strip():
+        raise RuntimeError("the draft came back empty")
+    authored.save(idea_id=idea_id, owner_id=user_id, document_type=kind, content=text)
+    _keep_in_versions(idea_id, authored.KINDS[kind].column, description, text.strip())
+    return text
+
+
+def generate_background_tasks(
+    idea_description, idea_id, sio=None, sid=None, loop=None, *, only=None, on_saved=None
+) -> dict[str, str]:
+    """Draft an idea's documents (``only`` those kinds) and save each one as soon as it is
+    written, so a later failure or a restart never loses a finished document. Returns the kinds
+    that failed, with the reason; ``on_saved(kind)`` is called after each save."""
+    from app.managers.manifest_manager import ManifestManager
+    from app.services.ai.credentials import MissingOpenAIKeyError
+
+    kinds = [kind for kind in DRAFTERS if only is None or kind in only]
     if not idea_description:
         logger.info(
             f"No description provided for idea_id {idea_id}. Skipping background generation."
         )
-        return
-    try:
-        logger.info(
-            f"Generating background tasks for idea_id {idea_id} with description length: {len(idea_description) if idea_description else 0}"
+        return {}
+
+    owner_profile, user_id = _owner_of(idea_id)
+
+    # A manager of its own for this run: the idea description and partners live on it, so
+    # concurrent runs for different ideas cannot overwrite each other.
+    manager = ManifestManager.for_idea(idea_description, connected_partner_names(user_id))
+
+    # No key, no documents: the app shows "add your OpenAI key" instead of a template
+    # that was never drafted for this idea.
+    if not manager.ai_layer.is_available():
+        logger.info(f"No AI for idea_id {idea_id}: skipping document generation.")
+        return dict.fromkeys(kinds, reason_for(MissingOpenAIKeyError()))
+
+    failed: dict[str, str] = {}
+    texts: dict[str, str] = {}
+    for kind in kinds:
+        try:
+            text = _draft_one(manager, kind, idea_id, user_id, idea_description)
+        except Exception as exc:  # noqa: BLE001 — the other documents still get drafted
+            logger.error("[documents] %s failed for idea %s: %s", kind, idea_id, exc)
+            failed[kind] = reason_for(exc)
+            continue
+        texts[kind] = text
+        if on_saved:
+            on_saved(kind)
+        if kind == "provisional_patent":
+            try:
+                generate_patent_pdfs(idea_id, user_id, text, owner_profile=owner_profile)
+            except Exception as exc:  # noqa: BLE001 — the draft itself is saved
+                logger.error("[documents] patent PDFs failed for idea %s: %s", idea_id, exc)
+
+    # The Socket.IO path of app.main: tell the asking client.
+    if sio and loop:
+        loop.call_soon_threadsafe(
+            lambda: asyncio.create_task(sio.emit("similar_ideas_ready", {"idea_id": idea_id}))
         )
-        owner_profile = None
-        try:
-            owner_profile = _get_idea_owner_profile(idea_id)
-        except Exception as e:
-            logger.error(f"Error fetching owner profile for idea_id {idea_id}: {e}")
-
-        similar_ideas_markdown = None
-        bmc_markdown = None
-        pitch_deck = None
-        prd = None
-        patent_draft = None
-
-        # A manager of its own for this run: the idea description, partners and
-        # generated summaries live on it, so concurrent runs for different ideas
-        # cannot overwrite each other and no process-wide lock is needed.
-        manifest_manager = ManifestManager.for_idea(
-            idea_description,
-            connected_partner_names((owner_profile or {}).get("user_id")),
-        )
-
-        # No key, no documents: the app shows "add your OpenAI key" instead of a template
-        # that was never drafted for this idea.
-        if not manifest_manager.ai_layer.is_available():
-            logger.info(f"No OpenAI key for idea_id {idea_id}: skipping document generation.")
-            return
-
-        # Update the manifest; This will update the similar ideas and the BMC
-        try:
-            manifest_manager.update()
-            logger.info("Manifest manager update completed successfully")
-        except Exception as e:
-            logger.error(f"Error during manifest_manager.update(): {e}")
-
-        # Get the similar ideas and the BMC
-        try:
-            similar_ideas_markdown = manifest_manager.get_similar_ideas()
-            logger.info(
-                f"Similar ideas retrieved, length: {len(similar_ideas_markdown) if similar_ideas_markdown else 0}"
-            )
-        except Exception as e:
-            logger.error(f"Error getting similar ideas: {e}")
-            similar_ideas_markdown = None
-
-        try:
-            bmc_markdown = manifest_manager.bmc.summary
-            logger.info(
-                f"BMC summary retrieved, length: {len(bmc_markdown) if bmc_markdown else 0}"
-            )
-            if not bmc_markdown:
-                logger.warning(
-                    f"BMC summary is None or empty for idea_id {idea_id}. Attempting to regenerate..."
-                )
-                # Try to regenerate BMC
-                manifest_manager.bmc.update()
-                bmc_markdown = manifest_manager.bmc.summary
-                logger.info(
-                    f"After regeneration, BMC length: {len(bmc_markdown) if bmc_markdown else 0}"
-                )
-                if not bmc_markdown:
-                    logger.error(
-                        f"BMC regeneration failed for idea_id {idea_id}. Summary is still None/empty. Check AI layer and API configuration."
-                    )
-        except Exception as e:
-            import traceback
-
-            logger.error(f"Error getting BMC: {e}")
-            logger.error(f"BMC error traceback: {traceback.format_exc()}")
-            bmc_markdown = None
-
-        # Generate pitch deck explicitly to ensure it's created
-        try:
-            pitch_deck = manifest_manager.generate_pitch_deck()
-            logger.info(
-                f"Pitch deck generated successfully, length: {len(pitch_deck) if pitch_deck else 0}"
-            )
-        except Exception as e:
-            logger.error(f"Error generating pitch deck: {e}")
-            pitch_deck = None
-
-        # Generate product requirements document explicitly to ensure it's created
-        try:
-            prd = manifest_manager.generate_product_requirements_document()
-            logger.info(f"PRD generated successfully, length: {len(prd) if prd else 0}")
-        except Exception as e:
-            logger.error(f"Error generating PRD: {e}")
-            prd = None
-
-        # Generate provisional patent draft and PDFs (also uses manifest_manager)
-        try:
-            logger.info(f"[Patent] Generating provisional patent draft for idea_id {idea_id}")
-            from app.services.documents.provisional_patent import ProvisionalPatent
-
-            patent_service = ProvisionalPatent(manifest_manager)
-            patent_draft = patent_service.generate()
-            logger.info(f"[Patent] Generated provisional patent draft for idea_id {idea_id}")
-
-            user_id_for_pdfs = (
-                str(owner_profile["user_id"])
-                if owner_profile and owner_profile.get("user_id")
-                else None
-            )
-            spec_pdf_url, coversheet_pdf_url = generate_patent_pdfs(
-                idea_id, user_id_for_pdfs, patent_draft, owner_profile=owner_profile
-            )
-        except Exception as e:
-            logger.error(f"[Patent] Error in patent background generation: {e}")
-
-        # Fetch user_id for the idea
-        user_id = (
-            str(owner_profile["user_id"])
-            if owner_profile and owner_profile.get("user_id")
-            else None
-        )
-        if not user_id:
-            try:
-                user_id = _get_idea_user_id(idea_id)
-            except Exception as e:
-                logger.error(f"Error fetching user_id for idea_id {idea_id}: {e}")
-
-        # Prepare data for updating the idea
-        # Only include fields that have actual content
-        update_data = {
-            "idea_id": idea_id,
-            "user_id": user_id,
-        }
-
-        if bmc_markdown:
-            update_data["business_model_canvas"] = bmc_markdown
-            logger.info(f"BMC markdown generated successfully (length: {len(bmc_markdown)})")
-        else:
-            logger.warning(f"BMC markdown is None or empty - skipping update for idea_id {idea_id}")
-
-        if similar_ideas_markdown:
-            update_data["similar_ideas"] = similar_ideas_markdown
-            logger.info(
-                f"Similar ideas generated successfully (length: {len(similar_ideas_markdown)})"
-            )
-        else:
-            logger.warning(
-                f"Similar ideas markdown is None or empty - skipping update for idea_id {idea_id}"
-            )
-
-        if pitch_deck:
-            update_data["pitch_deck"] = pitch_deck
-            logger.info(f"Pitch deck added to update_data (length: {len(pitch_deck)})")
-
-        if prd:
-            update_data["product_requirements_document"] = prd
-            logger.info(f"PRD added to update_data (length: {len(prd)})")
-
-        if patent_draft:
-            update_data["provisional_patent"] = patent_draft
-            logger.info(f"Patent draft added to update_data (length: {len(patent_draft)})")
-
-        logger.info(f"Upserting database with generated documents for idea_id {idea_id}")
-        if len(update_data) > 2:  # Only upsert if we have more than just idea_id and user_id
-            try:
-                _update_idea_documents(idea_id, update_data)
-                logger.info(f"Successfully updated idea {idea_id} with generated documents")
-            except Exception as e:
-                logger.error(f"Error updating idea {idea_id}: {e}")
-        else:
-            logger.warning(f"No documents to update for idea_id {idea_id}")
-
-        # Upsert pitch deck into pitch_decks table (with user_id)
-        if pitch_deck and user_id:
-            try:
-                _upsert_generated_document("pitch_decks", idea_id, user_id, pitch_deck)
-            except Exception as e:
-                logger.error(f"Error upserting pitch deck for idea_id {idea_id}: {e}")
-
-        # Upsert product requirements document into product_requirements_documents table (with user_id)
-        if prd and user_id:
-            try:
-                _upsert_generated_document("product_requirements_documents", idea_id, user_id, prd)
-            except Exception as e:
-                logger.error(f"Error upserting PRD for idea_id {idea_id}: {e}")
-
-        logger.info("Asynchronous BMC and similar ideas update complete.")
-        if sio and loop:
-            loop.call_soon_threadsafe(
-                lambda: asyncio.create_task(sio.emit("similar_ideas_ready", {"idea_id": idea_id}))
-            )
-
-        # Emit result to the client if sio, sid, and loop are provided
-        if sio and sid and loop:
-            coro = sio.emit(
-                "similar_ideas_result",
-                {"idea_id": idea_id, "similarIdeas": similar_ideas_markdown},
-                to=sid,
-            )
-            asyncio.run_coroutine_threadsafe(coro, loop)
-    except Exception as e:
-        logger.error(f"Background generation failed: {e}")
-        # Optionally emit error to client
-        if sio and sid and loop:
-            coro = sio.emit("similar_ideas_result", {"idea_id": idea_id, "error": str(e)}, to=sid)
-            asyncio.run_coroutine_threadsafe(coro, loop)
+        if sid:
+            result = {"idea_id": idea_id, "similarIdeas": texts.get("similar_ideas")}
+            asyncio.run_coroutine_threadsafe(sio.emit("similar_ideas_result", result, to=sid), loop)
+    return failed
 
 
 def store_pdf_file(local_path, storage_bucket, storage_path):

@@ -114,18 +114,6 @@ class ManifestManager:
     standard_operating_procedure = LazyService(lambda manager: StandardOperatingProcedure(manager))
     privacy_policy = LazyService(lambda manager: PrivacyPolicy(manager))
 
-    def update(self):
-        """
-        Update all model components using the stored idea description.
-        """
-        logger.info("[ManifestManager] Updating ManifestManager.")
-        logger.info("[ManifestManager] Using stored idea description for update.")
-        self.bmc.update()
-        self.similar_ideas.update()
-        self.pitch_deck.update()
-        self.product_requirements_document.update()
-        logger.info("[ManifestManager] All components updated successfully.")
-
     def generate_cost_analysis(self):
         logger.info("Delegating cost structure generation to BusinessModelCanvas.")
         return self.bmc.update_cost_breakdown()

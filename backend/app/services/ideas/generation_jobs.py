@@ -18,8 +18,12 @@ from __future__ import annotations
 
 import threading
 import uuid
+from collections.abc import Callable, Iterator
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from typing import Any
+
+from app.utils.logger import logger
 
 JOB_TABLE = "generation_jobs"
 
@@ -77,12 +81,14 @@ def create_job(
     idea_id: str | None,
     document_types: list[str],
     idempotency_key: str | None = None,
+    status: str = STATUS_QUEUED,
 ) -> dict[str, Any]:
     """Enqueue a generation job and return it.
 
     If ``idempotency_key`` is given and an active job already exists for it, that
     existing job is returned instead of creating a duplicate — so a retried
     request joins the in-flight generation rather than starting a second one.
+    ``status`` running: the caller does the work itself and the queue leaves it alone.
     """
     if idempotency_key:
         existing = find_active_by_idempotency(db, idempotency_key)
@@ -94,14 +100,15 @@ def create_job(
         "user_id": user_id,
         "idea_id": idea_id,
         "document_types": list(document_types or []),
-        "status": STATUS_QUEUED,
+        "status": status,
         "idempotency_key": idempotency_key,
         "attempt_count": 0,
         "created_at": _now_iso(),
         "updated_at": _now_iso(),
     }
     db.table(JOB_TABLE).insert(job).execute()
-    notify_job_available()
+    if status == STATUS_QUEUED:
+        notify_job_available()
     return job
 
 
@@ -112,13 +119,13 @@ def get_job(db: Any, job_id: str) -> dict[str, Any] | None:
     return rows[0] if rows else None
 
 
-def _update(db: Any, job_id: str, updates: dict[str, Any]) -> None:
+def update_job(db: Any, job_id: str, updates: dict[str, Any]) -> None:
     updates = {**updates, "updated_at": _now_iso()}
     db.table(JOB_TABLE).update(updates).eq("id", job_id).execute()
 
 
 def mark_running(db: Any, job_id: str, worker_id: str) -> None:
-    _update(
+    update_job(
         db,
         job_id,
         {"status": STATUS_RUNNING, "locked_at": _now_iso(), "locked_by": worker_id},
@@ -126,12 +133,56 @@ def mark_running(db: Any, job_id: str, worker_id: str) -> None:
 
 
 def mark_succeeded(db: Any, job_id: str, result: dict[str, Any] | None = None) -> None:
-    _update(db, job_id, {"status": STATUS_SUCCEEDED, "result": result, "error_message": None})
+    update_job(db, job_id, {"status": STATUS_SUCCEEDED, "result": result, "error_message": None})
 
 
 def mark_failed(db: Any, job_id: str, error_message: str) -> None:
     # Truncate so a verbose stack trace can't bloat the row.
-    _update(db, job_id, {"status": STATUS_FAILED, "error_message": (error_message or "")[:2000]})
+    update_job(db, job_id, {"status": STATUS_FAILED, "error_message": (error_message or "")[:2000]})
+
+
+def reclaim(db: Any, job: dict[str, Any], cutoff: str, status: str) -> bool:
+    """Take over a running job that stopped reporting before ``cutoff``; False if someone else did."""
+    taken = (
+        db.table(JOB_TABLE)
+        .update(
+            {
+                "status": status,
+                "attempt_count": int(job.get("attempt_count") or 0) + 1,
+                "updated_at": _now_iso(),
+            }
+        )
+        .eq("id", job["id"])
+        .eq("status", STATUS_RUNNING)
+        .lt("updated_at", cutoff)
+        .execute()
+    )
+    return bool(taken.data)
+
+
+HEARTBEAT_SECONDS = 20.0
+
+
+@contextmanager
+def heartbeat(open_db: Callable[[], Any], job_id: str | None) -> Iterator[None]:
+    """Keep a running job's ``updated_at`` fresh, so a job without one is known to be orphaned."""
+    if not job_id:
+        yield
+        return
+    done = threading.Event()
+
+    def beat() -> None:
+        while not done.wait(HEARTBEAT_SECONDS):
+            try:
+                update_job(open_db(), job_id, {})
+            except Exception as exc:  # noqa: BLE001 — the next beat tries again
+                logger.warning("[jobs] heartbeat failed: %s", type(exc).__name__)
+
+    threading.Thread(target=beat, name="job-heartbeat", daemon=True).start()
+    try:
+        yield
+    finally:
+        done.set()
 
 
 # Raw SQL for the worker — atomic claim of the oldest queued job. Concurrent

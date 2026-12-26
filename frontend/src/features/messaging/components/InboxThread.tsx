@@ -16,6 +16,7 @@ import { formatClockTime, threadTimeParts } from "../utils/inboxTime";
 import { bodyParagraphs, isLongBody } from "../utils/messageBody";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
+import { initialsOf } from "./OutreachDraft";
 import "../inbox.css";
 import { userFacingError } from "features/core/userFacingError";
 
@@ -97,6 +98,7 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
   const items = useMemo(() => thread?.items ?? [], [thread]);
   const title = conversation?.title || fallbackTitle || "Conversation";
   const isEmail = conversation?.kind === "email";
+  const senderOf = (item: InboxItem) => item.senderName || title;
 
   const setDraft = useCallback(
     (value: string) => {
@@ -247,6 +249,14 @@ const InboxThread: React.FC<InboxThreadProps> = ({ conversationId, fallbackTitle
                 >
                   {!item.isMine && item.groupStart && item.senderName && (conversation?.group || isEmail) ? (
                     <span className="om-sender">{item.senderName}</span>
+                  ) : null}
+                  {!item.isMine && (item.groupEnd || item.subject) ? (
+                    <InboxAvatar
+                      message
+                      name={senderOf(item)}
+                      initials={conversation?.group ? initialsOf(senderOf(item)) : (conversation?.initials ?? "")}
+                      url={conversation?.group ? null : conversation?.avatarUrl}
+                    />
                   ) : null}
                   <div className="om-bubble" title={sent ? sent.toLocaleString() : undefined}>
                     {item.subject ? <div className="om-bubble-subject">{item.subject}</div> : null}

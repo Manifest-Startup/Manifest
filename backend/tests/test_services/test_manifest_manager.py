@@ -1,5 +1,6 @@
-import pytest
 from unittest.mock import MagicMock, patch
+
+import pytest
 from app.managers.manifest_manager import ManifestManager
 
 ALL_PATCHES = {
@@ -100,17 +101,6 @@ def test_properties(manager):
     assert manager.ai_layer == 'test'
 
 def test_methods(manager):
-    # Patch all called methods to avoid side effects and test method calls
-    manager.bmc.update = MagicMock()
-    manager.similar_ideas.update = MagicMock()
-    manager.pitch_deck.update = MagicMock()
-    manager.product_requirements_document.update = MagicMock()
-    manager.update()
-    manager.bmc.update.assert_called_once()
-    manager.similar_ideas.update.assert_called_once()
-    manager.pitch_deck.update.assert_called_once()
-    manager.product_requirements_document.update.assert_called_once()
-
     manager.bmc.update_cost_breakdown = MagicMock(return_value='cost')
     assert manager.generate_cost_analysis() == 'cost'
 

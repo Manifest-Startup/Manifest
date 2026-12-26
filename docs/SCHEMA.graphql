@@ -373,6 +373,12 @@ type GenerationJob {
   errorMessage: String
   createdAt: String
   updatedAt: String
+
+  """Documents of this run that are drafted and saved."""
+  savedDocuments: [String!]!
+
+  """Documents that couldn't be drafted; see errorMessage."""
+  failedDocuments: [String!]!
 }
 
 type GithubAccount {
@@ -963,6 +969,21 @@ type KnowledgeConcept {
   why: String!
 }
 
+type KnowledgeConceptMatch {
+  label: String!
+  role: String!
+  roleLabel: String!
+
+  """How the concept was derived."""
+  why: String!
+  ideas: [KnowledgeSearchIdea!]!
+
+  """
+  How the person's own words connect it, e.g. 'nurse struggles with burnout'.
+  """
+  connections: [String!]!
+}
+
 type KnowledgeFact {
   id: String!
   subjectType: String!
@@ -988,6 +1009,24 @@ type KnowledgeIdeaRef {
   reason: String
 }
 
+type KnowledgeMatch {
+  ideaId: String!
+  title: String!
+
+  """
+  The sentence in `ideaKnowledgeGraph`'s passages (p1…, or a1… for an answer).
+  """
+  passageId: String!
+
+  """note or answer"""
+  kind: String!
+  text: String!
+
+  """Concepts in the search that this sentence is evidence for."""
+  concepts: [String!]!
+  score: Float!
+}
+
 type KnowledgePassage {
   id: String!
   kind: String!
@@ -1000,6 +1039,17 @@ type KnowledgeRelation {
   label: String!
   passageIds: [String!]!
   weight: Int!
+}
+
+type KnowledgeSearch {
+  query: String!
+  passages: [KnowledgeMatch!]!
+  concepts: [KnowledgeConceptMatch!]!
+}
+
+type KnowledgeSearchIdea {
+  ideaId: String!
+  title: String!
 }
 
 """What the landscape means for the idea."""
@@ -1454,6 +1504,7 @@ type Query {
   privacyStatus: PrivacyStatus!
   documentGuide(documentType: String!): DocumentGuide!
   generationJob(jobId: String!): GenerationJob
+  documentGeneration(ideaId: String!): GenerationJob
   patents: [Patent!]!
   pitchDeck(ideaId: String!): PitchDeckOutput!
   productRequirementsDocument(ideaId: String!): ProductRequirementsDocumentOutput!
@@ -1541,6 +1592,7 @@ type Query {
   adminVoiceTestRuns(limit: Int! = 50, scenario: String = null, emotion: String = null, passOnly: Boolean = null): [VoiceTestRun!]!
   adminVoiceTestStats(hours: Int! = 168): VoiceTestStats!
   vaultExport(sinceUpdatedAt: String = null, fingerprint: String = null): VaultExport!
+  searchKnowledge(query: String!, ideaId: String = null, limit: Int! = 8): KnowledgeSearch!
   ideaKnowledgeGraph(ideaId: String!): IdeaKnowledgeGraph
   vaultFiles(sinceUpdatedAt: String = null): VaultSyncPage!
   recall(query: String! = "", ideaId: String = null, limit: Int! = 8): [Memory!]!

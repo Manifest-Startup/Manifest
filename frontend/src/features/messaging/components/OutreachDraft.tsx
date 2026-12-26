@@ -331,6 +331,7 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
           {draft.reply ? (
             <div className="om-message" data-email={isEmail || undefined} data-start="true" data-end="true">
               <p className="om-sender">{name}</p>
+              <InboxAvatar message name={name} initials={initialsOf(name)} />
               <div className="om-bubble">
                 <div className="om-bubble-text">{draft.reply.replace(/<<<UNTRUSTED_(BEGIN|END):reply>>>/g, "").trim()}</div>
               </div>

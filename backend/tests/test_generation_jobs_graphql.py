@@ -102,3 +102,21 @@ async def test_only_owners_and_editors_can_generate():
         ):
             with pytest.raises(Exception, match="permission"):
                 await call()
+
+
+@pytest.mark.asyncio
+async def test_document_generation_says_how_it_is_going_to_people_with_access():
+    from app.graphql.schema import Query
+    from app.services.ideas import generation_jobs as jobs
+
+    db = _db(i1="owner")
+    info = _info(db)
+    job = jobs.create_job(
+        db, user_id="owner", idea_id="i1", document_types=["pitch_deck"], status="running"
+    )
+    jobs.update_job(db, job["id"], {"result": {"saved": ["pitch_deck"], "failed": []}})
+    with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="owner"):
+        run = await Query().document_generation(info, idea_id="i1")
+    assert (run.status, run.saved_documents, run.failed_documents) == ("running", ["pitch_deck"], [])
+    with patch("app.graphql.resolvers.documents.get_current_user_id", return_value="intruder"):
+        assert await Query().document_generation(info, idea_id="i1") is None

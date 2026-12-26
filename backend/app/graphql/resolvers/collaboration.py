@@ -1,6 +1,7 @@
 """GraphQL resolvers for idea collaborators, invitations and versions."""
 
-from datetime import datetime
+import asyncio
+import datetime
 from typing import Annotated, Optional
 
 import strawberry
@@ -24,7 +25,9 @@ from app.services.ideas.deck_share import DeckShareService
 from app.services.ideas.versioning_policy import VERSION_KIND_MANUAL
 
 
-async def after_restore(db, request, idea_id: str, user_id: str) -> None:
+async def after_restore(
+    db, request, idea_id: str, user_id: str, kept: frozenset[str] = frozenset()
+) -> None:
     """What follows a restored version, however it was asked for: the live note and documents."""
     try:
         row = (
@@ -35,10 +38,12 @@ async def after_restore(db, request, idea_id: str, user_id: str) -> None:
     from app.graphql.resolvers.ideas import _announce_to_live_note
 
     await _announce_to_live_note(request, idea_id, user_id, row.get("description"))
-    # The restored text is the idea now, so its documents follow it.
-    from app.graphql.resolvers.documents import _start_background_generation
+    # The restored text is the idea now: draft only the documents the version didn't bring.
+    from app.services.ideas import document_runs
+    from app.services.ideas.collaboration import VERSION_DOCUMENTS
 
-    _start_background_generation(idea_id, row.get("description"))
+    if not kept.issuperset(VERSION_DOCUMENTS):
+        await asyncio.to_thread(document_runs.start, idea_id, row.get("description"), skip=kept)
 
 
 @strawberry.type
@@ -358,6 +363,6 @@ class CollaborationMutation:
 
         service = create_collaboration_service(info.context["db"])
 
-        await service.restore_version(idea_id, version_id, user_id)
-        await after_restore(info.context["db"], info.context["request"], idea_id, user_id)
+        kept = await service.restore_version(idea_id, version_id, user_id)
+        await after_restore(info.context["db"], info.context["request"], idea_id, user_id, kept)
         return True

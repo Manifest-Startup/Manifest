@@ -25,6 +25,7 @@ The goal is to get the founder from idea to execution, so every idea should end 
 6. Tell the person what you wrote and what to check, then update their local vault (manifest-vault skill) if they keep one.
 
 ## Generate with Manifest
+- First `document_generation` (ideaId): it says whether the idea's documents are being drafted right now, which are already saved, and which failed and why. While it is running, wait for it instead of starting another run; saved documents stay, so never regenerate one the person hasn't asked to redo.
 - Several documents at once, durably: `enqueue_background_tasks` (ideaId, documentTypes, optional idempotencyKey) returns a job; poll `generation_job` with its jobId every few seconds until it finishes, and tell the person it's running meanwhile.
 - One document, waiting for it: `generate_pitch_deck`, `generate_product_requirements_document`, `generate_provisional_patent` (an optional `description` steers the result).
 - Business Model Canvas: `bmc_sections` reads it; `regenerate_bmc_section` (one section by sectionName) or `regenerate_all_bmc_sections` rebuilds it.

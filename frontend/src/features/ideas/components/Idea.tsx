@@ -60,10 +60,10 @@ import { useMessage } from "features/notifications/context/MessageContext";
 import { MarkdownDisplay } from './display/MarkdownDisplay';
 import { ProvisionalPatentDisplay } from './display/ProvisionalPatentDisplay';
 import { CostStructureDisplay, extractCostStructure } from './display/CostStructureDisplay';
-import { DocumentLines, type DocumentGenerationState } from './display/DocumentGenerationNotice';
+import { DocumentLines } from './display/DocumentGenerationNotice';
 import DocumentEmptyState, { type AiKeyState } from './display/DocumentEmptyState';
 import { bridgeKnown } from 'features/voice/bridgeKnown';
-import { subscribeToIdeaPublished } from '../events/ideaPublishEvents';
+import { useDocumentGeneration, type GeneratedDocumentKey } from '../hooks/useDocumentGeneration';
 
 // Utils
 import { logError, createLogger } from 'features/core/logError';
@@ -135,26 +135,6 @@ interface IdeaType {
   similarIdeas?: string;
   createdAt?: string;
 }
-
-type GeneratedDocumentKey =
-  | 'business-model-canvas'
-  | 'pitch-deck'
-  | 'product-requirements-document'
-  | 'patent';
-
-interface DocumentGenerationSession {
-  baselines: Record<GeneratedDocumentKey, string | null>;
-  expiresAt: number;
-  startedAt: number;
-}
-
-const DOCUMENT_GENERATION_TIMEOUT_MS = 6 * 60 * 1000;
-const GENERATED_DOCUMENT_KEYS: GeneratedDocumentKey[] = [
-  'business-model-canvas',
-  'pitch-deck',
-  'product-requirements-document',
-  'patent',
-];
 
 const documentSignature = (value?: string | null) => {
   if (typeof value !== 'string') {
@@ -275,19 +255,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   // contentRef holds the current editor content
   const contentRef = useRef<string>("");
   const [content, setContent] = useState("");
-  const refetchTimeoutsRef = useRef<number[]>([]);
   const currentIdeaIdRef = useRef<string | null>(currentIdeaId);
-  const [documentGenerationSessions, setDocumentGenerationSessions] = useState<Record<string, DocumentGenerationSession>>({});
-  const currentDocumentSession = currentIdeaId ? documentGenerationSessions[currentIdeaId] : undefined;
   const shouldLoadDocumentPayload = Boolean(
     currentIdeaId &&
       (ideaAspect === 'business-model-canvas' ||
         ideaAspect === 'cost-structure' ||
         ideaAspect === 'pitch-deck' ||
         ideaAspect === 'product-requirements-document' ||
-        ideaAspect === 'patent' ||
-        currentDocumentSession)
+        ideaAspect === 'patent')
   );
+
+  const generation = useDocumentGeneration(currentIdeaId, shouldLoadDocumentPayload);
 
   // Bring-your-own-key: without a key nothing is drafted, so the document tabs ask for one
   // (and never show a "Generating…" notice that cannot finish).
@@ -321,33 +299,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
 
   // Add a flag to track when we're switching ideas
   const isSwitchingRef = useRef(false);
-
-  const clearScheduledRefetches = () => {
-    refetchTimeoutsRef.current.forEach((timeoutId) => window.clearTimeout(timeoutId));
-    refetchTimeoutsRef.current = [];
-  };
-
-  const scheduleDocumentRefetches = () => {
-    clearScheduledRefetches();
-
-    // Full document generation can take several minutes depending on model latency, so keep
-    // checking for the whole generation window (DOCUMENT_GENERATION_TIMEOUT_MS).
-    [5000, 15000, 30000, 60000, 120000, 180000, 270000, 360000].forEach((delay) => {
-      const timeoutId = window.setTimeout(() => {
-        const activeIdeaId = currentIdeaIdRef.current;
-        if (activeIdeaId) {
-          logIdea(`Refetch after document generation (${delay / 1000}s)`);
-          void client.query({
-            query: GET_IDEA_DOCUMENTS,
-            variables: { ideaId: activeIdeaId },
-            fetchPolicy: "network-only",
-          });
-        }
-      }, delay);
-
-      refetchTimeoutsRef.current.push(timeoutId);
-    });
-  };
 
   // Fetch the current idea's data from the backend using the useGetIdeaByIdQuery hook
   const { data: ideaCoreData, loading: isFetching, refetch } = useSafeQuery(GET_IDEA_CORE, {
@@ -493,67 +444,17 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     }
   }, [currentIdeaId, ideaData?.idea?.ideaId, ideaData?.idea?.similarIdeas]);
 
-  const startDocumentGenerationTracking = (ideaId: string) => {
-    const snapshot = ideaSnapshotRef.current;
-
-    setDocumentGenerationSessions((previous) => ({
-      ...previous,
-      [ideaId]: {
-        startedAt: Date.now(),
-        expiresAt: Date.now() + DOCUMENT_GENERATION_TIMEOUT_MS,
-        baselines: {
-          'business-model-canvas': documentSignature(snapshot?.businessModelCanvas),
-          'pitch-deck': documentSignature(snapshot?.pitchDeck),
-          'product-requirements-document': documentSignature(snapshot?.productRequirementsDocument),
-          patent: documentSignature(snapshot?.provisionalPatent),
-        },
-      },
-    }));
+  const documentText: Record<GeneratedDocumentKey, string | null | undefined> = {
+    business_model_canvas: ideaData?.idea?.businessModelCanvas,
+    pitch_deck: ideaData?.idea?.pitchDeck,
+    product_requirements_document: ideaData?.idea?.productRequirementsDocument,
+    provisional_patent: ideaData?.idea?.provisionalPatent,
   };
+  const getDocumentGenerationState = (key: GeneratedDocumentKey) =>
+    aiKey === 'missing' ? null : generation.stateFor(key, Boolean(documentText[key]?.trim()));
 
-  const getPendingDocuments = (
-    session: DocumentGenerationSession | undefined,
-    idea: IdeaType | null | undefined
-  ): GeneratedDocumentKey[] => {
-    if (!session || Date.now() >= session.expiresAt) {
-      return [];
-    }
-
-    return GENERATED_DOCUMENT_KEYS.filter((documentKey) => {
-      const baseline = session.baselines[documentKey];
-
-      const currentSignature =
-        documentKey === 'business-model-canvas'
-          ? documentSignature(idea?.businessModelCanvas)
-          : documentKey === 'pitch-deck'
-            ? documentSignature(idea?.pitchDeck)
-            : documentKey === 'product-requirements-document'
-              ? documentSignature(idea?.productRequirementsDocument)
-              : documentSignature(idea?.provisionalPatent);
-
-      return baseline === currentSignature;
-    });
-  };
-
-  const pendingGeneratedDocuments = getPendingDocuments(
-    currentDocumentSession,
-    (ideaData?.idea as IdeaType | undefined) || null
-  );
-
-  const getDocumentGenerationState = (documentKey: GeneratedDocumentKey): DocumentGenerationState | null => {
-    if (aiKey === 'missing' || !currentDocumentSession || !pendingGeneratedDocuments.includes(documentKey)) {
-      return null;
-    }
-
-    return {
-      startedAt: currentDocumentSession.startedAt,
-      pendingDocuments: pendingGeneratedDocuments,
-      mode: currentDocumentSession.baselines[documentKey] ? 'refresh' : 'initial',
-    };
-  };
-
-  // "Generate" on an empty document (e.g. right after adding a key): draft every document
-  // from the saved note, the same run a note edit starts.
+  // "Generate" on an empty document (e.g. right after adding a key): draft the documents
+  // this idea is missing from the saved note. The ones it has stay as they are.
   const noteForGeneration = ideaData?.idea?.description || contentRef.current;
   const draftWithLocalAgent = async (ideaId: string, documentTitle: string) => {
     const ideaTitle = htmlToPlainText(ideaData?.idea?.title) || 'Untitled idea';
@@ -569,7 +470,7 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         },
       );
       if (failed) throw new Error(failed);
-      scheduleDocumentRefetches();
+      await generation.refreshDocuments();
       setMessage(`The ${documentTitle} is drafted.`, 'success');
     } catch (error) {
       logError('Local agent draft failed', error, { ideaId });
@@ -580,21 +481,26 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     currentIdeaId && hasMeaningfulHtml(noteForGeneration || '')
       ? async () => {
           try {
-            await runBackgroundTasks({
-              variables: { ideaId: currentIdeaId, description: noteForGeneration as string },
+            const started = await generation.track(async () => {
+              const { data } = await runBackgroundTasks({
+                variables: { ideaId: currentIdeaId, description: noteForGeneration as string },
+              });
+              return Boolean((data as { runBackgroundTasks?: boolean } | undefined)?.runBackgroundTasks);
             });
-            startDocumentGenerationTracking(currentIdeaId);
-            scheduleDocumentRefetches();
+            if (!started) {
+              setMessage("Nothing is connected to draft with. Check Account → AI & sign-in.", 'error');
+            }
           } catch (error) {
             logError('Failed to start document generation', error, { ideaId: currentIdeaId });
             setMessage("Couldn't start drafting. Try again.", 'error');
           }
         }
       : undefined;
-  const emptyStateFor = (title: string) => (
+  const emptyStateFor = (title: string, key: GeneratedDocumentKey) => (
     <DocumentEmptyState
       title={title}
       aiKey={aiKey}
+      problem={generation.problemFor(key)}
       onGenerate={
         openAiKey === 'missing' && localAgent && currentIdeaId && generateDocuments
           ? () => void draftWithLocalAgent(currentIdeaId, title)
@@ -602,20 +508,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       }
     />
   );
-
-  const startDocumentGenerationTrackingRef = useRef(startDocumentGenerationTracking);
-  const scheduleDocumentRefetchesRef = useRef(scheduleDocumentRefetches);
-  startDocumentGenerationTrackingRef.current = startDocumentGenerationTracking;
-  scheduleDocumentRefetchesRef.current = scheduleDocumentRefetches;
-
-  useEffect(() => {
-    return subscribeToIdeaPublished((publishedIdeaId) => {
-      if (publishedIdeaId === currentIdeaIdRef.current) {
-        startDocumentGenerationTrackingRef.current(publishedIdeaId);
-        scheduleDocumentRefetchesRef.current();
-      }
-    });
-  }, []);
 
   // -------------------- Editor Setup --------------------
   // debouncedSave is a debounced function that saves the editor content to the backend
@@ -662,8 +554,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
         // ✅ Remember the last successfully saved version so we can
         // detect unsaved local edits later and avoid overwriting them
         lastSavedRef.current = { content, ideaId };
-        startDocumentGenerationTracking(ideaId);
-        scheduleDocumentRefetches();
       } catch (error) {
         logError("Failed to patch idea content", error, { content: contentRef.current, ideaId: currentIdeaId });
         setMessage("Couldn't save your changes. Try again.", "error");
@@ -694,26 +584,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
   useEffect(() => {
     editorStatusVar('idle');
   }, [currentIdeaId, ideaAspect]);
-
-  useEffect(() => {
-    if (!currentIdeaId || !currentDocumentSession) {
-      return;
-    }
-
-    if (pendingGeneratedDocuments.length > 0) {
-      return;
-    }
-
-    setDocumentGenerationSessions((previous) => {
-      if (!previous[currentIdeaId]) {
-        return previous;
-      }
-
-      const nextSessions = { ...previous };
-      delete nextSessions[currentIdeaId];
-      return nextSessions;
-    });
-  }, [currentDocumentSession, currentIdeaId, pendingGeneratedDocuments.length]);
 
   // Add local state for the title
   const [title, setTitle] = useState("");
@@ -862,7 +732,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
       debouncedSave.cancel();
       throttledTitleSave.cancel();
       debouncedResearch.cancel();
-      clearScheduledRefetches();
     };
   }, [debouncedSave, throttledTitleSave, debouncedResearch]);
 
@@ -882,7 +751,6 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
     debouncedSave.cancel();
     throttledTitleSave.cancel();
     debouncedResearch.cancel();
-    clearScheduledRefetches();
 
     // 3️⃣ Reset local editor state for the new idea
     // NOTE: Don't update lastSavedRef.current.ideaId here - let the content loading
@@ -1157,8 +1025,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
             <Suspense fallback={<DocumentLines label="Opening idea…" />}>
               <BusinessModelCanvasDisplay
                 content={ideaData?.idea?.businessModelCanvas}
-              emptyState={emptyStateFor("Business model canvas")}
-                generationState={getDocumentGenerationState('business-model-canvas')}
+              emptyState={emptyStateFor("Business model canvas", "business_model_canvas")}
+                generationState={getDocumentGenerationState('business_model_canvas')}
               />
             </Suspense>
           ) : ideaAspect === 'cost-structure' ? (
@@ -1168,16 +1036,16 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
               return (
                 <CostStructureDisplay
                   cost={costData}
-                  emptyState={emptyStateFor("Cost structure")}
-                  generationState={getDocumentGenerationState('business-model-canvas')}
+                  emptyState={emptyStateFor("Cost structure", "business_model_canvas")}
+                  generationState={getDocumentGenerationState('business_model_canvas')}
                 />
               );
             })()
           ) : ideaAspect === 'pitch-deck' ? (
             <MarkdownDisplay 
               content={ideaData?.idea?.pitchDeck} 
-              emptyState={emptyStateFor("Pitch deck")}
-              generationState={getDocumentGenerationState('pitch-deck')}
+              emptyState={emptyStateFor("Pitch deck", "pitch_deck")}
+              generationState={getDocumentGenerationState('pitch_deck')}
               title="Pitch deck"
               variant="pitch-deck"
               documentType="pitch_deck"
@@ -1186,8 +1054,8 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           ) : ideaAspect === 'product-requirements-document' ? (
             <MarkdownDisplay 
               content={ideaData?.idea?.productRequirementsDocument} 
-              emptyState={emptyStateFor("Product requirements document")}
-              generationState={getDocumentGenerationState('product-requirements-document')}
+              emptyState={emptyStateFor("Product requirements document", "product_requirements_document")}
+              generationState={getDocumentGenerationState('product_requirements_document')}
               title="Product requirements document"
               variant="prd"
               documentType="product_requirements_document"
@@ -1198,8 +1066,9 @@ export const Idea: React.FC<IdeaProps> = ({ panelActions }) => {
           ) : ideaAspect === 'patent' ? (
             <ProvisionalPatentDisplay
               ideaId={currentIdeaId}
-              emptyState={emptyStateFor("Provisional patent application")}
-              generationState={getDocumentGenerationState('patent')}
+              draft={ideaData?.idea?.provisionalPatent}
+              emptyState={emptyStateFor("Provisional patent application", "provisional_patent")}
+              generationState={getDocumentGenerationState('provisional_patent')}
             />
           ) : (
             <div className="flex flex-col gap-6">

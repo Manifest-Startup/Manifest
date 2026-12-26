@@ -1,8 +1,6 @@
 """GraphQL resolvers for generated documents (pitch deck, PRD, provisional patent) and generation jobs."""
 
 import asyncio
-import threading
-import time
 
 import strawberry
 from app.auth.current_user import get_current_user_id
@@ -17,93 +15,13 @@ from app.graphql.types.documents import (
     SavedDocument,
     _to_generation_job,
 )
-from app.services.ai.credentials import MissingOpenAIKeyError, start_thread_with_current_key
+from app.services.ai.credentials import MissingOpenAIKeyError
 from app.services.documents import authored
 from app.services.documents.legacy_templates import without_template
 from app.services.documents.patents import list_patent_drafts
+from app.services.ideas import document_runs
 from app.services.ideas import generation_jobs as job_service
 from app.utils.logger import logger
-
-
-def _generate_documents_for_idea(idea_id: str, description: str):
-    """Generate all documents (BMC, pitch deck, PRD, patent) for an idea using AI and save to DB."""
-    from app.services.ideas.document_generation import generate_background_tasks
-
-    generate_background_tasks(description, idea_id)
-
-
-# Latest edit wins: one generation runs per idea at a time, and saves made while it runs
-# collapse into a single follow-up run with the newest description. Without this, every
-# autosave started its own run and an older description could finish last and overwrite
-# the documents with stale content.
-#
-# Autosave fires every few seconds while someone types, and a run regenerates every
-# document with AI. So a run starts at most once per GENERATION_MIN_INTERVAL_SECONDS per
-# idea: the first save starts at once (a new idea gets its documents straight away),
-# later saves inside the window collapse into one trailing run with the newest text, and
-# a description identical to the one last generated starts nothing.
-GENERATION_MIN_INTERVAL_SECONDS = 60.0
-_generation_lock = threading.Lock()
-_pending_generation: dict[str, str] = {}
-_running_generation: set[str] = set()
-_last_generation_started: dict[str, float] = {}
-_last_generated_description: dict[str, str] = {}
-_sleep = time.sleep
-_clock = time.monotonic
-
-
-def _drain_generation(idea_id: str) -> None:
-    while True:
-        with _generation_lock:
-            started = _last_generation_started.get(idea_id)
-            wait = 0.0 if started is None else started + GENERATION_MIN_INTERVAL_SECONDS - _clock()
-            if wait <= 0:
-                description = _pending_generation.pop(idea_id, None)
-                if description is None or description == _last_generated_description.get(idea_id):
-                    _running_generation.discard(idea_id)
-                    return
-                if len(_last_generation_started) > 10_000:
-                    _last_generation_started.clear()
-                    _last_generated_description.clear()
-                _last_generation_started[idea_id] = _clock()
-                _last_generated_description[idea_id] = description
-        if wait > 0:
-            _sleep(wait)
-            continue
-        try:
-            _generate_documents_for_idea(idea_id, description)
-        except Exception as exc:  # noqa: BLE001 — keep draining newer edits
-            logger.error(f"[documents] generation failed for idea {idea_id}: {exc}")
-            with _generation_lock:  # let the next save retry the same text
-                _last_generated_description.pop(idea_id, None)
-
-
-def _start_background_generation(idea_id: str, description: str | None) -> bool:
-    """Regenerate an idea's documents in the background when a description is present.
-
-    Throttled per idea (see ``GENERATION_MIN_INTERVAL_SECONDS``); call it from a worker
-    thread, since starting a run looks up the person's OpenAI key.
-    """
-    if not description or not description.strip():
-        return False
-
-    with _generation_lock:
-        if idea_id not in _running_generation and description == _last_generated_description.get(
-            idea_id
-        ):
-            return False  # nothing changed since the last run
-        _pending_generation[idea_id] = description
-        if idea_id in _running_generation:
-            return True
-        _running_generation.add(idea_id)
-    try:
-        start_thread_with_current_key(_drain_generation, idea_id)
-    except Exception:
-        with _generation_lock:
-            _running_generation.discard(idea_id)
-            _pending_generation.pop(idea_id, None)
-        raise
-    return True
 
 
 def _ai_manager(description: str):
@@ -177,7 +95,7 @@ class DocumentsQuery:
     @strawberry.field
     async def generation_job(self, info: strawberry.Info, job_id: str) -> GenerationJob | None:
         """Status of a document-generation job from ``enqueueBackgroundTasks``: queued, running,
-        completed or failed. Poll every 10-20 seconds until it finishes.
+        succeeded or failed. Poll every 10-20 seconds until it finishes.
 
         Only the job's owner can read it; returns null for a missing or
         not-owned job.
@@ -190,6 +108,22 @@ class DocumentsQuery:
         if owner and owner != user_id:
             return None
         return _to_generation_job(job)
+
+    @strawberry.field
+    async def document_generation(
+        self, info: strawberry.Info, idea_id: str
+    ) -> GenerationJob | None:
+        """Whether an idea's documents are being drafted now (queued, running) and how the last
+        drafting ended (succeeded, failed): which are saved, which failed and why. Null when
+        nothing was ever drafted here. Check it before starting another run."""
+        from app.services.ideas.collaboration import create_collaboration_service
+
+        user_id = str(get_current_user_id(info.context["request"]))
+        db = info.context["db"]
+        if not await create_collaboration_service(db).check_access(idea_id, user_id, "view"):
+            return None
+        job = await asyncio.to_thread(document_runs.latest_run, db, idea_id)
+        return _to_generation_job(job) if job else None
 
     @strawberry.field
     async def patents(self, info: strawberry.Info) -> list[Patent]:
@@ -450,9 +384,20 @@ class DocumentsMutation:
     async def run_background_tasks(
         self, info: strawberry.Info, idea_id: str, description: str
     ) -> bool:
-        """Trigger asynchronous background tasks that were previously exposed via REST (POST /api/idea/{idea_id}/background-tasks)."""
+        """Draft the documents an idea is still missing, in the background; when it has them all,
+        draft them again from this description. False: no AI is connected to draft with.
+        ``documentGeneration`` says how it is going."""
         await _require_idea_editor(info, idea_id)
-        return _start_background_generation(idea_id, description)
+        missing = await asyncio.to_thread(
+            document_runs.missing_documents, info.context["db"], idea_id
+        )
+        return await asyncio.to_thread(
+            document_runs.start,
+            idea_id,
+            description,
+            missing_only=bool(missing),
+            redo=not missing,
+        )
 
     @strawberry.mutation
     async def enqueue_background_tasks(

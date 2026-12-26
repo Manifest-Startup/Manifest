@@ -9,7 +9,6 @@ from typing import Any
 
 import strawberry
 from app.auth.current_user import get_current_user_id
-from app.graphql.resolvers.documents import _start_background_generation
 from app.graphql.resolvers.shared import (
     _coerce_datetime,
     _get_ai_cache,
@@ -38,6 +37,7 @@ from app.graphql.types.ideas import (
     VoteResult,
 )
 from app.services.documents.legacy_templates import without_template
+from app.services.ideas import document_runs
 from app.utils.logger import logger
 
 
@@ -545,7 +545,7 @@ class IdeasMutation:
             raise Exception("Failed to create idea")
 
         idea_id = inserted[0].get("idea_id", data["idea_id"])
-        _start_background_generation(idea_id, description)
+        await asyncio.to_thread(document_runs.start, idea_id, description)
 
         idea_fields = {field.name for field in Idea.__dataclass_fields__.values()}
         return Idea(**{k: v for k, v in inserted[0].items() if k in idea_fields})
@@ -617,11 +617,9 @@ class IdeasMutation:
         except Exception:  # cache invalidation must never fail the mutation
             pass
 
-        # Throttled per idea (documents._start_background_generation); a new run looks up
-        # the person's OpenAI key, so start it from a worker thread.
-        await asyncio.to_thread(
-            _start_background_generation, idea_id, update_data.get("description")
-        )
+        # Throttled per idea (document_runs); a new run looks up the person's OpenAI key, so
+        # start it from a worker thread.
+        await asyncio.to_thread(document_runs.start, idea_id, update_data.get("description"))
 
         title_changed = "title" in update_data
         if title_changed or description_changed:

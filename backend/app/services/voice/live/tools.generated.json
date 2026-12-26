@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "dc4732ade383cd76e5082c8eb8a66eb7f02976962419b54d4249ddbcec989a62",
+ "catalog_sha256": "3f9cf5b39eea2d9e155ed4e698d38fa1abe47617621406022d1df03c941723af",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -1946,6 +1946,39 @@
    }
   },
   {
+   "name": "document_generation",
+   "title": "Document generation",
+   "description": "Whether an idea's documents are being drafted now (queued, running) and how the last drafting ended (succeeded, failed): which are saved, which failed and why. Null when nothing was ever drafted here. Check it before starting another run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Document generation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   },
+   "_call": {
+    "via": "graphql",
+    "field": "documentGeneration",
+    "document": "query DocumentGeneration($ideaId: String!) { documentGeneration(ideaId: $ideaId) { id status documentTypes ideaId errorMessage createdAt updatedAt savedDocuments failedDocuments } }",
+    "variables": [
+     "ideaId"
+    ]
+   }
+  },
+  {
    "name": "document_guide",
    "title": "Document guide",
    "description": "Manifest's own instructions for writing a document yourself (business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas). Use it when the person has no OpenAI key: write the document following it, then save_idea_document.",
@@ -2746,7 +2779,7 @@
   {
    "name": "generation_job",
    "title": "Generation job",
-   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, completed or failed. Poll every 10-20 seconds until it finishes.",
+   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, succeeded or failed. Poll every 10-20 seconds until it finishes.",
    "inputSchema": {
     "type": "object",
     "properties": {
@@ -2769,7 +2802,7 @@
    "_call": {
     "via": "graphql",
     "field": "generationJob",
-    "document": "query GenerationJob($jobId: String!) { generationJob(jobId: $jobId) { id status documentTypes ideaId errorMessage createdAt updatedAt } }",
+    "document": "query GenerationJob($jobId: String!) { generationJob(jobId: $jobId) { id status documentTypes ideaId errorMessage createdAt updatedAt savedDocuments failedDocuments } }",
     "variables": [
      "jobId"
     ]

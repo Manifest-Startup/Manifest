@@ -13,6 +13,8 @@ import { PdfViewerWrapper } from "./PdfViewerWrapper";
 
 interface ProvisionalPatentDisplayProps {
   ideaId?: string | null;
+  /** The idea's saved draft, shown while the PDFs load or when they aren't yours to open. */
+  draft?: string | null;
   generationState?: DocumentGenerationState | null;
   /** Shown when there is no draft and nothing is generating. */
   emptyState?: React.ReactNode;
@@ -27,7 +29,7 @@ type PatentTab = {
 
 export const ProvisionalPatentDisplay: React.FC<
   ProvisionalPatentDisplayProps
-> = ({ ideaId, generationState, emptyState }) => {
+> = ({ ideaId, draft, generationState, emptyState }) => {
   const { data, error, loading } = useSafeQuery(GET_PROVISIONAL_PATENT, {
     variables: { ideaId },
     skip: !ideaId,
@@ -75,7 +77,7 @@ export const ProvisionalPatentDisplay: React.FC<
     Boolean(patent?.provisionalPatent) &&
     tabs.length === 0;
 
-  if (loading && !patent) return <DocumentLines label="Opening the draft…" />;
+  if (loading && !patent && !draft) return <DocumentLines label="Opening the draft…" />;
 
   if (!tabs.length) {
     return (
@@ -88,7 +90,7 @@ export const ProvisionalPatentDisplay: React.FC<
           />
         ) : null}
         <MarkdownDisplay
-          content={patent?.provisionalPatent}
+          content={patent?.provisionalPatent || draft}
           generationState={generationState}
           title="Provisional patent application"
           emptyState={emptyState}

@@ -1430,6 +1430,31 @@
    }
   },
   {
+   "name": "document_generation",
+   "title": "Document generation",
+   "description": "Whether an idea's documents are being drafted now (queued, running) and how the last drafting ended (succeeded, failed): which are saved, which failed and why. Null when nothing was ever drafted here. Check it before starting another run.",
+   "inputSchema": {
+    "type": "object",
+    "properties": {
+     "ideaId": {
+      "type": "string",
+      "description": "Idea id (ideaId) from `ideas`, `universal_search` or `create_idea`."
+     }
+    },
+    "additionalProperties": false,
+    "required": [
+     "ideaId"
+    ]
+   },
+   "annotations": {
+    "title": "Document generation",
+    "readOnlyHint": true,
+    "destructiveHint": false,
+    "idempotentHint": true,
+    "openWorldHint": false
+   }
+  },
+  {
    "name": "document_guide",
    "title": "Document guide",
    "description": "Manifest's own instructions for writing a document yourself (business_model_canvas, pitch_deck, product_requirements_document, provisional_patent, similar_ideas). Use it when the person has no OpenAI key: write the document following it, then save_idea_document.",
@@ -2025,7 +2050,7 @@
   {
    "name": "generation_job",
    "title": "Generation job",
-   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, completed or failed. Poll every 10-20 seconds until it finishes.",
+   "description": "Status of a document-generation job from `enqueue_background_tasks`: queued, running, succeeded or failed. Poll every 10-20 seconds until it finishes.",
    "inputSchema": {
     "type": "object",
     "properties": {

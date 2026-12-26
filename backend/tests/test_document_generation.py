@@ -62,13 +62,12 @@ class TestBackgroundTaskGeneration:
         db_cm, conn, cursor = _mock_db_connection()
 
         with _patched_manager() as mock_manager, \
-             patch("app.services.ideas.document_generation.logger.error") as mock_error, \
              patch("app.services.ideas.document_generation.get_db_connection", return_value=db_cm), \
              patch("app.services.documents.patent_pdf.generate_specification_pdf"), \
              patch("app.services.documents.patent_pdf.fill_coversheet_with_pypdf"), \
              patch("app.services.documents.provisional_patent.ProvisionalPatent") as mock_patent_cls, \
              patch("app.services.ideas.document_generation.upload_pdf_to_supabase_storage", return_value=None):
-            mock_manager.update.side_effect = Exception("AI service down")
+            mock_manager.bmc.update.side_effect = Exception("AI service down")
             mock_manager.get_similar_ideas.return_value = None
             mock_manager.bmc.summary = None
             mock_manager.generate_pitch_deck.return_value = None
@@ -78,8 +77,9 @@ class TestBackgroundTaskGeneration:
             mock_patent.generate.return_value = _patent_markdown()
             mock_patent_cls.return_value = mock_patent
 
-            generate_background_tasks("test description", "idea-1")
-            mock_error.assert_any_call("Error during manifest_manager.update(): AI service down")
+            failed = generate_background_tasks("test description", "idea-1")
+            # The others failing never costs the one that was drafted.
+            assert "business_model_canvas" in failed and "provisional_patent" not in failed
             assert cursor.execute.called
             conn.commit.assert_called()
 
@@ -105,7 +105,7 @@ class TestBackgroundTaskGeneration:
             generate_background_tasks("A platform for connecting mentors with students", "idea-1")
 
         mock_manager.set_idea.assert_called()
-        mock_manager.update.assert_called_once()
+        mock_manager.bmc.update.assert_called_once()
         mock_manager.generate_pitch_deck.assert_called_once()
         mock_manager.generate_product_requirements_document.assert_called_once()
         assert cursor.execute.called
