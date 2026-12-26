@@ -1,12 +1,13 @@
-/* The note's voice dock (NoteDictationOrb): one black capsule with the dictation mic and the
-   Manifest voice orb, bottom right of the note — the same corner and edge as the app-wide
-   Voice pill, so voice lives in one place on every page. It stays put while the note scrolls. */
+/* The voice dock (VoiceDock): one black capsule with the dictation mic and the Manifest voice
+   orb, in the same corner of every page. --voice-dock-bottom also lines it up with the
+   message box in a conversation. */
+:root { --voice-dock-bottom: 34px; }
 .manifest-dictation {
-  position: absolute;
-  z-index: 20;
-  /* Just outside the 720px reading column on wide screens, inside the gutter otherwise. */
-  right: max(16px, calc((100% - 720px) / 2 - 84px));
-  bottom: max(20px, env(safe-area-inset-bottom, 0px));
+  position: fixed;
+  z-index: 45;
+  right: max(24px, env(safe-area-inset-right, 0px));
+  /* While the privacy banner is up, just above it. */
+  bottom: calc(max(var(--voice-dock-bottom), env(safe-area-inset-bottom, 0px)) + var(--privacy-banner-space, 0px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
@@ -30,7 +31,7 @@
     0 12px 32px -12px rgba(0, 0, 0, 0.55);
   transition: box-shadow 0.08s linear;
 }
-/* Iridescent edge, the same as the Voice pill. */
+/* Iridescent edge, like Apple's Apple Intelligence pill. */
 .manifest-dictation__dock::before {
   content: "";
   position: absolute;
@@ -141,11 +142,9 @@
 .manifest-dictation__problem a { color: var(--read-link, #0071e3); }
 
 @media (max-width: 640px) {
-  /* Thumb reach on phones: above the save status. */
-  .manifest-dictation {
-    right: 16px;
-    bottom: max(56px, calc(env(safe-area-inset-bottom, 0px) + 16px));
-  }
+  /* Thumb reach on phones: above the save status and the message box. */
+  :root { --voice-dock-bottom: calc(env(safe-area-inset-bottom, 0px) + 96px); }
+  .manifest-dictation { right: 16px; }
   .manifest-dictation__orb,
   .manifest-dictation__agent { width: 44px; height: 44px; }
 }

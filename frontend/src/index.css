@@ -3621,7 +3621,7 @@ a.manifest-related-row:focus-visible .manifest-related-arrow { opacity: 1; trans
 .manifest-similar-panel .manifest-source { animation: none; }
 .manifest-related.manifest-similar-panel { height: 100%; background: var(--bg-primary); }
 .manifest-similar-panel .manifest-related-header { background: var(--bg-primary); padding-left: 28px; }
-.manifest-similar-panel .manifest-related-body { padding: 4px 24px 40px 28px; }
+.manifest-similar-panel .manifest-related-body { padding: 4px 24px 104px 28px; }
 .manifest-similar-panel .manifest-related-title {
   color: var(--read-text); font-family: var(--read-sans); font-size: var(--read-size); font-weight: 600; letter-spacing: var(--read-tracking);
 }

@@ -22,7 +22,7 @@ describe('AppShortcuts', () => {
     fireEvent.keyDown(window, { key: '?' });
     expect(await screen.findByRole('dialog', { name: 'Keyboard shortcuts' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.getByText('Talk to Manifest (voice)')).toBeInTheDocument();
-    expect(screen.getByText('Dictate into the note (Esc stops)')).toBeInTheDocument();
+    expect(screen.getByText('Dictate at the cursor (Esc stops)')).toBeInTheDocument();
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'Keyboard shortcuts' })).toBeNull();
   });

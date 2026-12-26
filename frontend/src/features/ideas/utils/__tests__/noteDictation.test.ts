@@ -7,6 +7,7 @@ import {
   onDictationTargetChange,
   registerDictationTarget,
   startDictation,
+  trackDictationFocus,
 } from "../noteDictation";
 
 function makeEditor(html = "<p>Cold chain</p>") {
@@ -71,5 +72,43 @@ describe("note dictation", () => {
     expect(seen).toEqual([false, true, false]);
     off();
     editor.destroy();
+  });
+});
+
+describe("dictation outside a note", () => {
+  const stops: Array<() => void> = [];
+  beforeEach(() => {
+    document.body.innerHTML = '<input type="password" id="secret"><input id="search" type="search"><textarea data-dictation id="reply"></textarea>';
+    stops.push(trackDictationFocus());
+  });
+  afterEach(() => stops.splice(0).forEach((stop) => stop()));
+  const field = (id: string) => document.getElementById(id) as HTMLTextAreaElement;
+
+  it("writes into the message box as if typed, and carries on after it is sent", () => {
+    const typed: string[] = [];
+    field("reply").addEventListener("input", () => typed.push(field("reply").value));
+    field("reply").value = "Hi.";
+    field("reply").setSelectionRange(3, 3);
+    const writer = startDictation()!;
+    writer.interim("see you");
+    writer.commit("See you Friday.");
+    expect(typed).toEqual(["Hi. see you", "Hi. See you Friday."]);
+    field("reply").value = ""; // sent
+    writer.commit("One more thing.");
+    expect(field("reply").value).toBe("One more thing.");
+    writer.end();
+    writer.commit("ignored");
+    expect(field("reply").value).toBe("One more thing.");
+  });
+
+  it("prefers the text box last used, and never a password", () => {
+    field("search").focus();
+    field("search").blur();
+    startDictation()!.commit("tide");
+    expect(field("search").value).toBe("tide");
+    field("reply").remove();
+    field("search").remove();
+    field("secret").focus();
+    expect(startDictation()).toBeNull();
   });
 });

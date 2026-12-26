@@ -3,10 +3,11 @@ import { Plugin, PluginKey, type Transaction } from "@tiptap/pm/state";
 import { Decoration, DecorationSet } from "@tiptap/pm/view";
 
 /**
- * Dictation into the open note: spoken words are written at the cursor as they arrive.
+ * Dictation: spoken words are written at the cursor as they arrive.
  *
- * The note editor registers itself as the target; the voice orb asks for a writer and
- * feeds it transcript pieces. Words still being heard (`interim`) show in a lighter colour
+ * The open note registers itself as the target. Anywhere else, words go to the text box last
+ * used on the page, or the one marked `data-dictation` (a conversation's message box). The
+ * voice dock asks for a writer and feeds it transcript pieces. Words still being heard (`interim`) show in a lighter colour
  * and are replaced once the sentence is final (`commit`). Other people's edits (live notes)
  * move the dictation point along with them.
  */
@@ -86,11 +87,82 @@ export function onDictationTargetChange(listener: (available: boolean) => void):
   return () => listeners.delete(listener);
 }
 
-/** A writer at the note's cursor, or null when no note is open for editing. */
-export function startDictation(): DictationWriter | null {
-  const editor = target;
-  if (!editor || editor.isDestroyed || !editor.isEditable) return null;
+type TextField = HTMLInputElement | HTMLTextAreaElement;
 
+const TEXT_FIELD = "textarea, input:not([type]), input[type=text], input[type=search]";
+
+const usableField = (node: Element | null | undefined): TextField | null => {
+  const field = node?.isConnected && node.matches(TEXT_FIELD) ? (node as TextField) : null;
+  return field && !field.disabled && !field.readOnly ? field : null;
+};
+
+/** The rich text editor around this element, if there is one (Tiptap keeps itself on its node). */
+const usableEditor = (node: Element | null | undefined): Editor | null => {
+  const dom = node?.isConnected ? node.closest(".ProseMirror") : null;
+  const editor = (dom as (Element & { editor?: Editor }) | null)?.editor;
+  return editor && !editor.isDestroyed && editor.isEditable ? editor : null;
+};
+
+let lastFocused: Element | null = null;
+
+/** Remember the text box last used, so the mic still finds it after a click elsewhere. */
+export function trackDictationFocus(): () => void {
+  const remember = (event: FocusEvent) => {
+    const node = event.target instanceof Element ? event.target : null;
+    if (usableField(node) || usableEditor(node)) lastFocused = node;
+  };
+  document.addEventListener("focusin", remember);
+  return () => document.removeEventListener("focusin", remember);
+}
+
+/** A writer at the cursor: the open note, else the text box in use. Null when there is neither. */
+export function startDictation(): DictationWriter | null {
+  if (target && !target.isDestroyed && target.isEditable) return editorWriter(target);
+  for (const node of [document.activeElement, lastFocused, document.querySelector("[data-dictation]")]) {
+    const field = usableField(node);
+    if (field) return fieldWriter(field);
+    const editor = usableEditor(node);
+    if (editor) return editorWriter(editor);
+  }
+  return null;
+}
+
+/** Writes into a plain text box as if typed, so React and undo see ordinary input. */
+function fieldWriter(field: TextField): DictationWriter {
+  const setValue = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(field), "value")?.set;
+  const caret = () => {
+    const at = field.selectionEnd ?? field.value.length;
+    return { from: at, to: at };
+  };
+  let segment: Range = caret();
+  let expected = field.value;
+  let ended = false;
+
+  const write = (text: string, final: boolean) => {
+    if (ended || !usableField(field)) return;
+    // Typed in or sent meanwhile: carry on from where the cursor is now.
+    if (field.value !== expected) segment = caret();
+    const { value } = field;
+    const piece = joinToPrevious(value.slice(0, segment.from), text);
+    const end = segment.from + piece.length;
+    setValue?.call(field, value.slice(0, segment.from) + piece + value.slice(segment.to));
+    field.setSelectionRange(end, end);
+    field.dispatchEvent(new Event("input", { bubbles: true }));
+    expected = field.value;
+    segment = { from: final ? end : segment.from, to: end };
+  };
+
+  field.focus({ preventScroll: true });
+  return {
+    interim: (text) => write(text, false),
+    commit: (text) => write(text, true),
+    end: () => {
+      ended = true;
+    },
+  };
+}
+
+function editorWriter(editor: Editor): DictationWriter {
   let segment: Range = (() => {
     const { to } = editor.state.selection;
     return { from: to, to };

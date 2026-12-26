@@ -43,7 +43,7 @@ export function shortcutGroups(apple = isApple()): { title: string; rows: Row[] 
         [join(mod, "S"), "Save now (it also saves as you type)"],
         [join(mod, "\\"), "Show or hide the ideas list"],
         [join(mod, shift, "F"), "Focus mode"],
-        [join(alt, mod, "D"), "Dictate into the note (Esc stops)"],
+        [join(alt, mod, "D"), "Dictate at the cursor (Esc stops)"],
       ],
     },
     {

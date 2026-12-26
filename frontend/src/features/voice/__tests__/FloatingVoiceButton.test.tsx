@@ -238,7 +238,7 @@ describe("FloatingVoiceButton Component", () => {
     fireEvent.click(workspaceButton);
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: /start voice conversation/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /talk to manifest/i })).toBeInTheDocument();
     });
 
     expect(window.localStorage.getItem(VOICE_MODE_STORAGE_KEY)).toBe("standard");
@@ -249,39 +249,27 @@ describe("FloatingVoiceButton Component", () => {
     test("renders floating button when user is logged in", () => {
       renderComponent(true);
 
-      expect(screen.getByRole("button", { name: /start voice conversation/i })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: /talk to manifest/i })).toBeInTheDocument();
     });
 
     test("does not render when user is not logged in", () => {
       renderComponent(false);
 
-      expect(screen.queryByRole("button", { name: /start voice conversation/i })).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /talk to manifest/i })).not.toBeInTheDocument();
     });
   });
 
-  describe("Button Styling", () => {
-    test("has proper fixed positioning classes", () => {
-      renderComponent();
-
-      const button = screen.getByRole("button", { name: /start voice conversation/i });
-      expect(button).toHaveClass("fixed", "manifest-voice-launcher");
-      expect(button.className).toMatch(/bottom-\[max/);
-      expect(button.className).toMatch(/end-\[max|sm:end-6/);
-    });
-
-    test("uses a simple microphone launcher", () => {
-      const { container } = renderComponent();
-
-      expect(container.querySelector(".voice-launcher__orb")).not.toBeInTheDocument();
-      expect(screen.getByRole("button", { name: /start voice conversation/i })).toHaveTextContent("Voice");
-    });
+  test("the mic says where to click when there is none", async () => {
+    renderComponent();
+    fireEvent.click(screen.getByRole("button", { name: "Dictate" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Click where you want the words to go");
   });
 
   describe("Overlay Interaction", () => {
     test("opens compact panel when button is clicked", async () => {
       renderComponent();
 
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
       await waitFor(() => {
         expect(screen.getByRole("button", { name: /close voice mode/i })).toBeInTheDocument();
@@ -291,7 +279,7 @@ describe("FloatingVoiceButton Component", () => {
     test("keeps the overlay shell click-through outside the panel", async () => {
       renderComponent();
 
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
       const overlayShell = await screen.findByTestId("voice-mode-overlay-shell");
       expect(overlayShell).toHaveClass("pointer-events-none");
@@ -300,7 +288,7 @@ describe("FloatingVoiceButton Component", () => {
     test("shows session details control in overlay", async () => {
       renderComponent();
 
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
       await waitFor(() => {
         expect(screen.getByRole("button", { name: /session details/i })).toBeInTheDocument();
@@ -309,7 +297,7 @@ describe("FloatingVoiceButton Component", () => {
 
     test("ending a minimized session shows the start action again", async () => {
       renderComponent();
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
       fireEvent.click(await screen.findByRole("button", { name: "Minimize voice panel" }));
       fireEvent.click(screen.getByRole("button", { name: "End", exact: true }));
       expect(await screen.findByRole("button", { name: "Start conversation" })).toBeInTheDocument();
@@ -318,26 +306,26 @@ describe("FloatingVoiceButton Component", () => {
     test("closes overlay when close button is clicked", async () => {
       renderComponent();
 
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
       const closeButton = await screen.findByRole("button", { name: /close voice mode/i });
       fireEvent.click(closeButton);
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /start voice conversation/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /talk to manifest/i })).toBeInTheDocument();
       });
     });
 
     test("closes overlay on escape", async () => {
       renderComponent();
 
-      fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+      fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
       await screen.findByRole("button", { name: /close voice mode/i });
       fireEvent.keyDown(window, { key: "Escape" });
 
       await waitFor(() => {
-        expect(screen.getByRole("button", { name: /start voice conversation/i })).toBeInTheDocument();
+        expect(screen.getByRole("button", { name: /talk to manifest/i })).toBeInTheDocument();
       });
     });
   });
@@ -369,7 +357,7 @@ describe("FloatingVoiceButton Speech Integration", () => {
   test("starts listening when overlay opens without opening TTS", async () => {
     renderComponent();
 
-    fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
     await waitFor(() => {
       expect(mockSpeechRecognition).toHaveBeenCalled();
@@ -383,7 +371,7 @@ describe("FloatingVoiceButton Speech Integration", () => {
       messages: [], response: { message: "", is_qualified: false },
     } as never);
     renderComponent();
-    fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
     await waitFor(() => expect(mockSpeechRecognition).toHaveBeenCalled());
     const recognition = speechRecognitionInstances[speechRecognitionInstances.length - 1];
     const starts = postSpy.mock.calls.filter(call => String(call[0]).endsWith("/start")).length;
@@ -401,7 +389,7 @@ describe("FloatingVoiceButton Speech Integration", () => {
   test("cancels speech when overlay closes", async () => {
     renderComponent();
 
-    fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
     const closeButton = await screen.findByRole("button", { name: /close voice mode/i });
     fireEvent.click(closeButton);
@@ -423,7 +411,7 @@ describe("FloatingVoiceButton Speech Integration", () => {
 
     renderComponent();
 
-    fireEvent.click(screen.getByRole("button", { name: /start voice conversation/i }));
+    fireEvent.click(screen.getByRole("button", { name: /talk to manifest/i }));
 
     await waitFor(() => {
       expect(mockSpeechSynthesis.speak).not.toHaveBeenCalled();
@@ -437,14 +425,14 @@ describe("FloatingVoiceButton Speech Integration", () => {
   });
 });
 
-describe("hasNoteOrb", () => {
-  const { hasNoteOrb } = jest.requireActual("../FloatingVoiceButton") as typeof import("../FloatingVoiceButton");
-  test("the corner pill steps aside only on an idea's note, where the orb is", () => {
-    expect(hasNoteOrb("/ideas/abc123/description")).toBe(true);
-    expect(hasNoteOrb("/ideas/abc123")).toBe(true);
-    expect(hasNoteOrb("/ideas/abc123/pitch-deck")).toBe(false);
-    expect(hasNoteOrb("/ideas/qualify")).toBe(false);
-    expect(hasNoteOrb("/ideas")).toBe(false);
+describe("noteIdeaId", () => {
+  const { noteIdeaId } = jest.requireActual("../FloatingVoiceButton") as typeof import("../FloatingVoiceButton");
+  test("names the idea only on its note", () => {
+    expect(noteIdeaId("/ideas/abc123/description")).toBe("abc123");
+    expect(noteIdeaId("/ideas/abc123")).toBe("abc123");
+    expect(noteIdeaId("/ideas/abc123/pitch-deck")).toBeUndefined();
+    expect(noteIdeaId("/ideas/qualify")).toBeUndefined();
+    expect(noteIdeaId("/messages")).toBeUndefined();
   });
 });
 
