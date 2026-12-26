@@ -1,11 +1,10 @@
-"""Tests for skills feature: available_skills query, update_account skills, update_idea required_skills."""
+"""Tests for skills feature: update_account skills, update_idea required_skills."""
 import uuid
 from datetime import datetime
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
-
-from app.graphql.schema import AVAILABLE_SKILLS, Mutation, Query
+from app.graphql.schema import Mutation
 
 _CREATED_AT = "2026-01-01T00:00:00"
 _CREATED_AT_DT = datetime(2026, 1, 1)
@@ -50,32 +49,6 @@ def _make_idea_row(idea_id: str, user_id: str, extra: dict | None = None) -> dic
     if extra:
         base.update(extra)
     return base
-
-
-# ---------------------------------------------------------------------------
-# available_skills query
-# ---------------------------------------------------------------------------
-
-
-def test_available_skills_returns_list():
-    query = Query()
-    result = query.available_skills()
-    assert isinstance(result, list)
-    assert len(result) > 0
-    assert all(isinstance(s, str) for s in result)
-
-
-def test_available_skills_matches_constant():
-    query = Query()
-    assert query.available_skills() == AVAILABLE_SKILLS
-
-
-def test_available_skills_contains_expected_entries():
-    query = Query()
-    skills = query.available_skills()
-    assert "Full Stack Development" in skills
-    assert "Machine Learning / AI" in skills
-    assert "Product Management" in skills
 
 
 # ---------------------------------------------------------------------------

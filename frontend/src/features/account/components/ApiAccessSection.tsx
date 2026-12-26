@@ -35,15 +35,6 @@ interface UsageStats {
   rate_limit_per_minute: number;
 }
 
-interface Tier {
-  id: string;
-  name: string;
-  price: number;
-  requests_per_month: number;
-  rate_limit_per_minute: number;
-  features: string[];
-}
-
 const formatTierName = (tier: string) => tier.charAt(0).toUpperCase() + tier.slice(1);
 
 const formatDate = (value: string | null) => {
@@ -58,7 +49,6 @@ const ApiAccessSection: React.FC = () => {
   const confirm = useConfirm();
   const [clients, setClients] = useState<ApiClient[]>([]);
   const [usage, setUsage] = useState<UsageStats | null>(null);
-  const [tiers, setTiers] = useState<Tier[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   // Creating, rotating and revoking keys needs a sign-in from the last few minutes.
@@ -80,10 +70,9 @@ const ApiAccessSection: React.FC = () => {
       setLoading(true);
       setError(null);
 
-      const [clientsRes, usageRes, tiersRes] = await Promise.all([
+      const [clientsRes, usageRes] = await Promise.all([
         fetch("/api/keys/clients", { headers: getAuthHeaders(), credentials: "include" }),
         fetch("/api/keys/usage", { headers: getAuthHeaders(), credentials: "include" }),
-        fetch("/api/keys/tiers"),
       ]);
 
       if (clientsRes.ok) {
@@ -94,11 +83,6 @@ const ApiAccessSection: React.FC = () => {
       if (usageRes.ok) {
         const data = await usageRes.json();
         setUsage(data.usage);
-      }
-
-      if (tiersRes.ok) {
-        const data = await tiersRes.json();
-        setTiers(data.tiers || []);
       }
     } catch (err) {
       setError("Couldn't load your API access. Try again.");
@@ -375,45 +359,6 @@ const ApiAccessSection: React.FC = () => {
             </div>
           </div>
         </div>
-
-        {tiers.length > 0 ? (
-          <div className="mt-6 border-t border-gray200 pt-6 dark:border-neutral700">
-            <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
-              <div>
-                <p className="text-sm font-semibold text-neutral900 dark:text-white">Upgrade your plan</p>
-                <p className="mt-1 text-sm text-gray500 dark:text-gray400">Select the capacity profile that matches your integration volume.</p>
-              </div>
-            </div>
-
-            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
-              {tiers.map((tier) => {
-                const isCurrent = usage?.tier === tier.id;
-                return (
-                  <article
-                    className={`rounded-lg border px-4 py-4 ${
-                      isCurrent
-                        ? "border-accent-200 bg-accent-50 shadow-none dark:border-accent-800 dark:bg-accent-900/20"
-                        : "manifest-card"
-                    }`}
-                    key={tier.id}
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <p className="text-sm font-semibold text-neutral900 dark:text-white">{tier.name}</p>
-                      {isCurrent ? <span className="manifest-pill">Current</span> : null}
-                    </div>
-                    <p className="mt-4 text-3xl font-semibold tracking-[-0.03em] text-neutral900 dark:text-white">
-                      {tier.price === 0 ? "Free" : tier.price === -1 ? "Custom" : `$${tier.price}`}
-                    </p>
-                    <p className="mt-2 text-sm text-gray500 dark:text-gray400">
-                      {tier.requests_per_month === -1 ? "Unlimited" : tier.requests_per_month.toLocaleString()} req/month
-                    </p>
-                    <p className="mt-1 text-sm text-gray500 dark:text-gray400">{tier.rate_limit_per_minute} req/min</p>
-                  </article>
-                );
-              })}
-            </div>
-          </div>
-        ) : null}
       </section>
 
       {showNewKeyModal ? (

@@ -614,12 +614,6 @@ export const UPDATE_IDEA: TypedDocumentNode<UpdateIdeaData, UpdateIdeaVariables>
   ${IDEA_FIELDS}
 `;
 
-export const GET_AVAILABLE_SKILLS = gql`
-  query GetAvailableSkills {
-    availableSkills
-  }
-`;
-
 export const DELETE_IDEA: TypedDocumentNode<DeleteIdeaData, IdeaIdVariables> = gql`
   mutation DeleteIdea($ideaId: String!) {
     deleteIdea(ideaId: $ideaId)

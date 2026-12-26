@@ -251,7 +251,7 @@ async def get_usage(user_id: str = Depends(require_user_id)):
 
 @router.get("/tiers")
 async def get_tiers():
-    """Get available billing tiers and their limits."""
+    """Get available tiers and their limits. Only Free is offered until pricing is decided."""
     return {
         "tiers": [
             {
@@ -263,41 +263,6 @@ async def get_tiers():
                     "rate_limit_per_minute"
                 ],
                 "features": ["Basic API access", "Community support"],
-            },
-            {
-                "id": BillingTier.STARTER,
-                "name": "Starter",
-                "price": 29,
-                "requests_per_month": BillingTier.LIMITS[BillingTier.STARTER]["requests_per_month"],
-                "rate_limit_per_minute": BillingTier.LIMITS[BillingTier.STARTER][
-                    "rate_limit_per_minute"
-                ],
-                "features": ["Email support", "Higher rate limits", "Usage analytics"],
-            },
-            {
-                "id": BillingTier.PRO,
-                "name": "Pro",
-                "price": 99,
-                "requests_per_month": BillingTier.LIMITS[BillingTier.PRO]["requests_per_month"],
-                "rate_limit_per_minute": BillingTier.LIMITS[BillingTier.PRO][
-                    "rate_limit_per_minute"
-                ],
-                "features": ["Priority support", "Advanced analytics", "Custom integrations"],
-            },
-            {
-                "id": BillingTier.ENTERPRISE,
-                "name": "Enterprise",
-                "price": -1,
-                "requests_per_month": -1,
-                "rate_limit_per_minute": BillingTier.LIMITS[BillingTier.ENTERPRISE][
-                    "rate_limit_per_minute"
-                ],
-                "features": [
-                    "Dedicated support",
-                    "Custom limits",
-                    "SLA guarantee",
-                    "On-premise option",
-                ],
             },
         ]
     }

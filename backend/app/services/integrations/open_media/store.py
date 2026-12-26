@@ -22,6 +22,7 @@ from typing import Any
 from app.db.database import get_db_connection
 from app.security.crypto import decrypt_field, encrypt_field, get_active_kek_version
 from app.security.tenant_keys import get_or_create_tenant_dek
+from app.utils.logger import logger
 
 SERVICE_ID = "open_media"
 SERVICE_NAME = "Open Media"
@@ -181,6 +182,35 @@ def link_metadata(user_id: str) -> dict[str, Any] | None:
     if row is None:
         return None
     return _parse_metadata(_row_value(row, 0, "metadata"))
+
+
+def sync_profile_picture(user_id: str, *, previous: str | None = None) -> str | None:
+    """Use the linked Open Media photo as the profile picture; returns it when applied.
+
+    Only fills an empty picture or replaces ``previous`` (the photo an earlier sign-in
+    copied), so an upload or a chosen Gravatar always wins. Never raises: a photo must
+    not break signing in or loading the account.
+    """
+    try:
+        avatar = str((link_metadata(user_id) or {}).get("avatar_url") or "").strip()
+        photo = avatar if avatar.startswith("https://") else None
+        if photo is None and not previous:
+            return None
+        with get_db_connection() as conn, conn.cursor() as cur:
+            cur.execute(
+                """
+                UPDATE users SET profile_picture_url = %s
+                WHERE user_id = %s AND COALESCE(gravatar_hash, '') = ''
+                  AND (COALESCE(profile_picture_url, '') = '' OR profile_picture_url = %s)
+                """,
+                (photo, user_id, previous),
+            )
+            applied = cur.rowcount > 0
+            conn.commit()
+        return photo if applied else None
+    except Exception as exc:  # noqa: BLE001 - cosmetic, see docstring
+        logger.warning("[open_media] couldn't sync the profile picture: %s", type(exc).__name__)
+        return None
 
 
 def update_tokens(

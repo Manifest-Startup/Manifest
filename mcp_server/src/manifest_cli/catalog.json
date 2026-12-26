@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "2d1f45ded13be4fa8092d4058c3ecf158c21790fd89d3c13934ba5b7c177bc1b",
+ "schema_sha256": "35e9bc6ef0957093169121b359659b8861b4393ef7aec031867342eb4b4d0a97",
  "operations": [
   {
    "name": "me",
@@ -41,16 +41,6 @@
    "destructive": false,
    "returns": "PrivacyStatus!",
    "selection": "{ exportAvailable deletionRequestedAt guestRetentionDays }",
-   "args": []
-  },
-  {
-   "name": "availableSkills",
-   "command": "available-skills",
-   "kind": "query",
-   "description": "Return the canonical list of skills available on the platform.",
-   "destructive": false,
-   "returns": "[String!]!",
-   "selection": "",
    "args": []
   },
   {

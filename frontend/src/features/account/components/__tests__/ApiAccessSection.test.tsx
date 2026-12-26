@@ -41,12 +41,6 @@ describe('ApiAccessSection', () => {
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
-          } as Response);
-        }
         return Promise.reject(new Error('Unknown URL'));
       });
 
@@ -73,12 +67,6 @@ describe('ApiAccessSection', () => {
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 50, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
-          } as Response);
-        }
         return Promise.reject(new Error('Unknown URL'));
       });
 
@@ -103,12 +91,6 @@ describe('ApiAccessSection', () => {
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
-          } as Response);
-        }
         return Promise.reject(new Error('Unknown URL'));
       });
 
@@ -131,12 +113,6 @@ describe('ApiAccessSection', () => {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
-          } as Response);
-        }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
           } as Response);
         }
         return Promise.reject(new Error('Unknown URL'));
@@ -173,12 +149,6 @@ describe('ApiAccessSection', () => {
             })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
-          } as Response);
-        }
         return Promise.reject(new Error('Unknown URL'));
       });
 
@@ -204,12 +174,6 @@ describe('ApiAccessSection', () => {
           return Promise.resolve({
             ok: true,
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
-          } as Response);
-        }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ tiers: [] })
           } as Response);
         }
         return Promise.reject(new Error('Unknown URL'));
@@ -245,9 +209,6 @@ describe('ApiAccessSection', () => {
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({ ok: true, json: () => Promise.resolve({ tiers: [] }) } as Response);
-        }
         if (url === '/api/keys/keys') {
           return Promise.resolve({
             ok: false,
@@ -271,8 +232,8 @@ describe('ApiAccessSection', () => {
     });
   });
 
-  describe('Billing Tiers', () => {
-    it('displays billing tier options', async () => {
+  describe('Pricing', () => {
+    it('shows no paid plans or prices', async () => {
       mockFetch.mockImplementation((url) => {
         if (url === '/api/keys/clients') {
           return Promise.resolve({
@@ -286,30 +247,14 @@ describe('ApiAccessSection', () => {
             json: () => Promise.resolve({ usage: { tier: 'free', requests_used: 0, requests_limit: 1000, tokens_used: 0, rate_limit_per_minute: 10 } })
           } as Response);
         }
-        if (url === '/api/keys/tiers') {
-          return Promise.resolve({
-            ok: true,
-            json: () => Promise.resolve({ 
-              tiers: [
-                { id: 'free', name: 'Free', price: 0, requests_per_month: 1000, rate_limit_per_minute: 10, features: [] },
-                { id: 'starter', name: 'Starter', price: 29, requests_per_month: 10000, rate_limit_per_minute: 60, features: [] },
-                { id: 'pro', name: 'Pro', price: 99, requests_per_month: 100000, rate_limit_per_minute: 300, features: [] },
-                { id: 'enterprise', name: 'Enterprise', price: -1, requests_per_month: -1, rate_limit_per_minute: 1000, features: [] }
-              ] 
-            })
-          } as Response);
-        }
         return Promise.reject(new Error('Unknown URL'));
       });
 
       render(<ApiAccessSection />);
 
-      await waitFor(() => {
-        expect(screen.getAllByText('Free').length).toBeGreaterThan(0);
-        expect(screen.getByText('Starter')).toBeInTheDocument();
-        expect(screen.getByText('Pro')).toBeInTheDocument();
-        expect(screen.getByText('Enterprise')).toBeInTheDocument();
-      });
+      expect(await screen.findByText('Monthly usage')).toBeInTheDocument();
+      expect(screen.queryByText('Upgrade your plan')).not.toBeInTheDocument();
+      expect(screen.queryByText(/\$\d/)).not.toBeInTheDocument();
     });
   });
 });

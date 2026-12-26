@@ -27,57 +27,11 @@ from app.services.identity.sessions import (
     revoke_all_other_sessions,
     revoke_session,
 )
+from app.services.integrations.open_media import store as open_media_store
 from app.utils.logger import logger
 
 # Session configuration - uses PostgreSQL for user storage
 SESSION_SECRET = os.getenv("SESSION_SECRET", "")
-
-
-# Canonical skills taxonomy for the Manifest platform.
-AVAILABLE_SKILLS: list[str] = [
-    # Engineering
-    "Full Stack Development",
-    "Frontend Development",
-    "Backend Development",
-    "Mobile Development",
-    "iOS Development",
-    "Android Development",
-    "DevOps / Cloud",
-    "Data Engineering",
-    "Machine Learning / AI",
-    "Cybersecurity",
-    "Blockchain / Web3",
-    "Embedded Systems",
-    # Product & Design
-    "Product Management",
-    "UX / UI Design",
-    "Product Strategy",
-    "Quality Assurance",
-    "Technical Writing",
-    # Business
-    "Business Development",
-    "Sales",
-    "Marketing",
-    "Growth Hacking",
-    "Operations",
-    "Finance / Accounting",
-    "Fundraising",
-    "Legal",
-    "Human Resources",
-    # Creative
-    "Graphic Design",
-    "Brand Design",
-    "Video Production",
-    "Copywriting",
-    "Content Marketing",
-    "SEO / SEM",
-    "Social Media",
-    # Data & Research
-    "Data Analysis",
-    "Data Science",
-    "Market Research",
-    "User Research",
-]
 
 
 def _set_browser_auth_session(info: strawberry.Info, token: str) -> None:
@@ -110,6 +64,18 @@ def _load_user_auth_record(user_id: str) -> dict[str, object] | None:
         return cur.fetchone()
 
 
+def _load_profile(db, user_id: str) -> User:
+    response = db.table("users").select("*").eq("user_id", user_id).single().execute()
+    if not response.data:
+        raise Exception("User not found")
+    row = dict(response.data)
+    if not (row.get("profile_picture_url") or row.get("gravatar_hash") or row.get("is_guest")):
+        # Accounts linked before sign-in copied the photo, or whose Gravatar was removed.
+        row["profile_picture_url"] = open_media_store.sync_profile_picture(user_id)
+    user_fields = {field.name for field in User.__dataclass_fields__.values()}
+    return User(**{k: v for k, v in row.items() if k in user_fields})
+
+
 @strawberry.type
 class AccountQuery:
     @strawberry.field
@@ -120,23 +86,7 @@ class AccountQuery:
         # Sync DB call moved off the event loop (Phase 2): this resolver runs
         # on every page load, and a blocking .execute() here stalls every
         # in-flight request on the worker for the query's duration.
-        def _load() -> User:
-            response = (
-                info.context["db"]
-                .table("users")
-                .select("*")
-                .eq("user_id", user_id)
-                .single()
-                .execute()
-            )
-            if not response.data:
-                raise Exception("User not found")
-            user_data = response.data
-            user_fields = {field.name for field in User.__dataclass_fields__.values()}
-            filtered_user_data = {k: v for k, v in user_data.items() if k in user_fields}
-            return User(**filtered_user_data)
-
-        return await asyncio.to_thread(_load)
+        return await asyncio.to_thread(_load_profile, info.context["db"], user_id)
 
     @strawberry.field
     async def account(self, info: strawberry.Info) -> User:
@@ -144,23 +94,7 @@ class AccountQuery:
         user_id = get_current_user_id(info.context["request"])
 
         # Off-loop for the same reason as `me` (fetched eagerly at app boot).
-        def _load() -> User:
-            response = (
-                info.context["db"]
-                .table("users")
-                .select("*")
-                .eq("user_id", user_id)
-                .single()
-                .execute()
-            )
-            if not response.data:
-                raise Exception("User not found")
-            user_data = response.data
-            user_fields = {field.name for field in User.__dataclass_fields__.values()}
-            filtered_user_data = {k: v for k, v in user_data.items() if k in user_fields}
-            return User(**filtered_user_data)
-
-        return await asyncio.to_thread(_load)
+        return await asyncio.to_thread(_load_profile, info.context["db"], user_id)
 
     @strawberry.field
     async def my_sessions(self, info: strawberry.Info) -> list[SessionInfo]:
@@ -193,11 +127,6 @@ class AccountQuery:
             deletion_requested_at=user_row.get("deletion_requested_at"),
             guest_retention_days=30,
         )
-
-    @strawberry.field
-    def available_skills(self) -> list[str]:
-        """Return the canonical list of skills available on the platform."""
-        return AVAILABLE_SKILLS
 
 
 @strawberry.type

@@ -1,6 +1,6 @@
 {
  "generated_by": "scripts/generate_agent_tools.py",
- "catalog_sha256": "1742233c1a5c9f468ebfacfcec8498b10767692e22f62dcf29a14e1678f1c384",
+ "catalog_sha256": "f655103200465a38a1b2dd74b887f8230d63282723f47e95dd9cb6159fe2c6ee",
  "replaced": {
   "start_guest_session": {
    "operation": "startGuestSession",
@@ -571,29 +571,6 @@
      "candidateId",
      "approved"
     ]
-   }
-  },
-  {
-   "name": "available_skills",
-   "title": "Available skills",
-   "description": "Return the canonical list of skills available on the platform.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "annotations": {
-    "title": "Available skills",
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   },
-   "_call": {
-    "via": "graphql",
-    "field": "availableSkills",
-    "document": "query AvailableSkills { availableSkills }",
-    "variables": []
    }
   },
   {

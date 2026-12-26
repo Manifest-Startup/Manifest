@@ -386,23 +386,6 @@
    }
   },
   {
-   "name": "available_skills",
-   "title": "Available skills",
-   "description": "Return the canonical list of skills available on the platform.",
-   "inputSchema": {
-    "type": "object",
-    "properties": {},
-    "additionalProperties": false
-   },
-   "annotations": {
-    "title": "Available skills",
-    "readOnlyHint": true,
-    "destructiveHint": false,
-    "idempotentHint": true,
-    "openWorldHint": false
-   }
-  },
-  {
    "name": "block_author",
    "title": "Block author",
    "description": "Block an author or conversation: their reels, comments and messages are hidden from you. Changes the person's Manifest account; say what you will do before calling.",

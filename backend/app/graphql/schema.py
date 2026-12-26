@@ -19,7 +19,6 @@ from app.graphql.error_masking import infrastructure_error_masker
 # Re-exported for callers that import them from here (worker, tests).
 from app.graphql.pitch_reel_types import map_pitch_reel  # noqa: F401
 from app.graphql.resolvers.account import (  # noqa: F401
-    AVAILABLE_SKILLS,
     AccountMutation,
     AccountQuery,
 )
@@ -173,9 +172,6 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "submitContactForm",
         "submit_survey",
         "submitSurvey",
-        # platform catalog (static skill pick-list for onboarding / idea forms)
-        "available_skills",
-        "availableSkills",
         # a pitch deck behind its unguessable link (ADR 0032)
         "shared_deck",
         "sharedDeck",
@@ -345,8 +341,6 @@ class _DefaultDenyAuthExtension(SchemaExtension):
         "mySharedIdeas": "ideas.read",
         "universal_search": "ideas.read",
         "universalSearch": "ideas.read",
-        "available_skills": "account.read",
-        "availableSkills": "account.read",
         "survey_insights": "admin.surveys.read",
         "surveyInsights": "admin.surveys.read",
         "toggle_upvote": "ideas.write",

@@ -30,8 +30,6 @@ import { useOpenMediaLink } from "features/open-media/useOpenMediaLink";
 import { uploadProfilePicture } from "../api/uploadProfilePicture";
 import { avatarFallback, getAvatarUrl, isPersistedProfilePictureUrl } from "../utils/gravatar";
 import { useGravatarChoice } from "../hooks/useGravatarChoice";
-import { SkillsPicker } from "features/common-ui/SkillsPicker";
-import { GET_AVAILABLE_SKILLS } from "features/core/apollo/queries";
 import { userFacingError } from "features/core/userFacingError";
 import LoadingState from "features/common-ui/LoadingState";
 
@@ -47,7 +45,6 @@ export interface Account {
   state?: string;
   gravatarHash?: string;
   profilePictureUrl?: string;
-  skills?: string[];
 }
 
 const logger = createLogger("AccountPage");
@@ -118,7 +115,6 @@ const AccountPage: React.FC = () => {
   });
   const client = useApolloClient();
   const { theme, setTheme } = useTheme();
-  const { data: skillsData } = useSafeQuery(GET_AVAILABLE_SKILLS);
   const [searchParams, setSearchParams] = useSearchParams();
   const focusIntegrationId = searchParams.get("focusIntegration");
   const sectionParam = searchParams.get("section");
@@ -150,7 +146,6 @@ const AccountPage: React.FC = () => {
   const [profilePictureUploading, setProfilePictureUploading] = useState(false);
   const [isImportExportOpen, setIsImportExportOpen] = useState(false);
   const [accountLoadStalled, setAccountLoadStalled] = useState(false);
-  const [skills, setSkills] = useState<string[]>([]);
   const { formData, updateField } = useFormState<{ email: string; firstName: string; lastName: string }>({
     email: "",
     firstName: "",
@@ -181,7 +176,6 @@ const AccountPage: React.FC = () => {
     updateField("email", account?.email || "");
     updateField("firstName", account?.firstName || "");
     updateField("lastName", account?.lastName || "");
-    setSkills(account?.skills ?? []);
   }, [data, updateField]);
 
   useEffect(() => {
@@ -240,7 +234,6 @@ const AccountPage: React.FC = () => {
             lastName: formData.lastName,
             // A guest's placeholder address is not theirs to edit (it marks the guest row).
             email: isGuestIdentity(isGuest, data?.account?.email) ? undefined : formData.email,
-            skills,
           },
         },
       });
@@ -319,13 +312,10 @@ const AccountPage: React.FC = () => {
       size: 120,
     });
 
-  const savedSkills = userDetails.skills ?? [];
   const profileDirty =
     formData.email !== (userDetails.email ?? "") ||
     formData.firstName !== (userDetails.firstName ?? "") ||
-    formData.lastName !== (userDetails.lastName ?? "") ||
-    skills.length !== savedSkills.length ||
-    skills.some((skill, index) => skill !== savedSkills[index]);
+    formData.lastName !== (userDetails.lastName ?? "");
   profileDirtyRef.current = profileDirty || gravatar.dirty;
 
   const aiKey = aiKeyData?.aiKeyStatus;
@@ -342,7 +332,6 @@ const AccountPage: React.FC = () => {
         { anchor: "profile-photo", label: "Profile photo", keywords: "picture avatar image upload gravatar" },
         { anchor: "profile-details", label: "Name", keywords: "first last full name" },
         { anchor: "profile-details", label: "Email address", keywords: "email contact" },
-        { anchor: "profile-details", label: "Skills", keywords: "expertise tags roles" },
       ],
       content: (
         <>
@@ -401,7 +390,7 @@ const AccountPage: React.FC = () => {
             </div>
           </SettingsCard>
 
-          <SettingsCard id="profile-details" title="Details" description="Your name and skills help the right people find and team up with you.">
+          <SettingsCard id="profile-details" title="Details" description="Your name helps the right people find and team up with you.">
             <div className="grid gap-4">
               <div className="grid gap-4 sm:grid-cols-2">
                 <Input id="firstName" label="First name" type="text" value={formData.firstName} name="firstName" onChange={handleInputChange} autoComplete="given-name" />
@@ -410,13 +399,6 @@ const AccountPage: React.FC = () => {
               {guest ? null : (
                 <Input id="email" label="Email" type="email" value={formData.email} name="email" onChange={handleInputChange} autoComplete="email" />
               )}
-              <SkillsPicker
-                availableSkills={skillsData?.availableSkills ?? []}
-                label="Skills"
-                onChange={setSkills}
-                placeholder="Search your skills…"
-                value={skills}
-              />
             </div>
             <div className="settings-savebar">
               <p className="mr-auto text-sm text-theme-secondary" role="status" aria-live="polite">

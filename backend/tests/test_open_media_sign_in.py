@@ -101,6 +101,17 @@ def db(monkeypatch):
         return {"om_user_id": kw["om_user_id"], "handle": kw["handle"]}
 
     monkeypatch.setattr(store, "save_link", save_link)
+    monkeypatch.setattr(
+        store, "link_metadata", lambda uid: (fake.saved.get(uid) or {}).get("profile")
+    )
+    fake.photo_syncs = []
+    monkeypatch.setattr(
+        store,
+        "sync_profile_picture",
+        lambda uid, *, previous=None: fake.photo_syncs.append(
+            (uid, previous, fake.saved[uid]["profile"]["avatar_url"])
+        ),
+    )
     return fake
 
 
@@ -185,6 +196,17 @@ def test_links_by_open_media_id_first(db, om):
     form = parse_qs(om["calls"][0].content.decode())
     assert form["grant_type"] == ["authorization_code"] and form["code"] == ["the-code"]
     assert om["calls"][1].headers["authorization"] == "Bearer at"
+
+
+def test_sign_in_syncs_the_photo_and_names_the_one_it_replaces(db, om):
+    db.add("existing", "ada@example.test", om_id="om-1")
+    for photo in ("https://om.test/1.jpg", "https://om.test/2.jpg"):
+        om["answers"]["me"] = _me(avatar_url=photo)
+        _sign_in()
+    assert db.photo_syncs == [
+        ("existing", None, "https://om.test/1.jpg"),
+        ("existing", "https://om.test/1.jpg", "https://om.test/2.jpg"),
+    ]
 
 
 def test_auto_links_an_existing_account_by_verified_email_case_insensitively(db, om):
