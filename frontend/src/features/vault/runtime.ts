@@ -8,7 +8,7 @@
 import type { ApolloClient, ApolloLink } from "@apollo/client";
 import { BrowserVaultFs } from "./fs";
 import { executeOnVault } from "./execute";
-import { loadVaultHandle, vaultPermission } from "./mode";
+import { isVaultMode, loadVaultHandle, vaultPermission } from "./mode";
 import { VaultStore } from "./store";
 
 let store: Promise<VaultStore> | null = null;
@@ -51,7 +51,9 @@ export function watchVault(client: ApolloClient): () => void {
     busy = true;
     try {
       const vault = await vaultStore();
-      if (await vault.refresh()) await client.refetchQueries({ include: "active" });
+      if (!(await vault.refresh())) return;
+      if (isVaultMode()) await client.refetchQueries({ include: "active" });
+      else window.dispatchEvent(new Event("manifest:vault-sync-now")); // the account gets it, then the screen
     } catch {
       // Locked or unavailable for a moment (e.g. iCloud still downloading): try again later.
     } finally {

@@ -1,5 +1,5 @@
 import React, { useCallback, useMemo, useState } from "react";
-import { ComposeIcon, MessageIcon, SearchIcon } from "features/common-ui/icons";
+import { ComposeIcon, MailIcon, MessageIcon, SearchIcon } from "features/common-ui/icons";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { useQuery } from "@apollo/client/react";
 
@@ -14,6 +14,7 @@ import GoalsPanel from "./GoalsPanel";
 import InboxList from "./InboxList";
 import InboxThread from "./InboxThread";
 import { findEmailConversation } from "../utils/emailConversation";
+import NewMessage from "./NewMessage";
 import OutreachDraft, { pendingApproval } from "./OutreachDraft";
 import "../inbox.css";
 import LoadingState from "features/common-ui/LoadingState";
@@ -42,6 +43,7 @@ const MessagesPage: React.FC = () => {
   const openMedia = useOpenMediaLink();
   const [params, setParams] = useSearchParams();
   const draftId = routeId ? undefined : params.get("draft") ?? undefined;
+  const composing = !routeId && params.get("new") !== null;
   // Same query (and cache) as the goals panel: the open draft is always the panel's version.
   const { data: goalsData, refetch: refetchGoals } = useQuery(GET_GOALS, {
     skip: !openMedia.ready,
@@ -130,21 +132,31 @@ const MessagesPage: React.FC = () => {
 
   return (
     <div className="manifest-page manifest-page-messages" data-testid="messages-page">
-      <div className="om-inbox" data-open={Boolean(selectedId || draftGoal)}>
+      <div className="om-inbox" data-open={Boolean(selectedId || draftGoal || composing)}>
         <aside className="om-list-pane" aria-label="Inbox">
           <div className="om-heading">
             <h1 className="om-title">Messages</h1>
             {/* Unread only, an envelope with a dot like Apple Mail's; filled while it's on (as in Open Media). */}
             <button
               type="button"
-              className="om-round-button"
+              className="om-round-button om-unread-button"
               aria-pressed={unreadOnly}
               aria-label="Unread only"
               title={unreadOnly ? "Show all" : "Unread only"}
               onClick={() => setUnreadOnly((value) => !value)}
               data-testid="inbox-unread-filter"
             >
-              <ComposeIcon />
+              <MailIcon size="sm" />
+            </button>
+            <button
+              type="button"
+              className="om-round-button"
+              aria-label="New message"
+              title="New message"
+              onClick={() => navigate("/messages?new")}
+              data-testid="inbox-new-message"
+            >
+              <ComposeIcon size="sm" />
             </button>
           </div>
           <div className="om-search">
@@ -193,6 +205,8 @@ const MessagesPage: React.FC = () => {
         </aside>
         {selectedId ? (
           <InboxThread key={selectedId} conversationId={selectedId} fallbackTitle={selected?.title} onBack={back} />
+        ) : composing ? (
+          <NewMessage conversations={conversations} onBack={back} onInboxChanged={refetch} />
         ) : draftGoal ? (
           <OutreachDraft
             key={draftGoal.id}

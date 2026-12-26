@@ -1,5 +1,7 @@
 import React, { forwardRef, useImperativeHandle, useLayoutEffect, useRef } from "react";
 import { ArrowUpIcon } from "features/common-ui/icons";
+import SuggestTextarea from "features/typing/SuggestTextarea";
+import { learnFromMessage } from "features/typing/typingModel";
 
 /** The composer grows with the text up to six lines, like Open Media's. */
 const COMPOSER_LINE = 24;
@@ -38,19 +40,23 @@ const InboxComposer = forwardRef<HTMLTextAreaElement | null, InboxComposerProps>
   }, [value]);
 
   const canSend = Boolean(value.trim()) && !disabled && !sending;
+  const send = () => {
+    learnFromMessage(value);
+    onSend();
+  };
   return (
     <div className="om-composer">
       <div className="om-composer-shell" data-busy={sending || undefined}>
-        <textarea
+        <SuggestTextarea
           ref={inputRef}
           value={value}
           rows={1}
           disabled={disabled}
-          onChange={(event) => onChange(event.target.value)}
+          onValueChange={onChange}
           onKeyDown={(event) => {
             if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
-              if (canSend) onSend();
+              if (canSend) send();
             }
           }}
           placeholder={placeholder}
@@ -58,7 +64,7 @@ const InboxComposer = forwardRef<HTMLTextAreaElement | null, InboxComposerProps>
           data-dictation
           data-testid="inbox-composer"
         />
-        <button type="button" className="om-send" onClick={onSend} disabled={!canSend} aria-label="Send" data-testid="inbox-send">
+        <button type="button" className="om-send" onClick={send} disabled={!canSend} aria-label="Send" data-testid="inbox-send">
           <ArrowUpIcon />
         </button>
       </div>

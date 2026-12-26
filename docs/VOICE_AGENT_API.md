@@ -250,7 +250,7 @@ Cheap probe; never returns a credential.
 { "available": true, "reason": null, "message": null, "transport": "websocket", "protocol": "rtvi" }
 ```
 
-`reason` is `no_api_key` (with `message`) when the person has no OpenAI key, or `unavailable` when the server lacks Pipecat.
+`reason` is `no_api_key` (with `message`) when the person has no OpenAI key that works (a saved key is checked with OpenAI at most every ten minutes), or `unavailable` when the server lacks Pipecat.
 
 ### `WS /api/voice-agent/live`
 
@@ -278,9 +278,9 @@ One conversation. Query parameters (optional, grounding only): `path`, `idea_id`
 
 Request: `{question, messages?, path?, idea_id?, idea_title?}`. `messages` is the conversation the previous `done` event returned; the server stores nothing and accepts only user, assistant and tool messages from it (never a system prompt). Cookie sessions must come from a Manifest origin, like the WebSocket.
 
-Response: Server-Sent Events, one JSON object per `data:` line: `delta {text}`, the voice server messages `manifest.tool`, `manifest.navigate`, `manifest.changed`, then `done {messages}` or `error {error}`. Errors: 401 not signed in, 402 no OpenAI key, 403 origin, 422 empty question.
+Response: Server-Sent Events, one JSON object per `data:` line: `delta {text}`, the voice server messages `manifest.tool`, `manifest.navigate`, `manifest.changed`, then `done {messages}` or `error {error}`. Errors: 401 not signed in, 402 no OpenAI key that works (with `agent`, the name of the person's connected agent, or null), 403 origin, 422 empty question. An `error` with `use_agent: true` means the key was refused or out of quota before anything was written: ask the agent instead.
 
-With no key (402) the app asks the person's own agent through `manifest bridge` (`POST /turn` on 127.0.0.1), exactly as keyless voice does, and names it in the panel footer ("Claude Code on this Mac"). When no bridge answers either, the panel shows the "Add your OpenAI key" card (link to Account → AI settings) instead of an error, and does not mention the bridge. That agent moves the screen too: where it writes `[[show:idea:ID]]`, `[[show:idea:ID:SECTION]]`, `[[show:PAGE]]` or `[[show:note:PATH]]` (one saved note by its vault path; the same pages, sections and notes as `show_in_app`, whose `note_path` opens `/notes?path=…`; the `notes_wall` page shows every note as cards), the bridge removes the token from what is said and sends `{"kind": "navigate", "text": "/ideas/ID/description"}`, and the app opens it, in ⌘K and in voice alike (`manifest_cli/bridge.py` `take_shows`).
+With no working key (402 or `use_agent`), or signed out (401), the app asks the person's own agent through `manifest bridge` (`POST /turn` on 127.0.0.1), exactly as keyless voice does, and names it in the panel footer ("Claude Code on this Mac"). When an agent is connected to Manifest but can't be reached from this browser, the panel says where it answers. When there is no agent either, the panel shows the "Add your OpenAI key" card (link to Account → AI settings) instead of an error, and does not mention the bridge. That agent moves the screen too: where it writes `[[show:idea:ID]]`, `[[show:idea:ID:SECTION]]`, `[[show:PAGE]]` or `[[show:note:PATH]]` (one saved note by its vault path; the same pages, sections and notes as `show_in_app`, whose `note_path` opens `/notes?path=…`; the `notes_wall` page shows every note as cards), the bridge removes the token from what is said and sends `{"kind": "navigate", "text": "/ideas/ID/description"}`, and the app opens it, in ⌘K and in voice alike (`manifest_cli/bridge.py` `take_shows`).
 
 ### Configuration
 

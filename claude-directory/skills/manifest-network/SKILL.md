@@ -23,6 +23,7 @@ Pitch shorts, likes, comments, reshares and messages run on the person's linked 
 - `reply_in_inbox` replies in any of them: a chat message, or a threaded email to the right people from the mailbox that received it. Draft it, show it, and send only after the person says yes.
 - `mark_inbox_read` when the person has read a conversation.
 - `start_conversation` opens (or reuses) a conversation with an idea's founder (otherUserId, optional ideaId).
+- `open_media_contacts` lists everyone in the person's Open Media contacts: `id`, `name`, and a `handle` (message them) or `email` (write to them with a `create_goal` email) when there is one.
 - `find_people_to_message` searches Open Media people by handle or shown name (at least two characters); `message_person` opens (or reuses) a direct conversation by handle, but only with someone on the person's contact list (`outreach_contacts`: their customers and people who agreed to hear from them) or who wrote to them first; anyone else is refused. Add someone with `add_outreach_contact` only when the person says that's true, one at a time, after showing them what you'll save.
 - `send_message`: draft the text, show it, send only after the person says yes. Pass a `clientId` so a retry doesn't send twice.
 - `mark_conversation_read` only when the person asks or has clearly read it.

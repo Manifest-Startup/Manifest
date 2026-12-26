@@ -250,3 +250,31 @@ body:has(.om-composer) .manifest-dictation__status kbd { display: none; }
 .om-receipt-link:hover { color: var(--om-text); }
 .om-composer-error { margin: 0; padding: 8px 18px 0; }
 .om-composer-shell[data-busy] { opacity: 0.6; }
+
+/* Unread only: an envelope with a dot, like Apple Mail's. */
+.om-unread-button { position: relative; }
+.om-unread-button::after { content: ""; position: absolute; top: 9px; right: 7px; width: 8px; height: 8px; border: 2px solid var(--om-chrome); border-radius: 999px; background: currentColor; box-sizing: content-box; transition: border-color 120ms ease; }
+.om-unread-button:hover::after { border-color: var(--om-border); }
+.om-unread-button[aria-pressed="true"]::after { border-color: var(--om-text); }
+
+/* New message: To, then who. */
+.om-new-title { flex: 1; text-align: center; font-size: var(--read-size); font-weight: 600; }
+.om-field { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 20px; border-bottom: 1px solid var(--om-border); font-size: var(--read-size); }
+.om-field label { flex-shrink: 0; color: var(--om-text-tertiary); }
+.om-field input { flex: 1; min-width: 0; height: 50px; border: 0; outline: none; background: transparent; color: var(--om-text); font: inherit; }
+.om-field input::placeholder { color: var(--om-text-tertiary); }
+.om-to { display: inline-flex; align-items: center; gap: 4px; min-width: 0; height: 32px; padding: 0 6px 0 12px; border-radius: 999px; background: var(--om-chrome); font-size: var(--read-size-2); font-weight: 600; }
+.om-to button { display: inline-flex; padding: 4px; border-radius: 999px; color: var(--om-text-tertiary); }
+.om-to button:hover { color: var(--om-text); }
+.om-new-error { margin: 12px 20px 0; }
+.om-new-list { display: flex; flex: 1; flex-direction: column; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 8px 0 88px; }
+.om-section-label.om-person-label { margin: 10px 20px 4px; }
+.om-person { min-height: 60px; margin-bottom: 0; padding: 8px 12px; }
+.om-person:hover { background: transparent; }
+.om-person[aria-selected="true"] { background: var(--om-chrome); }
+.om-person[data-reachable="false"] { opacity: 0.45; cursor: default; }
+.om-person .om-row-name { display: block; }
+.om-person .om-row-kind { margin: 0; }
+.om-person-detail { display: block; overflow: hidden; font-size: var(--read-size-2); color: var(--om-text-secondary); text-overflow: ellipsis; white-space: nowrap; }
+.om-avatar-person { width: 40px; height: 40px; font-size: 14px; }
+.om-composer .typing-copy { padding: 6px 0; font-size: var(--read-size); line-height: 24px; }

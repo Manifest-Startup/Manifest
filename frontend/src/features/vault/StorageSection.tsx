@@ -2,10 +2,12 @@ import React, { useEffect, useState } from "react";
 import { useApolloClient } from "@apollo/client/react";
 import { openMediaSignInUrl } from "features/auth/openMediaSignIn";
 import {
+  accountKnown,
   chooseVaultFolder,
   isVaultMode,
   loadVaultHandle,
   switchToCloudStorage,
+  usesVaultFolder,
   vaultSupported,
 } from "./mode";
 import type { SyncStatus } from "./cloudSync";
@@ -66,6 +68,8 @@ const CloudSyncPanel: React.FC = () => {
     setCloudSyncEnabled(on);
     setEnabled(on);
     if (on) await run();
+    // On: open everything the account has. Off: the folder answers by itself again.
+    if (on ? isVaultMode() && accountKnown() : !isVaultMode()) window.location.assign("/ideas");
   };
   const signIn = async () => {
     setLeaving(true); // the redirect can take a moment: show that it's on its way
@@ -300,7 +304,7 @@ export const ComputerVaultPanel: React.FC = () => {
 };
 
 export const StorageSection: React.FC = () => {
-  const vault = isVaultMode();
+  const vault = usesVaultFolder();
   const supported = vaultSupported();
   const [folder, setFolder] = useState<string | null>(null);
 

@@ -1,3 +1,5 @@
+import { rememberAccount } from "features/vault/mode";
+import { forgetTyping } from "features/typing/typingModel";
 import { accountVar, userVar } from "features/core/apollo/localState";
 import { buildSessionHeaders, clearLegacyBrowserTokens } from "features/auth/session";
 import { clearPersistedCache } from "features/core/apollo/persistedCache";
@@ -48,6 +50,8 @@ export function clearClientLogoutState(): void {
   clearLegacyBrowserTokens();
   // Nothing from this account may open from the saved cache after signing out.
   clearPersistedCache();
+  forgetTyping();
+  rememberAccount(false);
   userVar({ isLoggedIn: false, authChecked: true, isGuest: false, userData: null });
   accountVar({ accountData: null, loading: false, error: null });
 }

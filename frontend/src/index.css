@@ -541,6 +541,19 @@ summary:focus-visible,
 /* Words still being heard while dictating (noteDictation.ts); final text is normal. */
 .manifest-dictation-interim { color: var(--text-secondary); }
 
+/* Typing suggestions (features/typing): the rest of the word or phrase, in the text's own type,
+   after the cursor. The small key shows until the person has used it a few times. */
+.typing-ghost { color: color-mix(in srgb, currentColor 36%, transparent); pointer-events: none; user-select: none; animation: typing-ghost-in 140ms ease-out; }
+.typing-ghost kbd { display: inline-block; margin-left: 8px; padding: 0 6px; border: 1px solid color-mix(in srgb, currentColor 45%, transparent); border-radius: 5px; font: 500 11px/16px var(--read-font, system-ui); letter-spacing: 0.01em; vertical-align: 2px; }
+.ProseMirror:not(.ProseMirror-focused) .typing-ghost { display: none; }
+@keyframes typing-ghost-in { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .typing-ghost { animation: none; } }
+/* In a plain text box the suggestion is drawn over a hidden copy of the text. */
+.typing-box { position: relative; display: flex; flex: 1; min-width: 0; }
+.typing-box textarea { width: 100%; }
+.typing-copy { position: absolute; inset: 0; pointer-events: none; white-space: pre-wrap; overflow-wrap: break-word; }
+.typing-copy-text { visibility: hidden; }
+
 .manifest-rich-editor .ProseMirror {
   min-height: 16rem;
   max-width: 720px;

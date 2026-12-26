@@ -1,7 +1,7 @@
 {
  "version": 1,
  "generated_by": "scripts/generate_cli_catalog.py",
- "schema_sha256": "451250bf16a6f886f06f14bd69cd3270d8ccb20e9c716c3f92d120096484038b",
+ "schema_sha256": "e4ed0ecc69dacd6d43e5be9c4ca9b325344075e75c92afe0b8e65c7bd2a0cee1",
  "operations": [
   {
    "name": "me",
@@ -1183,7 +1183,7 @@
    "name": "findPeopleToMessage",
    "command": "find-people-to-message",
    "kind": "query",
-   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: a conversation starts only with people on the person's contact list (outreach_contacts) or who wrote to them first.",
+   "description": "New message: people on Open Media by handle or shown name (blocked people left out). Finding someone doesn't make them reachable: an agent starts a conversation only with people on the outreach list (outreach_contacts) or who wrote to the person first.",
    "destructive": false,
    "returns": "[MessagePerson!]!",
    "selection": "{ id handle displayName avatarUrl verified }",
@@ -1198,6 +1198,16 @@
      "description": ""
     }
    ]
+  },
+  {
+   "name": "openMediaContacts",
+   "command": "open-media-contacts",
+   "kind": "query",
+   "description": "New message: the person's own Open Media contacts by the name they saved, each with the Open Media handle or email address that reaches them. Private to the person. Being a contact isn't agreeing to hear from an agent: message_person still asks for the outreach list (outreach_contacts).",
+   "destructive": false,
+   "returns": "[MessageContact!]!",
+   "selection": "{ id name handle email }",
+   "args": []
   },
   {
    "name": "inboxConversation",
@@ -4088,7 +4098,7 @@
    "name": "messagePerson",
    "command": "message-person",
    "kind": "mutation",
-   "description": "Open (or reuse) a direct Open Media conversation with someone on the person's contact list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true.",
+   "description": "Open (or reuse) a direct Open Media conversation. The person can write to anyone themselves in Manifest. An agent acting for them reaches only people on the outreach list (their customer, or someone who agreed to hear from them; see outreach_contacts) or someone who already wrote to them. Anyone else is refused: add them with add_outreach_contact only once that's true.",
    "destructive": false,
    "returns": "Conversation!",
    "selection": "{ conversationId otherUserId otherUserName otherUserHandle otherUserAvatar ideaId ideaTitle lastMessageAt lastMessagePreview unreadCount }",
@@ -4181,6 +4191,62 @@
     {
      "name": "clientId",
      "flag": "--client-id",
+     "type": "String",
+     "kind": "scalar",
+     "required": false,
+     "default": null,
+     "description": ""
+    }
+   ]
+  },
+  {
+   "name": "emailPerson",
+   "command": "email-person",
+   "kind": "mutation",
+   "description": "Start an email conversation from the person's own mailbox in Open Media, written and sent by them in Manifest (``clientId``, a UUID, makes retries land once). An agent prepares email with create_goal (email.prepare, then email.send) instead, so the person approves it first.",
+   "destructive": false,
+   "returns": "Boolean!",
+   "selection": "",
+   "args": [
+    {
+     "name": "email",
+     "flag": "--email",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "subject",
+     "flag": "--subject",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "content",
+     "flag": "--content",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "clientId",
+     "flag": "--client-id",
+     "type": "String!",
+     "kind": "scalar",
+     "required": true,
+     "default": null,
+     "description": ""
+    },
+    {
+     "name": "name",
+     "flag": "--name",
      "type": "String",
      "kind": "scalar",
      "required": false,

@@ -7,12 +7,20 @@ dropped by ``message.created`` / ``conversation.read`` webhooks.
 
 from __future__ import annotations
 
+import re
 import threading
 from typing import Any
 from urllib.parse import quote
 
 from app.services.integrations.open_media import identity, inbox, settings
-from app.services.integrations.open_media.client import get_client, idempotency_key, person, pick
+from app.services.integrations.open_media.client import (
+    OpenMediaError,
+    get_client,
+    idempotency_key,
+    person,
+    pick,
+)
+from app.services.integrations.open_media.mail import is_email
 from app.services.integrations.open_media.unread import (  # noqa: F401  invalidate_unread is part of this module's API
     UNREAD_TTL_SECONDS,
     UNREAD_WINDOW,
@@ -20,6 +28,7 @@ from app.services.integrations.open_media.unread import (  # noqa: F401  invalid
     unread_key,
 )
 from app.services.shared.cache import cache_get, cache_set
+from app.utils.logger import logger
 
 MAX_BODY_CHARS = 4000
 
@@ -91,6 +100,76 @@ def find_people(user_id: str, query: str) -> list[dict[str, Any]]:
         return []
     body = get_client().connected(user_id, "GET", "/people", params={"q": clean})
     return [p for p in body.get("people") or [] if isinstance(p, dict) and p.get("handle")]
+
+
+_HANDLE = re.compile(r"^[a-z0-9._-]{1,64}$")
+_LOOKUP_MAX = 500  # Open Media's limit for one contact lookup
+
+
+def _saved_handle(card: dict[str, Any]) -> str | None:
+    """The Open Media account a contact card already names, if any."""
+    refs = [link.get("ref") or {} for link in card.get("links") or [] if isinstance(link, dict)]
+    linked = [r.get("handle") for r in refs if r.get("kind") == "open_media"]
+    saved = [
+        h.get("handle")
+        for h in card.get("handles") or []
+        if isinstance(h, dict) and h.get("network") == "open_media"
+    ]
+    for raw in linked + saved:
+        handle = str(raw or "").strip().lstrip("@").lower()
+        if _HANDLE.match(handle):
+            return handle
+    return None
+
+
+def contacts(user_id: str) -> list[dict[str, Any]]:
+    """The person's own Open Media contacts by saved name, each with how to reach them:
+    ``{id, name, handle?, email?}`` (neither when the card only has a phone number).
+
+    A card without an account is looked up by its email addresses and phone numbers; Open Media
+    answers only with exact matches from people who allow it. Nothing here is stored.
+    """
+    body = get_client().connected(user_id, "GET", "/contacts")
+    cards = [c for c in body.get("data") or [] if isinstance(c, dict) and not c.get("self")]
+    accounts = _find_accounts(user_id, [c for c in cards if not _saved_handle(c)])
+    people: dict[str, dict[str, Any]] = {}
+    for index, card in enumerate(cards):
+        reachable = [str(v).strip() for v in card.get("emails") or []]
+        email = next((e for e in reachable if is_email(e)), None)
+        values = reachable + [str(v).strip() for v in card.get("phones") or []]
+        handle = _saved_handle(card) or next(
+            (accounts[v.lower()] for v in values if v.lower() in accounts), None
+        )
+        name = " ".join(str(card.get("name") or "").split()) or (handle and f"@{handle}") or email
+        if name:
+            key = handle or (email or "").lower() or str(card.get("id") or index)
+            people.setdefault(key, {"id": key, "name": name, "handle": handle, "email": email})
+    return sorted(people.values(), key=lambda p: p["name"].lower())
+
+
+def _find_accounts(user_id: str, cards: list[dict[str, Any]]) -> dict[str, str]:
+    """Open Media handles by the (lower-cased) email address or phone number they were found by."""
+    emails = [str(e).strip() for c in cards for e in c.get("emails") or []][:_LOOKUP_MAX]
+    phones = [str(p).strip() for c in cards for p in c.get("phones") or []]
+    phones = phones[: _LOOKUP_MAX - len(emails)]
+    if not emails and not phones:
+        return {}
+    try:
+        matches = get_client().connected(
+            user_id,
+            "POST",
+            "/contacts/discover",
+            json={"emails": emails, "phones": phones},
+            idempotent=True,
+        )
+    except OpenMediaError as exc:  # contacts still show, with the accounts already known
+        logger.info("[open_media] contact lookup failed: %s", type(exc).__name__)
+        return {}
+    return {
+        str(m["value"]).strip().lower(): str(m["handle"]).lower()
+        for m in matches.get("data") or []
+        if isinstance(m, dict) and m.get("value") and m.get("handle")
+    }
 
 
 def list_messages(

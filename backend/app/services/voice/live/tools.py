@@ -28,6 +28,7 @@ from typing import Any
 from urllib.parse import quote
 
 import httpx
+from app.auth.current_user import VOICE_USER_AGENT
 from app.security.ai_safety import wrap_untrusted
 
 CATALOG_PATH = Path(__file__).with_name("tools.generated.json")
@@ -298,7 +299,7 @@ class ToolExecutor:
         headers = {
             "accept": "application/json",
             "authorization": f"Bearer {self.session_token}",
-            "user-agent": "manifest-voice",
+            "user-agent": VOICE_USER_AGENT,
         }
         edge_secret = (os.getenv("EDGE_SHARED_SECRET") or "").strip()
         if edge_secret:

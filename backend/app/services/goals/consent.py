@@ -4,6 +4,8 @@ A direct message on Open Media lands in a personal inbox. Manifest (and any agen
 the person) starts one only with someone who is the person's customer or agreed to hear from
 them, and only when the person put them on their contact list, one at a time, saying which.
 Someone who already wrote to the person in a direct conversation can be answered there.
+A person writing by hand in Manifest's own app isn't held to the list
+(``current_user.made_by_hand``): they pick one person at a time, as in Open Media itself.
 Everyone else is reached another way (a company's published email) or not at all: no
 handles from bought or scraped lists, no handles passed in bulk.
 

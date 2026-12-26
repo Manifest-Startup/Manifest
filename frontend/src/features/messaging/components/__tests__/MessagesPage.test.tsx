@@ -154,6 +154,14 @@ describe("MessagesPage", () => {
     expect(screen.getByTestId("inbox-unread-filter")).toHaveAttribute("aria-pressed", "true");
   });
 
+  it("has separate buttons for unread and for a new message", async () => {
+    renderPage([linkMock(), inboxMock()]);
+    const write = await screen.findByTestId("inbox-new-message");
+    expect(screen.getByTestId("inbox-unread-filter")).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(write);
+    expect(await screen.findByTestId("new-message-to")).toBeInTheDocument();
+  });
+
   it("filters to people, companies and groups like Open Media", async () => {
     renderPage([linkMock(), inboxMock([...inbox, inboxRow({ conversationId: "g1", title: "Ada, Bo and Cy", group: true })])]);
     expect(await screen.findByText("Ada Lovelace")).toBeInTheDocument();

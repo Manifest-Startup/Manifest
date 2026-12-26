@@ -14,29 +14,19 @@ import {
   VAULT_SYNC_IDEAS,
 } from "features/core/apollo/queries";
 import { createCloudClient } from "features/core/apollo/client";
+import { cloudSyncEnabled, isVaultMode, rememberAccount, saveCloudSync } from "./mode";
 import type { VaultStore } from "./store";
 import { VaultSync, type CloudApi, type CloudIdea, type SyncReport } from "./sync";
 
-const FLAG = "manifest.vaultSync.v1";
 /** Fired when something changed the account directly (e.g. the voice agent): sync soon. */
 export const SYNC_NOW_EVENT = "manifest:vault-sync-now";
 const EVERY_MS = 60_000;
 const AFTER_EDIT_MS = 4_000;
 
-export function cloudSyncEnabled(): boolean {
-  try {
-    return window.localStorage.getItem(FLAG) === "on";
-  } catch {
-    return false;
-  }
-}
+export { cloudSyncEnabled };
 
 export function setCloudSyncEnabled(on: boolean): void {
-  try {
-    window.localStorage.setItem(FLAG, on ? "on" : "off");
-  } catch {
-    // Storage blocked: sync stays off.
-  }
+  saveCloudSync(on);
   window.dispatchEvent(new Event("manifest:vault-sync-setting"));
 }
 
@@ -164,6 +154,7 @@ export function syncNow(store: VaultStore, app: ApolloClient): Promise<void> {
         return;
       }
       const { account, ...report } = result;
+      rememberAccount(true);
       setStatus({
         state: report.errors.length ? "error" : "synced",
         account,
@@ -171,7 +162,8 @@ export function syncNow(store: VaultStore, app: ApolloClient): Promise<void> {
         lastSync: new Date().toISOString(),
         message: report.errors[0] ?? null,
       });
-      if (report.pulled || report.created || report.deleted || report.conflicts) {
+      // What came from the other side is what this screen doesn't have yet.
+      if ((isVaultMode() ? report.pulled : report.pushed) || report.created || report.deleted || report.conflicts) {
         await app.refetchQueries({ include: "active" });
       }
     } catch (error) {

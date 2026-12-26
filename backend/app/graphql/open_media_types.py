@@ -86,6 +86,16 @@ def map_message_person(raw: dict) -> MessagePerson:
 
 
 @strawberry.type
+class MessageContact:
+    """One of the person's own Open Media contacts: a chat when they have a handle, else an email."""
+
+    id: str
+    name: str
+    handle: str | None = None
+    email: str | None = None
+
+
+@strawberry.type
 class Message:
     message_id: str
     conversation_id: str

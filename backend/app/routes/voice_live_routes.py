@@ -24,11 +24,15 @@ from typing import Any
 from app.auth.current_user import get_current_user_id_optional, require_user_id
 from app.security.websocket_auth import origin_allowed
 from app.security.websocket_auth import session_token as _session_token
-from app.services.ai.credentials import MISSING_KEY_MESSAGE
-from app.services.ai.user_keys import load_user_key
+from app.services.ai.agent_link import connected_agent
+from app.services.ai.credentials import (
+    MISSING_KEY_MESSAGE,
+    mark_key_rejected,
+    working_user_key,
+)
 from app.utils.logger import logger
-from fastapi import APIRouter, Depends, HTTPException, Request, WebSocket
-from fastapi.responses import StreamingResponse
+from fastapi import APIRouter, Depends, HTTPException, Request, Response, WebSocket
+from fastapi.responses import JSONResponse, StreamingResponse
 from pydantic import BaseModel
 
 router = APIRouter(prefix="/api/voice-agent", tags=["voice-agent"])
@@ -66,7 +70,7 @@ def pipecat_installed() -> bool:
 
 def _key_for(user_id: str) -> str | None:
     try:
-        return load_user_key(str(user_id))
+        return working_user_key(str(user_id))
     except Exception as exc:  # a broken key row must not take voice down with a 500
         logger.warning("[voice.live] key lookup failed: %s", type(exc).__name__)
         return None
@@ -257,12 +261,13 @@ def _sse(event: dict[str, Any]) -> str:
 @router.post("/ask")
 async def ask_manifest(
     body: AskRequest, request: Request, user_id: str = Depends(require_user_id)
-) -> StreamingResponse:
+) -> Response:
     """A typed question to the voice agent (the ⌘K search box), answered as streamed text.
 
     Same agent, tools, model and key as live voice; the reply streams as Server-Sent Events
-    (see ``app/services/voice/live/text.py``). 402 means no OpenAI key: the app then asks the
-    person's own agent through the local bridge, as voice does.
+    (see ``app/services/voice/live/text.py``). 402 means no OpenAI key that works: the app
+    then asks the person's own agent through the local bridge, as voice does. A key that fails
+    before anything is written ends the stream with ``use_agent``, which means the same.
     """
     from starlette.concurrency import run_in_threadpool
 
@@ -278,7 +283,11 @@ async def ask_manifest(
         raise HTTPException(status_code=422, detail="Ask a question")
     openai_key = await run_in_threadpool(_key_for, str(user_id))
     if not openai_key:
-        raise HTTPException(status_code=402, detail=MISSING_KEY_MESSAGE)
+        # The name lets the app ask the agent on this computer, or say where it answers.
+        return JSONResponse(
+            {"detail": MISSING_KEY_MESSAGE, "agent": connected_agent(str(user_id))},
+            status_code=402,
+        )
 
     from app.services.voice.live.bot import VoiceSessionContext, VoiceSettings
     from app.services.voice.live.text import clean_history, run_text_turn
@@ -306,6 +315,7 @@ async def ask_manifest(
     )
 
     async def stream() -> Any:
+        started = False
         try:
             async for event in run_text_turn(
                 client=client,
@@ -315,13 +325,19 @@ async def ask_manifest(
                 question=question,
                 settings=settings,
             ):
+                started = True
                 yield _sse(event)
         except Exception as exc:  # the stream has started; report, don't 500
             logger.warning(
                 "[voice.ask] turn failed",
                 extra={"enduser.id": str(user_id), "exception.type": type(exc).__name__},
             )
-            yield _sse({"type": "error", "error": _ask_error(exc)})
+            refused = type(exc).__name__ == "AuthenticationError"
+            if refused:
+                mark_key_rejected(openai_key)
+            spent = getattr(exc, "code", None) == "insufficient_quota"
+            use_agent = not started and (refused or spent)
+            yield _sse({"type": "error", "error": _ask_error(exc), "use_agent": use_agent})
         finally:
             await executor.aclose()
             await client.close()

@@ -21,7 +21,7 @@ import { initialsOf } from "./OutreachDraft";
 import "../inbox.css";
 import { userFacingError } from "features/core/userFacingError";
 
-const newClientId = () =>
+export const newClientId = () =>
   typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
     ? crypto.randomUUID()
     : `${Date.now()}-${Math.random().toString(36).slice(2)}`;

@@ -15,6 +15,7 @@ import type { GoalDraft, GoalSummary } from "features/core/apollo/operationTypes
 import { emailConversationCandidates } from "../utils/emailConversation";
 import InboxAvatar from "./InboxAvatar";
 import InboxComposer from "./InboxComposer";
+import SuggestTextarea from "features/typing/SuggestTextarea";
 import { userFacingError } from "features/core/userFacingError";
 
 /** Who it's to: their name, else the organization (a program inbox reads better than
@@ -301,12 +302,12 @@ const OutreachDraft: React.FC<OutreachDraftProps> = ({
                     aria-label="Subject"
                   />
                 ) : null}
-                <textarea
+                <SuggestTextarea
                   ref={bodyRef}
                   className="om-draft-input"
                   value={body}
                   rows={Math.min(20, Math.max(8, body.split("\n").reduce((n, line) => n + Math.max(1, Math.ceil(line.length / 56)), 1)))}
-                  onChange={(e) => setBody(e.target.value)}
+                  onValueChange={setBody}
                   aria-label="Message"
                   onKeyDown={(e) => {
                     if (e.key === "Escape") setEditing(false);

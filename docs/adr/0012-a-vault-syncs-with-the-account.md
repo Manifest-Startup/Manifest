@@ -9,7 +9,7 @@ People want one set of ideas: open a vault folder (offline, synced by iCloud Dri
 
 ## Decision
 
-- **Vault plus account.** In vault mode, Settings → Storage → *Sync with your Manifest account*: sign in (Open Media, back to Settings) and turn sync on. Signed-in people can also choose *Use a vault folder…* from the account, which opens a folder with sync on. The folder stays the working copy, so it works offline and at full speed. Sync runs 4 s after an edit, every minute while the app is visible, when the connection returns, and on *Sync now*.
+- **Vault plus account.** In vault mode, Settings → Storage → *Sync with your Manifest account*: sign in (Open Media, back to Settings) and turn sync on. Signed-in people can also choose *Use a vault folder…* from the account, which opens a folder with sync on. The folder stays the working copy, so it works offline and at full speed (changed 2026-12-25, below). Sync runs 4 s after an edit, every minute while the app is visible, when the connection returns, and on *Sync now*.
 - **Knowing what changed.** Each synced idea has a baseline: the vault content's FNV-1a hash and the account's `updatedAt` (now exposed in GraphQL; a database trigger keeps it current). The baselines live in `Manifest/.sync/<account>.json` inside the vault, so another computer opening the same folder through iCloud continues from them.
 - **Merging.**
   - **Changed on one side:** that side's version goes to the other. This covers title, note, skills and the five documents; documents go up through `saveIdeaDocument`.
@@ -25,4 +25,4 @@ People want one set of ideas: open a vault folder (offline, synced by iCloud Dri
 - Nothing is lost by a merge: the replaced version is always in history or in `.trash`.
 - "Newest wins" works per idea, not per paragraph. Two people editing the same idea offline don't get a combined text; the other version is one click away in history. Live collaboration (ADR 0008) remains the way to write together.
 - Snapshots grow the folder slowly (one small Markdown file per checkpoint). Pruning old automatic snapshots can come later.
-- Sharing, publishing and the other account features still run from the account. In vault mode they appear once the synced idea is opened in account mode.
+- **Update, 2026-12-25: a synced folder opens the whole app.** Hiding everything the account has (messages, pitch shorts, market research, documents, settings) made the same Manifest look like a smaller app in one browser. With sync on and the account reachable, the app now reads from the account, and sync keeps the folder in step in the background. The folder answers by itself with sync off, signed out or offline. `mode.ts` decides once per start: `isVaultMode()` is "the folder alone answers", `usesVaultFolder()` is "this browser keeps a folder".

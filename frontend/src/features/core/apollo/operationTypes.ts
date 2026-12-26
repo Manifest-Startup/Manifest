@@ -652,6 +652,53 @@ export interface GetIdeaOwnerData {
   ideaOwner: IdeaOwner | null;
 }
 
+/** One of the person's own Open Media contacts; neither handle nor email means only a phone number. */
+export interface MessageContact {
+  id: string;
+  name: string;
+  handle: string | null;
+  email: string | null;
+}
+
+export interface OpenMediaContactsData {
+  openMediaContacts: MessageContact[];
+}
+
+export interface MessagePerson {
+  id: string;
+  handle: string;
+  displayName: string | null;
+  avatarUrl: string | null;
+}
+
+export interface FindPeopleToMessageData {
+  findPeopleToMessage: MessagePerson[];
+}
+
+export interface FindPeopleToMessageVariables {
+  query: string;
+}
+
+export interface MessagePersonData {
+  messagePerson: { conversationId: string };
+}
+
+export interface MessagePersonVariables {
+  handle: string;
+}
+
+export interface EmailPersonData {
+  emailPerson: boolean;
+}
+
+export interface EmailPersonVariables {
+  email: string;
+  subject: string;
+  content: string;
+  clientId: string;
+  name?: string | null;
+}
+
 export interface StartConversationData {
   startConversation: Conversation | null;
 }

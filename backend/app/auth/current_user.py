@@ -419,6 +419,23 @@ def api_key_scopes(request: Request | None) -> list[str] | None:
     return scope.get(_API_KEY_SCOPES) if isinstance(scope, dict) else None
 
 
+VOICE_USER_AGENT = "manifest-voice"
+
+
+def made_by_hand(request: Request | None) -> bool:
+    """True when the person made this request in Manifest's own app.
+
+    False for everything that acts for them: API keys, AI agents and the CLI (their sessions say
+    so) and Manifest's voice agent, which borrows the person's session and names itself.
+    """
+    if request is None or api_key_scopes(request) is not None:
+        return False
+    if (request.headers.get("user-agent") or "").startswith(VOICE_USER_AGENT):
+        return False
+    payload = decode_session_token(_extract_token(request) or "")
+    return payload is not None and payload.get("kind") not in LONG_LIVED_KINDS
+
+
 def prime_request_auth(request: Request) -> None:
     """Validate the request's session now (call from a worker thread, not the event loop).
 
